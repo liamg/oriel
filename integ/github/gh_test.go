@@ -156,6 +156,37 @@ func TestPullRequestFlow(t *testing.T) {
 	}
 }
 
+// A branch pushed to a fork has its PR raised on the upstream repo, named by the fork's owner.
+// spec/github-rest/pulls.json, create's head: "For cross-repository pull requests in the same network, namespace
+// `head` with a user like this: `username:branch`." List's head: "Filter pulls by head user or head organization and
+// branch name in the format of `user:ref-name` or `organization:ref-name`."
+func TestAForkPullRequest(t *testing.T) {
+	for _, transport := range []string{"http", "cli"} {
+		t.Run(transport, func(t *testing.T) {
+			s := ghtest.New(t)
+			c := client(t, transport, s)
+			ctx := context.Background()
+			theirs := s.AddPR("acme/api", gh.PR{Title: "theirs", Head: "rate-limits", Base: "main"})
+			if p, err := c.PRForBranch(ctx, acme, "you:rate-limits"); err != nil || p != nil {
+				t.Fatalf("the fork's branch has no PR yet, though acme's own branch of that name has one: %+v, %v", p, err)
+			}
+			p, err := c.CreatePR(ctx, acme, gh.NewPR{Title: "feat: limits", Head: "you:rate-limits", Base: "main"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.Head != "rate-limits" || p.HeadOwner != "you" {
+				t.Fatalf("created %+v", p)
+			}
+			if got, err := c.PRForBranch(ctx, acme, "you:rate-limits"); err != nil || got == nil || got.Number != p.Number {
+				t.Fatalf("the fork's PR is %+v, %v; want #%d", got, err, p.Number)
+			}
+			if got, err := c.PRForBranch(ctx, acme, "rate-limits"); err != nil || got == nil || got.Number != theirs.Number || got.HeadOwner != "acme" {
+				t.Fatalf("acme's own branch's PR is %+v, %v; want #%d", got, err, theirs.Number)
+			}
+		})
+	}
+}
+
 // A workflow run again on the same commit (the PR's description edited) adds runs beside the old ones: each check is
 // its newest run, as GitHub's own page shows it. Jobs of another workflow with the same name are checks of their own.
 func TestAWorkflowRunAgainReplacesItsChecks(t *testing.T) {

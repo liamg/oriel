@@ -435,8 +435,27 @@ func (x *Host) forBranch(ctx context.Context, r registry.CodeRepo, branch string
 	if err != nil {
 		return nil, err
 	}
-	pr, err := c.PRForBranch(ctx, repo, branch)
+	pr, err := c.PRForBranch(ctx, repo, head(r, repo, branch))
 	return prOf(pr), err
+}
+
+// head names branch as GitHub's head: "owner:branch" when it's pushed to a fork, as a PR from a fork is raised.
+func head(r registry.CodeRepo, repo gh.Repo, branch string) string {
+	if fork, ok := forkOf(r, repo); ok {
+		return fork.Owner + ":" + branch
+	}
+	return branch
+}
+
+// forkOf is the repo the branch is pushed to when that's another owner's than repo, as a fork is.
+func forkOf(r registry.CodeRepo, repo gh.Repo) (gh.Repo, bool) {
+	_, path, ok := registry.ParseRemote(r.Push)
+	owner, name, _ := strings.Cut(strings.Trim(path, "/"), "/")
+	name = strings.TrimSuffix(name, ".git")
+	if !ok || owner == "" || name == "" || strings.EqualFold(owner, repo.Owner) {
+		return gh.Repo{}, false
+	}
+	return gh.Repo{Owner: owner, Name: name}, true
 }
 
 func (x *Host) create(ctx context.Context, r registry.CodeRepo, n registry.NewPR) (*registry.PR, error) {
@@ -444,7 +463,7 @@ func (x *Host) create(ctx context.Context, r registry.CodeRepo, n registry.NewPR
 	if err != nil {
 		return nil, err
 	}
-	pr, err := c.CreatePR(ctx, repo, gh.NewPR{Title: n.Title, Body: n.Body, Head: n.Branch, Base: n.Base, Draft: n.Draft})
+	pr, err := c.CreatePR(ctx, repo, gh.NewPR{Title: n.Title, Body: n.Body, Head: head(r, repo, n.Branch), Base: n.Base, Draft: n.Draft})
 	return prOf(pr), err
 }
 
@@ -484,13 +503,18 @@ func (x *Host) reviewers(ctx context.Context, r registry.CodeRepo, pr registry.P
 	return c.RequestReviewers(ctx, repo, n, who)
 }
 
-// checks are the checks on the PR's branch, the first failing Actions job's with its log's failing line.
+// checks are the checks on the PR's branch (a fork's PR's: its head commit), the first failing Actions job's with its
+// log's failing line.
 func (x *Host) checks(ctx context.Context, r registry.CodeRepo, pr registry.PR) ([]registry.Check, error) {
 	c, repo, err := x.repo(ctx, r)
 	if err != nil {
 		return nil, err
 	}
-	cs, err := c.Checks(ctx, repo, pr.Branch)
+	ref := pr.Branch
+	if _, fork := forkOf(r, repo); fork && pr.Head != "" {
+		ref = pr.Head // the branch is on the fork; repo's branch of that name, if any, is another's
+	}
+	cs, err := c.Checks(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -572,6 +596,9 @@ func (x *Host) merge(ctx context.Context, r registry.CodeRepo, pr registry.PR, o
 	}
 	if !o.DeleteBranch || pr.Branch == "" {
 		return nil
+	}
+	if fork, ok := forkOf(r, repo); ok {
+		repo = fork // a fork's PR has its branch there
 	}
 	return c.DeleteBranch(ctx, repo, pr.Branch)
 }

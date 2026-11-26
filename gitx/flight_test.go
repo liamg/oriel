@@ -195,6 +195,96 @@ func TestPushAfterRebase(t *testing.T) {
 	}
 }
 
+// spec/git-docs/remote.txt: "remote.pushDefault:: The remote to push to by default. Overrides `branch.<name>.remote`
+// for all branches, and is overridden by `branch.<name>.pushRemote` for specific branches."
+func TestPushGoesToThePushRemote(t *testing.T) {
+	ctx := context.Background()
+	work, upstream := flightFixture(t)
+	r := gitx.Repo{Dir: work.Dir}
+	if got := r.PushRemote(ctx, "feature"); got != "origin" {
+		t.Fatalf("with no push remote set: %q", got)
+	}
+	if got := r.PushURL(ctx, "feature"); got != "" {
+		t.Fatalf("pushing to origin has no push URL of its own: %q", got)
+	}
+	fork := filepath.Join(t.TempDir(), "fork.git")
+	upstream.Git("init", "-q", "--bare", "-b", "main", fork)
+	work.Git("remote", "add", "fork", fork)
+	work.Git("config", "remote.pushDefault", "fork")
+	if got := r.PushRemote(ctx, "feature"); got != "fork" {
+		t.Fatalf("remote.pushDefault=fork: %q", got)
+	}
+	if got := r.PushURL(ctx, "feature"); got != fork {
+		t.Fatalf("the fork's URL is %q, want %q", got, fork)
+	}
+
+	work.Write(map[string]string{"a.go": "package a\n"})
+	work.Commit("You", "feat: a")
+	if err := r.Push(ctx, "feature"); err != nil {
+		t.Fatal(err)
+	}
+	forkRepo := &gittest.Repo{T: t, Dir: fork}
+	if got := strings.TrimSpace(forkRepo.Git("log", "-1", "--format=%s", "feature")); got != "feat: a" {
+		t.Fatalf("the fork's branch is %q", got)
+	}
+	upstream.Git("fetch", "-q", "origin")
+	if strings.Contains(upstream.Git("branch", "-r"), "origin/feature") {
+		t.Fatal("pushed to origin, not the fork")
+	}
+	f, err := r.Flight(ctx, "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !f.Pushed || len(f.Unpushed) != 0 || f.Base != "origin/main" {
+		t.Fatalf("after pushing to the fork: %+v", f)
+	}
+
+	// A commit pushed to the fork's branch from elsewhere is seen after a fetch.
+	other := &gittest.Repo{T: t, Dir: filepath.Join(t.TempDir(), "other"), When: upstream.When}
+	upstream.Git("clone", "-q", "-b", "feature", fork, other.Dir)
+	other.Write(map[string]string{"b.go": "package b\n"})
+	other.Commit("Other", "feat: b")
+	other.Git("push", "-q", "origin", "feature")
+	if err := r.Fetch(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if out := work.Git("rev-list", "--count", "HEAD..fork/feature"); strings.TrimSpace(out) != "1" {
+		t.Fatalf("the fork's new commit wasn't fetched: %s", out)
+	}
+
+	// spec/git-docs/branch.txt: "branch.<name>.pushRemote:: When on branch <name>, it overrides
+	// `branch.<name>.remote` for pushing. It also overrides `remote.pushDefault` for pushing from branch <name>."
+	work.Git("config", "branch.feature.pushRemote", "origin")
+	if got := r.PushRemote(ctx, "feature"); got != "origin" {
+		t.Fatalf("branch.feature.pushRemote=origin over remote.pushDefault=fork: %q", got)
+	}
+}
+
+// A push remote that isn't a remote's name (one that's gone, or a URL) leaves origin's fetch working.
+func TestABadPushRemoteStillFetchesOrigin(t *testing.T) {
+	for _, push := range []string{"gone", filepath.Join(t.TempDir(), "elsewhere.git")} {
+		t.Run(filepath.Base(push), func(t *testing.T) {
+			ctx := context.Background()
+			work, upstream := flightFixture(t)
+			r := gitx.Repo{Dir: work.Dir}
+			work.Git("config", "remote.pushDefault", push)
+			upstream.Write(map[string]string{"README": "hello\n"})
+			upstream.Commit("Other", "docs")
+			upstream.Git("push", "-q", "origin", "main")
+			if err := r.Fetch(ctx); err != nil {
+				t.Fatalf("fetch with push remote %q: %v", push, err)
+			}
+			f, err := r.Flight(ctx, "main")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if f.Behind != 1 || f.Pushed {
+				t.Fatalf("origin's commit wasn't fetched, or a branch with no remote counted as pushed: %+v", f)
+			}
+		})
+	}
+}
+
 func itoa(n int) string { return strconv.Itoa(n) }
 
 // A draft is stale once the code moved on. The fingerprint follows the work tree's code, untracked files

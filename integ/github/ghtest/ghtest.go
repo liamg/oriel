@@ -264,7 +264,8 @@ func (s *Server) restPR(repo string, p *gh.PR) map[string]any {
 		user = map[string]string{"login": p.Author}
 	}
 	return map[string]any{"number": p.Number, "node_id": p.NodeID, "title": p.Title, "user": user, "body": p.Body, "html_url": p.URL, "state": p.State,
-		"draft": p.Draft, "merged_at": merged, "created_at": p.Created, "head": map[string]string{"ref": p.Head, "sha": s.sha(repo, p)}, "base": map[string]string{"ref": p.Base},
+		"draft": p.Draft, "merged_at": merged, "created_at": p.Created, "head": map[string]any{"ref": p.Head, "sha": s.sha(repo, p),
+			"repo": map[string]any{"owner": map[string]string{"login": cmp.Or(p.HeadOwner, owner)}}}, "base": map[string]string{"ref": p.Base},
 		"requested_reviewers": users, "requested_teams": teams}
 }
 
@@ -332,11 +333,14 @@ func (s *Server) listPRs(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	repo := repoOf(r)
 	owner, _, _ := strings.Cut(repo, "/")
-	head := strings.TrimPrefix(r.URL.Query().Get("head"), owner+":")
+	headOwner, head, ok := strings.Cut(r.URL.Query().Get("head"), ":")
+	if !ok {
+		headOwner, head = owner, headOwner
+	}
 	state := r.URL.Query().Get("state")
 	out := []map[string]any{}
 	for _, p := range slices.Backward(s.prs[repo]) { // newest first, as GitHub sorts them
-		if head != "" && p.Head != head || state != "all" && p.State != cmp.Or(state, "open") || s.unseen[repo+"#"+strconv.Itoa(p.Number)] {
+		if head != "" && (p.Head != head || cmp.Or(p.HeadOwner, owner) != headOwner) || state != "all" && p.State != cmp.Or(state, "open") || s.unseen[repo+"#"+strconv.Itoa(p.Number)] {
 			continue
 		}
 		out = append(out, s.restPR(repo, p))
@@ -367,16 +371,21 @@ func (s *Server) createPR(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	repo := repoOf(r)
+	owner, _, _ := strings.Cut(repo, "/")
+	headOwner, head, fork := strings.Cut(in.Head, ":")
+	if !fork {
+		headOwner, head = owner, in.Head
+	}
 	s.mu.Lock()
 	for _, p := range s.prs[repo] {
-		if p.Head == in.Head && p.State == "open" {
+		if p.Head == head && cmp.Or(p.HeadOwner, owner) == headOwner && p.State == "open" {
 			s.mu.Unlock()
 			reply(w, 422, map[string]string{"message": "A pull request already exists for " + in.Head + "."})
 			return
 		}
 	}
 	s.mu.Unlock()
-	p := s.AddPR(repo, gh.PR{Title: in.Title, Body: in.Body, Head: in.Head, Base: in.Base, Draft: in.Draft})
+	p := s.AddPR(repo, gh.PR{Title: in.Title, Body: in.Body, Head: head, HeadOwner: headOwner, Base: in.Base, Draft: in.Draft})
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_, found := s.findNum(repo, p.Number)

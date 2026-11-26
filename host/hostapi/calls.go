@@ -142,6 +142,8 @@ type ShipCalls interface {
 type CodeHostCalls interface {
 	// ProjectRemote is origin's URL in a session's project.
 	ProjectRemote(ctx context.Context, r ShipRef) (string, error)
+	// ProjectPushURL is the URL a session's project's branch is pushed to when that isn't origin; "" when it is.
+	ProjectPushURL(ctx context.Context, r ShipRef) (string, error)
 	MarkHostResolved(r ResolveReq) error
 	MirrorReview(ctx context.Context, r MirrorReviewReq) error
 	DraftOf(r ForwardReq) (core.Thread, string, error)

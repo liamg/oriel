@@ -74,6 +74,9 @@ func (x *Ships) shipProject(ctx context.Context, se core.SessionState, p core.Pr
 	}
 	s.Origin = x.remoteURL(ctx, repo, fresh)
 	s.HasOrigin = s.Origin != ""
+	if s.HasOrigin && s.Branch != "" {
+		s.PushURL = repo.PushURL(ctx, s.Branch)
+	}
 	if !s.HasOrigin {
 		s.Remotes, _ = repo.Remotes(ctx)
 	}

@@ -35,8 +35,13 @@ type restPR struct {
 	MergedAt  *time.Time `json:"merged_at"`
 	CreatedAt time.Time  `json:"created_at"`
 	Head      struct {
-		Ref string `json:"ref"`
-		SHA string `json:"sha"`
+		Ref  string `json:"ref"`
+		SHA  string `json:"sha"`
+		Repo *struct {
+			Owner struct {
+				Login string `json:"login"`
+			} `json:"owner"`
+		} `json:"repo"` // null once a fork is deleted
 	} `json:"head"`
 	Base struct {
 		Ref string `json:"ref"`
@@ -52,6 +57,9 @@ type restPR struct {
 func (p restPR) pr(owner string) *PR {
 	out := &PR{Number: p.Number, NodeID: p.NodeID, Title: p.Title, Author: p.User.Login, Body: p.Body, URL: p.HTMLURL, State: p.State, Draft: p.Draft,
 		Merged: p.MergedAt != nil, Head: p.Head.Ref, SHA: p.Head.SHA, Base: p.Base.Ref, Created: p.CreatedAt}
+	if p.Head.Repo != nil {
+		out.HeadOwner = p.Head.Repo.Owner.Login
+	}
 	for _, r := range p.Reviewers {
 		out.Reviewers = append(out.Reviewers, r.Login)
 	}
@@ -67,7 +75,13 @@ func repoPath(r Repo, rest string) string {
 
 func (a API) PRForBranch(ctx context.Context, repo Repo, branch string) (*PR, error) {
 	var list []restPR
-	q := url.Values{"head": {repo.Owner + ":" + branch}, "state": {"all"}, "per_page": {"20"}}
+	owner, name, fork := strings.Cut(branch, ":")
+	if fork {
+		branch = name
+	} else {
+		owner = repo.Owner
+	}
+	q := url.Values{"head": {owner + ":" + branch}, "state": {"all"}, "per_page": {"20"}}
 	if err := a.T.Do(ctx, "GET", repoPath(repo, "pulls?"+q.Encode()), nil, &list); err != nil {
 		return nil, err
 	}

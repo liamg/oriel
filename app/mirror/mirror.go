@@ -422,7 +422,8 @@ func (x *Mirror) mirrorSession(ctx context.Context, se core.SessionState, review
 		if review {
 			pr, name, err = x.reviewed(ctx, hs, reviewed)
 		}
-		repo := registry.CodeRepo{Session: string(se.ID), Project: p.Name, Remote: remote, Repo: name, Site: hs.Site}
+		push, _ := c.ProjectPushURL(ctx, hostapi.ShipRef{Session: se.ID, Project: p.Name})
+		repo := registry.CodeRepo{Session: string(se.ID), Project: p.Name, Remote: remote, Push: push, Repo: name, Site: hs.Site}
 		if !review {
 			pr, err = x.branchPR(ctx, se.ID, h, repo, p.Branch, fresh)
 		}

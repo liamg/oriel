@@ -125,6 +125,10 @@ func (w *Host) SawPR(r hostapi.PRSeenReq) error { return w.code.SawPR(r) }
 func (w *Host) ProjectRemote(ctx context.Context, r hostapi.ShipRef) (string, error) {
 	return w.code.ProjectRemote(ctx, r)
 }
+
+func (w *Host) ProjectPushURL(ctx context.Context, r hostapi.ShipRef) (string, error) {
+	return w.code.ProjectPushURL(ctx, r)
+}
 func (w *Host) MarkHostResolved(r hostapi.ResolveReq) error { return w.code.MarkHostResolved(r) }
 func (w *Host) MirrorReview(ctx context.Context, r hostapi.MirrorReviewReq) error {
 	return w.code.MirrorReview(ctx, r)

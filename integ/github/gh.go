@@ -51,8 +51,9 @@ type PR struct {
 	State     string    `json:"state,omitempty"` // open or closed
 	Draft     bool      `json:"draft,omitempty"`
 	Merged    bool      `json:"merged,omitempty"`
-	Head      string    `json:"head,omitempty"` // its branch
-	SHA       string    `json:"sha,omitempty"`  // the commit its branch is at
+	Head      string    `json:"head,omitempty"`      // its branch
+	HeadOwner string    `json:"headOwner,omitempty"` // who owns the repo its branch is on: a fork's owner for a PR from a fork
+	SHA       string    `json:"sha,omitempty"`       // the commit its branch is at
 	Base      string    `json:"base,omitempty"`
 	Reviewers []string  `json:"reviewers,omitempty"` // asked for: logins, and org/team for a team
 	Created   time.Time `json:"created,omitzero"`
@@ -105,7 +106,8 @@ type NewPR struct {
 // Client is what Oriel asks of GitHub for the Ship page and review mirroring: the PR for a branch, opening and
 // editing one, its reviewers, the checks on a ref, and its review: read, and answered as the user.
 type Client interface {
-	// PRForBranch is the branch's pull request: its open one, else the newest; nil when it has none.
+	// PRForBranch is the branch's pull request: its open one, else the newest; nil when it has none. A branch on a
+	// fork is named "owner:branch".
 	PRForBranch(ctx context.Context, repo Repo, branch string) (*PR, error)
 	CreatePR(ctx context.Context, repo Repo, pr NewPR) (*PR, error)
 	// EditPR sets a PR's title and body.

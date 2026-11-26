@@ -37,6 +37,7 @@ type Ship struct {
 	Default   string       `json:"default,omitempty"`   // the repo's default branch, when it has it locally: main
 	HasOrigin bool         `json:"hasOrigin,omitempty"` // it has an origin to push to
 	Origin    string       `json:"origin,omitempty"`    // origin's URL
+	PushURL   string       `json:"pushURL,omitempty"`   // where the branch is pushed when that isn't origin: a fork's URL
 	Remotes   []string     `json:"remotes,omitempty"`   // the repo's remotes, when none is origin
 	ReadOnly  bool         `json:"readOnly,omitempty"`  // a pinned or read-only worktree, with nothing to ship
 	Files     []ShipFile   `json:"files,omitempty"`     // uncommitted

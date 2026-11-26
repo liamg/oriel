@@ -40,7 +40,7 @@ type shipRead struct {
 
 // codeRepo is the project as its code host's funcs are asked about it.
 func (s shipRead) codeRepo(id core.SessionID) registry.CodeRepo {
-	return registry.CodeRepo{Session: string(id), Project: s.Project, Remote: s.Origin, Repo: s.Repo, Site: s.Site}
+	return registry.CodeRepo{Session: string(id), Project: s.Project, Remote: s.Origin, Push: s.PushURL, Repo: s.Repo, Site: s.Site}
 }
 
 // words are how the project's host names a pull request.

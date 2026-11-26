@@ -16,7 +16,7 @@ import (
 )
 
 // Flight is a branch on its way to a pull request: what it hasn't committed, how far its base has moved
-// on, and what origin hasn't got.
+// on, and what its push remote hasn't got.
 type Flight struct {
 	Branch      string
 	Base        string      // the ref it's compared with: origin/main, else main
@@ -24,9 +24,9 @@ type Flight struct {
 	Behind      int         // commits on Base that HEAD lacks
 	Conflicts   []string    // files a rebase onto Base would conflict in
 	Commits     []Commit    // HEAD's since Base, newest first
-	Unpushed    []Commit    // of those, what origin's branch lacks: all of them before the first push
-	Pushed      bool        // origin has the branch
-	Replaced    int         // commits on origin's branch HEAD lacks: a rebase since the push rewrote them
+	Unpushed    []Commit    // of those, what the push remote's branch lacks: all of them before the first push
+	Pushed      bool        // the push remote has the branch
+	Replaced    int         // commits on the push remote's branch HEAD lacks: a rebase since the push rewrote them
 }
 
 // ErrConflict is a rebase that stopped on conflicts; it was undone.
@@ -86,10 +86,12 @@ func (r Repo) Flight(ctx context.Context, base string) (*Flight, error) {
 	}
 	f.Commits, _ = r.log(ctx, f.Base+"..HEAD")
 	f.Unpushed = f.Commits
-	if f.Branch != "HEAD" && r.Verify(ctx, "refs/remotes/origin/"+f.Branch) {
+	push := r.trackedPushRemote(ctx, f.Branch)
+	pushed := push + "/" + f.Branch
+	if push != "" && r.Verify(ctx, "refs/remotes/"+pushed) {
 		f.Pushed = true
-		f.Unpushed, _ = r.log(ctx, "origin/"+f.Branch+"..HEAD")
-		if out, err := r.git(ctx, "rev-list", "--count", "HEAD..origin/"+f.Branch); err == nil {
+		f.Unpushed, _ = r.log(ctx, pushed+"..HEAD")
+		if out, err := r.git(ctx, "rev-list", "--count", "HEAD.."+pushed); err == nil {
 			f.Replaced, _ = strconv.Atoi(strings.TrimSpace(string(out)))
 		}
 	}
@@ -149,17 +151,61 @@ func (r Repo) Commit(ctx context.Context, message string, o CommitOpts) (string,
 	return r.commit(ctx, message, o.Trailers, paths)
 }
 
-// Push pushes HEAD to origin's branch, and tracks it. A branch rebased since its last push replaces origin's, with a
-// lease: only while origin's is still what was last fetched, and HEAD was made from it.
+// Push pushes HEAD to the branch on its push remote, and tracks it. A branch rebased since its last push replaces
+// the remote's, with a lease: only while the remote's is still what was last fetched, and HEAD was made from it.
 func (r Repo) Push(ctx context.Context, branch string) error {
 	if branch == "" || branch == "HEAD" {
 		return errors.New("nothing to push: no branch is checked out")
 	}
-	_, err := r.git(ctx, "push", "--quiet", "-u", "--force-with-lease=refs/heads/"+branch, "--force-if-includes", "origin", "HEAD:refs/heads/"+branch)
+	_, err := r.git(ctx, "push", "--quiet", "-u", "--force-with-lease=refs/heads/"+branch, "--force-if-includes", r.PushRemote(ctx, branch), "HEAD:refs/heads/"+branch)
 	return err
 }
 
-// RenameBranch renames branch old to name, and stops it tracking old's upstream: its next push makes name on origin.
+// PushRemote is the remote branch is pushed to, as git chooses it: branch.<name>.pushRemote, then
+// remote.pushDefault, then origin. A fork's checkout sets one so its branches go to the fork while origin stays
+// the repo its PRs are raised on.
+func (r Repo) PushRemote(ctx context.Context, branch string) string {
+	for _, key := range []string{"branch." + branch + ".pushRemote", "remote.pushDefault"} {
+		if out, err := r.git(ctx, "config", "--get", key); err == nil {
+			if name := strings.TrimSpace(string(out)); name != "" {
+				return name
+			}
+		}
+	}
+	return "origin"
+}
+
+// PushURL is the URL branch is pushed to when that isn't origin, as a fork's is; "" when it's origin.
+func (r Repo) PushURL(ctx context.Context, branch string) string {
+	push := r.PushRemote(ctx, branch)
+	if push == "origin" {
+		return ""
+	}
+	if !r.HasRemote(ctx, push) {
+		return push // a URL
+	}
+	// Read as configured: get-url would rewrite it by url.<base>.insteadOf, hiding the host it names.
+	for _, key := range []string{"remote." + push + ".pushurl", "remote." + push + ".url"} {
+		if out, err := r.git(ctx, "config", "--get", key); err == nil {
+			return strings.TrimSpace(string(out))
+		}
+	}
+	return ""
+}
+
+// trackedPushRemote is branch's push remote when it's a remote of the repo's, so it has tracking refs to read; else
+// "". A URL is a push remote git takes, but it has no refs here.
+func (r Repo) trackedPushRemote(ctx context.Context, branch string) string {
+	if branch == "" || branch == "HEAD" {
+		return ""
+	}
+	if push := r.PushRemote(ctx, branch); r.HasRemote(ctx, push) {
+		return push
+	}
+	return ""
+}
+
+// RenameBranch renames branch old to name, and stops it tracking old's upstream: its next push makes name on its push remote.
 func (r Repo) RenameBranch(ctx context.Context, old, name string) error {
 	if _, err := r.git(ctx, "check-ref-format", "--branch", name); err != nil {
 		return fmt.Errorf("%q isn't a branch name git takes", name)
@@ -174,12 +220,12 @@ func (r Repo) RenameBranch(ctx context.Context, old, name string) error {
 	return nil
 }
 
-// Fetch brings origin's branches up to date.
+// Fetch brings origin's branches up to date, and the checked-out branch's push remote's when that isn't origin.
 func (r Repo) Fetch(ctx context.Context) error {
 	return r.fetchOrigin(ctx)
 }
 
-// FetchPrune is Fetch that also drops origin's branches that are gone from it.
+// FetchPrune is Fetch that also drops the remotes' branches that are gone from them.
 func (r Repo) FetchPrune(ctx context.Context) error {
 	return r.fetchOrigin(ctx, "--prune")
 }
@@ -190,8 +236,17 @@ func (r Repo) fetchOrigin(ctx context.Context, flags ...string) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, FetchTimeout)
 	defer cancel()
-	_, err := r.git(ctx, append(append([]string{"fetch", "--quiet"}, flags...), "origin")...)
-	return err
+	fetch := append([]string{"fetch", "--quiet"}, flags...)
+	if _, err := r.git(ctx, append(fetch, "origin")...); err != nil {
+		return err
+	}
+	// The push remote only says whether the branch is pushed: a fork that can't be reached mustn't fail the fetch.
+	if branch, err := r.Branch(ctx); err == nil {
+		if push := r.trackedPushRemote(ctx, branch); push != "" && push != "origin" {
+			_, _ = r.git(ctx, append(fetch, push)...)
+		}
+	}
+	return nil
 }
 
 // Rebase puts the branch's commits on top of onto, carrying uncommitted work over. One that conflicts is undone,

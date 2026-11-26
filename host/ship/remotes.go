@@ -65,3 +65,13 @@ func (x *Ships) ProjectRemote(ctx context.Context, r hostapi.ShipRef) (_ string,
 	}
 	return x.remoteURL(ctx, repo, false), nil
 }
+
+// ProjectPushURL is the URL a session's project's branch is pushed to when that isn't origin, as a fork's is.
+func (x *Ships) ProjectPushURL(ctx context.Context, r hostapi.ShipRef) (_ string, err error) {
+	defer x.env.Recover("ProjectPushURL", &err)
+	_, p, repo, err := hostcore.ProjectRepo(ctx, x.env.Git, x.st, x.deps.Kinds, r.Session, r.Project)
+	if err != nil {
+		return "", err
+	}
+	return repo.PushURL(ctx, p.Branch), nil
+}
