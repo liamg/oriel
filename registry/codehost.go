@@ -281,8 +281,9 @@ func (s HostSite) Label() string {
 type CodeRepo struct {
 	Session string `json:"session,omitempty"`
 	Project string `json:"project,omitempty"`
-	Remote  string `json:"remote"` // origin's URL
-	Repo    string `json:"repo"`   // its name on the host: "acme/api"
+	Remote  string `json:"remote"`         // origin's URL
+	Push    string `json:"push,omitempty"` // the URL its branch is pushed to when its PR is raised elsewhere: a fork's
+	Repo    string `json:"repo"`           // its name on the host: "acme/api"
 	Site    Site   `json:"site"`
 }
 

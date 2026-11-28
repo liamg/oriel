@@ -330,6 +330,7 @@ func (x *Ship) prFields(c *ui.Ctx, se core.SessionState, s shipRead, f *prForm) 
 			c.Text("t", what, widget.UIFont(12.5, th.C(theme.FgMuted)))
 		})
 	}
+	x.remotePickers(c, se, s, locked)
 	prui.SectionCap(c, "TITLE")
 	first := !f.edited
 	typed := false
@@ -432,4 +433,37 @@ func (x *Ship) reviewerRows(c *ui.Ctx, s shipRead, f *prForm, locked bool) {
 
 func remove(xs []string, s string) []string {
 	return slices.DeleteFunc(slices.Clone(xs), func(x string) bool { return x == s })
+}
+
+// remotePickers pick where the branch is pushed and where its PR is raised, when the checkout has more than one remote
+// to pick from. A raised PR's are shown as they are: its head and base repo can't move.
+func (x *Ship) remotePickers(c *ui.Ctx, se core.SessionState, s shipRead, locked bool) {
+	if len(s.Targets) < 2 {
+		return
+	}
+	th := c.Theme()
+	short := s.words().Short
+	if s.PR.Open() || locked {
+		c.Text("remotes", fmt.Sprintf("pushed to %s · %s on %s", s.PushRemote, short, s.PRRemote), widget.MonoFont(10.5, th.C(theme.FgFaint)))
+		return
+	}
+	names := make([]string, len(s.Targets))
+	for i, r := range s.Targets {
+		names[i] = r.Name
+	}
+	c.Row("remotes", ui.Style{W: ui.Flex(1), Gap: 14, Cross: ui.Center}, func(c *ui.Ctx) {
+		for _, p := range []struct{ key, cap, label, arg, now string }{
+			{"push", "PUSH TO", "Push to", "push", s.PushRemote},
+			{"pr", "OPEN " + strings.ToUpper(short) + " ON", "Open " + short + " on", "pr", s.PRRemote},
+		} {
+			c.Row(p.key, ui.Style{Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
+				prui.SectionCap(c, p.cap)
+				at := slices.Index(names, p.now)
+				if widget.Segmented(c, "pick", names, &at, widget.SegmentedOpts{Label: p.label, Help: "git/ship#fork"}) {
+					x.run("ship.remotes.set", registry.Args{"id": string(se.ID), "project": s.Project, p.arg: names[at]})
+				}
+			})
+		}
+	})
+	c.Box("sp-remotes", ui.Style{H: ui.Px(4)}, nil)
 }

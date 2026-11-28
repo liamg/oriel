@@ -98,8 +98,9 @@ commits to push (`ship.all.push`).
 A step that can't run says why when the pointer rests on it: Push with no origin to push to, when not on a branch
 or not on the session's,
 or with nothing origin hasn't got; any step while another of the project's runs. Every disabled button with a
-reason shows it the same way (`widget.ButtonOpts.Why`). Oriel pushes to the remote named `origin`: a repo whose remote
-has another name is told so, with the names it has. The repo's remote is read again whenever its git config changes,
+reason shows it the same way (`widget.ButtonOpts.Why`). The branch is pushed where git would push it:
+`branch.<name>.pushRemote`, then `remote.pushDefault`, then `origin` ([Forks](#fork)). A repo with no remote named
+`origin` is told so, with the names it has. The repo's remote is read again whenever its git config changes,
 on **Read again** (↻), and on every read while it seemed to have none.
 
 After a rebase, the branch has rewritten commits origin already has ("n rewritten"), and Push reads **Force push**.
@@ -117,7 +118,27 @@ the tab shows the PR itself (below), headed with a badge of where it stands: **M
 **Closed** (red) over anything a reviewer said, then **Changes requested** (amber), **Approved** (green), **Draft** or
 **Open**, and from Approved on its boxes are bordered in that colour; **Edit PR** there brings the form back, **Update PR** saves it and
 **Cancel** leaves it as it was. **Push + raise all** raises every project's in merge order. A description is sent as
-written: Oriel adds nothing to it, and takes out the list of linked PRs earlier versions added.
+written: Oriel adds nothing to it, and takes out the list of linked PRs earlier versions added. A repo with a fork
+beside origin also shows **PUSH TO** and **OPEN PR ON** above the title ([Forks](#fork)).
+
+## Forks {#fork}
+
+A checkout can have a fork beside origin, the repo it was forked from. Add it as a remote of its own
+(`git remote add fork https://github.com/you/api.git`). Then, on the Raise PR tab, **PUSH TO** picks the remote the
+branch is pushed to, and **OPEN PR ON** the one its PR is raised on (`ship.remotes.set`, with `push` and `pr` as
+remote names):
+
+- Pushed to the fork, raised on origin: the usual fork PR. The PR names its branch by the fork's owner
+  (`you:my-branch`), and its checks are read at its head commit.
+- Pushed to origin and raised on origin: for a repo you can push to.
+- Pushed to the fork and raised on the fork: a PR on your own fork's main.
+
+The picks are kept in the repo's git config, for that branch only: the push in git's own `branch.<name>.pushRemote`,
+the PR in `branch.<name>.orielPrRemote`. A pick that git would make anyway isn't written, so
+`git config remote.pushDefault fork` makes the fork every branch's push by default. Behind, rebase and "push main
+first" compare the branch with the PR remote's base (`fork/main`), which **↻** fetches too. Once the PR is raised its
+remotes stay as they are: the rows say where it's pushed and where it's open. A PR pushed to one repo and raised on
+another needs GitHub; other hosts take only the picks where both are the same remote.
 
 ## The PR {#pr}
 
@@ -185,7 +206,8 @@ click one to open it on its code host.
 
 ## Code hosts {#hosts}
 
-A project's PR goes to the code host its origin is on. github.com, gitlab.com and dev.azure.com are known by name. For
+A project's PR goes to the code host its PR remote is on: origin, unless the branch picks another
+([Forks](#fork)). github.com, gitlab.com and dev.azure.com are known by name. For
 a server of your own, Oriel looks in turn at `code.hosts` (hostname → host), the servers gh and glab are logged into,
 and then asks the server itself, once and without a token. A URL whose shape says whose it is (`/_git/` is Azure
 DevOps) isn't enough to let that host's plugin reach the server: a notice offers to set it up. If none of those tells,

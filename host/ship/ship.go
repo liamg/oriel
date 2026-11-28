@@ -1,6 +1,7 @@
 package ship
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -76,6 +77,8 @@ func (x *Ships) shipProject(ctx context.Context, se core.SessionState, p core.Pr
 	s.HasOrigin = s.Origin != ""
 	if !s.HasOrigin {
 		s.Remotes, _ = repo.Remotes(ctx)
+	} else if s.Branch != "" {
+		x.shipRemotes(ctx, repo, &s)
 	}
 	if s.ReadOnly {
 		return s
@@ -95,8 +98,9 @@ func (x *Ships) shipProject(ctx context.Context, se core.SessionState, p core.Pr
 	if x.deps.Kinds.Spec(se).Can(core.OwnsBranch) {
 		s.Off = hostcore.OffBranchOf(ctx, x.st, se, p, repo)
 	}
+	prRemote := cmp.Or(s.PRRemote, "origin")
 	if s.Base == "" {
-		s.Base = strings.TrimPrefix(f.Base, "origin/")
+		s.Base = strings.TrimPrefix(strings.TrimPrefix(f.Base, "origin/"), prRemote+"/")
 	}
 	for _, fs := range f.Uncommitted {
 		s.Files = append(s.Files, hostapi.ShipFile{Path: fs.Path, Code: string(fs.Code), Add: fs.Add, Del: fs.Del, Binary: fs.Binary})
@@ -105,7 +109,7 @@ func (x *Ships) shipProject(ctx context.Context, se core.SessionState, p core.Pr
 	s.Head, _ = repo.Head(ctx)
 	if s.Base != "" && repo.HasBranch(ctx, s.Base) {
 		if mb, err := repo.MergeBaseOf(ctx, "HEAD", "refs/heads/"+s.Base); err == nil {
-			if n, err := repo.CountCommits(ctx, mb, "refs/remotes/origin/"+s.Base); err == nil {
+			if n, err := repo.CountCommits(ctx, mb, "refs/remotes/"+prRemote+"/"+s.Base); err == nil {
 				s.BaseAhead = n
 			}
 		}

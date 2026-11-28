@@ -1,6 +1,7 @@
 package ship
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -40,8 +41,11 @@ type shipRead struct {
 
 // codeRepo is the project as its code host's funcs are asked about it.
 func (s shipRead) codeRepo(id core.SessionID) registry.CodeRepo {
-	return registry.CodeRepo{Session: string(id), Project: s.Project, Remote: s.Origin, Repo: s.Repo, Site: s.Site}
+	return registry.CodeRepo{Session: string(id), Project: s.Project, Remote: prRemote(s.Ship), Push: s.PushURL, Repo: s.Repo, Site: s.Site}
 }
+
+// prRemote is the URL of the remote s raises its PR on: origin's, unless its branch picks another.
+func prRemote(s hostapi.Ship) string { return cmp.Or(s.PRURL, s.Origin) }
 
 // words are how the project's host names a pull request.
 func (s shipRead) words() registry.Words { return prui.WordsOf(s.CodeHost) }
@@ -88,14 +92,15 @@ func (x *Ship) withPRs(ctx context.Context, id core.SessionID, ships []hostapi.S
 	var wg sync.WaitGroup
 	for i, s := range ships {
 		out[i] = shipRead{Ship: s, GitRead: x.now()}
-		hs, repo, ok := kit.Sites(x.h).Remote(s.Origin)
+		remote := prRemote(s)
+		hs, repo, ok := kit.Sites(x.h).Remote(remote)
 		if !ok {
-			hostname, _, parsed := registry.ParseRemote(s.Origin)
+			hostname, _, parsed := registry.ParseRemote(remote)
 			if !parsed {
 				continue
 			}
 			if _, ok = kit.Sites(x.h).Probe(ctx, hostname); ok {
-				hs, repo, ok = kit.Sites(x.h).Remote(s.Origin)
+				hs, repo, ok = kit.Sites(x.h).Remote(remote)
 			}
 			if !ok {
 				out[i].UnknownHost = hostname

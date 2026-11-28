@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -125,5 +126,114 @@ func TestGatewayRunsOnTheHostAndLendsTheSSHAgent(t *testing.T) {
 	if r := s.allowed(id, b.Root(), "oriel__ssh_agent", map[string]any{"why": "private deps", "minutes": 2}); r.IsError ||
 		!strings.Contains(r.Text(), "The ssh-agent is available until") {
 		t.Errorf("ssh_agent: %q", r.Text())
+	}
+}
+
+// A checkout of a fork ships through the gateway as it does on the host: oriel__push and oriel__pull use the
+// branch's push remote, and oriel__pr_create raises the PR on origin's repo from the fork's branch.
+// spec/git-docs/remote.txt: "remote.pushDefault:: The remote to push to by default."
+// spec/github-rest/pulls.json, create's head: "For cross-repository pull requests in the same network, namespace
+// `head` with a user like this: `username:branch`."
+func TestGatewayShipsFromAFork(t *testing.T) {
+	s := newSandboxRig(t)
+	bin := t.TempDir()
+	calls := filepath.Join(bin, "calls")
+	fake := "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + calls + "\necho https://github.com/acme/pricing/pull/7\n"
+	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(fake), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	fork := filepath.Join(t.TempDir(), "fork.git")
+	s.repo.Git("init", "-q", "--bare", fork)
+	s.repo.Git("remote", "set-url", "origin", "https://github.com/acme/pricing.git")
+	s.repo.Git("config", "url."+s.remote+".insteadOf", "https://github.com/acme/pricing.git")
+	s.repo.Git("remote", "add", "fork", "https://github.com/you/pricing.git")
+	s.repo.Git("config", "url."+fork+".insteadOf", "https://github.com/you/pricing.git")
+	s.repo.Git("config", "remote.pushDefault", "fork")
+
+	id, _, b := s.sandboxed()
+	p, _ := s.session(id).Primary()
+	if err := os.WriteFile(filepath.Join(p.Dir, "new.go"), []byte("package pricing\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if r := s.allowed(id, b.Root(), "oriel__commit", map[string]any{"message": "Add new.go"}); r.IsError {
+		t.Fatalf("commit: %s", r.Text())
+	}
+	if r := s.allowed(id, b.Root(), "oriel__push", map[string]any{}); r.IsError {
+		t.Fatalf("push: %s", r.Text())
+	}
+	heads := func(remote string) string {
+		out, err := exec.Command("git", "-C", remote, "branch", "--list", p.Branch).CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", remote, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if heads(fork) == "" || heads(s.remote) != "" {
+		t.Fatalf("the branch is on the fork: %q, on origin: %q", heads(fork), heads(s.remote))
+	}
+
+	// Someone else pushes to the fork's branch: a pull brings it.
+	other := filepath.Join(t.TempDir(), "other")
+	if out, err := exec.Command("git", "clone", "-q", "-b", p.Branch, fork, other).CombinedOutput(); err != nil {
+		t.Fatalf("clone: %v\n%s", err, out)
+	}
+	if err := os.WriteFile(filepath.Join(other, "theirs.go"), []byte("package pricing\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"add", "theirs.go"}, {"commit", "-q", "-m", "Theirs"}, {"push", "-q", "origin", p.Branch}} {
+		if out, err := exec.Command("git", append([]string{"-C", other}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	if r := s.allowed(id, b.Root(), "oriel__pull", map[string]any{}); r.IsError {
+		t.Fatalf("pull: %s", r.Text())
+	}
+	if _, err := os.Stat(filepath.Join(p.Dir, "theirs.go")); err != nil {
+		t.Fatalf("the pull didn't bring the fork's commit: %v", err)
+	}
+
+	if r := s.allowed(id, b.Root(), "oriel__pr_create", map[string]any{"title": "feat: new", "body": "New."}); r.IsError {
+		t.Fatalf("pr_create: %s", r.Text())
+	}
+	got, err := os.ReadFile(calls)
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := strings.Split(strings.TrimSpace(string(got)), "\n")
+	flag := func(name string) string {
+		if i := slices.Index(args, name); i >= 0 && i+1 < len(args) {
+			return args[i+1]
+		}
+		return ""
+	}
+	if flag("--repo") != "github.com/acme/pricing" || flag("--head") != "you:"+p.Branch {
+		t.Errorf("gh %q", args)
+	}
+
+	// A PR picked to go on the fork itself is raised there, from its own branch.
+	s.repo.Git("config", "branch."+p.Branch+".orielPrRemote", "fork")
+	if r := s.allowed(id, b.Root(), "oriel__pr_create", map[string]any{"title": "feat: new", "body": "New."}); r.IsError {
+		t.Fatalf("pr_create on the fork: %s", r.Text())
+	}
+	if got, err = os.ReadFile(calls); err != nil {
+		t.Fatal(err)
+	}
+	args = strings.Split(strings.TrimSpace(string(got)), "\n")
+	if flag("--repo") != "github.com/you/pricing" || flag("--head") != p.Branch {
+		t.Errorf("gh on the fork %q", args)
+	}
+
+	// Pushed to origin with the PR on the fork: the head is origin's branch.
+	s.repo.Git("config", "branch."+p.Branch+".pushRemote", "origin")
+	if r := s.allowed(id, b.Root(), "oriel__pr_create", map[string]any{"title": "feat: new", "body": "New."}); r.IsError {
+		t.Fatalf("pr_create from origin: %s", r.Text())
+	}
+	if got, err = os.ReadFile(calls); err != nil {
+		t.Fatal(err)
+	}
+	args = strings.Split(strings.TrimSpace(string(got)), "\n")
+	if flag("--repo") != "github.com/you/pricing" || flag("--head") != "acme:"+p.Branch {
+		t.Errorf("gh from origin onto the fork %q", args)
 	}
 }

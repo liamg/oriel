@@ -87,11 +87,11 @@ func Builtins(h Host) map[string]Builtin {
 			n, err := h.Commit(ctx, in.Project, in.Message, in.Files)
 			return toolResult(err, fmt.Sprintf("Committed %d file(s).", n)), nil
 		})
-	add("push", "Push this workspace's branch to origin, from the host.", schema(map[string]any{"project": projectProp}), false,
+	add("push", "Push this workspace's branch to its push remote (origin, or a fork set by remote.pushDefault), from the host.", schema(map[string]any{"project": projectProp}), false,
 		sync(h.Push, "Pushed."))
-	add("pull", "Pull the branch from origin, fast-forward only, on the host.", schema(map[string]any{"project": projectProp}), false,
+	add("pull", "Pull the branch from its push remote, fast-forward only, on the host.", schema(map[string]any{"project": projectProp}), false,
 		sync(h.Pull, "Pulled."))
-	add("fetch", "Fetch origin, on the host.", schema(map[string]any{"project": projectProp}), false,
+	add("fetch", "Fetch origin, and the branch's push remote when it's a fork, on the host.", schema(map[string]any{"project": projectProp}), false,
 		sync(h.Fetch, "Fetched."))
 	add("pr_create", "Open the pull request, from the saved PR draft unless a title and body are given.",
 		schema(map[string]any{"title": strProp, "body": strProp, "project": projectProp}), false,
