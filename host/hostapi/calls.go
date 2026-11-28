@@ -135,14 +135,16 @@ type ShipCalls interface {
 	NextPR(ctx context.Context, r NextPRReq) error
 	UpdatePR(ctx context.Context, r UpdatePRReq) (map[string]PRMove, error)
 	ShipBranch(ctx context.Context, r ShipRef) (string, error)
+	ShipSetRemotes(ctx context.Context, r RemotesReq) error
 	SawPR(r PRSeenReq) error
 }
 
 // CodeHostCalls are the code hosts' pull requests and review threads: the registry's "host.codehosts" service.
 type CodeHostCalls interface {
-	// ProjectRemote is origin's URL in a session's project.
+	// ProjectRemote is the URL of the remote a session's project raises its PR on: origin's, unless the branch picks
+	// another.
 	ProjectRemote(ctx context.Context, r ShipRef) (string, error)
-	// ProjectPushURL is the URL a session's project's branch is pushed to when that isn't origin; "" when it is.
+	// ProjectPushURL is the URL a session's project's branch is pushed to when its PR is raised elsewhere; "" when not.
 	ProjectPushURL(ctx context.Context, r ShipRef) (string, error)
 	MarkHostResolved(r ResolveReq) error
 	MirrorReview(ctx context.Context, r MirrorReviewReq) error

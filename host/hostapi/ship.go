@@ -31,26 +31,31 @@ type PRSeenReq struct {
 
 // Ship is a project on its way to a merged pull request.
 type Ship struct {
-	Project   string       `json:"project"`
-	Branch    string       `json:"branch,omitempty"`
-	Base      string       `json:"base,omitempty"`      // the branch it merges into: main
-	Default   string       `json:"default,omitempty"`   // the repo's default branch, when it has it locally: main
-	HasOrigin bool         `json:"hasOrigin,omitempty"` // it has an origin to push to
-	Origin    string       `json:"origin,omitempty"`    // origin's URL
-	PushURL   string       `json:"pushURL,omitempty"`   // where the branch is pushed when that isn't origin: a fork's URL
-	Remotes   []string     `json:"remotes,omitempty"`   // the repo's remotes, when none is origin
-	ReadOnly  bool         `json:"readOnly,omitempty"`  // a pinned or read-only worktree, with nothing to ship
-	Files     []ShipFile   `json:"files,omitempty"`     // uncommitted
-	Behind    int          `json:"behind,omitempty"`    // commits on the base it lacks
-	BaseAhead int          `json:"baseAhead,omitempty"` // commits it has from the local base that origin's lacks: a PR would show them again
-	Conflicts []string     `json:"conflicts,omitempty"`
-	Commits   int          `json:"commits,omitempty"` // on the branch since its base
-	Unpushed  []ShipCommit `json:"unpushed,omitempty"`
-	First     ShipCommit   `json:"first,omitzero"` // the branch's own first commit, pushed or not
-	Pushed    bool         `json:"pushed,omitempty"`
-	Head      string       `json:"head,omitempty"`     // the commit checked out
-	Replaced  int          `json:"replaced,omitempty"` // commits on origin's branch a rebase rewrote: the next push replaces them
-	Synced    time.Time    `json:"synced,omitzero"`    // when it was last rebased onto its base from here
+	Project   string `json:"project"`
+	Branch    string `json:"branch,omitempty"`
+	Base      string `json:"base,omitempty"`      // the branch it merges into: main
+	Default   string `json:"default,omitempty"`   // the repo's default branch, when it has it locally: main
+	HasOrigin bool   `json:"hasOrigin,omitempty"` // it has an origin to push to
+	Origin    string `json:"origin,omitempty"`    // origin's URL
+	PushURL   string `json:"pushURL,omitempty"`   // where the branch is pushed when its PR is raised elsewhere: a fork's URL
+	PRURL     string `json:"prURL,omitempty"`     // the repo its PR is raised on when that isn't origin's
+	// The remotes the branch is pushed to and has its PR raised on, picked from Targets.
+	PushRemote string       `json:"pushRemote,omitempty"`
+	PRRemote   string       `json:"prRemote,omitempty"`
+	Targets    []ShipRemote `json:"targets,omitempty"`   // the repo's remotes, when it has origin and another
+	Remotes    []string     `json:"remotes,omitempty"`   // the repo's remotes, when none is origin
+	ReadOnly   bool         `json:"readOnly,omitempty"`  // a pinned or read-only worktree, with nothing to ship
+	Files      []ShipFile   `json:"files,omitempty"`     // uncommitted
+	Behind     int          `json:"behind,omitempty"`    // commits on the base it lacks
+	BaseAhead  int          `json:"baseAhead,omitempty"` // commits it has from the local base that the PR remote's lacks: a PR would show them again
+	Conflicts  []string     `json:"conflicts,omitempty"`
+	Commits    int          `json:"commits,omitempty"` // on the branch since its base
+	Unpushed   []ShipCommit `json:"unpushed,omitempty"`
+	First      ShipCommit   `json:"first,omitzero"` // the branch's own first commit, pushed or not
+	Pushed     bool         `json:"pushed,omitempty"`
+	Head       string       `json:"head,omitempty"`     // the commit checked out
+	Replaced   int          `json:"replaced,omitempty"` // commits on origin's branch a rebase rewrote: the next push replaces them
+	Synced     time.Time    `json:"synced,omitzero"`    // when it was last rebased onto its base from here
 	// CommitDraft is the commit message drafted for it (Body), PRDraft the pull request's.
 	CommitDraft Draft    `json:"commitDraft,omitzero"`
 	PRDraft     Draft    `json:"prDraft,omitzero"`
@@ -109,6 +114,20 @@ type DraftReq struct {
 	Title   string         `json:"title,omitempty"`
 	Body    string         `json:"body"`
 	Drop    bool           `json:"drop,omitempty"`
+}
+
+// ShipRemote is one of a repo's remotes, with its URL as configured.
+type ShipRemote struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+// RemotesReq picks where a project's branch is pushed and where its PR is raised: remotes' names, "" for as it is.
+type RemotesReq struct {
+	Session core.SessionID `json:"session"`
+	Project string         `json:"project"`
+	Push    string         `json:"push,omitempty"`
+	PR      string         `json:"pr,omitempty"`
 }
 
 // RenameReq renames a project's branch.

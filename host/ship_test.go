@@ -259,3 +259,48 @@ func TestShipSaysWhichRemotesARepoHasWithoutOrigin(t *testing.T) {
 		}
 	}
 }
+
+// A checkout with a fork beside origin lists both, and a branch can be pushed to either and have its PR raised on
+// either: a PR on the fork's own main is compared with the fork's main.
+// spec/git-docs/branch.txt: "branch.<name>.pushRemote:: When on branch <name>, it overrides `branch.<name>.remote`
+// for pushing."
+func TestShipPicksWhereABranchIsPushedAndItsPRRaised(t *testing.T) {
+	r := newRig(t)
+	blog, _ := githubRepo(t, "blog", map[string]string{"post.md": "# One\n"})
+	forks := t.TempDir()
+	blog.Git("init", "-q", "--bare", "-b", "main", filepath.Join(forks, "blog.git"))
+	blog.Git("remote", "add", "fork", "https://github.com/you/blog.git")
+	blog.Git("config", "url."+forks+"/.insteadOf", "https://github.com/you/")
+	blog.Write(map[string]string{"post.md": "# One, on the fork\n"})
+	blog.Commit("You", "fork only")
+	blog.Git("push", "-q", "fork", "main")
+	blog.Git("switch", "-q", "-c", "two")
+	id := r.start(core.SessionSpec{Kind: core.KindDirect, Dir: blog.Dir})
+	p, _ := r.session(id).Primary()
+	ctx := context.Background()
+
+	s := r.ship(id, false)[p.Name]
+	want := []hostapi.ShipRemote{{Name: "fork", URL: "https://github.com/you/blog.git"}, {Name: "origin", URL: "https://github.com/acme/blog.git"}}
+	if !slices.Equal(s.Targets, want) || s.PushRemote != "origin" || s.PRRemote != "origin" || s.PRURL != "" {
+		t.Fatalf("before picking: targets %v, push %q, PR %q at %q", s.Targets, s.PushRemote, s.PRRemote, s.PRURL)
+	}
+	if s.BaseAhead != 1 {
+		t.Fatalf("main's fork-only commit isn't on origin: base ahead %d", s.BaseAhead)
+	}
+	if err := r.w.code.ShipSetRemotes(ctx, hostapi.RemotesReq{Session: id, Project: p.Name, Push: "fork", PR: "fork"}); err != nil {
+		t.Fatal(err)
+	}
+	s = r.ship(id, true)[p.Name]
+	if s.PushRemote != "fork" || s.PRRemote != "fork" || s.PRURL != "https://github.com/you/blog.git" || s.PushURL != "" {
+		t.Fatalf("after picking the fork: %+v", s)
+	}
+	if s.Base != "main" || s.BaseAhead != 0 {
+		t.Fatalf("against the fork's main: base %q, base ahead %d", s.Base, s.BaseAhead)
+	}
+	if got, err := r.w.code.ProjectRemote(ctx, hostapi.ShipRef{Session: id, Project: p.Name}); err != nil || got != "https://github.com/you/blog.git" {
+		t.Errorf("the PR's remote is %q, %v", got, err)
+	}
+	if err := r.w.code.ShipSetRemotes(ctx, hostapi.RemotesReq{Session: id, Project: p.Name, Push: "gone"}); err == nil {
+		t.Error("picked a remote the repo hasn't got")
+	}
+}

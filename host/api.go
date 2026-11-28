@@ -118,6 +118,9 @@ func (w *Host) UpdatePR(ctx context.Context, r hostapi.UpdatePRReq) (map[string]
 func (w *Host) ShipBranch(ctx context.Context, r hostapi.ShipRef) (string, error) {
 	return w.code.ShipBranch(ctx, r)
 }
+func (w *Host) ShipSetRemotes(ctx context.Context, r hostapi.RemotesReq) error {
+	return w.code.ShipSetRemotes(ctx, r)
+}
 func (w *Host) SawPR(r hostapi.PRSeenReq) error { return w.code.SawPR(r) }
 
 // The host's hostapi.CodeHostCalls

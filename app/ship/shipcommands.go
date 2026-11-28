@@ -324,8 +324,8 @@ func (x *Ship) raiseReq(ctx registry.Ctx, se core.SessionState, p string, a regi
 		return prReq{}, fmt.Errorf("%s's %s needs a title", p, s.words().Short)
 	}
 	if !s.PR.Open() && s.BaseAhead > 0 {
-		return prReq{}, fmt.Errorf("%s: push %s first: it has %s origin hasn't, which the %s would show again", p, s.Base,
-			words.Counted(s.BaseAhead, "commit"), s.words().Short)
+		return prReq{}, fmt.Errorf("%s: push %s first: it has %s %s hasn't, which the %s would show again", p, s.Base,
+			words.Counted(s.BaseAhead, "commit"), cmp.Or(s.PRRemote, "origin"), s.words().Short)
 	}
 	if v, _ := x.h.Fire(ctx, "ShipRaise", p, ev); v.Veto {
 		f.veto = v.Reason

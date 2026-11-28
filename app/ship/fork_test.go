@@ -18,7 +18,7 @@ import (
 // spec/github-rest/pulls.json, create's head: "For cross-repository pull requests in the same network, namespace
 // `head` with a user like this: `username:branch`."
 func TestShipRaisesAPRFromAFork(t *testing.T) {
-	s, hub, se, fork := forkRaised(t)
+	s, hub, se, fork := forkRaised(t, "origin")
 	x := shipOf(s)
 	if got := git(t, fork, "log", "-1", "--format=%s", se.Branch); strings.TrimSpace(got) != "feat(api): more routes" {
 		t.Errorf("the fork's branch is at %q", got)
@@ -35,10 +35,27 @@ func TestShipRaisesAPRFromAFork(t *testing.T) {
 	}
 }
 
+// A branch whose PR is picked to go on the fork itself has it raised there, from the fork's own branch.
+// spec/github-rest/pulls.json, create's head: "The name of the branch where your changes are implemented."
+func TestShipRaisesAPROnTheForkItself(t *testing.T) {
+	s, hub, se, _ := forkRaised(t, "fork")
+	x := shipOf(s)
+	if prs := hub.PRs("acme/search-api"); len(prs) != 0 {
+		t.Fatalf("PRs on acme/search-api: %+v", prs)
+	}
+	prs := hub.PRs("you/search-api")
+	if len(prs) != 1 || prs[0].Head != se.Branch || prs[0].HeadOwner != "you" {
+		t.Fatalf("the PR on you/search-api: %+v", prs)
+	}
+	if sh, _ := x.ShipOf(se.ID, "search-api"); sh.PR.Number != prs[0].Number || sh.Repo != "you/search-api" {
+		t.Errorf("the Ship page's PR is %+v on %q", sh.PR, sh.Repo)
+	}
+}
+
 // Merging a fork's PR with its branch deleted deletes it on the fork: upstream's branch of that name, if any, isn't
 // the PR's.
 func TestShipMergeDeletesAForksBranchOnTheFork(t *testing.T) {
-	s, hub, se, _ := forkRaised(t)
+	s, hub, se, _ := forkRaised(t, "origin")
 	x := shipOf(s)
 	pr := hub.PRs("acme/search-api")[0]
 	hub.SetMergeable("acme/search-api", pr.Number, "MERGEABLE", "CLEAN")
@@ -57,7 +74,7 @@ func TestShipMergeDeletesAForksBranchOnTheFork(t *testing.T) {
 // A fork's PR has its checks read at its head commit: its branch isn't on origin's repo, and a branch there of the
 // same name is another's.
 func TestShipReadsAForkPRsChecksAtItsHead(t *testing.T) {
-	s, hub, se, _ := forkRaised(t)
+	s, hub, se, _ := forkRaised(t, "origin")
 	pr := hub.PRs("acme/search-api")[0]
 	head := strings.Repeat("ab", 20)
 	hub.AddCommit("acme/search-api", pr.Number, head)
@@ -70,9 +87,9 @@ func TestShipReadsAForkPRsChecksAtItsHead(t *testing.T) {
 	}
 }
 
-// forkRaised is shipScene with search-api's checkout pushing to a fork, you/search-api, and its PR raised from one
-// commit. fork is the fork's bare repo.
-func forkRaised(t *testing.T) (s *apptest.Scene, hub *ghtest.Server, se core.SessionState, fork string) {
+// forkRaised is shipScene with search-api's checkout pushing to a fork, you/search-api, and its PR raised on the
+// remote pr names from one commit. fork is the fork's bare repo.
+func forkRaised(t *testing.T, pr string) (s *apptest.Scene, hub *ghtest.Server, se core.SessionState, fork string) {
 	t.Helper()
 	s, lw, hub, se, _ := shipScene(t)
 	x := shipOf(s)
@@ -84,6 +101,9 @@ func forkRaised(t *testing.T) (s *apptest.Scene, hub *ghtest.Server, se core.Ses
 	git(t, dir, "remote", "add", "fork", "https://github.com/you/search-api.git")
 	git(t, dir, "config", "url."+forks+"/.insteadOf", "https://github.com/you/")
 	git(t, dir, "config", "remote.pushDefault", "fork")
+	if pr != "origin" {
+		git(t, dir, "config", "branch."+se.Branch+".orielPrRemote", pr)
+	}
 
 	writeFiles(t, dir, map[string]string{"internal/api/usage/routes.go": "package usage\n\nvar Routes = 2\n"})
 	agent.Call(t, "commit_draft", map[string]any{"project": "search-api", "message": "feat(api): more routes"})

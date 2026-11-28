@@ -210,4 +210,30 @@ func TestGatewayShipsFromAFork(t *testing.T) {
 	if flag("--repo") != "github.com/acme/pricing" || flag("--head") != "you:"+p.Branch {
 		t.Errorf("gh %q", args)
 	}
+
+	// A PR picked to go on the fork itself is raised there, from its own branch.
+	s.repo.Git("config", "branch."+p.Branch+".orielPrRemote", "fork")
+	if r := s.allowed(id, b.Root(), "oriel__pr_create", map[string]any{"title": "feat: new", "body": "New."}); r.IsError {
+		t.Fatalf("pr_create on the fork: %s", r.Text())
+	}
+	if got, err = os.ReadFile(calls); err != nil {
+		t.Fatal(err)
+	}
+	args = strings.Split(strings.TrimSpace(string(got)), "\n")
+	if flag("--repo") != "github.com/you/pricing" || flag("--head") != p.Branch {
+		t.Errorf("gh on the fork %q", args)
+	}
+
+	// Pushed to origin with the PR on the fork: the head is origin's branch.
+	s.repo.Git("config", "branch."+p.Branch+".pushRemote", "origin")
+	if r := s.allowed(id, b.Root(), "oriel__pr_create", map[string]any{"title": "feat: new", "body": "New."}); r.IsError {
+		t.Fatalf("pr_create from origin: %s", r.Text())
+	}
+	if got, err = os.ReadFile(calls); err != nil {
+		t.Fatal(err)
+	}
+	args = strings.Split(strings.TrimSpace(string(got)), "\n")
+	if flag("--repo") != "github.com/you/pricing" || flag("--head") != "acme:"+p.Branch {
+		t.Errorf("gh from origin onto the fork %q", args)
+	}
 }

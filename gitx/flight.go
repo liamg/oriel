@@ -32,20 +32,41 @@ type Flight struct {
 // ErrConflict is a rebase that stopped on conflicts; it was undone.
 var ErrConflict = errors.New("the rebase conflicts")
 
-// FlightBase is the ref a branch based on base is compared with: origin's, when there is one.
+// FlightBase is the ref a branch based on base is compared with: its PR remote's, else origin's, when there is one.
 func (r Repo) FlightBase(ctx context.Context, base string) string {
 	base = strings.TrimPrefix(base, "origin/")
+	br, _ := r.Branch(ctx)
 	if base == "" {
-		br, _ := r.Branch(ctx)
-		return r.BaseRef(ctx, br)
+		return r.defaultBase(ctx, br)
 	}
-	if r.Verify(ctx, "refs/remotes/origin/"+base) {
-		return "origin/" + base
+	for _, remote := range slices.Compact([]string{r.PRRemote(ctx, br), "origin"}) {
+		if r.Verify(ctx, "refs/remotes/"+remote+"/"+base) {
+			return remote + "/" + base
+		}
 	}
 	if r.Verify(ctx, "refs/heads/"+base) {
 		return base
 	}
 	return ""
+}
+
+// defaultBase is the base a branch with none named is compared with: the worktree's set base, else its PR remote's
+// default branch (that remote's HEAD, else the branch origin's default is named), else BaseRef's.
+func (r Repo) defaultBase(ctx context.Context, branch string) string {
+	ref := r.BaseRef(ctx, branch)
+	pr := r.PRRemote(ctx, branch)
+	if pr == "origin" || r.setBase(ctx) != "" {
+		return ref
+	}
+	if out, err := r.git(ctx, "rev-parse", "--abbrev-ref", pr+"/HEAD"); err == nil {
+		if got := strings.TrimSpace(string(out)); got != "" && got != pr+"/HEAD" {
+			return got
+		}
+	}
+	if name, ok := strings.CutPrefix(ref, "origin/"); ok && r.Verify(ctx, "refs/remotes/"+pr+"/"+name) {
+		return pr + "/" + name
+	}
+	return ref
 }
 
 // Flight reads the branch's way to a pull request against base ("main"; "" for origin's default).
@@ -175,10 +196,11 @@ func (r Repo) PushRemote(ctx context.Context, branch string) string {
 	return "origin"
 }
 
-// PushURL is the URL branch is pushed to when that isn't origin, as a fork's is; "" when it's origin.
+// PushURL is the URL branch is pushed to when that isn't the remote its PR is raised on, as a fork's is: the PR's
+// head is then named by that repo's owner. "" when they're the same.
 func (r Repo) PushURL(ctx context.Context, branch string) string {
 	push := r.PushRemote(ctx, branch)
-	if push == "origin" {
+	if push == r.PRRemote(ctx, branch) {
 		return ""
 	}
 	if !r.HasRemote(ctx, push) {
@@ -191,6 +213,56 @@ func (r Repo) PushURL(ctx context.Context, branch string) string {
 		}
 	}
 	return ""
+}
+
+// PRRemote is the remote branch's pull request is raised on: branch.<name>.orielPrRemote when it names one of the
+// repo's remotes (a fork, for a PR on its own main), else origin. Git has no setting of its own for it.
+func (r Repo) PRRemote(ctx context.Context, branch string) string {
+	if branch != "" && branch != "HEAD" {
+		if out, err := r.git(ctx, "config", "--get", "branch."+branch+".orielPrRemote"); err == nil {
+			if name := strings.TrimSpace(string(out)); name != "" && r.HasRemote(ctx, name) {
+				return name
+			}
+		}
+	}
+	return "origin"
+}
+
+// SetBranchRemotes sets where branch is pushed and where its PR is raised, each one of the repo's remotes; "" leaves
+// one as it is. A choice git's defaults already make (remote.pushDefault, origin) is left to them, not written down.
+func (r Repo) SetBranchRemotes(ctx context.Context, branch, push, pr string) error {
+	if branch == "" || branch == "HEAD" {
+		return errors.New("no branch is checked out")
+	}
+	for _, set := range []struct {
+		key, remote string
+		resolve     func(context.Context, string) string
+	}{{"pushRemote", push, r.PushRemote}, {"orielPrRemote", pr, r.PRRemote}} {
+		if set.remote == "" {
+			continue
+		}
+		if !r.HasRemote(ctx, set.remote) {
+			return fmt.Errorf("there's no remote called %s", set.remote)
+		}
+		key := "branch." + branch + "." + set.key
+		_, _ = r.git(ctx, "config", "--unset", key) // a key that isn't set is fine
+		if set.resolve(ctx, branch) == set.remote {
+			continue
+		}
+		if _, err := r.git(ctx, "config", key, set.remote); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// RemoteURL is a remote's URL as configured: url.<base>.insteadOf would rewrite it, hiding the host it names.
+func (r Repo) RemoteURL(ctx context.Context, name string) string {
+	out, err := r.git(ctx, "config", "--get", "remote."+name+".url")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
 }
 
 // trackedPushRemote is branch's push remote when it's a remote of the repo's, so it has tracking refs to read; else
@@ -240,10 +312,13 @@ func (r Repo) fetchOrigin(ctx context.Context, flags ...string) error {
 	if _, err := r.git(ctx, append(fetch, "origin")...); err != nil {
 		return err
 	}
-	// The push remote only says whether the branch is pushed: a fork that can't be reached mustn't fail the fetch.
+	// The branch's own remotes say whether it's pushed and how far its PR's base has moved: a fork that can't be
+	// reached mustn't fail the fetch.
 	if branch, err := r.Branch(ctx); err == nil {
-		if push := r.trackedPushRemote(ctx, branch); push != "" && push != "origin" {
-			_, _ = r.git(ctx, append(fetch, push)...)
+		for _, remote := range slices.Compact([]string{r.trackedPushRemote(ctx, branch), r.PRRemote(ctx, branch)}) {
+			if remote != "" && remote != "origin" {
+				_, _ = r.git(ctx, append(fetch, remote)...)
+			}
 		}
 	}
 	return nil

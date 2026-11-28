@@ -260,6 +260,92 @@ func TestPushGoesToThePushRemote(t *testing.T) {
 	}
 }
 
+// A branch can raise its PR on a remote other than origin (a fork's own main): Oriel keeps that remote in
+// branch.<name>.orielPrRemote, beside git's branch.<name>.pushRemote, and the branch is compared with that remote's
+// base.
+func TestTheBranchsPRRemote(t *testing.T) {
+	ctx := context.Background()
+	work, upstream := flightFixture(t)
+	r := gitx.Repo{Dir: work.Dir}
+	if got := r.PRRemote(ctx, "feature"); got != "origin" {
+		t.Fatalf("with none set: %q", got)
+	}
+	fork := filepath.Join(t.TempDir(), "fork.git")
+	upstream.Git("init", "-q", "--bare", "-b", "main", fork)
+	work.Git("remote", "add", "fork", fork)
+	work.Git("push", "-q", "fork", "origin/main:refs/heads/main")
+	forkSeed := &gittest.Repo{T: t, Dir: filepath.Join(t.TempDir(), "seed"), When: upstream.When}
+	upstream.Git("clone", "-q", fork, forkSeed.Dir)
+	forkSeed.Write(map[string]string{"FORK": "only on the fork\n"})
+	forkSeed.Commit("You", "fork only")
+	forkSeed.Git("push", "-q", "origin", "main")
+
+	if err := r.SetBranchRemotes(ctx, "feature", "fork", "fork"); err != nil {
+		t.Fatal(err)
+	}
+	if push, pr := r.PushRemote(ctx, "feature"), r.PRRemote(ctx, "feature"); push != "fork" || pr != "fork" {
+		t.Fatalf("after setting both to fork: push %q, PR %q", push, pr)
+	}
+	if got := r.RemoteURL(ctx, "fork"); got != fork {
+		t.Fatalf("fork's URL is %q", got)
+	}
+	if err := r.Fetch(ctx); err != nil {
+		t.Fatal(err)
+	}
+	f, err := r.Flight(ctx, "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Base != "fork/main" || f.Behind != 1 {
+		t.Fatalf("against the fork's main: base %q, behind %d", f.Base, f.Behind)
+	}
+	if f, err = r.Flight(ctx, ""); err != nil || f.Base != "fork/main" {
+		t.Fatalf("with no base named, against the fork's default: %+v, %v", f, err)
+	}
+	// A base set for the worktree (a review's PR base) stands over the PR remote's default.
+	if err := r.SetBase(ctx, "origin/main"); err != nil {
+		t.Fatal(err)
+	}
+	if f, err = r.Flight(ctx, ""); err != nil || f.Base != "origin/main" {
+		t.Fatalf("with a base set: %+v, %v", f, err)
+	}
+	if err := r.SetBase(ctx, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.PushURL(ctx, "feature"); got != "" {
+		t.Fatalf("pushed where its PR is raised, the push URL is %q", got)
+	}
+	// Pushed to origin, PR on the fork: the PR's head is origin's branch, so its URL is named.
+	if err := r.SetBranchRemotes(ctx, "feature", "origin", ""); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := r.PushURL(ctx, "feature"), r.RemoteURL(ctx, "origin"); got != want {
+		t.Fatalf("pushed to origin for a PR on the fork: push URL %q, want %q", got, want)
+	}
+
+	// Back to origin for both: the settings are taken off, so git's own defaults apply again.
+	if err := r.SetBranchRemotes(ctx, "feature", "origin", "origin"); err != nil {
+		t.Fatal(err)
+	}
+	if out := work.Git("config", "--list"); strings.Contains(out, "branch.feature.pushremote") || strings.Contains(out, "branch.feature.orielprremote") {
+		t.Fatalf("settings left behind:\n%s", out)
+	}
+	if f, _ = r.Flight(ctx, "main"); f == nil || f.Base != "origin/main" {
+		t.Fatalf("back on origin: %+v", f)
+	}
+	// With remote.pushDefault on the fork, origin has to be written down for the branch.
+	work.Git("config", "remote.pushDefault", "fork")
+	if err := r.SetBranchRemotes(ctx, "feature", "origin", ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.PushRemote(ctx, "feature"); got != "origin" {
+		t.Fatalf("origin picked over remote.pushDefault=fork: %q", got)
+	}
+	if err := r.SetBranchRemotes(ctx, "feature", "gone", ""); err == nil {
+		t.Fatal("set a push remote the repo hasn't got")
+	}
+}
+
 // A push remote that isn't a remote's name (one that's gone, or a URL) leaves origin's fetch working.
 func TestABadPushRemoteStillFetchesOrigin(t *testing.T) {
 	for _, push := range []string{"gone", filepath.Join(t.TempDir(), "elsewhere.git")} {

@@ -235,8 +235,7 @@ func (g gatewayHost) CreatePR(ctx context.Context, project, title, body string) 
 	if err != nil {
 		return "", err
 	}
-	origin, _ := r.Origin(ctx)
-	if base, ok := gh.ParseRepo(origin); ok {
+	if base, ok := gh.ParseRepo(r.RemoteURL(ctx, r.PRRemote(ctx, branch))); ok {
 		// gh would pick the repo from the checkout's remotes, and may pick the fork.
 		repo = []string{"--repo", "github.com/" + base.String()}
 		if fork, ok := gh.ParseRepo(r.PushURL(ctx, branch)); ok && !strings.EqualFold(fork.Owner, base.Owner) {
