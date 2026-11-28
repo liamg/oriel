@@ -146,6 +146,9 @@ func (x *Ship) branchCommands() []registry.Command {
 					return c.ShipRename(ctx, hostapi.RenameReq{Session: se.ID, Project: p, Name: name})
 				})
 			})},
+		{ID: "ship.remotes.set", Grant: string(plugin.CapGit), Title: "Pick where a project's branch is pushed and where its PR is raised, by remote name: {project}, {push}, {pr}",
+			Available: inFront, Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("pr"), registry.StringArg("project"), registry.StringArg("push")},
+			Run: run(x.setRemotes)},
 		{ID: "ship.branch.back", Grant: string(plugin.CapGit), Title: "Put a project's worktree back on the session's branch for it: {project}", Available: inFront,
 			Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("project")}, Run: run(func(_ registry.Ctx, se core.SessionState, p string, _ registry.Args) error {
 				return x.step(se.ID, p, "Switching back", func(ctx context.Context, c hostapi.ShipCalls) error {
@@ -401,4 +404,16 @@ func (x *Ship) raiseAll(ctx registry.Ctx, se core.SessionState) error {
 		}
 	})
 	return nil
+}
+
+// setRemotes picks a project's push and PR remotes, refused once its PR is raised: the PR's head and base repo are
+// fixed by then.
+func (x *Ship) setRemotes(_ registry.Ctx, se core.SessionState, p string, a registry.Args) error {
+	s, _ := x.ship(se.ID, p)
+	if s.PR.Open() {
+		return fmt.Errorf("%s: its %s is raised, from where it's pushed to where it's open", p, s.words().Short)
+	}
+	return x.step(se.ID, p, "Picking remotes", func(ctx context.Context, c hostapi.ShipCalls) error {
+		return c.ShipSetRemotes(ctx, hostapi.RemotesReq{Session: se.ID, Project: p, Push: a.String("push"), PR: a.String("pr")})
+	})
 }

@@ -1,6 +1,7 @@
 package ship_test
 
 import (
+	"context"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -87,9 +88,63 @@ func TestShipReadsAForkPRsChecksAtItsHead(t *testing.T) {
 	}
 }
 
-// forkRaised is shipScene with search-api's checkout pushing to a fork, you/search-api, and its PR raised on the
-// remote pr names from one commit. fork is the fork's bare repo.
+// The Raise PR tab picks where the branch is pushed and where its PR is raised, from the checkout's remotes; once
+// the PR is raised, they stay as they are.
+// spec/git-docs/branch.txt: "branch.<name>.pushRemote:: When on branch <name>, it overrides `branch.<name>.remote`
+// for pushing."
+func TestShipPicksTheRemotesOnTheRaiseTab(t *testing.T) {
+	s, hub, se, _ := forkCommitted(t, false)
+	x := shipOf(s)
+	s.Run("ship.pr.open", registry.Args{"project": "search-api"})
+	s.Until("the pickers", func() bool { shipIdle(s); return s.Has("PUSH TO", "OPEN PR ON") })
+	s.Lint("the Raise PR tab's remote pickers")
+	s.Click(apptest.Centre(s.Within("Push to", "fork").Bounds), 0)
+	shipSettle(s, t, "the push remote", func() bool { sh, _ := x.ShipOf(se.ID, "search-api"); return sh.PushRemote == "fork" })
+	s.Click(apptest.Centre(s.Within("Open PR on", "fork").Bounds), 0)
+	shipSettle(s, t, "the PR remote", func() bool { sh, _ := x.ShipOf(se.ID, "search-api"); return sh.PRRemote == "fork" })
+	dir := shipDir(se, "search-api")
+	if got := strings.TrimSpace(git(t, dir, "config", "branch."+se.Branch+".pushRemote")); got != "fork" {
+		t.Errorf("branch.%s.pushRemote = %q", se.Branch, got)
+	}
+
+	s.ClickOn("Push + raise PR")
+	shipSettle(s, t, "the PR", func() bool {
+		sh, _ := x.ShipOf(se.ID, "search-api")
+		return sh.PR != nil && x.Doing(se.ID, "search-api") == ""
+	})
+	if prs := hub.PRs("you/search-api"); len(prs) != 1 || prs[0].Head != se.Branch {
+		t.Fatalf("the PR on you/search-api: %+v", prs)
+	}
+	err := s.Registry().Run(context.Background(), "ship.remotes.set", registry.Args{"project": "search-api", "push": "origin"})
+	if err == nil || !strings.Contains(err.Error(), "raised") {
+		t.Errorf("picked a remote for a raised PR: %v", err)
+	}
+	if got := strings.TrimSpace(git(t, dir, "config", "branch."+se.Branch+".pushRemote")); got != "fork" {
+		t.Errorf("after the PR is raised, branch.%s.pushRemote = %q", se.Branch, got)
+	}
+}
+
+// forkRaised is forkCommitted pushing to the fork, with its PR raised on the remote pr names.
 func forkRaised(t *testing.T, pr string) (s *apptest.Scene, hub *ghtest.Server, se core.SessionState, fork string) {
+	t.Helper()
+	s, hub, se, fork = forkCommitted(t, true)
+	x := shipOf(s)
+	if pr != "origin" {
+		git(t, shipDir(se, "search-api"), "config", "branch."+se.Branch+".orielPrRemote", pr)
+		s.Run("ship.refresh", nil)
+		shipSettle(s, t, "the PR remote", func() bool { sh, _ := x.ShipOf(se.ID, "search-api"); return sh.PRRemote == pr })
+	}
+	s.ClickOn("Push + raise PR")
+	shipSettle(s, t, "the PR", func() bool {
+		sh, _ := x.ShipOf(se.ID, "search-api")
+		return sh.PR != nil && x.Doing(se.ID, "search-api") == ""
+	})
+	return s, hub, se, fork
+}
+
+// forkCommitted is shipScene with a fork of search-api, you/search-api, beside origin, and one commit on its branch;
+// pushDefault pushes to the fork by default. fork is the fork's bare repo.
+func forkCommitted(t *testing.T, pushDefault bool) (s *apptest.Scene, hub *ghtest.Server, se core.SessionState, fork string) {
 	t.Helper()
 	s, lw, hub, se, _ := shipScene(t)
 	x := shipOf(s)
@@ -100,9 +155,8 @@ func forkRaised(t *testing.T, pr string) (s *apptest.Scene, hub *ghtest.Server, 
 	git(t, forks, "init", "-q", "--bare", "-b", "main", fork)
 	git(t, dir, "remote", "add", "fork", "https://github.com/you/search-api.git")
 	git(t, dir, "config", "url."+forks+"/.insteadOf", "https://github.com/you/")
-	git(t, dir, "config", "remote.pushDefault", "fork")
-	if pr != "origin" {
-		git(t, dir, "config", "branch."+se.Branch+".orielPrRemote", pr)
+	if pushDefault {
+		git(t, dir, "config", "remote.pushDefault", "fork")
 	}
 
 	writeFiles(t, dir, map[string]string{"internal/api/usage/routes.go": "package usage\n\nvar Routes = 2\n"})
@@ -116,10 +170,5 @@ func forkRaised(t *testing.T, pr string) (s *apptest.Scene, hub *ghtest.Server, 
 	})
 	s.ClickOn("Commit all")
 	shipSettle(s, t, "the commit", func() bool { sh, _ := x.ShipOf(se.ID, "search-api"); return sh.Commits == 1 && len(sh.Files) == 0 })
-	s.ClickOn("Push + raise PR")
-	shipSettle(s, t, "the PR", func() bool {
-		sh, _ := x.ShipOf(se.ID, "search-api")
-		return sh.PR != nil && x.Doing(se.ID, "search-api") == ""
-	})
 	return s, hub, se, fork
 }
