@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/gitx"
 	"github.com/liamg/oriel/host/hostapi"
 	"github.com/liamg/oriel/host/hostcore"
 	gh "github.com/liamg/oriel/integ/github"
@@ -162,7 +163,20 @@ func (g gatewayHost) Push(ctx context.Context, project string) error {
 	if err != nil {
 		return err
 	}
-	return g.keyed(ctx, p, "git push", "push", "origin", "HEAD:refs/heads/"+branch)
+	r, err := g.repo(p)
+	if err != nil {
+		return err
+	}
+	return g.keyed(ctx, p, "git push", "push", r.PushRemote(ctx, branch), "HEAD:refs/heads/"+branch)
+}
+
+// repo is the project's checkout as gitx reads it, with the host's git environment.
+func (g gatewayHost) repo(p core.Project) (gitx.Repo, error) {
+	env, err := g.b.d.Env.Git.GitEnv(p.Dir)
+	if err != nil {
+		return gitx.Repo{}, err
+	}
+	return gitx.Repo{Dir: p.Dir, Env: env}, nil
 }
 
 func (g gatewayHost) Pull(ctx context.Context, project string) error {
@@ -174,7 +188,11 @@ func (g gatewayHost) Pull(ctx context.Context, project string) error {
 	if err != nil {
 		return err
 	}
-	return g.keyed(ctx, p, "git pull", "pull", "--ff-only", "origin", branch)
+	r, err := g.repo(p)
+	if err != nil {
+		return err
+	}
+	return g.keyed(ctx, p, "git pull", "pull", "--ff-only", r.PushRemote(ctx, branch), branch)
 }
 
 func (g gatewayHost) Fetch(ctx context.Context, project string) error {
@@ -182,7 +200,11 @@ func (g gatewayHost) Fetch(ctx context.Context, project string) error {
 	if err != nil {
 		return err
 	}
-	return g.keyed(ctx, p, "git fetch origin", "fetch", "origin")
+	r, err := g.repo(p)
+	if err != nil {
+		return err
+	}
+	return g.b.d.RunAwaitingKey(ctx, g.b.id, "git fetch", p.Name, r.Fetch)
 }
 
 // keyed runs host git in a project for the gateway, asking for a security-key touch while it waits on one.
@@ -208,7 +230,20 @@ func (g gatewayHost) CreatePR(ctx context.Context, project, title, body string) 
 	if strings.TrimSpace(title) == "" {
 		return "", gateway.ErrNoDraft
 	}
-	out, err := g.GH(ctx, p.Name, "pr", "create", "--title", title, "--body", body, "--head", branch)
+	head, repo := branch, []string(nil)
+	r, err := g.repo(p)
+	if err != nil {
+		return "", err
+	}
+	origin, _ := r.Origin(ctx)
+	if base, ok := gh.ParseRepo(origin); ok {
+		// gh would pick the repo from the checkout's remotes, and may pick the fork.
+		repo = []string{"--repo", "github.com/" + base.String()}
+		if fork, ok := gh.ParseRepo(r.PushURL(ctx, branch)); ok && !strings.EqualFold(fork.Owner, base.Owner) {
+			head = fork.Owner + ":" + branch
+		}
+	}
+	out, err := g.GH(ctx, p.Name, append([]string{"pr", "create", "--title", title, "--body", body, "--head", head}, repo...)...)
 	if err != nil {
 		return "", err
 	}
