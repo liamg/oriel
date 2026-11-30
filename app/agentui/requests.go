@@ -608,7 +608,11 @@ func (x *Requests) threadsSource() uireg.PickerSource {
 			now := time.Now()
 			for _, t := range x.visible(se, &requestsState{}) {
 				g := kit.GroupOf(t)
-				it := uireg.PickerItem{ID: string(t.ID), Label: t.Heading(), Detail: threadPlace(t), Note: widget.AgoLabel(now, t.Updated),
+				detail := threadPlace(t)
+				if p := projectBadge(se, t); p != "" {
+					detail = p + " · " + detail
+				}
+				it := uireg.PickerItem{ID: string(t.ID), Label: t.Heading(), Detail: detail, Note: widget.AgoLabel(now, t.Updated),
 					IconStyle: groupTokens[g].Name(), Data: t}
 				if g == kit.GroupNeedsYou {
 					it.Boost = 30

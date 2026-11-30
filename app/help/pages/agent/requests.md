@@ -16,6 +16,10 @@ Every request of the session in front, grouped by what it waits on: **Working** 
 agent answered: it never resolves a request, you do), **Open** (queued behind the turn, or a btw), **Resolved**. `j` and `k` move, `⏎` writes to the selected
 one, `o` opens its anchor in the editor and `R` resolves it.
 
+A review comment mirrored from a pull request is badged with it (**PR #57**, **MR !12** on GitLab), and in a session
+on more than one repo every request on a repo is badged with its name, so one repo's comments can be told from
+another's. The threads picker (`␣r`) shows the repo too, so typing its name narrows to its requests.
+
 ## Search
 
 Narrows the list to requests whose title or comments hold the words.
