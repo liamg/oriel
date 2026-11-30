@@ -1,0 +1,118 @@
+{
+ "org-members": {
+  "path": "/orgs/{org}/members",
+  "summary": "List organization members",
+  "description": "List all users who are members of an organization. If the authenticated user is also a member of this organization then both concealed and public members will be returned.",
+  "parameters": [
+   {
+    "$ref": "#/components/parameters/org"
+   },
+   {
+    "name": "filter",
+    "description": "Filter members returned in the list. `2fa_disabled` means that only members without [two-factor authentication](https://github.com/blog/1614-two-factor-authentication) enabled will be returned. `2fa_insecure` means that only members with [insecure 2FA methods](https://docs.github.com/organizations/keeping-your-organization-secure/managing-two-factor-authentication-for-your-organization/requiring-two-factor-authentication-in-your-organization#requiring-secure-methods-of-two-factor-authentication-in-your-organization) will be returned. These options are only available for organization owners.",
+    "in": "query",
+    "required": false,
+    "schema": {
+     "type": "string",
+     "enum": [
+      "2fa_disabled",
+      "2fa_insecure",
+      "all"
+     ],
+     "default": "all"
+    }
+   },
+   {
+    "name": "role",
+    "description": "Filter members returned by their role.",
+    "in": "query",
+    "required": false,
+    "schema": {
+     "type": "string",
+     "enum": [
+      "all",
+      "admin",
+      "member"
+     ],
+     "default": "all"
+    }
+   },
+   {
+    "$ref": "#/components/parameters/per-page"
+   },
+   {
+    "$ref": "#/components/parameters/page"
+   }
+  ]
+ },
+ "org-teams": {
+  "path": "/orgs/{org}/teams",
+  "summary": "List teams",
+  "description": "Lists all teams in an organization that are visible to the authenticated user.",
+  "parameters": [
+   {
+    "$ref": "#/components/parameters/org"
+   },
+   {
+    "$ref": "#/components/parameters/per-page"
+   },
+   {
+    "$ref": "#/components/parameters/page"
+   },
+   {
+    "$ref": "#/components/parameters/team-type"
+   }
+  ]
+ },
+ "collaborators": {
+  "path": "/repos/{owner}/{repo}/collaborators",
+  "summary": "List repository collaborators",
+  "description": "For organization-owned repositories, the list of collaborators includes outside collaborators, organization members that are direct collaborators, organization members with access through team memberships, organization members with access through default organization permissions, and organization owners.\nThe `permissions` hash returned in the response contains the base role permissions of the collaborator. The `role_name` is the highest role assigned to the collaborator after considering all sources of grants, including: repo, teams, organization, and enterprise.\nThere is presently not a way to differentiate between an organization level grant and a repository level grant from this endpoint response.\n\nTeam members will include the members of child teams.\n\nThe authenticated user must have write, maintain, or admin privileges on the repository to use this endpoint. For organization-owned repositories, the authenticated user needs to be a member of the organization.\nOAuth app tokens and personal access tokens (classic) need the `read:org` and `repo` scopes to use this endpoint.",
+  "parameters": [
+   {
+    "$ref": "#/components/parameters/owner"
+   },
+   {
+    "$ref": "#/components/parameters/repo"
+   },
+   {
+    "name": "affiliation",
+    "description": "Filter collaborators returned by their affiliation. `outside` means all outside collaborators of an organization-owned repository. `direct` means all collaborators with permissions to an organization-owned repository, regardless of organization membership status. `all` means all collaborators the authenticated user can see.",
+    "in": "query",
+    "required": false,
+    "schema": {
+     "type": "string",
+     "enum": [
+      "outside",
+      "direct",
+      "all"
+     ],
+     "default": "all"
+    }
+   },
+   {
+    "name": "permission",
+    "description": "Filter collaborators by the permissions they have on the repository. If not specified, all collaborators will be returned.",
+    "in": "query",
+    "required": false,
+    "schema": {
+     "type": "string",
+     "enum": [
+      "pull",
+      "triage",
+      "moderate",
+      "push",
+      "maintain",
+      "admin"
+     ]
+    }
+   },
+   {
+    "$ref": "#/components/parameters/per-page"
+   },
+   {
+    "$ref": "#/components/parameters/page"
+   }
+  ]
+ }
+}

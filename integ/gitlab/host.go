@@ -229,6 +229,34 @@ func (c Client) RequestReviewers(ctx context.Context, path string, pr registry.P
 	return c.call(ctx, "PUT", fmt.Sprintf("/projects/%s/merge_requests/%d", project(path), pr.Number), map[string]any{"reviewer_ids": ids}, nil)
 }
 
+// maxPeoplePages are the most pages of 100 a listing of a project's members reads.
+const maxPeoplePages = 30
+
+// People are who a project's merge requests can ask to review: its members, those it has through its groups too.
+// GitLab has no team reviewers, so no groups.
+func (c Client) People(ctx context.Context, path string) ([]registry.Person, error) {
+	var out []registry.Person
+	for page := 1; page <= maxPeoplePages; page++ {
+		var got []struct {
+			Username string `json:"username"`
+			Name     string `json:"name"`
+			State    string `json:"state"`
+		}
+		if err := c.call(ctx, "GET", fmt.Sprintf("/projects/%s/members/all?per_page=100&page=%d", project(path), page), nil, &got); err != nil {
+			return out, err
+		}
+		for _, u := range got {
+			if u.State == "" || u.State == "active" {
+				out = append(out, registry.Person{Login: u.Username, Name: u.Name})
+			}
+		}
+		if len(got) < 100 {
+			break
+		}
+	}
+	return out, nil
+}
+
 // Checks are the jobs of a merge request's head pipeline.
 func (c Client) Checks(ctx context.Context, path string, pr registry.PR) ([]registry.Check, error) {
 	m, err := c.MR(ctx, path, pr.Number)

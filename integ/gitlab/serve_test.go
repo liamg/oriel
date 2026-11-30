@@ -447,3 +447,21 @@ func TestServeThreadsWithoutAwards(t *testing.T) {
 		t.Errorf("threads %+v", got.Threads)
 	}
 }
+
+// people answers the project's members, those it has through its groups too, with their names.
+func TestServePeople(t *testing.T) {
+	g := gitlabtest.New(t)
+	conn := keyed(t, g)
+	g.AddProject("acme/api", "merge", "default_off")
+	g.SetMember("acme/api", "priya-k", 30)
+	g.SetMember("acme/api", "mkhan", 40)
+	var got struct{ People []registry.Person }
+	repo := Repo{Remote: "https://gitlab.com/acme/api.git", Repo: "acme/api", Site: Public}
+	if err := conn.Call(t.Context(), "people", Params{Repo: repo}, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := []registry.Person{{Login: "mkhan", Name: "Mkhan"}, {Login: "priya-k", Name: "Priya-k"}}
+	if !slices.Equal(got.People, want) {
+		t.Errorf("people %+v, want %+v", got.People, want)
+	}
+}

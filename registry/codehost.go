@@ -55,6 +55,9 @@ type CodeHost struct {
 	Ready            func(ctx context.Context, r CodeRepo, pr PR) error
 	RequestReviewers func(ctx context.Context, r CodeRepo, pr PR, who []string) error
 	Checks           func(ctx context.Context, r CodeRepo, pr PR) ([]Check, error)
+	// People are who the repo's pull requests can ask to review: the members of the org or group that owns it, and
+	// its teams ("@acme/platform"), which the reviewer field offers as it's typed into.
+	People func(ctx context.Context, r CodeRepo) ([]Person, error)
 
 	// Threads are the PR's review threads and its conversation, mirrored into the session's threads; Reply posts the
 	// user's forwarded draft on one (with no ID, the conversation) and answers the new comment's id.
@@ -81,6 +84,13 @@ type CodeHost struct {
 	Allowance func(ctx context.Context) ([]Allowance, error)
 
 	Source string
+}
+
+// Person is someone a pull request can ask to review, or a team of them.
+type Person struct {
+	Login string `json:"login"`          // what's asked: "jkowalski", "@acme/platform"
+	Name  string `json:"name,omitempty"` // shown beside it
+	Team  bool   `json:"team,omitempty"`
 }
 
 // Allowance is what's left of one of a code host's rate limits until it resets ("graphql": 1200 of 5000 points).

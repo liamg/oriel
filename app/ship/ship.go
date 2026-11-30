@@ -77,6 +77,7 @@ type Ship struct {
 	opened  map[string]bool // the PRs read open by this process, by URL
 	movedOn map[string]bool // the merged PRs whose next PR has been started, or is waiting, by URL
 	cache   prCache
+	people  peopleCache // who each org's PRs can ask to review
 
 	// On the loop: what's typed, by session/project.
 	commits  map[string]*commitForm

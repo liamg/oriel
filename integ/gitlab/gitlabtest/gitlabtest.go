@@ -512,6 +512,16 @@ func (g *GitLab) projectRoute(w http.ResponseWriter, method, path string, seg []
 			}
 		}
 		reply(w, 404, map[string]string{"message": "404 Not found"})
+	case len(seg) == 2 && seg[0] == "members" && seg[1] == "all" && method == "GET":
+		out := []map[string]any{}
+		if q.Get("page") == "1" {
+			for i, u := range g.users {
+				if g.members[path+"/"+u] > 0 {
+					out = append(out, map[string]any{"id": i + 1, "username": u, "name": strings.ToUpper(u[:1]) + u[1:], "state": "active"})
+				}
+			}
+		}
+		reply(w, 200, out)
 	case len(seg) == 3 && seg[0] == "members" && seg[1] == "all":
 		id := num(2)
 		if id < 1 || id > len(g.users) || g.members[path+"/"+g.users[id-1]] == 0 {

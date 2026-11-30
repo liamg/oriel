@@ -111,7 +111,9 @@ someone else pushed to the branch since, the push is refused and nothing of thei
 
 **Raise PR…** opens a main tab: the title, the body (the agent's draft, else the first commit's message and the repo's template) with a preview,
 reviewers (CODEOWNERS of the change first; add or take off any), and the session's other PRs it ships with, in merge
-order. **Push +
+order. Typing in **Add a reviewer** offers the people and teams of the repo's org that match, as its code host lists
+them (read once an hour): ↓ and ↑ move through them, ⏎ or Tab adds one, and a click adds one too. Any login or
+`org/team` can still be typed and added with ⏎. **Push +
 raise PR** pushes and raises it, **Raise as draft** raises it as a draft, **Save draft** keeps what's written. While
 it's being created (or updated) the form is locked and says so beside a spinner. As soon as the code host answers,
 the tab shows the PR itself (below), headed with a badge of where it stands: **Merged** (purple) or

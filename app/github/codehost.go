@@ -59,7 +59,7 @@ func (x *Host) Activate(_ context.Context, h plugin.Host) error {
 			Command: []string{"gh", "auth", "token", "--hostname", "{host}"}, Optional: true},
 		CLIConfig: registry.CLIConfig{Path: "gh/hosts.yml"},
 		Requested: x.requested, Authored: x.authored, Lookup: x.lookup, Checkout: githubCheckout, Submit: x.submit, React: x.react, Unreact: x.unreact,
-		ForBranch: x.forBranch, Create: x.create, Edit: x.edit, Ready: x.ready, RequestReviewers: x.reviewers, Checks: x.checks,
+		ForBranch: x.forBranch, Create: x.create, Edit: x.edit, Ready: x.ready, RequestReviewers: x.reviewers, Checks: x.checks, People: x.people,
 		MergeMethods: x.mergeMethods, Blockers: x.blockers, Merge: x.merge, Threads: x.threads, Reply: x.reply, Resolve: x.resolve,
 		Reactions: githubReactions, ReactNote: x.reactNote,
 		Template: githubTemplate, Owners: githubOwners, Allowance: x.allowance}))
@@ -501,6 +501,19 @@ func (x *Host) reviewers(ctx context.Context, r registry.CodeRepo, pr registry.P
 		return err
 	}
 	return c.RequestReviewers(ctx, repo, n, who)
+}
+
+func (x *Host) people(ctx context.Context, r registry.CodeRepo) ([]registry.Person, error) {
+	c, repo, err := x.repo(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	ps, err := c.People(ctx, repo)
+	out := make([]registry.Person, len(ps))
+	for i, p := range ps {
+		out[i] = registry.Person(p)
+	}
+	return out, err
 }
 
 // checks are the checks on the PR's branch (a fork's PR's: its head commit), the first failing Actions job's with its
