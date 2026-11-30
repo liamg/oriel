@@ -24,11 +24,11 @@ text "WK" @1347.8063,28.779999 #7c7566 JetBrains Mono 10.5
 rect 1368.9938,23 44x4 fill #24221d radius 2
 rect 1368.9938,23 31.23999x4 fill #ff9b45 radius 2
 text "71%" @1420.9938,28.779999 #ece6d8 JetBrains Mono 10.5
-text "INBOX" @1466.775,27.279999 #b3ab99 JetBrains Mono 10.5
-rect 1505.7438,16 15.40625x15 fill #b98aff radius 7.5
-text "1" @1510.7438,26.740002 #141006 JetBrains Mono 9
-rect 1539.15,13 46.849976x18.539999 radius 4 stroke 1 #332f27
-text "⌥ HUD" @1546.15,25.689999 #b3ab99 JetBrains Mono 9.5
+text "INBOX" @1466.775,28.779999 #b3ab99 JetBrains Mono 10.5
+rect 1505.7438,17.5 15.40625x15 fill #b98aff radius 7.5
+text "1" @1510.7438,28.240002 #141006 JetBrains Mono 9
+rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
+text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
 rect 0,50 44x924 fill #0c0c0b
 clip 0,50 43x924 r 0
   text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1
@@ -368,16 +368,16 @@ clip 44,50 1556x924 r 0
   pop
 pop
 rect 0,974 1600x26 fill #0c0c0b
-rect 0,974 71.1225x26 fill #ffd23f
+rect 0,980.07 71.1225x13.859985 fill #ffd23f
 text "NORMAL" @12,990.78 #141006 JetBrains Mono 10.5
 text "✕" @87.1225,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @98.71625,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @119.31,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @130.90375,990.95996 #b3ab99 JetBrains Mono 11
-text "Go · utf-8 · LF" @1351.375,984.71 #b3ab99 JetBrains Mono 10.5
+text "Go · utf-8 · LF" @1351.375,990.78 #b3ab99 JetBrains Mono 10.5
 text "wrap" @1466.2812,990.78 #7c7566 JetBrains Mono 10.5
-text "40:1" @1508.6562,984.71 #b3ab99 JetBrains Mono 10.5
-text "≡ 50%" @1551.0312,984.71 #b3ab99 JetBrains Mono 10.5
+text "40:1" @1508.6562,990.78 #b3ab99 JetBrains Mono 10.5
+text "≡ 50%" @1551.0312,990.78 #b3ab99 JetBrains Mono 10.5
 clip 0,50 43x924 r 0
   rect 22.09375,263 13.40625x13.5 fill #ff9b45 radius 6.75
   text "2" @26.09375,272.81003 #141006 JetBrains Mono 8.5

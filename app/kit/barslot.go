@@ -44,7 +44,17 @@ func BarSlot(c *ui.Ctx, h plugin.Host, slot string, vc uireg.ViewCtx) {
 			n = inds.Node(c, *p.ind)
 		}
 		if n != nil {
-			c.Row(p.key, ui.Style{H: ui.Flex(1), Cross: ui.Center}, func(c *ui.Ctx) { c.Node(n) })
+			c.Row(p.key, ui.Style{H: ui.Flex(1), Cross: ui.Center}, func(c *ui.Ctx) { barItem(c, n) })
 		}
 	}
+}
+
+// barItem is n on the bar's middle line. A Func is held to the size of what it draws (left to itself it grows to the
+// bar's height, its contents at the top), so the slot centres it.
+func barItem(c *ui.Ctx, n ui.Node) {
+	if f, ok := n.(*ui.Func); ok {
+		c.Box(f.Key, ui.Style{Dir: ui.Column}, f.Fn)
+		return
+	}
+	c.Node(n)
 }
