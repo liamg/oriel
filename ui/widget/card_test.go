@@ -2,6 +2,7 @@ package widget
 
 import (
 	"image/color"
+	"strings"
 	"testing"
 	"time"
 
@@ -47,6 +48,29 @@ func TestActionCard(t *testing.T) {
 	h.keys("+N")
 	if picked != 2 {
 		t.Errorf("⇧n on the card picked %d, want Deny with note", picked)
+	}
+}
+
+// A title or detail longer than the card wraps onto more lines, every word of it drawn, rather than being cut off.
+func TestActionCardWrapsLongText(t *testing.T) {
+	title := "Is pricing.RoundMinor safe to call for JPY amounts, given that the currency table has no minor unit for it?"
+	detail := "from tom, who's changing the rounding in the checkout service and wants to know before merging"
+	h := newHarness(t, theme.Dark, render.Point{X: 360, Y: 400}, func(c *ui.Ctx) {
+		ActionCard(c, "card", ActionCardOpts{Kicker: "agentbus · question", Title: title, Detail: detail, Tone: col(c, tCardFg),
+			Help: "test/card", Actions: []CardAction{{Label: "Later", Key: "l"}}}, func(c *ui.Ctx) {})
+	})
+	h.frame()
+	h.frame()
+	for _, whole := range []string{title, detail} {
+		var lines []string
+		for _, s := range h.texts() {
+			if len(s) > 1 && strings.Contains(whole, s) { // not a key cap
+				lines = append(lines, s)
+			}
+		}
+		if len(lines) < 2 || strings.Join(lines, " ") != whole {
+			t.Errorf("%q drawn as %q", whole, lines)
+		}
 	}
 }
 
