@@ -43,7 +43,7 @@ func contextScene(t *testing.T, layout string) (*apptest.Scene, *gittest.Repo) {
 	if err := s.Registry().Options().Set("diff.layout", registry.LayerUser, registry.At{}, layout); err != nil {
 		t.Fatal(err)
 	}
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("the diff drawn", func() bool { return strings.Contains(s.Text(), "CHANGED 50") })
 	s.Quiet()
 	return s, r
@@ -195,7 +195,7 @@ func TestDiffHiddenLinesAreHighlighted(t *testing.T) {
 	r.Commit("Ada", "base")
 	r.Write(map[string]string{"lines.go": old.String() + "func added() {}\n"})
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir, Size: render.Point{X: 1200, Y: 1600}})
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("the diff drawn", func() bool { return strings.Contains(s.Text(), "added") })
 	s.Quiet()
 	s.Press("zR")

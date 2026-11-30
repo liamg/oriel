@@ -2,7 +2,6 @@ package gitui_test
 
 import (
 	"context"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -21,8 +20,7 @@ func TestDiffSelectedLineSurvivesARemake(t *testing.T) {
 	r.Git("checkout", "-q", "-b", "pricing-rounding")
 	r.Write(map[string]string{"round.go": rig.RoundAgent})
 	app := apptest.NewWindow(t, apptest.WindowOpts{State: t.TempDir(), WorkDir: r.Dir})
-	path := filepath.Join(r.Dir, "round.go")
-	app.Run("diff.open", registry.Args{"path": path, "line": 8})
+	app.Run("diff.open", registry.Args{"root": r.Dir, "file": "round.go", "line": 8})
 	selected := func(app *apptest.Window) bool {
 		n := app.Access("\tt := scaled.Truncate(0)")
 		return n != nil && n.Selected

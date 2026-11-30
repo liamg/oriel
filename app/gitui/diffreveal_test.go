@@ -34,7 +34,8 @@ func TestDiffRevealOfAGoneFileSettles(t *testing.T) {
 			}
 			gitOf(s).Reload()
 			s.Quiet()
-			s.Run("diff.open", registry.Args{"path": file, "line": 40})
+			rel, _ := filepath.Rel(r, file)
+			s.Run("diff.open", registry.Args{"root": r, "file": rel, "line": 40})
 			if how == "nothing" {
 				diffOf(s).Reveal(r, "")
 			}

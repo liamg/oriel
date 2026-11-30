@@ -23,7 +23,7 @@ func TestTheDiffLayoutSettingIsRespected(t *testing.T) {
 	s.WriteConfig(map[string]string{"settings.toml": "[diff]\nlayout = \"unified\"\n"})
 	s.Run("settings.reload", nil)
 	s.Quiet()
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("the diff drawn", func() bool { return strings.Contains(s.Text(), "second") })
 	s.Quiet()
 	if v, _ := registry.Option[string](s.Registry().Options(), "diff.layout", registry.At{}); v != "unified" {
@@ -42,7 +42,7 @@ func TestTheDiffsLayoutChoiceLastsARestart(t *testing.T) {
 	r.Commit("Ada", "base")
 	r.Write(map[string]string{"notes.txt": "first\nsecond\n"})
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir, Size: render.Point{X: 1200, Y: 800}})
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("the diff drawn", func() bool { return strings.Contains(s.Text(), "second") })
 	s.Quiet()
 	s.Click(apptest.Centre(s.FindRole(render.RoleTab, "unified").Bounds), 0)
@@ -56,7 +56,7 @@ func TestTheDiffsLayoutChoiceLastsARestart(t *testing.T) {
 	again.WriteConfig(map[string]string{"settings.toml": string(kept)}) // the next start's settings: the file the first kept
 	again.Run("settings.reload", nil)
 	again.Quiet()
-	again.Run("diff.open", registry.Args{"path": r.Dir})
+	again.Run("diff.open", registry.Args{"root": r.Dir})
 	again.Until("the diff drawn after the restart", func() bool { return strings.Contains(again.Text(), "second") })
 	again.Quiet()
 	if n := again.FindRole(render.RoleTab, "unified"); n == nil || !n.Selected {

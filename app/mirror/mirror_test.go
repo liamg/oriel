@@ -2,7 +2,6 @@ package mirror_test
 
 import (
 	"context"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -35,7 +34,6 @@ func TestGitHubReviewForward(t *testing.T) {
 	rig.Answered(t, s.Store(), ag)
 	ag.Emit(agent.TurnEnd{})
 	apiDir := apptest.ProjectDir(se, "search-api")
-	file := filepath.Join(apiDir, "internal/api/usage/handler.go")
 	rig.WriteFiles(t, apiDir, map[string]string{"internal/api/usage/handler.go": "package usage\n\nfunc Handle() int { return 2 }\n"})
 	var branch string
 	for _, p := range se.Projects {
@@ -70,7 +68,7 @@ func TestGitHubReviewForward(t *testing.T) {
 	rig.Answered(t, s.Store(), ag)
 	ag.Emit(agent.TurnEnd{})
 
-	s.Run("diff.open", registry.Args{"path": file})
+	s.Run("diff.open", registry.Args{"root": apiDir, "file": "internal/api/usage/handler.go"})
 	s.Until("the review block between the diff's lines", func() bool {
 		f := s.Text()
 		return strings.Contains(f, "Review") && strings.Contains(f, "↗ Forward to GitHub")
@@ -152,7 +150,6 @@ func TestReactToAMirroredComment(t *testing.T) {
 	rig.Answered(t, s.Store(), ag)
 	ag.Emit(agent.TurnEnd{})
 	apiDir := apptest.ProjectDir(se, "search-api")
-	file := filepath.Join(apiDir, "internal/api/usage/handler.go")
 	rig.WriteFiles(t, apiDir, map[string]string{"internal/api/usage/handler.go": "package usage\n\nfunc Handle() int { return 2 }\n"})
 	var branch string
 	for _, p := range se.Projects {
@@ -168,7 +165,7 @@ func TestReactToAMirroredComment(t *testing.T) {
 
 	s.Run("review.threads.sync", nil)
 	x.Wait()
-	s.Run("diff.open", registry.Args{"path": file})
+	s.Run("diff.open", registry.Args{"root": apiDir, "file": "internal/api/usage/handler.go"})
 	s.Until("the reactions under the comments", func() bool {
 		return s.Count("🎉 1 on priya-k's comment") > 0 && s.Count("React 👍 to jkowalski's comment") > 0
 	})
@@ -226,7 +223,6 @@ func TestReactAgainWhileSending(t *testing.T) {
 	rig.Answered(t, s.Store(), ag)
 	ag.Emit(agent.TurnEnd{})
 	apiDir := apptest.ProjectDir(se, "search-api")
-	file := filepath.Join(apiDir, "internal/api/usage/handler.go")
 	rig.WriteFiles(t, apiDir, map[string]string{"internal/api/usage/handler.go": "package usage\n\nfunc Handle() int { return 2 }\n"})
 	var branch string
 	for _, p := range se.Projects {
@@ -241,7 +237,7 @@ func TestReactAgainWhileSending(t *testing.T) {
 
 	s.Run("review.threads.sync", nil)
 	x.Wait()
-	s.Run("diff.open", registry.Args{"path": file})
+	s.Run("diff.open", registry.Args{"root": apiDir, "file": "internal/api/usage/handler.go"})
 	s.Until("the user's 🎉", func() bool { return s.Count("🎉 1 on priya-k's comment") > 0 })
 
 	release := hub.HoldReactions(t)
@@ -273,7 +269,6 @@ func TestReactWhileASyncRuns(t *testing.T) {
 	rig.Answered(t, s.Store(), ag)
 	ag.Emit(agent.TurnEnd{})
 	apiDir := apptest.ProjectDir(se, "search-api")
-	file := filepath.Join(apiDir, "internal/api/usage/handler.go")
 	rig.WriteFiles(t, apiDir, map[string]string{"internal/api/usage/handler.go": "package usage\n\nfunc Handle() int { return 2 }\n"})
 	var branch string
 	for _, p := range se.Projects {
@@ -288,7 +283,7 @@ func TestReactWhileASyncRuns(t *testing.T) {
 
 	s.Run("review.threads.sync", nil)
 	x.Wait()
-	s.Run("diff.open", registry.Args{"path": file})
+	s.Run("diff.open", registry.Args{"root": apiDir, "file": "internal/api/usage/handler.go"})
 	s.Until("bo's 🎉", func() bool { return s.Count("🎉 1 on priya-k's comment") > 0 })
 
 	held := hub.HoldReactionReads(t)
@@ -331,7 +326,6 @@ func TestDoItOnAReviewThreadsDraft(t *testing.T) {
 	rig.Answered(t, s.Store(), ag)
 	ag.Emit(agent.TurnEnd{})
 	apiDir := apptest.ProjectDir(se, "search-api")
-	file := filepath.Join(apiDir, "internal/api/usage/handler.go")
 	rig.WriteFiles(t, apiDir, map[string]string{"internal/api/usage/handler.go": "package usage\n\nfunc Handle() int { return 2 }\n"})
 	var branch string
 	for _, p := range se.Projects {
@@ -359,7 +353,7 @@ func TestDoItOnAReviewThreadsDraft(t *testing.T) {
 	rig.Answered(t, s.Store(), ag)
 	ag.Emit(agent.TurnEnd{})
 
-	s.Run("diff.open", registry.Args{"path": file})
+	s.Run("diff.open", registry.Args{"root": apiDir, "file": "internal/api/usage/handler.go"})
 	s.Until("Do it beside Forward", func() bool {
 		f := s.Text()
 		return strings.Contains(f, "↗ Forward to GitHub") && strings.Contains(f, "Do it")

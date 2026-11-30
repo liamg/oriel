@@ -16,7 +16,7 @@ func TestShowcaseDiff(t *testing.T) {
 	r := rig.DiffRepo(t)
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir})
 	s.Quiet()
-	s.Run("diff.open", registry.Args{"path": filepath.Join(r.Dir, "internal/pricing/round.go")})
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": "internal/pricing/round.go"})
 	s.Until("the diff", func() bool { return strings.Contains(s.Text(), "MARK REVIEWED") })
 	s.Quiet()
 	s.Shot("06-diff-split")

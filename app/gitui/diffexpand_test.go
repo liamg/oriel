@@ -27,7 +27,7 @@ func TestTheDiffExpandedSettingOpensEveryFile(t *testing.T) {
 	s.WriteConfig(map[string]string{"settings.toml": "[diff]\nexpanded = true\n"})
 	s.Run("settings.reload", nil)
 	s.Quiet()
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("both files drawn", func() bool { return strings.Contains(s.Text(), "alpha") && strings.Contains(s.Text(), "bravo") })
 }
 
@@ -38,7 +38,7 @@ func TestAFileFoldsWithTheDiffExpandedSettingOn(t *testing.T) {
 	s.WriteConfig(map[string]string{"settings.toml": "[diff]\nexpanded = true\n"})
 	s.Run("settings.reload", nil)
 	s.Quiet()
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("b.txt drawn", func() bool { return strings.Contains(s.Text(), "bravo") })
 	s.Quiet()
 	s.Run("diff.expand", registry.Args{"path": "b.txt"})
@@ -56,7 +56,7 @@ func TestAFileFoldsWithTheDiffExpandedSettingOn(t *testing.T) {
 func TestTheDiffExpandsAndFoldsEveryFile(t *testing.T) {
 	r := twoFileChange(t)
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir, Size: render.Point{X: 1200, Y: 800}})
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("a.txt drawn", func() bool { return strings.Contains(s.Text(), "alpha") })
 	s.Quiet()
 	if strings.Contains(s.Text(), "bravo") {
@@ -74,7 +74,7 @@ func TestTheDiffExpandsAndFoldsEveryFile(t *testing.T) {
 func TestTheDiffsHeaderButtonExpandsAndFoldsEveryFile(t *testing.T) {
 	r := twoFileChange(t)
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir, Size: render.Point{X: 1200, Y: 800}})
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("a.txt drawn", func() bool { return strings.Contains(s.Text(), "alpha") })
 	s.Quiet()
 	b := s.FindRole(render.RoleButton, "Expand all")

@@ -117,11 +117,10 @@ func (x *AIReview) commands() []registry.Command {
 			})},
 		{ID: "review.ai.open", Grant: registry.Open, Title: "Show the AI review's {finding} at its line in the diff",
 			Args: []registry.Arg{registry.StringArg("finding"), registry.StringArg("id")}, Run: finding(func(ctx context.Context, se core.SessionState, f core.Finding, _ registry.Args) error {
-				path := findingPath(se, f)
-				if path == "" {
+				if f.File == "" {
 					return errors.New("the finding names no file")
 				}
-				return x.h.Run(ctx, "diff.open", registry.Args{"path": path, "line": f.Line})
+				return x.h.Run(ctx, "diff.open", kit.DiffArgs(se, f.Project, f.File, f.Line))
 			})},
 		{ID: "review.ai.filter", Grant: registry.Open, Title: "Show only the AI review's findings of {severity}, or all of them again",
 			Args: []registry.Arg{registry.StringArg("severity")}, Run: func(_ registry.Ctx, a registry.Args) error {

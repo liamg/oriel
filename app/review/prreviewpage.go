@@ -5,7 +5,6 @@ package review
 import (
 	"cmp"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -539,7 +538,7 @@ func (x *PRReview) sent(c *ui.Ctx, se core.SessionState, width float32) {
 					if s.linked {
 						x.run("request.open", registry.Args{"thread": string(s.thread.ID)})
 					} else {
-						x.run("diff.open", registry.Args{"path": reviewDir(se, s.thread.Anchor.Project) + "/" + s.thread.Anchor.File, "line": s.thread.Anchor.Line,
+						x.run("diff.open", registry.Args{"root": reviewDir(se, s.thread.Anchor.Project), "file": s.thread.Anchor.File, "line": s.thread.Anchor.Line,
 							"side": s.thread.Anchor.Side})
 					}
 				}
@@ -547,7 +546,7 @@ func (x *PRReview) sent(c *ui.Ctx, se core.SessionState, width float32) {
 					c.Text("t", cmp.Or(s.thread.Title, firstWords(s.posted)), widget.UIFont(12.5, th.C(theme.Fg)))
 				})
 				if widget.Button(c, "code", "Jump to code", widget.ButtonOpts{Ghost: true, Help: prReviewHelp}) {
-					x.run("diff.open", registry.Args{"path": filepath.Join(reviewDir(se, s.thread.Anchor.Project), filepath.FromSlash(s.thread.Anchor.File)),
+					x.run("diff.open", registry.Args{"root": reviewDir(se, s.thread.Anchor.Project), "file": s.thread.Anchor.File,
 						"line": s.thread.Anchor.Line, "side": s.thread.Anchor.Side})
 				}
 			})

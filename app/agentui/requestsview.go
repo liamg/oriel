@@ -242,13 +242,9 @@ func (x *Requests) requestHeader(c *ui.Ctx, se core.SessionState, t core.Thread,
 		if widget.Button(c, "anchor", x.anchorLabel(se, t)+" ↗", widget.ButtonOpts{Disabled: t.Anchor == nil, Help: "agent/requests#request"}) {
 			x.run("request.anchor", nil)
 		}
-		diff := registry.Args{}
-		if p, ok := se.Primary(); ok {
-			diff["path"] = p.Dir
-		}
-		if widget.Button(c, "diff", "View diff", widget.ButtonOpts{Disabled: !x.h.Available("diff.open", diff) || len(t.Touched) == 0,
+		if widget.Button(c, "diff", "View diff", widget.ButtonOpts{Disabled: !x.h.Available("diff.open", nil) || len(t.Touched) == 0,
 			Help: "agent/requests#request"}) {
-			x.run("diff.open", registry.Args{"path": kit.AnchorPath(se, &core.Anchor{Project: t.Touched[0].Project, File: t.Touched[0].Path})})
+			x.run("diff.open", kit.DiffArgs(se, t.Touched[0].Project, t.Touched[0].Path, 0))
 		}
 		if t.Open() {
 			if widget.Button(c, "resolve", "Resolve", widget.ButtonOpts{Help: "agent/requests#request"}) {

@@ -22,7 +22,7 @@ func TestDiffRemakePaceBudget(t *testing.T) {
 	s, r := explorerScene(t)
 	s.Logs.Level.Set(slog.LevelDebug)
 	const path = "internal/pricing/round.go"
-	s.Run("diff.open", registry.Args{"path": filepath.Join(r.Dir, path)})
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": path})
 	newText := func() ([]byte, bool) { return diffOf(s).NewText(path) }
 	if !s.Headless.Until(5*time.Second, func() bool { _, ok := newText(); return ok }) {
 		t.Fatal("round.go's diff was never made")

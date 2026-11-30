@@ -27,7 +27,7 @@ func TestDiffWrapsLongLines(t *testing.T) {
 			if err := opts.Set("diff.layout", registry.LayerUser, registry.At{}, layout); err != nil {
 				t.Fatal(err)
 			}
-			s.Run("diff.open", registry.Args{"path": r.Dir})
+			s.Run("diff.open", registry.Args{"root": r.Dir})
 			s.Until("the diff drawn", func() bool { return strings.Contains(s.Text(), "finish") || strings.Contains(s.Text(), "middle") })
 			s.Quiet()
 			if n := len(rowsOf(s, long)); n != 1 {

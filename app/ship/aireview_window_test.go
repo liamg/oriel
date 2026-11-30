@@ -271,7 +271,7 @@ func aiReviewScene(t *testing.T) *apptest.Scene {
 		}
 	}
 	s.SettleGit()
-	s.Run("diff.open", registry.Args{"path": filepath.Join(r.Dir, "internal/pricing/round.go")})
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": "internal/pricing/round.go"})
 	s.Until("the diff and its review", func() bool { return s.Has("CODEX · GPT-5", "Add project") })
 	s.Quiet()
 	return s

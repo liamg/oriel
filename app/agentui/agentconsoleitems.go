@@ -237,13 +237,12 @@ func (x *Console) openDiff(se core.SessionState, path string) {
 			path = filepath.Join(p.Dir, path)
 		}
 	}
-	a := registry.Args{"path": path}
 	ctx := context.Background()
-	if x.h.Available("diff.open", a) {
-		x.run(ctx, "diff.open", a)
+	if root, file, ok := kit.ProjectFileOf(se, path); ok && x.h.Available("diff.open", nil) {
+		x.run(ctx, "diff.open", registry.Args{"root": root, "file": file})
 		return
 	}
-	x.run(ctx, "editor.open", a)
+	x.run(ctx, "editor.open", registry.Args{"path": path})
 }
 
 // background is the box of the work the last turn left running, which wakes the agent again when it's done.

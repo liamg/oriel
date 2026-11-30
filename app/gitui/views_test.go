@@ -17,7 +17,7 @@ import (
 func diffViewScene(t *testing.T, dir string, n int) (s *apptest.Scene, check func()) {
 	s = apptest.New(t, apptest.Options{WorkDir: dir})
 	s.Quiet()
-	s.Run("diff.open", registry.Args{"path": dir})
+	s.Run("diff.open", registry.Args{"root": dir})
 	made := func() (n int, done bool) {
 		return diffOf(s).Made()
 	}
@@ -46,7 +46,7 @@ func TestDiffWhileTheStatusLoads(t *testing.T) {
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir})
 	s.Quiet()
 	gitOf(s).Unread(r.Dir)
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Frame()
 	s.SetNow(s.Now().Add(time.Second))
 	s.Frame()
