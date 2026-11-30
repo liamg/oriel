@@ -212,7 +212,7 @@ func (x *Inbox) gather() []*inboxRow {
 	for k, r := range x.rows {
 		if !live[k] {
 			if !r.gone {
-				r.gone, r.card.Draw, r.card.Body = true, nil, nil
+				r.gone, r.card.Body = true, nil // a Body can't be told it's history; a Draw is (CardPlace.Done)
 				delete(x.dismissed, k)
 				delete(x.read, k)
 			}
@@ -562,10 +562,10 @@ func (x *Inbox) dialog(c *ui.Ctx, r *inboxRow) {
 	}
 }
 
-// card draws a row's card: stacked, with its ✕; or in the panel.
+// card draws a row's card: stacked, with its ✕; or in the panel, as history once it's answered.
 func (x *Inbox) card(c *ui.Ctx, r *inboxRow, stacked bool) {
 	k := r.card.Key()
-	p := uireg.CardPlace{Stacked: stacked, TakeFocus: stacked && r.card.Top}
+	p := uireg.CardPlace{Stacked: stacked, TakeFocus: stacked && r.card.Top, Done: !r.waiting()}
 	if stacked {
 		p.Dismiss = func() { x.dismissDrawn(k) }
 	}
@@ -597,6 +597,9 @@ func (x *Inbox) face(c *ui.Ctx, cd uireg.InboxCard, p uireg.CardPlace) {
 		if s, ok := x.h.State().Session(core.SessionID(cd.Session)); ok {
 			o.Kicker = s.Name() + " · " + strings.ReplaceAll(cd.Type, "-", " ")
 		}
+	}
+	if p.Done {
+		cd.Actions, cd.Expires, o.Tone = nil, time.Time{}, th.C(tInboxDone)
 	}
 	if !cd.Expires.IsZero() {
 		now := c.Now()
@@ -709,8 +712,8 @@ func (x *Inbox) move(d int) {
 	x.list.Reveal = x.sel
 }
 
-// choose is a row picked in the panel: a waiting card with somewhere to answer it takes you there; another opens
-// under its row, or with toggle closes again.
+// choose is a row picked in the panel: a waiting card with somewhere to answer it takes you there; another, answered
+// ones too, opens under its row, or with toggle closes again.
 func (x *Inbox) choose(r *inboxRow, toggle bool) {
 	k := r.card.Key()
 	x.mu.Lock()
@@ -799,7 +802,7 @@ func (x *Inbox) panel(c *ui.Ctx, vc uireg.ViewCtx) {
 					if x.row(c, r, k == sel, now) {
 						x.choose(r, true)
 					}
-					if k == sel && r.waiting() && r.card.Open == nil {
+					if k == sel && (r.card.Open == nil || !r.waiting()) {
 						c.Box("open", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 12, R: 12, B: 10}}, func(c *ui.Ctx) { x.card(c, r, false) })
 					}
 				})

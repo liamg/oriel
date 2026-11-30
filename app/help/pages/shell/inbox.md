@@ -22,7 +22,8 @@ dismisses it: it leaves the stack and waits on in the Inbox panel, still counted
 The Inbox panel lists every card, those waiting first, then those answered, newest first. Click a card waiting on
 you, or select it with `j` and `k`, and it opens under its row to be answered there. A card answered somewhere of its
 own, such as an agent's question in its thread, takes you there instead: a click on it, or `⏎` on it, opens the
-thread in Requests with the question in it. `Esc` or `q` closes the panel.
+thread in Requests with the question in it. An answered card opens under its row too, in full and greyed, to read
+what it asked: it has nothing left to answer. A second click closes it. `Esc` or `q` closes the panel.
 
 {{keys "inbox.*"}}
 
@@ -82,4 +83,5 @@ this prompt, its code as the detail and its actions as the answers.
 Cards come from inbox sources (`uireg.InboxSource`): the asks of every session are one; a plugin adds its own with
 `oriel.inbox.add`, and takes them away with `oriel.inbox.remove`. A card's `body` holds what its buttons can't: a
 field to type an answer in. One answered on a page of its own sets `open` (`uireg.InboxCard.Open`), which choosing its
-row runs, and needn't stack.
+row runs, and needn't stack. Once a card is answered, its `body` is left out of the history; a card that draws itself
+(`uireg.InboxCard.Draw`) is drawn there with `CardPlace.Done` set, and draws no answers.
