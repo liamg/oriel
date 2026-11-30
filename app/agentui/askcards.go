@@ -164,8 +164,12 @@ func (x *Console) askCard(c *ui.Ctx, key string, se core.SessionState, a core.As
 	if kicker && (a.Kind == core.AskPermission || a.Kind == core.AskNetwork || a.Kind == core.AskGateway || a.Kind == core.AskQuestion) {
 		k.action(widget.CardAction{Label: "Console", Key: "g"}, askAct{cmd: "agent.console.open", away: true})
 	}
+	if p.Done {
+		k.history(x, a)
+		k.o.Tone = th.C(tInboxDone)
+	}
 	body := k.body
-	if st.noting == a.ID && st.notingOn == p.Stacked {
+	if !p.Done && st.noting == a.ID && st.notingOn == p.Stacked {
 		inner := body
 		body = func(c *ui.Ctx) {
 			if inner != nil {
@@ -212,6 +216,14 @@ type askCardParts struct {
 func (k *askCardParts) action(ca widget.CardAction, act askAct) {
 	k.o.Actions = append(k.o.Actions, ca)
 	k.acts = append(k.acts, act)
+}
+
+// history makes the card an answered ask's: what it asked, with nothing to answer it by.
+func (k *askCardParts) history(x *Console, a core.Ask) {
+	k.o.Actions, k.acts, k.body = nil, nil, nil
+	if a.Kind == core.AskQuestion {
+		k.body = func(c *ui.Ctx) { x.asked(c, a) }
+	}
 }
 
 // add is an action that answers the ask with args.
@@ -421,6 +433,23 @@ func (x *Console) answers(st *consoleState, a core.Ask) map[string]string {
 
 // questions are an ask's questions, each with its options: a click on one answers a single question that takes
 // one; the rest are picked, then answered together.
+// asked is what a's questions asked, and the options they gave, to read once it's answered.
+func (x *Console) asked(c *ui.Ctx, a core.Ask) {
+	th := c.Theme()
+	const width = 380
+	for i, q := range a.Questions {
+		c.Column(fmt.Sprint("q", i), ui.Style{W: ui.Flex(1), Gap: 4}, func(c *ui.Ctx) {
+			if q.Header != "" {
+				c.Text("h", strings.ToUpper(q.Header), widget.KickerFont(th.C(theme.FgFaint)))
+			}
+			widget.Wrap(c, "q", q.Question, width, widget.UIFont(12.5, th.C(theme.Fg)))
+			for j, opt := range q.Options {
+				widget.Wrap(c, fmt.Sprint("o", j), "○ "+opt, width, widget.UIFont(12, th.C(theme.FgMuted)))
+			}
+		})
+	}
+}
+
 func (x *Console) questions(c *ui.Ctx, se core.SessionState, a core.Ask, st *consoleState) {
 	th := c.Theme()
 	if st.chosen[a.ID] == nil {

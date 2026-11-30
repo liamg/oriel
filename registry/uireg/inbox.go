@@ -53,7 +53,8 @@ type InboxCard struct {
 	Done   bool // history: nothing waits on it; it never stacks or counts
 
 	// The card's face: Kicker, Title, Detail, Code, Body, Actions and Note in a widget.ActionCard. Draw, when set,
-	// draws the whole card instead.
+	// draws the whole card instead, and once the card is answered draws it as history (CardPlace.Done); the Body of
+	// an answered card is left out.
 	Kicker, Detail, Code, Note string
 	Body                       func(c *ui.Ctx)
 	Actions                    []InboxAction
@@ -88,6 +89,9 @@ type CardPlace struct {
 	// place in the queue of its session's prompts.
 	Prompt bool
 	N, Of  int
+	// Done is an answered card shown as history (its row chosen in the Inbox panel): drawn in full, with nothing
+	// left to answer.
+	Done bool
 }
 
 // The Inbox panel's filters.
