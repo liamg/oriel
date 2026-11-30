@@ -61,7 +61,7 @@ func prStatusBoxes(c *ui.Ctx, s prStatus) {
 		}
 	}, nil)
 	if s.done {
-		prui.ReviewersBox(c, full.Reviewers)
+		prui.ReviewersBox(c, full.Reviewers, prui.ReviewersBoxOpts{})
 	}
 }
 

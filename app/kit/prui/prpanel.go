@@ -5,6 +5,7 @@ package prui
 import (
 	"fmt"
 	"image/color"
+	"slices"
 	"strings"
 	"time"
 
@@ -184,8 +185,26 @@ func WrapUnder(c *ui.Ctx, key any, row ui.ID, text string, ts ui.TextStyle) {
 	})
 }
 
+// ReviewersBoxOpts are what the Reviews box offers beside its reviewers.
+type ReviewersBoxOpts struct {
+	// Rerequest, when set, puts a button on each reviewer who has reviewed (approved, re-review, changes, commented)
+	// that asks them to review again; it's called with their login.
+	Rerequest func(login string)
+	Asked     []string // those asked to review now, who aren't offered it
+	Disabled  bool     // a step is under way: the buttons wait
+}
+
+// Reviewed says a reviewer's state is a review they gave, which they can be asked to give again.
+func Reviewed(s registry.ReviewState) bool {
+	switch s {
+	case registry.ReviewApproved, registry.ReviewStale, registry.ReviewChanges, registry.ReviewCommented:
+		return true
+	}
+	return false
+}
+
 // ReviewersBox is the Reviews box: each reviewer with where they stand, approved, re-review, changes, commented or waiting.
-func ReviewersBox(c *ui.Ctx, reviewers []registry.PRReviewer) {
+func ReviewersBox(c *ui.Ctx, reviewers []registry.PRReviewer, o ReviewersBoxOpts) {
 	th := c.Theme()
 	reviewers = MergeReviewers(reviewers)
 	PRBox(c, "reviews", "REVIEWS", func(c *ui.Ctx) {
@@ -213,6 +232,12 @@ func ReviewersBox(c *ui.Ctx, reviewers []registry.PRReviewer) {
 				ReviewerAvatar(c, r.Login)
 				c.Row("n", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("n", ReviewerName(r.Login), widget.UIFont(12, th.C(theme.Fg))) })
 				c.Text("s", word, widget.MonoFont(10.5, tone))
+				if o.Rerequest != nil && Reviewed(r.State) && !slices.Contains(o.Asked, r.Login) {
+					if widget.IconButton(c, "again", "↻", widget.IconButtonOpts{Label: "Re-request review from " + r.Login, Help: "git/ship#pr", Size: 18,
+						Disabled: o.Disabled}) {
+						o.Rerequest(r.Login)
+					}
+				}
 			})
 		}
 	}, nil)

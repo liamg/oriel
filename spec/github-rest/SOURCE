@@ -1,5 +1,6 @@
 source: https://github.com/github/rest-api-description
 commit: d560905bbf50d79e40d6a006ce2e5834cfd86a31
 path: descriptions/api.github.com/api.github.com.json, the POST and GET operations of /repos/{owner}/{repo}/pulls (pulls.json),
-  and the GET operations of /orgs/{org}/members, /orgs/{org}/teams and /repos/{owner}/{repo}/collaborators (people.json); LICENSE.md
+  and the GET operations of /orgs/{org}/members, /orgs/{org}/teams and /repos/{owner}/{repo}/collaborators (people.json),
+  and the POST operation of /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers (reviewers.json); LICENSE.md
 license: MIT (see LICENSE.md)
