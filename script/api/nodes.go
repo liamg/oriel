@@ -71,7 +71,7 @@ func (UI) Spacer() script.Table { return script.Table{"type": "spacer"} }
 //oriel:api doc="The editor's mode, as the built-in status line shows it." returns=table
 func (UI) Mode() script.Table { return script.Table{"type": "view", "id": "status-line.left.00-mode"} }
 
-//oriel:api doc="An indicator: { label, value, bar (0 to 1), warn (the bar's warning level), tone (ok, warn, error), dot (a status dot before the value: ok, warn, error, accent, dim), id }." returns=table
+//oriel:api doc="An indicator: { label, value, bar (0 to 1), warn (the bar's warning level), tone (ok, warn, error), dot (a status dot before the value: ok, warn, error, accent, dim), on_click = fn(), id }. on_click makes it a button, as the title bar's Inbox and HUD are: a plugin's title-bar indicator opens its panel so." returns=table
 func (UI) Indicator(spec script.Table) script.Table {
 	t := script.Table{"type": "indicator"}
 	for k, v := range spec {
@@ -246,7 +246,7 @@ func build(c *ui.Ctx, v any, a *APIs) {
 				c.Node(view.Build(uireg.ViewCtx{}))
 			}
 		case "indicator":
-			indicator(c, n, th)
+			indicator(c, n, th, a)
 		case "button":
 			key := cmp.Or(str(n, "id"), str(n, "label"))
 			primary, _ := n["primary"].(bool)
@@ -437,8 +437,11 @@ func (a *APIs) callback(n script.Table, field string, args ...any) {
 }
 
 // indicator is a label, a bar and a value, as the HUD and status line draw them (widget.Indicator).
-func indicator(c *ui.Ctx, n script.Table, th *theme.Resolved) {
+func indicator(c *ui.Ctx, n script.Table, th *theme.Resolved, a *APIs) {
 	o := widget.IndicatorOpts{Label: str(n, "label"), Help: "plugins/lua#ui"}
+	if _, ok := n["on_click"].(*script.Fn); ok {
+		o.OnClick = func() { a.callback(n, "on_click") }
+	}
 	switch str(n, "tone") {
 	case "warn":
 		o.Tone = th.C(theme.Warn)

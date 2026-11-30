@@ -43,6 +43,13 @@ func TestHarness(t *testing.T) {
 	a.ClickText("More")
 	a.UntilText("hi · 2")
 
+	// A title-bar indicator with on_click is a button.
+	if n := a.Find("HELLO"); n == nil || n.Role != "button" {
+		t.Errorf("the title-bar indicator in the accessibility tree: %+v", n)
+	}
+	a.ClickText("HELLO")
+	a.UntilText("clicked")
+
 	a.Run("hud.toggle", nil)
 	a.UntilText("HELLO", "say something…")
 	a.TypeIn("hey", "say something…")
