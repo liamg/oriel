@@ -46,6 +46,25 @@ L.hud.indicator("hello.say", function()
     on_submit = function(t) L.option["plugin.hello.greeting"] = t end }
 end, { slot = "hud", title = "HELLO" })
 
+-- hello.pick autocompletes from a list: a pick calls on_pick.
+L.hud.indicator("hello.pick", function()
+  local f = L.ui.state("hello.pick", { text = "", picked = "" })
+  return L.ui.column{
+    L.ui.input{ id = "pick", value = f.text, placeholder = "pick someone…", label = "Someone",
+      suggestions = { "tom@x.io", { value = "priya@x.io", detail = "active" } },
+      on_change = function(t)
+        f.text = t
+        L.hud.refresh("hello.pick")
+      end,
+      on_pick = function(v)
+        f.text, f.picked = v, v
+        L.hud.refresh("hello.pick")
+      end },
+    L.ui.text(f.picked ~= "" and ("picked " .. f.picked) or "picked nobody"),
+    gap = 4,
+  }
+end, { slot = "hud", title = "PICK" })
+
 L.agent.tool{ name = "greet", ["for"] = { "assistant" }, read_only = true, async = true, desc = "Greet someone.",
   params = { who = "string" },
   run = function(p, done)

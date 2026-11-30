@@ -529,7 +529,7 @@ function oriel.ui.dots(spec) end
 ---@return table
 function oriel.ui.indicator(spec) end
 
---- A text field: { value, placeholder, on_change = fn(text), on_submit = fn(text), id, label, lines, enter_submits }: lines > 1 takes several lines (⏎ a new line, ⌘⏎ submits; with enter_submits, a message's: ⏎ submits, ⇧⏎ a new line). Keep the text in oriel.ui.state and give it back as value.
+--- A text field: { value, placeholder, on_change = fn(text), on_submit = fn(text), id, label, lines, enter_submits, suggestions, max, on_pick = fn(value) }: lines > 1 takes several lines (⏎ a new line, ⌘⏎ submits; with enter_submits, a message's: ⏎ submits, ⇧⏎ a new line). Keep the text in oriel.ui.state and give it back as value. suggestions makes a one-line field autocomplete: a list of values, or of { value, label, detail } (detail dim at the right: a name, a presence), of which those matching what's typed show in a list under it, at most max (8 by default); ↓ ↑ move, ⏎ or Tab or a click picks one, Esc puts the list away. A pick calls on_pick(value), or without it on_change(value), filling the field.
 ---@param spec table
 ---@return table
 function oriel.ui.input(spec) end

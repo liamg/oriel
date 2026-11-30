@@ -108,6 +108,8 @@ func (a *APIs) onLoop(f *script.Fn, params json.RawMessage) (any, error) {
 	select {
 	case r := <-ch:
 		return r.v, r.err
+	case <-a.VM.Done():
+		return nil, script.ErrClosed // the plugin stopped: the loop won't run it
 	case <-time.After(handlerWait):
 		return nil, errors.New("the plugin's Lua didn't answer")
 	}

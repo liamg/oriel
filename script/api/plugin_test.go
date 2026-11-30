@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -71,5 +72,31 @@ func TestCallbackAfterClose(t *testing.T) {
 	a.later(fns[0].(*script.Fn), nil, "context canceled")
 	if len(h.notices) != 0 {
 		t.Errorf("notices %+v", h.notices)
+	}
+}
+
+// stoppedHost is a host whose loop has stopped: what it's given to do never runs.
+type stoppedHost struct{ plugin.Host }
+
+func (stoppedHost) Do(func()) {}
+
+// A process's request or notification that comes as its plugin stops gives up once the VM is closed, rather than
+// waiting out handlerWait for a loop that won't run it.
+func TestHandlerGivesUpWhenThePluginStops(t *testing.T) {
+	vm := script.New()
+	fns, err := vm.Eval(script.Chunk{Name: "x", Source: []byte("return function() end")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &APIs{VM: vm, Host: stoppedHost{}}
+	done := make(chan error, 1)
+	go func() {
+		_, err := a.onLoop(fns[0].(*script.Fn), nil)
+		done <- err
+	}()
+	vm.Close()
+	// Without the fix it waits out handlerWait, then fails saying the Lua didn't answer.
+	if err := <-done; !errors.Is(err, script.ErrClosed) {
+		t.Errorf("the handler: %v", err)
 	}
 }

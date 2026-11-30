@@ -72,6 +72,7 @@ type VM struct {
 	raised  raised                // the API function that raised the error being unwound
 	kept    map[string]lua.LValue // State's tables, by key
 	closed  bool
+	done    chan struct{} // closed by Close
 }
 
 // raised is an oriel API function's error: its name, and the Go stack it came from.
@@ -92,7 +93,7 @@ type stat struct {
 // "lua/my/tickets.lua".
 func New(paths ...string) *VM {
 	L := lua.NewState(lua.Options{IncludeGoStackTrace: false})
-	vm := &VM{L: L, stats: map[string]*stat{}, paths: paths}
+	vm := &VM{L: L, stats: map[string]*stat{}, paths: paths, done: make(chan struct{})}
 	if len(paths) > 0 {
 		var ps []string
 		for _, p := range paths {
@@ -151,8 +152,12 @@ func (vm *VM) Close() {
 	if !vm.closed {
 		vm.closed = true
 		vm.L.Close()
+		close(vm.done)
 	}
 }
+
+// Done is closed once the state is: a goroutine waiting on a call the loop will now never run can give up.
+func (vm *VM) Done() <-chan struct{} { return vm.done }
 
 // Interrupt stops whatever is running, with reason as its error.
 func (vm *VM) Interrupt(reason string) {

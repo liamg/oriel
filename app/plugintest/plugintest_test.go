@@ -54,6 +54,16 @@ func TestHarness(t *testing.T) {
 	a.UntilText("HELLO", "say something…")
 	a.TypeIn("hey", "say something…")
 	a.Type("CR")
+
+	// A field with suggestions lists those matching what's typed; a click on one calls on_pick.
+	a.UntilText("picked nobody")
+	a.TypeIn("pr", "pick someone…")
+	a.UntilText("priya@x.io", "active")
+	if a.Has("tom@x.io") {
+		t.Error("a suggestion that doesn't match was listed")
+	}
+	a.ClickText("priya@x.io")
+	a.UntilText("picked priya@x.io")
 	a.Run("hud.toggle", nil)
 	a.UntilText("hey · 2")
 
