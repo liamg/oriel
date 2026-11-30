@@ -108,6 +108,31 @@ func TestReviewAsksPersonas(t *testing.T) {
 	}
 }
 
+// A review checks findings that reach other repositories against their code: it adds the ones it needs itself, before
+// its reviewers start, and the reviewers read the session's other repositories and ask it for one, never add one.
+func TestReviewVerifiesAcrossRepositories(t *testing.T) {
+	p, _ := Get("review")
+	for _, want := range []string{"### Other repositories", "has to be checked against that repository's code", "mcp__oriel__projects",
+		"Add them before you start the reviewers", "the other repositories in the session and their paths",
+		"Verify across repositories", "Ask you for a repository, never add one", "When one asks for a repository, add it"} {
+		if !strings.Contains(p.Text, want) {
+			t.Errorf("review pack doesn't say %q", want)
+		}
+	}
+}
+
+// The agent doesn't take its reviewers' findings on trust: each says what it assumes, and the agent tests every
+// assumption against the code itself before it keeps the finding.
+func TestReviewTestsTheReviewersAssumptions(t *testing.T) {
+	p, _ := Get("review")
+	for _, want := range []string{"the assumptions it rests on", "unproven until you've checked it", "assume the reviewer guessed",
+		"Test each assumption against the code yourself", "Keep it only if its assumptions hold", "what would settle it"} {
+		if !strings.Contains(p.Text, want) {
+			t.Errorf("review pack doesn't say %q", want)
+		}
+	}
+}
+
 // A pack that offers add_project tells its agent to add repositories itself, not to ask the user to.
 func TestPacksWithAddProjectAddReposThemselves(t *testing.T) {
 	for _, p := range (&Set{}).All() {
