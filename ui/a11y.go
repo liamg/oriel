@@ -47,6 +47,7 @@ const (
 	ActionDecrement = render.ActionDecrement
 	ActionSetValue  = render.ActionSetValue
 	ActionSelect    = render.ActionSelect
+	ActionInsert    = render.ActionInsert
 )
 
 // AccessTree is the latest frame's accessibility tree, rooted at a window.

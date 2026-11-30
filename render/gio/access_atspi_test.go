@@ -268,6 +268,23 @@ func testATSPI(t *testing.T, addr string) {
 			prop(search, "org.a11y.atspi.Text.CharacterCount"))
 	}
 
+	// InsertText puts text in at an offset, the caret after it.
+	var inserted bool
+	if err := call(search, "org.a11y.atspi.EditableText.InsertText", int32(6), "👍🏽", int32(2)).Store(&inserted); err != nil {
+		t.Fatal(err)
+	}
+	if !inserted {
+		t.Error("InsertText refused")
+	}
+	select { // queued before the call answered
+	case a := <-ax.actions:
+		if a != (render.AccessAction{ID: 5, Action: render.ActionInsert, Value: "👍🏽", Selection: render.TextRange{Start: 6, End: 6}}) {
+			t.Errorf("action %+v", a)
+		}
+	default:
+		t.Fatal("no action from InsertText")
+	}
+
 	// DoAction presses the button, on the app's loop.
 	button := refs["Open Directory…"]
 	var name string

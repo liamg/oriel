@@ -168,7 +168,7 @@ type inputEdit struct {
 const undoMax = 100
 
 var (
-	textActions   = []ui.Action{ui.ActionSetValue, ui.ActionSelect}
+	textActions   = []ui.Action{ui.ActionSetValue, ui.ActionSelect, ui.ActionInsert}
 	numberActions = append(slices.Clone(textActions), stepActions...)
 )
 
@@ -646,6 +646,9 @@ func (ff *fieldFrame) access(a ui.AccessAction) {
 		ff.replace(0, n, ff.typable(a.Value))
 	case ui.ActionSelect:
 		st.anchor, st.cursor = clampInt(a.Selection.Start, 0, n), clampInt(a.Selection.End, 0, n)
+	case ui.ActionInsert:
+		lo, hi := clampInt(a.Selection.Start, 0, n), clampInt(a.Selection.End, 0, n)
+		ff.replace(min(lo, hi), max(lo, hi), ff.typable(a.Value))
 	case ui.ActionIncrement, ui.ActionDecrement:
 		v, err := strconv.ParseFloat(strings.TrimSpace(string(ff.runes)), 64)
 		if err != nil || ff.o.Step <= 0 {

@@ -226,7 +226,8 @@ static uintptr_t orielViewHandle(id v) {
 	}
 	if (s == @selector(setAccessibilityValue:) || s == @selector(accessibilitySelectedTextRange) ||
 		s == @selector(setAccessibilitySelectedTextRange:) || s == @selector(accessibilityNumberOfCharacters) ||
-		s == @selector(accessibilitySelectedText) || s == @selector(accessibilityVisibleCharacterRange) ||
+		s == @selector(accessibilitySelectedText) || s == @selector(setAccessibilitySelectedText:) ||
+		s == @selector(accessibilityVisibleCharacterRange) ||
 		s == @selector(accessibilityInsertionPointLineNumber) || s == @selector(accessibilityStringForRange:) ||
 		s == @selector(accessibilityLineForIndex:) || s == @selector(accessibilityRangeForLine:) ||
 		s == @selector(accessibilityFrameForRange:)) {
@@ -257,6 +258,12 @@ static uintptr_t orielViewHandle(id v) {
 	if ([value isKindOfClass:[NSString class]]) {
 		orielAXDo(self.bridge, self.node, orielAXSetValue, (char *)[(NSString *)value UTF8String], 0, 0);
 	}
+}
+
+// setAccessibilitySelectedText: puts text in over the selection: how the emoji picker and dictation type.
+- (void)setAccessibilitySelectedText:(NSString *)text {
+	NSRange r = [self accessibilitySelectedTextRange];
+	orielAXDo(self.bridge, self.node, orielAXInsert, (char *)text.UTF8String, (long)r.location, (long)r.length);
 }
 
 - (NSRange)accessibilitySelectedTextRange {

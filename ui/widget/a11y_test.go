@@ -110,6 +110,42 @@ func TestAccessSetValue(t *testing.T) {
 	}
 }
 
+// Text the system inserts (an emoji from the picker, dictation) replaces the range it names, the caret after it,
+// and undo takes it back in one step.
+func TestAccessInsert(t *testing.T) {
+	text := "hi world"
+	var id ui.ID
+	h := newHarness(t, theme.Dark, small, func(c *ui.Ctx) {
+		id = c.Next("q")
+		Input(c, "q", &text, InputOpts{Label: "Note", Help: "test/input"})
+	})
+	if !slices.Contains(h.access(id).Actions, ui.ActionInsert) {
+		t.Fatalf("the field's actions: %v", h.access(id).Actions)
+	}
+	if !h.u.Act(ui.AccessAction{ID: uint64(id), Action: ui.ActionInsert, Value: "👍🏽", Selection: ui.TextRange{Start: 3, End: 8}}) {
+		t.Fatal("the field refused the text")
+	}
+	h.frame()
+	if text != "hi 👍🏽" {
+		t.Fatalf("after inserting over the selection: %q", text)
+	}
+	if n := h.access(id); n.Selection != (ui.TextRange{Start: 5, End: 5}) {
+		t.Errorf("the caret after the insert: %+v", n.Selection)
+	}
+	h.u.Act(ui.AccessAction{ID: uint64(id), Action: ui.ActionInsert, Value: "❤️", Selection: ui.TextRange{Start: 2, End: 2}})
+	h.frame()
+	if text != "hi❤️ 👍🏽" {
+		t.Fatalf("after inserting at a caret: %q", text)
+	}
+	h.u.Act(ui.AccessAction{ID: uint64(id), Action: ui.ActionFocus})
+	h.frame()
+	h.u.Key(render.KeyEvent{Key: "z", Mods: platform.primary})
+	h.frame()
+	if text != "hi 👍🏽" {
+		t.Errorf("undo after an insert: %q", text)
+	}
+}
+
 // A reader's selection is the field's, and the next update says so.
 func TestAccessSelect(t *testing.T) {
 	text := "hello world"

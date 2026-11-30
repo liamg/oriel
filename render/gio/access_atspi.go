@@ -731,7 +731,7 @@ func (a *atspiApp) editableMethods() map[string]any {
 			if rs := []rune(s); n >= 0 && int(n) < len(rs) {
 				s = string(rs[:n])
 			}
-			return a.setText(t, spliced(t.e.node.Value, int(at), int(at), s)), nil
+			return a.act(t, render.AccessAction{Action: render.ActionInsert, Value: s, Selection: render.TextRange{Start: int(at), End: int(at)}}), nil
 		},
 		"DeleteText": func(m atspiMsg, start, end int32) (bool, atspiErr) {
 			t, _, err := a.text(m)
