@@ -524,7 +524,7 @@ function oriel.ui.date_picker(spec) end
 ---@return table
 function oriel.ui.dots(spec) end
 
---- An indicator: { label, value, bar (0 to 1), warn (the bar's warning level), tone (ok, warn, error), dot (a status dot before the value: ok, warn, error, accent, dim), id }.
+--- An indicator: { label, value, bar (0 to 1), warn (the bar's warning level), tone (ok, warn, error), dot (a status dot before the value: ok, warn, error, accent, dim), on_click = fn(), id }. on_click makes it a button, as the title bar's Inbox and HUD are: a plugin's title-bar indicator opens its panel so.
 ---@param spec table
 ---@return table
 function oriel.ui.indicator(spec) end

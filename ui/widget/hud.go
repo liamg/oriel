@@ -40,6 +40,9 @@ type IndicatorOpts struct {
 	Tone  color.NRGBA // the bar's and the value's colour; the indicator's own when zero
 	Dot   color.NRGBA // a status dot before the value, when set
 	Help  string
+	// OnClick makes it a button: a click, or Enter or Space while it's focused, calls it. A plugin's title-bar
+	// indicator opens its panel so.
+	OnClick func()
 }
 
 // Indicator is a tiny live readout, as the title bar, the status line and the HUD draw them: a label, then a bar and
@@ -59,7 +62,24 @@ func Indicator(c *ui.Ctx, key any, o IndicatorOpts) ui.ID {
 	if o.Value != "" {
 		label += " " + o.Value
 	}
-	return c.Row(key, ui.Style{Gap: 6, Cross: ui.Center, Role: ui.RoleStatus, Label: strings.TrimSpace(label), Help: o.Help, Keep: true}, func(c *ui.Ctx) {
+	st := ui.Style{Gap: 6, Cross: ui.Center, Role: ui.RoleStatus, Label: strings.TrimSpace(label), Help: o.Help, Keep: true}
+	var in ui.Interaction
+	if o.OnClick != nil {
+		id := c.Next(key)
+		in = c.Interaction(id)
+		passOn(c, id, in.Keys, activates)
+		st.Role, st.Focusable, st.Sink, st.NoHover, st.KeyMode = ui.RoleButton, true, true, true, "button"
+		st.Cursor, st.Pad, st.Radius = render.CursorPointer, ui.PadXY(4, 2), 4
+		if in.Hovered || in.Pressed {
+			st.Fill = col(c, tButtonHover)
+		}
+	}
+	defer func() {
+		if o.OnClick != nil && (in.Clicked || pressedKey(in.Keys)) {
+			o.OnClick()
+		}
+	}()
+	return c.Row(key, st, func(c *ui.Ctx) {
 		if o.Label != "" {
 			c.Text("label", o.Label, monoText(10.5, typeset.Medium, col(c, tIndicatorLabel), 0))
 		}

@@ -26,6 +26,16 @@ L.hud.indicator("hello", function()
   }
 end, { slot = "inbox.foot", every = "1s" })
 
+-- hello.bar is a title-bar indicator that's a button.
+local clicked = false
+L.hud.indicator("hello.bar", function()
+  return L.ui.indicator{ id = "hello.bar", label = "HELLO", value = clicked and "clicked" or "", dot = "ok",
+    on_click = function()
+      clicked = true
+      L.hud.refresh("hello.bar")
+    end }
+end, { slot = "title-bar.right" })
+
 L.hud.indicator("hello.say", function()
   local draft = L.ui.state("hello.say", { text = "" })
   return L.ui.input{ id = "say", value = draft.text, placeholder = "say something…", label = "Greeting",
