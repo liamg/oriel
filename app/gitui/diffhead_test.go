@@ -28,7 +28,7 @@ func TestUncommittedsDiffIsAgainstTheLastCommit(t *testing.T) {
 	}
 
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir})
-	s.Run("diff.open", registry.Args{"path": path, "against": "head"})
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": "f.txt", "against": "head"})
 	s.Until("the uncommitted diff", func() bool { return s.Find("nine, not yet") != nil })
 	s.Quiet()
 	s.WantFrame("Uncommitted · ")
@@ -36,7 +36,7 @@ func TestUncommittedsDiffIsAgainstTheLastCommit(t *testing.T) {
 		t.Error("the uncommitted diff shows the branch's committed change, seven lines from what isn't committed")
 	}
 
-	s.Run("diff.open", registry.Args{"path": path})
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": "f.txt"})
 	s.Until("the branch diff, committed and uncommitted lines both", func() bool {
 		return s.Find("two, committed") != nil && s.Find("nine, not yet") != nil
 	})
@@ -53,10 +53,9 @@ func TestUncommittedsDiffListsAStagedAndEditedFileOnce(t *testing.T) {
 	r.Git("add", "f.txt")
 	r.Write(map[string]string{"f.txt": "one\ntwo, staged\nthree\nfour\nfive\nsix\nseven\neight\nnine, not staged\nten\n"})
 	f := strings.Fields(r.Git("diff", "HEAD", "--numstat"))
-	path := filepath.Join(r.Dir, "f.txt")
 
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir})
-	s.Run("diff.open", registry.Args{"path": path, "against": "head"})
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": "f.txt", "against": "head"})
 	s.Until("the uncommitted diff, staged and unstaged lines both", func() bool {
 		return s.Find("two, staged") != nil && s.Find("nine, not staged") != nil
 	})

@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -142,7 +141,7 @@ func (x *PRReview) moveCommands() []registry.Command {
 		{ID: "review.pr.item.reveal", Grant: registry.Open, Title: "Show the review's {item} (the selected one by default) at its line in the diff", Available: x.inReview,
 			Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("item")}, Run: x.onItem(func(ctx registry.Ctx, se core.SessionState, it reviewItem, _ registry.Args) error {
 				x.form(se.ID).sel = it.id
-				return x.h.Run(ctx, "diff.open", registry.Args{"path": filepath.Join(reviewDir(se, it.at.Project), filepath.FromSlash(it.at.File)), "line": it.at.Line, "side": it.at.Side})
+				return x.h.Run(ctx, "diff.open", registry.Args{"root": reviewDir(se, it.at.Project), "file": it.at.File, "line": it.at.Line, "side": it.at.Side})
 			})},
 	}
 }

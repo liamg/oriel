@@ -230,7 +230,7 @@ func TestExplainChangeFromChangedUnits(t *testing.T) {
 // The diff view's header has Explain this change, a button that runs explain.change.open.
 func TestExplainChangeFromTheDiff(t *testing.T) {
 	s, f, pricing, _ := walkScene(t)
-	s.Run("diff.open", registry.Args{"path": pricing})
+	s.Run("diff.open", registry.Args{"root": pricing})
 	s.Until("the diff", func() bool { s.Frame(); return strings.Contains(s.Text(), "Explain this change") })
 	s.ClickTop("Explain this change")
 	walkSettle(s)

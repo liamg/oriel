@@ -54,11 +54,13 @@ func (g *Git) activateCommit(h plugin.Host) {
 		Doc: "A commit about to be made; a veto stops it. { project, root, message, files }"}))
 	open := func(registry.Args) bool { return g.ask != nil }
 	for _, c := range []registry.Command{
-		{ID: "git.commit", Grant: string(plugin.CapGit), Title: "Commit what's staged in {path}'s repo ({all}: everything uncommitted) with {message}, asking for one if none",
-			Args: []registry.Arg{registry.AnyArg("all"), registry.StringArg("message"), registry.StringArg("path")}, Run: func(ctx registry.Ctx, a registry.Args) error {
-				return atTarget(ctx, g.h, cmp.Or(a.String("path"), g.h.Here().Project), func(root, _ string) error {
-					return g.commit(root, a, time.Now())
-				})
+		{ID: "git.commit", Grant: string(plugin.CapGit), Title: "Commit what's staged in the work tree at {root} (the project in front's if none) ({all}: everything uncommitted) with {message}, asking for one if none",
+			Args: []registry.Arg{registry.AnyArg("all"), registry.StringArg("message"), registry.StringArg("root")}, Run: func(ctx registry.Ctx, a registry.Args) error {
+				root, err := workRoot(g.h, a.String("root"))
+				if err != nil {
+					return err
+				}
+				return g.commit(root, a, time.Now())
 			}},
 		{ID: "git.commit.confirm", Grant: string(plugin.CapGit), Title: "Commit with the message written", Available: open,
 			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { return g.resume(nil) }},

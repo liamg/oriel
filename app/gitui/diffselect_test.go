@@ -48,7 +48,7 @@ func TestADiffLineClickCommentsOnIt(t *testing.T) {
 			if err := s.Registry().Options().Set("diff.layout", registry.LayerUser, registry.At{}, layout); err != nil {
 				t.Fatal(err)
 			}
-			s.Run("diff.open", registry.Args{"path": path})
+			s.Run("diff.open", registry.Args{"root": r.Dir, "file": "f.txt"})
 			s.Until("the diff", func() bool { return s.Find("line 13") != nil })
 			s.Quiet()
 

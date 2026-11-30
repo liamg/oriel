@@ -1,9 +1,13 @@
 package gitui
 
 import (
+	"context"
 	"errors"
 	"path/filepath"
 
+	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/gitx"
+	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/services"
 )
@@ -27,5 +31,15 @@ func (x *Diff) toggleFile(ctx registry.Ctx) error {
 	if !ok || b.Path == "" {
 		return errors.New("the editor has no file open")
 	}
-	return x.open(ctx, b.Path, b.Cursor.Line+1, false, false)
+	path, line := b.Path, b.Cursor.Line+1
+	dir := filepath.Dir(path)
+	return plugin.RunSlow(ctx, x.h, plugin.Slow{ID: "git.root." + dir, Doing: "Finding the repo of " + kit.TildePath(path)},
+		func(ctx context.Context) (string, error) { return gitx.Root(ctx, dir) },
+		func(ctx registry.Ctx, root string) error {
+			rel, err := filepath.Rel(root, path)
+			if err != nil {
+				return err
+			}
+			return x.open(ctx, root, rel, line, false, false)
+		})
 }

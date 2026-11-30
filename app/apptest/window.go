@@ -761,7 +761,7 @@ func ReviewWindow(t *testing.T) (*Window, *agenttest.FakeSession, *agenttest.Fak
 	if err := os.WriteFile(path, []byte(rig.RoundAgent), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"path": dir}) }); err != nil {
+	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir}) }); err != nil {
 		t.Fatal(err)
 	}
 	r.WaitFrame("the diff with the AI review column", func(s string) bool {

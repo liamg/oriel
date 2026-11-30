@@ -26,7 +26,7 @@ func TestTheDiffKeepsItsScrollBehindAnotherTab(t *testing.T) {
 	r.Commit("Ada", "base")
 	r.Write(after)
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir, Size: render.Point{X: 1200, Y: 800}})
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("the diff drawn", func() bool { return strings.Contains(s.Text(), "f00.txt") })
 	s.Quiet()
 	list := s.FindRole(render.RoleList, "Changes")

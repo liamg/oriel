@@ -152,7 +152,7 @@ func TestDiffUnifiedIsRemembered(t *testing.T) {
 	}
 	app.Run("view.close", registry.Args{"id": gitui.DiffView, "instance": r.Dir})
 	app.WaitGone("MARK REVIEWED")
-	app.Run("diff.open", registry.Args{"path": filepath.Join(r.Dir, "internal/pricing/round.go")})
+	app.Run("diff.open", registry.Args{"root": r.Dir, "file": "internal/pricing/round.go"})
 	app.Latest("unified again", func(f headless.Frame) bool {
 		o, n := glyphs(f, "Round"), glyphs(f, "Truncate")
 		return len(o) > 0 && len(n) > 0 && o[0].At.Y < n[0].At.Y
@@ -214,7 +214,7 @@ func TestDiffReviewedLastsInTheSession(t *testing.T) {
 	if err := os.WriteFile(path, []byte(rig.RoundWork), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"path": dir}) }); err != nil {
+	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir}) }); err != nil {
 		t.Fatal(err)
 	}
 	r.WaitFrame("the session's diff, both hunks against main", func(s string) bool {
@@ -256,7 +256,9 @@ func TestDiffCommentOpensAThreadBetweenTheLines(t *testing.T) {
 	if err := os.WriteFile(path, []byte(rig.RoundAgent), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"path": path}) }); err != nil {
+	if err := r.Do(func() error {
+		return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir, "file": "round.go"})
+	}); err != nil {
 		t.Fatal(err)
 	}
 	// Against main, not the whole file as new before main is read: a click as the diff is made again lands on the row
@@ -295,7 +297,9 @@ func TestAClickOnADiffLineOpensAThread(t *testing.T) {
 	if err := os.WriteFile(path, []byte(rig.RoundAgent), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"path": path}) }); err != nil {
+	if err := r.Do(func() error {
+		return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir, "file": "round.go"})
+	}); err != nil {
 		t.Fatal(err)
 	}
 	// Against main, not the whole file as new before main is read: a click as the diff is made again lands on the row
@@ -332,7 +336,9 @@ func TestAShiftClickWidensADiffThread(t *testing.T) {
 	if err := os.WriteFile(path, []byte(rig.RoundAgent), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"path": path}) }); err != nil {
+	if err := r.Do(func() error {
+		return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir, "file": "round.go"})
+	}); err != nil {
 		t.Fatal(err)
 	}
 	r.WaitFrame("the diff against main", func(s string) bool { return strings.Contains(s, "@@ -5,8 +5,12 @@") })
@@ -370,7 +376,9 @@ func TestAThreadOnARemovedLineStaysOnIt(t *testing.T) {
 	if err := os.WriteFile(path, []byte(rig.RoundAgent), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"path": path}) }); err != nil {
+	if err := r.Do(func() error {
+		return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir, "file": "round.go"})
+	}); err != nil {
 		t.Fatal(err)
 	}
 	r.WaitFrame("the diff against main", func(s string) bool { return strings.Contains(s, "@@ -5,8 +5,12 @@") })
@@ -411,11 +419,11 @@ func sessionProject(t *testing.T, r *apptest.Window) string {
 func TestDiffOpenIsAvailableWithHelp(t *testing.T) {
 	r := rig.DiffRepo(t)
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir})
-	if !s.Registry().Available("diff.open", registry.Args{"path": r.Dir}) {
+	if !s.Registry().Available("diff.open", registry.Args{"root": r.Dir}) {
 		t.Error("diff.open isn't available")
 	}
 	s.Quiet()
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("the diff drawn", func() bool { return strings.Contains(s.Text(), "MARK REVIEWED") })
 	s.Quiet()
 	s.Lint("the diff")
@@ -426,7 +434,7 @@ func TestDiffResolvedThreadsChip(t *testing.T) {
 	r := rig.DiffRepo(t)
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir})
 	s.Quiet()
-	s.Run("diff.open", registry.Args{"path": r.Dir})
+	s.Run("diff.open", registry.Args{"root": r.Dir})
 	s.Until("the diff drawn", func() bool { return strings.Contains(s.Text(), "MARK REVIEWED") })
 	for _, want := range []string{"hidden", "shown"} {
 		s.ClickNode("Show resolved threads")

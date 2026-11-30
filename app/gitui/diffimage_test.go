@@ -1,7 +1,6 @@
 package gitui_test
 
 import (
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -29,7 +28,7 @@ func imageDiffScene(t *testing.T, file string) (*apptest.Scene, *gittest.Repo) {
 	r := imageRepo(t)
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir, Size: render.Point{X: 1400, Y: 900}})
 	s.Quiet()
-	s.Run("diff.open", registry.Args{"path": filepath.Join(r.Dir, file)})
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": file})
 	if !s.Headless.Until(5*time.Second, func() bool {
 		s.Quiet()
 		return s.Has("· ") && (s.Has("OLD") || s.Has("ADDED") || s.Has("DELETED"))

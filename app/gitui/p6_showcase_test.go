@@ -17,7 +17,7 @@ func TestShowcaseP6Diff(t *testing.T) {
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir})
 	s.Registry().Contribute(registry.Explainer{Name: "show", Explain: rig.ShowExplainer, Label: func() string { return "fork of claude · knows this session" }})
 	s.WaitGit()
-	s.Run("diff.open", registry.Args{"path": filepath.Join(r.Dir, "internal/pricing/round.go")})
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": "internal/pricing/round.go"})
 	s.Until("the diff", func() bool { return strings.Contains(s.Text(), "MARK REVIEWED") })
 	s.Run("diff.hunk.next", nil)
 	s.Run("diff.review", nil)

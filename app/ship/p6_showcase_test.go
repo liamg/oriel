@@ -106,7 +106,7 @@ func TestShowcaseP6GitHub(t *testing.T) {
 	ag.Call(t, "reply", map[string]any{"thread": string(tid),
 		"body": "Agreed. `Handle` now returns `ErrNoRetryAfter` when the config leaves it unset, and the handler answers 500 with a log line."})
 	ag.Emit(agent.TurnEnd{})
-	s.Run("diff.open", registry.Args{"path": filepath.Join(apiDir, "internal/api/usage/handler.go")})
+	s.Run("diff.open", registry.Args{"root": apiDir, "file": "internal/api/usage/handler.go"})
 	s.Until("the GitHub block", func() bool { return strings.Contains(s.Text(), "↗ Forward to GitHub") })
 	s.Shot("p6-07-github-thread")
 }

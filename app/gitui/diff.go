@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -17,7 +16,6 @@ import (
 	"github.com/liamg/oriel/app/kit/edits"
 	"github.com/liamg/oriel/app/kit/work"
 	"github.com/liamg/oriel/internal/clock"
-	"github.com/liamg/oriel/internal/pathx"
 
 	"github.com/liamg/oriel/registry/services"
 
@@ -202,9 +200,9 @@ func (x *Diff) commands() []registry.Command {
 		return on(func(st *diffState, _ registry.Args) error { fn(st, d); return nil })
 	}
 	return []registry.Command{
-		{ID: "diff.open", Grant: registry.Open, Title: "Open the diff of {path}: a file's, or a repo's whole change (the work dir's if none), against the merge-base with its base branch, or {against} \"head\" for what isn't committed; at the file's {line}, of its {side} old or new (the default)",
-			Args: []registry.Arg{registry.StringArg("against"), registry.IntArg("line"), registry.StringArg("path"), registry.StringArg("side")}, Run: func(ctx registry.Ctx, a registry.Args) error {
-				return x.open(ctx, a.String("path"), a.Int("line"), a.String("side") == "old", a.String("against") == "head")
+		{ID: "diff.open", Grant: registry.Open, Title: "Open the diff of the work tree at {root} (the project in front's if none), at its {file} (a path in the repo) if given, against the merge-base with its base branch, or {against} \"head\" for what isn't committed; at the file's {line}, of its {side} old or new (the default)",
+			Args: []registry.Arg{registry.StringArg("against"), registry.StringArg("file"), registry.IntArg("line"), registry.StringArg("root"), registry.StringArg("side")}, Run: func(ctx registry.Ctx, a registry.Args) error {
+				return x.open(ctx, a.String("root"), a.String("file"), a.Int("line"), a.String("side") == "old", a.String("against") == "head")
 			}},
 		{ID: "diff.file.toggle", Grant: registry.Open, Title: "Switch between the file you're editing and its diff: from the editor, the diff at the cursor's line; from the diff, the editor at its selected line",
 			Args: registry.NoArgs, Run: func(ctx registry.Ctx, _ registry.Args) error { return x.toggleFile(ctx) }},
@@ -314,90 +312,57 @@ func (x *Diff) state(instance string) *diffState {
 	return st
 }
 
-// atTarget runs fn with the repo a path is in and the file it names there ("" for the whole repo): a file or
-// directory in a work tree, or a session's workspace (its primary project); the work dir's with no path. A path in no
-// work tree the app knows asks git, off the loop.
-func atTarget(ctx registry.Ctx, h plugin.Host, path string, fn func(root, rel string) error) error {
-	path, dir, root, err := knownTarget(h, path)
-	if err != nil {
-		return err
-	}
+// workRoot is the work tree a command acts on: root as given, else the project in front, which for a session whose
+// workspace is in front is its primary project.
+func workRoot(h plugin.Host, root string) (string, error) {
 	if root != "" {
-		return fn(root, relIn(root, path))
+		return filepath.Clean(root), nil
 	}
-	return plugin.RunSlow(ctx, h, plugin.Slow{ID: "git.root." + dir, Doing: "Finding the repo of " + kit.TildePath(path)},
-		func(ctx context.Context) (string, error) { return gitRoot(ctx, path, dir) },
-		func(_ registry.Ctx, root string) error { return fn(root, relIn(root, path)) })
-}
-
-// knownTarget is the path atTarget looks for, the directory git is asked about, and the work tree the app knows
-// that holds it, if one does.
-func knownTarget(h plugin.Host, path string) (clean, dir, root string, err error) {
 	here := h.Here()
-	if path == "" {
-		path = here.Project
-	}
-	if path == "" {
-		return "", "", "", errors.New("no directory is open")
-	}
-	path = filepath.Clean(path)
+	root = here.Project
 	for _, s := range h.State().Sessions {
-		// A session's directory, or the window's when it's the session in front, isn't a repo: its primary project is.
-		if (filepath.Clean(s.Dir) == path || string(s.ID) == here.Session && path == filepath.Clean(here.Project)) && !gitx.IsRepo(path) {
+		if string(s.ID) == here.Session && root != "" && filepath.Clean(s.Dir) == filepath.Clean(root) {
 			if p, ok := s.Primary(); ok {
-				path = p.Dir
+				root = p.Dir
 			}
 		}
 	}
-	dir = path
-	if st, err := os.Stat(path); err != nil || !st.IsDir() {
-		dir = filepath.Dir(path)
+	if root == "" {
+		return "", errors.New("no project is open")
 	}
-	for dir != filepath.Dir(dir) {
-		if _, err := os.Stat(dir); err == nil {
-			break
-		}
-		dir = filepath.Dir(dir)
-	}
-	if t := kit.Git(h).Holding(path); t.Root() != "" && pathx.InsideResolved(path, t.Root()) {
-		root = t.Root()
-	}
-	return path, dir, root, nil
+	return filepath.Clean(root), nil
 }
 
-// gitRoot is the work tree git finds dir in.
-func gitRoot(ctx context.Context, path, dir string) (string, error) {
-	if r, err := gitx.Root(ctx, dir); err == nil {
-		return r, nil
+// repoFile is file as a path in its repo, with forward slashes; "" for the whole repo.
+func repoFile(file string) (string, error) {
+	if file == "" {
+		return "", nil
 	}
-	return "", fmt.Errorf("%s isn't in a git repository", path)
+	if !filepath.IsLocal(filepath.FromSlash(file)) {
+		return "", fmt.Errorf("file %s isn't a path in the repo", file)
+	}
+	return filepath.ToSlash(filepath.Clean(file)), nil
 }
 
-// relIn is path relative to root, with forward slashes; "" for root itself.
-func relIn(root, path string) string {
-	if path == root {
-		return ""
+// open shows the diff of the work tree at root (the project in front's when ""), with its file open and selected, at
+// its line when line isn't 0: the old side's when old.
+func (x *Diff) open(ctx registry.Ctx, root, file string, line int, old, head bool) error {
+	root, err := workRoot(x.h, root)
+	if err != nil {
+		return err
 	}
-	if r, err := filepath.Rel(root, path); err == nil {
-		return filepath.ToSlash(r)
+	if file, err = repoFile(file); err != nil {
+		return err
 	}
-	return ""
-}
-
-// open shows the diff of path's repo, with path's file open in it and selected, at its line when line isn't 0: the
-// old side's when old.
-func (x *Diff) open(ctx registry.Ctx, path string, line int, old, head bool) error {
-	return atTarget(ctx, x.h, path, func(root, rel string) error {
-		st := x.state(diffInstance(root, head))
-		if rel != "" {
-			st.open[rel] = true
-			st.sel = diffSel{file: rel, hunk: -1, line: -1}
-			st.reveal, st.goLine, st.goOld = true, line, old
-		}
-		st.focus = true
-		kit.Git(x.h).Tree(root)
-		return x.h.Run(ctx, "view.open", registry.Args{"id": DiffView, "instance": diffInstance(root, head), "place": "tab"})
-	})
+	st := x.state(diffInstance(root, head))
+	if file != "" {
+		st.open[file] = true
+		st.sel = diffSel{file: file, hunk: -1, line: -1}
+		st.reveal, st.goLine, st.goOld = true, line, old
+	}
+	st.focus = true
+	kit.Git(x.h).Tree(root)
+	return x.h.Run(ctx, "view.open", registry.Args{"id": DiffView, "instance": diffInstance(root, head), "place": "tab"})
 }
 
 // localReviews is the session x.local keeps reviews made outside one in.

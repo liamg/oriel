@@ -532,7 +532,10 @@ func (x *Plan) header(c *ui.Ctx, se core.SessionState, st *planState, d planDoc,
 				c.Text("t", "agent editing "+doc, widget.MonoFont(10.5, th.C(theme.FgMuted)))
 			})
 		}
-		diff := registry.Args{"path": se.Dir}
+		diff := registry.Args{}
+		if p, ok := se.Primary(); ok {
+			diff["root"] = p.Dir
+		}
 		if widget.Button(c, "diff", "Preview diff", widget.ButtonOpts{Disabled: !x.h.Available("diff.open", diff), Help: "agent/plan#header"}) {
 			x.run("diff.open", diff)
 		}

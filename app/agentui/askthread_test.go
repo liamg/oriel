@@ -357,7 +357,9 @@ func TestAQuestionShowsInItsThreadInTheDiff(t *testing.T) {
 	asked(r, 1)
 	r.Run("request.resolve", registry.Args{"thread": string(th.ID)})
 	noQuestionOverTheWindow(t, r, "Toward zero or away?")
-	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"path": path}) }); err != nil {
+	if err := r.Do(func() error {
+		return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir, "file": "round.go"})
+	}); err != nil {
 		t.Fatal(err)
 	}
 	r.WaitFrame("the question in its thread between the diff's lines", func(s string) bool {

@@ -379,14 +379,18 @@ func (g *Git) setNested(dir string, n bool) {
 
 // holding is the work tree a path is in: one already found whose root holds it, else the work dir's.
 func (g *Git) holding(p string) *gitTree {
-	if filepath.IsAbs(p) {
-		for _, t := range g.trees() {
-			if t.Root() != "" && pathx.InsideResolved(p, t.Root()) {
-				return t
-			}
+	best := &g.gitTree
+	if !filepath.IsAbs(p) {
+		return best
+	}
+	depth := -1
+	// The deepest root wins: a repo can sit inside another (a session's workspace holds its projects).
+	for _, t := range append(g.trees(), &g.gitTree) {
+		if r := t.Root(); r != "" && len(r) > depth && pathx.InsideResolved(p, r) {
+			best, depth = t, len(r)
 		}
 	}
-	return &g.gitTree
+	return best
 }
 
 func (g *Git) Deactivate(ctx context.Context) error {

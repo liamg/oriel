@@ -291,7 +291,7 @@ func (e *Explorer) commands() []registry.Command {
 		}},
 		{ID: "explorer.commit", Grant: string(plugin.CapGit), Title: "Commit what's staged in the Explorer's repo ({all}: everything uncommitted)",
 			Args: []registry.Arg{registry.BoolArg("all")}, Run: func(ctx registry.Ctx, a registry.Args) error {
-				return h.Run(ctx, "git.commit", registry.Args{"path": e.git().Root(), "all": a.Bool("all")})
+				return h.Run(ctx, "git.commit", registry.Args{"root": e.git().Root(), "all": a.Bool("all")})
 			}},
 		{ID: "explorer.diff.open", Grant: registry.Open, Title: "Open the selected file's diff", Args: registry.NoArgs, Run: func(ctx registry.Ctx, _ registry.Args) error {
 			if f, ok := e.selectedFile(); ok {
@@ -406,14 +406,14 @@ func (e *Explorer) selectedFile() (gitx.FileState, bool) {
 // openDiff opens a file's diff, from a view that registers diff.open; until one does, the file. Uncommitted's is
 // against HEAD, what isn't committed; Changed's the branch's against its base.
 func (e *Explorer) openDiff(ctx registry.Ctx, p string) error {
-	a := registry.Args{"path": e.git().abs(p)}
+	a := registry.Args{"root": e.git().Root(), "file": p}
 	if e.scope() == gitx.Uncommitted {
 		a["against"] = "head"
 	}
 	if e.h.Available("diff.open", a) {
 		return e.h.Run(ctx, "diff.open", a)
 	}
-	return e.h.Run(ctx, "editor.open", a)
+	return e.h.Run(ctx, "editor.open", registry.Args{"path": e.git().abs(p)})
 }
 
 type explorerView struct{ e *Explorer }

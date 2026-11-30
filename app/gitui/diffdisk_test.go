@@ -19,7 +19,7 @@ func TestDiffOfAFileOpenInTheEditorShowsAChangeOnDisk(t *testing.T) {
 	file := filepath.Join(r.Dir, path)
 	s.Run("editor.open", registry.Args{"path": file})
 	s.Quiet()
-	s.Run("diff.open", registry.Args{"path": file})
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": path})
 	newText := func() ([]byte, bool) { return diffOf(s).NewText(path) }
 	if !s.Headless.Until(5*time.Second, func() bool { _, ok := newText(); return ok }) {
 		t.Fatal("round.go's diff was never made")

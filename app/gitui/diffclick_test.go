@@ -30,7 +30,7 @@ func TestADiffClickStaysOnItsLineThroughARedraw(t *testing.T) {
 	}
 
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir})
-	s.Run("diff.open", registry.Args{"path": path})
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": "f.txt"})
 	s.Until("the diff", func() bool { return s.Find("line 15, changed") != nil })
 	s.Quiet()
 	pressed := s.Find("line 15, changed")
