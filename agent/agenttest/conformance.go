@@ -342,6 +342,10 @@ func pack(t *testing.T, h Harness) {
 	}
 }
 
+// Saw is every event the session has read, one a line: a failing test's account of what the agent did, its
+// failures and its exit among them.
+func (s *Session) Saw() string { return describe(s.Events) }
+
 func describe(evs []agent.Event) string {
 	var b strings.Builder
 	for _, ev := range evs {

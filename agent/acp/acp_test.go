@@ -88,8 +88,9 @@ func TestFilesDiffsAndPlans(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Send("edit a.txt")
+	// The rest follows from the turn: one that failed (it has once, on CI) says why, with all the agent did.
 	if got := s.Reply(); !strings.Contains(got, "line 2 was two") {
-		t.Errorf("reply = %q, want the line it read", got)
+		t.Fatalf("reply = %q, want the line it read; saw %s", got, s.Saw())
 	}
 	if b, _ := os.ReadFile(filepath.Join(dir, "a.txt")); string(b) != "one\nTWO\nthree\n" {
 		t.Errorf("a.txt = %q", b)
