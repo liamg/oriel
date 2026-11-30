@@ -139,6 +139,9 @@ type Client interface {
 	Comment(ctx context.Context, repo Repo, number int, body string) (IssueComment, error)
 	// OrgMember says whether login is a member of org, as far as the caller can see.
 	OrgMember(ctx context.Context, org, login string) (bool, error)
+	// People are who can be asked to review the repo's PRs: the members of the org that owns it, and its teams; for a
+	// repo a user owns, its collaborators.
+	People(ctx context.Context, repo Repo) ([]Person, error)
 	// SearchPRs finds pull requests across GitHub: SearchMine, SearchReview.
 	SearchPRs(ctx context.Context, query string) ([]Found, error)
 	// ReviewQueue is the user's review queue: what asks for their review, then what they reviewed that's still open.

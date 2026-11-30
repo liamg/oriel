@@ -378,7 +378,7 @@ func (x *Ship) prFields(c *ui.Ctx, se core.SessionState, s shipRead, f *prForm) 
 	c.Row("boxes", ui.Style{W: ui.Flex(1), Gap: 14}, func(c *ui.Ctx) {
 		c.Column("reviewers", ui.Style{W: ui.Flex(1), Radius: 6, Stroke: th.C(tShipCard), Border: 1, Pad: ui.PadXY(12, 10), Gap: 6}, func(c *ui.Ctx) {
 			prui.SectionCap(c, "REVIEWERS")
-			x.reviewerRows(c, s, f, locked)
+			x.reviewerRows(c, se.ID, s, f, locked)
 		})
 		c.Column("linked", ui.Style{W: ui.Flex(1), Radius: 6, Stroke: th.C(tShipCard), Border: 1, Pad: ui.PadXY(12, 10), Gap: 6}, func(c *ui.Ctx) {
 			prui.SectionCap(c, "SHIPS WITH")
@@ -393,7 +393,7 @@ func (x *Ship) prFields(c *ui.Ctx, se core.SessionState, s shipRead, f *prForm) 
 }
 
 // reviewerRows are the PR's reviewers, each removable, and a field to add one: CODEOWNERS' first.
-func (x *Ship) reviewerRows(c *ui.Ctx, s shipRead, f *prForm, locked bool) {
+func (x *Ship) reviewerRows(c *ui.Ctx, se core.SessionID, s shipRead, f *prForm, locked bool) {
 	th := c.Theme()
 	rs := f.reviewersOf(s)
 	if s.PR != nil {
@@ -421,12 +421,19 @@ func (x *Ship) reviewerRows(c *ui.Ctx, s shipRead, f *prForm, locked bool) {
 			}
 		})
 	}
-	if r := widget.Input(c, "add", &f.adding, widget.InputOpts{Label: "Add a reviewer", Placeholder: "+ a login or org/team, ⏎", Disabled: locked,
-		Help: "git/ship#raise"}); r.Submitted {
-		if who := strings.TrimPrefix(strings.TrimSpace(f.adding), "@"); who != "" {
+	add := func(who string) {
+		if who = strings.TrimPrefix(strings.TrimSpace(who), "@"); who != "" && !slices.Contains(rs, who) {
 			f.reviewers = append(f.reviewers, who)
 			f.removed = remove(f.removed, who)
 		}
+	}
+	r := widget.Suggest(c, "add", &f.adding, x.peopleFor(se, s, rs), widget.SuggestOpts{InputOpts: widget.InputOpts{Label: "Add a reviewer",
+		Placeholder: "+ a login or org/team, ⏎", Disabled: locked, Help: "git/ship#raise"}})
+	switch {
+	case r.Picked != "":
+		add(r.Picked)
+	case r.Submitted:
+		add(f.adding)
 		f.adding = ""
 	}
 }

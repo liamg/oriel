@@ -387,6 +387,60 @@ func (s *Server) member(w http.ResponseWriter, r *http.Request) {
 	notFound(w)
 }
 
+// orgTeams are the org's teams, keyed "org/team" as AddTeam takes them.
+func (s *Server) orgTeamsOf(org string) []string {
+	var out []string
+	for t := range s.teams {
+		if o, _, ok := strings.Cut(strings.TrimPrefix(t, "@"), "/"); ok && o == org {
+			out = append(out, t)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// orgMembers lists an org's members, all on the first page; an org with neither members nor teams isn't one.
+func (s *Server) orgMembers(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	org := r.PathValue("org")
+	if len(s.members[org]) == 0 && len(s.orgTeamsOf(org)) == 0 {
+		notFound(w)
+		return
+	}
+	out := []map[string]string{}
+	if r.URL.Query().Get("page") == "1" {
+		for _, m := range s.members[org] {
+			out = append(out, map[string]string{"login": m})
+		}
+	}
+	reply(w, 200, out)
+}
+
+func (s *Server) orgTeams(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []map[string]string{}
+	if r.URL.Query().Get("page") == "1" {
+		for _, t := range s.orgTeamsOf(r.PathValue("org")) {
+			_, slug, _ := strings.Cut(strings.TrimPrefix(t, "@"), "/")
+			out = append(out, map[string]string{"slug": slug, "name": slug})
+		}
+	}
+	reply(w, 200, out)
+}
+
+// collaborators are a repo's: its owner.
+func (s *Server) collaborators(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []map[string]string{}
+	if r.URL.Query().Get("page") == "1" {
+		out = append(out, map[string]string{"login": r.PathValue("owner")})
+	}
+	reply(w, 200, out)
+}
+
 func (s *Server) reviewThreads(w http.ResponseWriter, vars map[string]any) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

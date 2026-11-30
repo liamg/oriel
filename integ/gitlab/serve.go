@@ -139,6 +139,10 @@ func (s *Server) Handle(ctx context.Context, method string, raw json.RawMessage)
 	case "request_reviewers":
 		err = c.RequestReviewers(ctx, path, p.PR, p.Who)
 		out = map[string]any{"ok": err == nil}
+	case "people":
+		var ps []registry.Person
+		ps, err = c.People(ctx, path)
+		out = map[string]any{"people": ps}
 	case "checks":
 		var cs []registry.Check
 		cs, err = c.Checks(ctx, path, p.PR)

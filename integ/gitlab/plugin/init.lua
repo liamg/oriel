@@ -42,6 +42,7 @@ L.code.host{ name = "gitlab", title = "GitLab", icon = "gitlab", order = 20, sec
   ready = function(repo, pr, done) call("ready", { repo = repo, pr = pr }, done) end,
   request_reviewers = function(repo, pr, who, done) call("request_reviewers", { repo = repo, pr = pr, who = who }, done) end,
   checks = function(repo, pr, done) call("checks", { repo = repo, pr = pr }, done, "checks") end,
+  people = function(repo, done) call("people", { repo = repo }, done, "people") end,
   merge_methods = function(repo, pr, done) call("merge_methods", { repo = repo, pr = pr }, done) end,
   blockers = function(repo, pr, done) call("blockers", { repo = repo, pr = pr }, done, "blockers") end,
   merge = function(repo, pr, opts, done) call("merge", { repo = repo, pr = pr, opts = opts }, done) end,
