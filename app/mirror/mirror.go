@@ -109,7 +109,7 @@ func (x *Mirror) Activate(_ context.Context, h plugin.Host) error {
 	for _, c := range x.commands() {
 		x.Add(h.Command(c))
 	}
-	x.Add(h.Contribute(uireg.ThreadSource{Origin: core.OriginCodeHost, Title: "Review", Head: x.head, Comment: x.comment}))
+	x.Add(h.Contribute(uireg.ThreadSource{Origin: core.OriginCodeHost, Title: "Review", Head: x.head, Comment: x.comment, Badge: x.badge}))
 	x.Add(h.View(StatusView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "reviews", Fn: x.statusSegment} })))
 	x.Add(h.Subscribe(core.Filter{}, func(ev core.Event) {
 		switch ev := ev.(type) {
@@ -693,6 +693,15 @@ func (x *Mirror) head(c *ui.Ctx, session, thread string) {
 }
 
 // hostWords are how a mirrored thread's code host names a PR.
+// badge is a mirrored thread's pull request, as the Requests list marks it: "PR #57", "MR !12".
+func (x *Mirror) badge(t core.Thread) string {
+	if t.Hosted == nil {
+		return ""
+	}
+	w := hostWords(x.h, t.Hosted.Host)
+	return fmt.Sprintf("%s %s%d", w.Short, w.Sigil, t.Hosted.PR)
+}
+
 func hostWords(r registry.Registry, host string) registry.Words {
 	h, _ := registry.HostByName(r, host)
 	return h.Said()

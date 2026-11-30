@@ -1,8 +1,10 @@
 package uireg
 
-import "github.com/liamg/oriel/registry"
-
-import "github.com/liamg/oriel/ui"
+import (
+	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/ui"
+)
 
 // ThreadSource is where threads of one origin come from (a thread's Origin: "github"), and how their cards show it,
 // wherever a thread is drawn: between the editor's or the diff's lines, and in a request. Threads with no source are
@@ -14,7 +16,10 @@ type ThreadSource struct {
 	Head func(c *ui.Ctx, session, thread string)
 	// Comment draws under one of the thread's comments: a draft's Forward and Edit. nil draws nothing.
 	Comment func(c *ui.Ctx, session, thread, comment string, width float32)
-	Source  string
+	// Badge is a short label for one of its threads where a list shows it, beside its heading: "PR #57". nil or ""
+	// shows none.
+	Badge  func(t core.Thread) string
+	Source string
 }
 
 func (ThreadSource) ContributionKind() string   { return "thread.source" }

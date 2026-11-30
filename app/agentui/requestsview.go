@@ -141,6 +141,7 @@ func (x *Requests) listRow(c *ui.Ctx, se core.SessionState, st *requestsState, t
 			c.Row("h", ui.Style{W: ui.Flex(1), Gap: 9, Cross: ui.Center}, func(c *ui.Ctx) {
 				c.Box("dot", ui.Style{W: ui.Px(7), H: ui.Px(7), Radius: 3.5, Fill: tone}, nil)
 				c.Text("t", t.Heading(), widget.UIFont(13, title))
+				x.badges(c, se, t)
 			})
 			c.Box("p", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 16}}, func(c *ui.Ctx) {
 				if p := preview(x.h, se, t); p != "" && g != kit.GroupResolved {
@@ -160,6 +161,29 @@ func (x *Requests) listRow(c *ui.Ctx, se core.SessionState, st *requestsState, t
 		st.convo.Follow = true
 		x.run("request.open", nil)
 	}
+}
+
+// badges mark a request in the list with where it came from (a code host's review: "PR #57") and, in a session of
+// more than one project, the project it's on.
+func (x *Requests) badges(c *ui.Ctx, se core.SessionState, t core.Thread) {
+	th := c.Theme()
+	if src, ok := uireg.ThreadSourceFor(x.h, t.Origin); ok && src.Badge != nil {
+		var b string
+		if err := registry.RecoverAsError(func() error { b = src.Badge(t); return nil }); err == nil && b != "" {
+			widget.Chip(c, "source", b, th.C(theme.Accent), "agent/requests#list")
+		}
+	}
+	if p := projectBadge(se, t); p != "" {
+		widget.Chip(c, "project", p, th.C(theme.FgMuted), "agent/requests#list")
+	}
+}
+
+// projectBadge is the project a request is on, when its session has more than one; "" otherwise.
+func projectBadge(se core.SessionState, t core.Thread) string {
+	if len(se.Projects) < 2 || t.Project() == core.DocsProject {
+		return ""
+	}
+	return t.Project()
 }
 
 // requestView is one request at a readable width: its anchored code, the conversation with

@@ -278,6 +278,18 @@ func (t Thread) Drafts() []Comment {
 	return out
 }
 
+// Project is the project the thread is on: its anchor's, else the one whose pull request it was mirrored from; ""
+// for the whole session.
+func (t Thread) Project() string {
+	switch {
+	case t.Anchor != nil && t.Anchor.Project != "":
+		return t.Anchor.Project
+	case t.Hosted != nil:
+		return t.Hosted.Project
+	}
+	return ""
+}
+
 // Heading is what a list shows for the thread: its title, else the first line of plain text in its first comment.
 func (t Thread) Heading() string {
 	if t.Title != "" {
