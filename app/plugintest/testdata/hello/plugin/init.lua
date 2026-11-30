@@ -46,3 +46,8 @@ L.agent.tool{ name = "greet", ["for"] = { "assistant" }, read_only = true, async
       done({ said = res.text, count = count })
     end)
   end }
+
+-- wave is an act, answered at once: its confirm and its run both get the call's arguments.
+L.agent.tool{ name = "wave", ["for"] = { "assistant" }, desc = "Wave at someone.", params = { who = "string" },
+  confirm = function(p) return { title = "Wave", lead = "Wave at " .. p.who } end,
+  run = function(p) return { result = { waved = p.who }, line = "waved at " .. p.who } end }

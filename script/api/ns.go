@@ -177,7 +177,7 @@ func (g Agent) Tool(spec script.Table, where string) error {
 				out, err = g.later(ctx, run, p)
 			} else {
 				var res []any
-				if res, err = g.a.callOnLoop(ctx, run, p); len(res) > 0 {
+				if res, err = g.a.callOnLoop(ctx, run, map[string]any(p)); len(res) > 0 {
 					out = res[0]
 				}
 			}
@@ -191,7 +191,7 @@ func (g Agent) Tool(spec script.Table, where string) error {
 		}}
 	if confirm != nil {
 		t.Confirm = func(ctx registry.Ctx, p registry.Args) (registry.Confirmation, error) {
-			out, err := g.a.callOnLoop(ctx, confirm, p)
+			out, err := g.a.callOnLoop(ctx, confirm, map[string]any(p))
 			if err != nil {
 				return registry.Confirmation{}, err
 			}
