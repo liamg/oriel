@@ -121,6 +121,18 @@ func TestReviewVerifiesAcrossRepositories(t *testing.T) {
 	}
 }
 
+// The agent doesn't take its reviewers' findings on trust: each says what it assumes, and the agent tests every
+// assumption against the code itself before it keeps the finding.
+func TestReviewTestsTheReviewersAssumptions(t *testing.T) {
+	p, _ := Get("review")
+	for _, want := range []string{"the assumptions it rests on", "unproven until you've checked it", "assume the reviewer guessed",
+		"Test each assumption against the code yourself", "Keep it only if its assumptions hold", "what would settle it"} {
+		if !strings.Contains(p.Text, want) {
+			t.Errorf("review pack doesn't say %q", want)
+		}
+	}
+}
+
 // A pack that offers add_project tells its agent to add repositories itself, not to ask the user to.
 func TestPacksWithAddProjectAddReposThemselves(t *testing.T) {
 	for _, p := range (&Set{}).All() {

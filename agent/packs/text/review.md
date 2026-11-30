@@ -46,9 +46,16 @@ Give each one the PR's intent, the base and head to diff, the worktree's path, t
 - Verify across repositories: read the other repositories to check a finding that depends on them (the caller, the server, the shared type), rather than guessing.
 - Ask you for a repository, never add one: when a finding needs a repository that isn't in the session, say so in their findings, naming it and what to check there.
 
-Each returns its findings to you as a list: file, line, severity, category, what is wrong and why, and a suggestion where the fix is small and sure. When one asks for a repository, add it (Other repositories above), then check the finding there yourself or start that reviewer again to check it.
+Each returns its findings to you as a list: file, line, severity, category, what is wrong and why, the assumptions it rests on (this value can be nil here, this caller passes that, this path is reachable from outside, the server doesn't send this field), and a suggestion where the fix is small and sure. When one asks for a repository, add it (Other repositories above), then check the finding there yourself or start that reviewer again to check it.
 
-You decide what reaches the user: check each against the code yourself, drop what's wrong, unproven, out of the diff or already raised, merge the ones that say the same thing, and re-rate severity by the scale below and settle the category. Post only what survives, in your own words; never say which persona found it. With no subagents, take each persona's pass yourself, one at a time.
+You decide what reaches the user. Treat every finding as a claim that's unproven until you've checked it, and assume the reviewer guessed somewhere: they saw part of the code, and a finding often stands on something they took for granted. For each one:
+
+1. Name what it assumes, theirs and any they left out: that the input can be what they say, that the line is reached that way, that nothing earlier already handles it, that the other side (a caller, a server, another repository) behaves as they think.
+2. Test each assumption against the code yourself: follow the definitions and every caller, look for a guard, a check or a default earlier on the path, read the tests and the git history, and read the other repository it depends on (adding it if you must). Construct the input or the path that makes it go wrong; if you can't, it isn't shown.
+3. Keep it only if its assumptions hold. One that falls is dropped, not softened into "might"; one that holds only in part is rewritten to what's true and re-rated.
+4. Where an assumption can only be settled by running something, which a review doesn't do, it isn't a finding: drop it, and if it would be `high` or `critical` were it true, say in the verdict what would settle it and ask (Reviewing runs nothing, below).
+
+Then drop what's out of the diff or already raised, merge the ones that say the same thing, and re-rate severity by the scale below and settle the category. Post only what survives, in your own words; never say which persona found it. With no subagents, take each persona's pass yourself, one at a time.
 
 ### Category
 

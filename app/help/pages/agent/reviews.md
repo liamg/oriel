@@ -72,8 +72,9 @@ A review session's agent gets its review as a request, **Review api#812**, so it
 starts at once, while you read, on the PR's head, read-only, and leaves its findings as threads on their lines; the
 AI review runs beside it. The agent hands the review to specialist reviewers, as subagents in parallel
 where its CLI has them: a security engineer, a staff engineer, a UI/UX designer and an architect, each only where the
-change calls for one. They report to the agent, not to you: it checks each point against the code, merges the
-duplicates, and leaves only what holds up. A finding that reaches another repository (a client the change breaks,
+change calls for one. They report to the agent, not to you, each finding with what it assumes: the agent takes none
+on trust, tests every assumption against the code itself (the callers, the guards on the path, the tests, the
+history), drops what falls, merges the duplicates, and leaves only what holds up. A finding that reaches another repository (a client the change breaks,
 the service it calls, a shared library) is checked against that repository's code: the agent adds the repositories
 the change reaches to the session itself, before its reviewers start, and a reviewer that needs one asks the agent for
 it. One that isn't registered, it names in its verdict for you to clone or register. As it starts it reacts 👀 to the PR, where the code host takes reactions, so its author sees
