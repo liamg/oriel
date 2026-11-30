@@ -172,10 +172,20 @@ func ActionCard(c *ui.Ctx, key any, o ActionCardOpts, body func(c *ui.Ctx)) Acti
 			} else {
 				c.Box("dot", ui.Style{W: ui.Px(7), H: ui.Px(7), Radius: 3.5, Fill: o.Tone}, nil)
 			}
+			// The title and detail wrap to the width their column had last frame, so a long one (a question, a
+			// command's purpose) is read whole rather than cut off; the first frame, with none yet, draws them a line.
+			tid := c.Next("titles")
 			c.Column("titles", ui.Style{W: ui.Flex(1), Gap: 3}, func(c *ui.Ctx) {
-				c.Text("title", o.Title, uiText(c, 12.5, typeset.SemiBold, col(c, tCardFg)))
+				text := func(key, s string, ts ui.TextStyle) {
+					if r, ok := c.Rect(tid); ok && r.Dx() > 0 {
+						Wrap(c, key, s, r.Dx(), ts)
+						return
+					}
+					c.Text(key, s, ts)
+				}
+				text("title", o.Title, uiText(c, 12.5, typeset.SemiBold, col(c, tCardFg)))
 				if o.Detail != "" {
-					c.Text("detail", o.Detail, muted)
+					text("detail", o.Detail, muted)
 				}
 			})
 			if o.Kicker == "" && o.Meta != "" {
