@@ -73,7 +73,10 @@ starts at once, while you read, on the PR's head, read-only, and leaves its find
 AI review runs beside it. The agent hands the review to specialist reviewers, as subagents in parallel
 where its CLI has them: a security engineer, a staff engineer, a UI/UX designer and an architect, each only where the
 change calls for one. They report to the agent, not to you: it checks each point against the code, merges the
-duplicates, and leaves only what holds up. As it starts it reacts 👀 to the PR, where the code host takes reactions, so its author sees
+duplicates, and leaves only what holds up. A finding that reaches another repository (a client the change breaks,
+the service it calls, a shared library) is checked against that repository's code: the agent adds the repositories
+the change reaches to the session itself, before its reviewers start, and a reviewer that needs one asks the agent for
+it. One that isn't registered, it names in its verdict for you to clone or register. As it starts it reacts 👀 to the PR, where the code host takes reactions, so its author sees
 it's being read, and takes it back once you send your review (`review.start_reaction` picks another emoji, or none). Ship and Git aren't offered: there's nothing of yours to commit or ship.
 
 The session opens on the **Explorer**, set to Changed, which compares with the branch the PR merges into, so it lists
