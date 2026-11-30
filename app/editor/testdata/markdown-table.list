@@ -14,8 +14,8 @@ clip 101.9375,0 1354.2438x50 r 0
   text "⌘1" @170.9375,42.42 #4f4a40 JetBrains Mono 9.5
 pop
 text "INBOX" @1488.1813,28.779999 #b3ab99 JetBrains Mono 10.5
-rect 1539.15,15.07 46.849976x18.54 radius 4 stroke 1 #332f27
-text "⌥ HUD" @1546.15,27.759998 #b3ab99 JetBrains Mono 9.5
+rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
+text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
 rect 0,50 44x924 fill #0c0c0b
 clip 0,50 43x924 r 0
   text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1
@@ -222,16 +222,16 @@ clip 44,50 1556x924 r 0
   pop
 pop
 rect 0,974 1600x26 fill #0c0c0b
-rect 0,974 78.97624x26 fill #ffd23f
+rect 0,980.07 78.97624x13.859985 fill #ffd23f
 text "PREVIEW" @12,990.78 #141006 JetBrains Mono 10.5
 text "✕" @94.97624,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @106.56999,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @127.16374,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @138.75749,990.95996 #b3ab99 JetBrains Mono 11
-text "Markdown · utf-8 · LF" @1325,984.71 #b3ab99 JetBrains Mono 10.5
+text "Markdown · utf-8 · LF" @1325,990.78 #b3ab99 JetBrains Mono 10.5
 text "wrap" @1479.4688,990.78 #7c7566 JetBrains Mono 10.5
-text "1:1" @1521.8438,984.71 #b3ab99 JetBrains Mono 10.5
-text "≡ 9%" @1557.625,984.71 #b3ab99 JetBrains Mono 10.5
+text "1:1" @1521.8438,990.78 #b3ab99 JetBrains Mono 10.5
+text "≡ 9%" @1557.625,990.78 #b3ab99 JetBrains Mono 10.5
 clip 44,50 1556x924 r 0
   clip 44,81 1556x893 r 0
     clip 44,81 1556x893 r 0

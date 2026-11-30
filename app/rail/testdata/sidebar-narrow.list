@@ -14,8 +14,8 @@ clip 101.9375,0 514.2438x50 r 0
   text "⌘1" @170.9375,42.42 #4f4a40 JetBrains Mono 9.5
 pop
 text "INBOX" @648.1813,28.779999 #b3ab99 JetBrains Mono 10.5
-rect 699.15,15.07 46.849976x18.54 radius 4 stroke 1 #332f27
-text "⌥ HUD" @706.15,27.759998 #b3ab99 JetBrains Mono 9.5
+rect 699.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
+text "⌥ HUD" @706.15,28.419998 #b3ab99 JetBrains Mono 9.5
 rect 0,50 44x344 fill #0c0c0b
 clip 0,50 43x344 r 0
   text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1

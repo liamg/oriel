@@ -239,16 +239,16 @@ clip 0,0 1600x974 r 0
   pop
 pop
 rect 0,974 1600x26 fill #0b1620
-rect 0,974 71.1225x26 fill #5cc8ff
+rect 0,980.07 71.1225x13.859985 fill #5cc8ff
 text "NORMAL" @12,990.78 #141006 JetBrains Mono 10.5
 text "✕" @87.1225,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @98.71625,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @119.31,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @130.90375,990.95996 #b3ab99 JetBrains Mono 11
-text "Go · utf-8 · LF" @1344.7812,984.71 #b3ab99 JetBrains Mono 10.5
+text "Go · utf-8 · LF" @1344.7812,990.78 #b3ab99 JetBrains Mono 10.5
 text "wrap" @1459.6875,990.78 #7c7566 JetBrains Mono 10.5
-text "46:11" @1502.0625,984.71 #b3ab99 JetBrains Mono 10.5
-text "≡ 57%" @1551.0312,984.71 #b3ab99 JetBrains Mono 10.5
+text "46:11" @1502.0625,990.78 #b3ab99 JetBrains Mono 10.5
+text "≡ 57%" @1551.0312,990.78 #b3ab99 JetBrains Mono 10.5
 clip 0,0 1600x974 r 0
   clip 0,31 1600x943 r 0
     clip 0,31 1600x943 r 0

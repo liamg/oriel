@@ -21,9 +21,9 @@ text "WK" @1369.2125,28.779999 #7c7566 JetBrains Mono 10.5
 rect 1390.4,23 44x4 fill #24221d radius 2
 rect 1390.4,23 31.23999x4 fill #ff9b45 radius 2
 text "71%" @1442.4,28.779999 #ece6d8 JetBrains Mono 10.5
-text "INBOX" @1488.1813,26.71 #b3ab99 JetBrains Mono 10.5
-rect 1539.15,13 46.849976x18.539999 radius 4 stroke 1 #332f27
-text "⌥ HUD" @1546.15,25.689999 #b3ab99 JetBrains Mono 9.5
+text "INBOX" @1488.1813,28.779999 #b3ab99 JetBrains Mono 10.5
+rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
+text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
 rect 0,50 224x924 fill #0c0c0b
 clip 0,50 223x924 r 0
   clip 12,57.73 181x12.539997 r 0

@@ -8,8 +8,8 @@ text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
 clip 101.9375,0 820.9104x50 r 0
 pop
 text "INBOX" @954.8479,28.779999 #b3ab99 JetBrains Mono 10.5
-rect 1005.81665,15.07 46.849976x18.54 radius 4 stroke 1 #332f27
-text "⌥ HUD" @1012.81665,27.759998 #b3ab99 JetBrains Mono 9.5
+rect 1005.81665,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
+text "⌥ HUD" @1012.81665,28.419998 #b3ab99 JetBrains Mono 9.5
 rect 0,50 44x590.6667 fill #0c0c0b
 clip 0,50 43x590.6667 r 0
   text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1
@@ -263,16 +263,16 @@ clip 294,50 772.6666x590.6667 r 0
   pop
 pop
 rect 0,640.6667 1066.6666x26 fill #0c0c0b
-rect 0,640.6667 71.1225x26 fill #ffd23f
+rect 0,646.7367 71.1225x13.859985 fill #ffd23f
 text "NORMAL" @12,657.4467 #141006 JetBrains Mono 10.5
 text "✕" @87.1225,657.62665 #b3ab99 JetBrains Mono 11
 text "0" @98.71625,657.62665 #b3ab99 JetBrains Mono 11
 text "⚠" @119.31,657.62665 #b3ab99 JetBrains Mono 11
 text "0" @130.90375,657.62665 #b3ab99 JetBrains Mono 11
-text "Go · utf-8 · LF" @824.6354,651.3767 #b3ab99 JetBrains Mono 10.5
+text "Go · utf-8 · LF" @824.6354,657.4467 #b3ab99 JetBrains Mono 10.5
 text "wrap" @939.5416,657.4467 #7c7566 JetBrains Mono 10.5
-text "1:1" @981.9166,651.3767 #b3ab99 JetBrains Mono 10.5
-text "≡ 14%" @1017.6979,651.3767 #b3ab99 JetBrains Mono 10.5
+text "1:1" @981.9166,657.4467 #b3ab99 JetBrains Mono 10.5
+text "≡ 14%" @1017.6979,657.4467 #b3ab99 JetBrains Mono 10.5
 clip 44,50 250x590.6667 r 0
   clip 44,81 250x559.6667 r 0
     clip 44,121 250x491.6667 r 0

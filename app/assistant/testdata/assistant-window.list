@@ -22,8 +22,8 @@ pop
 text "INBOX" @1466.775,28.779999 #b3ab99 JetBrains Mono 10.5
 rect 1505.7438,17.5 15.40625x15 fill #b98aff radius 7.5
 text "1" @1510.7438,28.240002 #141006 JetBrains Mono 9
-rect 1539.15,14.5 46.849976x18.54 radius 4 stroke 1 #332f27
-text "⌥ HUD" @1546.15,27.189999 #b3ab99 JetBrains Mono 9.5
+rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
+text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
 rect 0,50 44x924 fill #0c0c0b
 clip 0,50 43x924 r 0
   text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1

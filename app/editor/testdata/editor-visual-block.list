@@ -217,16 +217,16 @@ clip 0,0 856x709 r 0
   pop
 pop
 rect 0,709 856x26 fill #0c0c0b
-rect 0,709 78.97624x26 fill #ff7ad6
+rect 0,715.07 78.97624x13.859985 fill #ff7ad6
 text "V-BLOCK" @12,725.78 #141006 JetBrains Mono 10.5
 text "✕" @94.97624,725.95996 #b3ab99 JetBrains Mono 11
 text "0" @106.56999,725.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @127.16374,725.95996 #b3ab99 JetBrains Mono 11
 text "0" @138.75749,725.95996 #b3ab99 JetBrains Mono 11
-text "Go · utf-8 · LF" @607.375,719.71 #b3ab99 JetBrains Mono 10.5
+text "Go · utf-8 · LF" @607.375,725.78 #b3ab99 JetBrains Mono 10.5
 text "wrap" @722.28125,725.78 #7c7566 JetBrains Mono 10.5
-text "44:7" @764.65625,719.71 #b3ab99 JetBrains Mono 10.5
-text "≡ 55%" @807.03125,719.71 #b3ab99 JetBrains Mono 10.5
+text "44:7" @764.65625,725.78 #b3ab99 JetBrains Mono 10.5
+text "≡ 55%" @807.03125,725.78 #b3ab99 JetBrains Mono 10.5
 clip 0,0 856x709 r 0
   clip 0,31 856x678 r 0
     clip 0,31 856x678 r 0
