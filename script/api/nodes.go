@@ -110,7 +110,7 @@ func (UI) Button(spec script.Table) script.Table {
 	return t
 }
 
-//oriel:api doc="A text field: { value, placeholder, on_change = fn(text), on_submit = fn(text), id, label, lines, enter_submits }: lines > 1 takes several lines (⏎ a new line, ⌘⏎ submits; with enter_submits, a message's: ⏎ submits, ⇧⏎ a new line). Keep the text in oriel.ui.state and give it back as value." returns=table
+//oriel:api doc="A text field: { value, placeholder, on_change = fn(text), on_submit = fn(text), id, label, lines, enter_submits, suggestions, max, on_pick = fn(value) }: lines > 1 takes several lines (⏎ a new line, ⌘⏎ submits; with enter_submits, a message's: ⏎ submits, ⇧⏎ a new line). Keep the text in oriel.ui.state and give it back as value. suggestions makes a one-line field autocomplete: a list of values, or of { value, label, detail } (detail dim at the right: a name, a presence), of which those matching what's typed show in a list under it, at most max (8 by default); ↓ ↑ move, ⏎ or Tab or a click picks one, Esc puts the list away. A pick calls on_pick(value), or without it on_change(value), filling the field." returns=table
 func (UI) Input(spec script.Table) script.Table { return node("input", spec) }
 
 //oriel:api doc="An on/off switch: { on, on_change = fn(on), id, label }." returns=table
@@ -265,6 +265,19 @@ func build(c *ui.Ctx, v any, a *APIs) {
 				if lines > 1 {
 					res = widget.Prose(c, "in", &text, widget.ProseOpts{Label: label, Placeholder: str(n, "placeholder"),
 						Help: "plugins/lua#ui", TabMoves: true, Lines: int(lines), EnterSubmits: enter})
+				} else if items, ok := suggestions(n["suggestions"]); ok {
+					most, _ := n["max"].(float64)
+					sr := widget.Suggest(c, "in", &text, items, widget.SuggestOpts{InputOpts: widget.InputOpts{Label: label,
+						Placeholder: str(n, "placeholder"), Help: "plugins/lua#ui", TabMoves: true}, Max: int(most)})
+					if sr.Picked != "" {
+						if _, has := n["on_pick"].(*script.Fn); has {
+							a.callback(n, "on_pick", sr.Picked)
+						} else {
+							a.callback(n, "on_change", sr.Picked)
+						}
+						return
+					}
+					res = sr.InputResult
 				} else {
 					res = widget.Input(c, "in", &text, widget.InputOpts{Label: label, Placeholder: str(n, "placeholder"),
 						Help: "plugins/lua#ui", TabMoves: true, EnterSubmits: enter})
@@ -623,4 +636,28 @@ func chart(c *ui.Ctx, n script.Table, a *APIs) {
 	if res := widget.Chart(c, key, series, o); res.Clicked {
 		a.callback(n, "on_click", float64(res.Series+1), float64(res.Point+1))
 	}
+}
+
+// suggestions are an input's suggestions: a list of values, or of { value, label, detail }. ok is false when it has
+// none given (nil, or not a list), so it's a plain field.
+func suggestions(v any) ([]widget.Suggestion, bool) {
+	list, ok := v.([]any)
+	if !ok {
+		if _, empty := v.(script.Table); !empty {
+			return nil, false
+		}
+		return []widget.Suggestion{}, true // {} crosses as an empty table: a field that suggests, with nothing yet
+	}
+	out := make([]widget.Suggestion, 0, len(list))
+	for _, x := range list {
+		switch s := x.(type) {
+		case string:
+			out = append(out, widget.Suggestion{Value: s})
+		case script.Table:
+			if str(s, "value") != "" {
+				out = append(out, widget.Suggestion{Value: str(s, "value"), Label: str(s, "label"), Detail: str(s, "detail")})
+			}
+		}
+	}
+	return out, true
 }
