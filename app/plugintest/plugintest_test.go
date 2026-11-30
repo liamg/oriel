@@ -9,6 +9,7 @@ import (
 
 	"github.com/liamg/oriel/app/plugintest"
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/render"
 )
 
@@ -59,5 +60,18 @@ func TestHarness(t *testing.T) {
 	}
 	if b, err := os.ReadFile(filepath.Join(p.Data, "said")); err != nil || string(b) != "hey, tom" {
 		t.Errorf("the data directory has %q %v", b, err)
+	}
+
+	// An act's confirm and a tool answered at once get the call's arguments as a table.
+	var asked registry.Confirmation
+	var did registry.Acted
+	a.Registry().Contribute(registry.AgentOwner{Agent: "assistant",
+		Confirm: func(_ registry.Ctx, _ string, c registry.Confirmation) (bool, error) { asked = c; return true, nil },
+		Acted:   func(_ registry.Ctx, _ string, act registry.Acted) { did = act }})
+	out, err = a.CallTool("assistant", a.Tool("assistant", "wave"), map[string]any{"who": "tom"})
+	var waved struct{ Waved string }
+	if err != nil || json.Unmarshal([]byte(out), &waved) != nil || waved.Waved != "tom" || asked.Lead != "Wave at tom" ||
+		did.Line != "waved at tom" {
+		t.Errorf("wave: %s %v, asked %+v, did %+v", out, err, asked, did)
 	}
 }
