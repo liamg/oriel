@@ -379,6 +379,22 @@ func (x *Ship) markReady(ctx context.Context, se core.SessionState, s shipRead) 
 	return registry.RecoverAsError(func() error { return h.Ready(ctx, s.codeRepo(se.ID), *pr) })
 }
 
+// rerequest asks a reviewer of a project's open PR to review it again.
+func (x *Ship) rerequest(ctx context.Context, se core.SessionState, s shipRead, who string) error {
+	h, err := hosted(s, s.CodeHost != nil && s.CodeHost.Rerequest != nil)
+	if err != nil {
+		return err
+	}
+	pr, err := x.forBranch(ctx, h, s.codeRepo(se.ID), s.Branch)
+	if err != nil {
+		return err
+	}
+	if !pr.Open() {
+		return fmt.Errorf("%s has no open %s", s.Project, h.Said().Long)
+	}
+	return registry.RecoverAsError(func() error { return h.Rerequest(ctx, s.codeRepo(se.ID), *pr, who) })
+}
+
 // renameGuard refuses to rename a branch its PR is open on: the PR would be left on the old one.
 func (x *Ship) renameGuard(ctx context.Context, se core.SessionState, s shipRead) error {
 	if s.CodeHost == nil || s.CodeHost.ForBranch == nil || s.Branch == "" {

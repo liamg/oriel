@@ -126,8 +126,16 @@ func (x *Ship) reviewsBox(c *ui.Ctx, id core.SessionID, s shipRead) {
 	rs := make([]registry.PRReviewer, len(who))
 	for i, r := range who {
 		rs[i] = registry.PRReviewer{Login: r, State: state[r]}
+		if asked := slices.Contains(s.PR.Reviewers, r); asked && (rs[i].State == registry.ReviewChanges || rs[i].State == registry.ReviewCommented) {
+			rs[i].State = registry.ReviewReRequested // asked again since
+		}
 	}
-	prui.ReviewersBox(c, rs)
+	o := prui.ReviewersBoxOpts{Asked: s.PR.Reviewers}
+	if s.CodeHost != nil && s.CodeHost.Rerequest != nil && s.PR.Open() {
+		o.Rerequest = func(login string) { x.run("ship.review.ask", registry.Args{"project": s.Project, "login": login}) }
+		o.Disabled = x.doing(id, s.Project) != ""
+	}
+	prui.ReviewersBox(c, rs, o)
 }
 
 // remoteAhead says the PR's head isn't the commit checked out here, with nothing here to push: someone pushed.

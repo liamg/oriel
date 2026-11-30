@@ -174,6 +174,17 @@ func (x *Ship) branchCommands() []registry.Command {
 					return x.markReady(ctx, se, s)
 				})
 			})},
+		{ID: "ship.review.ask", Grant: string(plugin.CapGit), Title: "Ask a reviewer who has reviewed a project's open PR to review it again: {project}, {login}", Available: inFront,
+			Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("login"), registry.StringArg("project")}, Run: run(func(_ registry.Ctx, se core.SessionState, p string, a registry.Args) error {
+				s, _ := x.ship(se.ID, p)
+				who := strings.TrimSpace(a.String("login"))
+				if who == "" {
+					return errors.New("no reviewer to ask")
+				}
+				return x.step(se.ID, p, "Re-requesting review", func(ctx context.Context, _ hostapi.ShipCalls) error {
+					return x.rerequest(ctx, se, s, who)
+				})
+			})},
 		{ID: "ship.pr.open", Grant: registry.Open, Title: "Open a project's PR tab: Raise PR, or the raised PR's overview; {edit} true for its form, false back to the overview: {project}",
 			Available: inFront,
 			Args:      []registry.Arg{registry.AnyArg("edit"), registry.StringArg("id"), registry.StringArg("project")},

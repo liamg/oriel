@@ -55,6 +55,8 @@ type CodeHost struct {
 	Ready            func(ctx context.Context, r CodeRepo, pr PR) error
 	RequestReviewers func(ctx context.Context, r CodeRepo, pr PR, who []string) error
 	Checks           func(ctx context.Context, r CodeRepo, pr PR) ([]Check, error)
+	// Rerequest asks a reviewer who has already reviewed the PR to review it again. nil where the host can't.
+	Rerequest func(ctx context.Context, r CodeRepo, pr PR, who string) error
 	// People are who the repo's pull requests can ask to review: the members of the org or group that owns it, and
 	// its teams ("@acme/platform"), which the reviewer field offers as it's typed into.
 	People func(ctx context.Context, r CodeRepo) ([]Person, error)
