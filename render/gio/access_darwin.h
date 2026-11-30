@@ -18,7 +18,7 @@ enum {
 };
 
 // What a screen reader asks a node to do.
-enum { orielAXPress, orielAXIncrement, orielAXDecrement, orielAXFocus, orielAXSetValue, orielAXSelect };
+enum { orielAXPress, orielAXIncrement, orielAXDecrement, orielAXFocus, orielAXSetValue, orielAXSelect, orielAXInsert };
 
 typedef struct {
 	int role, subrole;

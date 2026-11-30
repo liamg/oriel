@@ -67,6 +67,43 @@ var appkitRoles = map[render.Role]struct {
 	render.RoleCheckBox: {axCheckBox, axNoSubrole},
 }
 
+// axOp is what AppKit asks a node to do, in access_darwin.h's order.
+type axOp int
+
+const (
+	axPress axOp = iota
+	axIncrement
+	axDecrement
+	axFocus
+	axSetValue
+	axSelect
+	axInsert // the text field's selected text is set: what's typed by the emoji picker or dictation
+)
+
+// appkitAction is op on node id, whose text is value, as the app's action; loc and n are a range in UTF-16 units.
+func appkitAction(id uint64, value string, op axOp, text string, loc, n int) (render.AccessAction, bool) {
+	x := render.AccessAction{ID: id}
+	switch op {
+	case axPress:
+		x.Action = render.ActionClick
+	case axIncrement:
+		x.Action = render.ActionIncrement
+	case axDecrement:
+		x.Action = render.ActionDecrement
+	case axFocus:
+		x.Action = render.ActionFocus
+	case axSetValue:
+		x.Action, x.Value = render.ActionSetValue, text
+	case axSelect:
+		x.Action, x.Selection = render.ActionSelect, fromUTF16(value, loc, n)
+	case axInsert:
+		x.Action, x.Value, x.Selection = render.ActionInsert, text, fromUTF16(value, loc, n)
+	default:
+		return x, false
+	}
+	return x, true
+}
+
 func appkitRoleOf(r render.Role) (appkitRole, appkitSubrole) {
 	if m, ok := appkitRoles[r]; ok {
 		return m.role, m.sub

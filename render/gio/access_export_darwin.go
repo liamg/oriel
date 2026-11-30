@@ -124,24 +124,12 @@ func orielAXDo(h C.uintptr_t, id C.uint64_t, action C.int, text *C.char, loc, n 
 	if !ok {
 		return 0
 	}
-	x := render.AccessAction{ID: uint64(id)}
-	switch action {
-	case C.orielAXPress:
-		x.Action = render.ActionClick
-	case C.orielAXIncrement:
-		x.Action = render.ActionIncrement
-	case C.orielAXDecrement:
-		x.Action = render.ActionDecrement
-	case C.orielAXFocus:
-		x.Action = render.ActionFocus
-	case C.orielAXSetValue:
-		x.Action, x.Value = render.ActionSetValue, C.GoString(text)
-	case C.orielAXSelect:
-		x.Action, x.Selection = render.ActionSelect, fromUTF16(e.node.Value, int(loc), int(n))
-	default:
-		return 0
+	var s string
+	if text != nil {
+		s = C.GoString(text)
 	}
-	if b.ax.act(x) {
+	x, ok := appkitAction(uint64(id), e.node.Value, axOp(action), s, int(loc), int(n))
+	if ok && b.ax.act(x) {
 		return 1
 	}
 	return 0

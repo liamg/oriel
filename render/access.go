@@ -45,6 +45,7 @@ const (
 	ActionDecrement Action = "decrement"
 	ActionSetValue  Action = "setvalue" // a textbox's text becomes AccessAction.Value
 	ActionSelect    Action = "select"   // a textbox's selection becomes AccessAction.Selection
+	ActionInsert    Action = "insert"   // a textbox's AccessAction.Selection becomes AccessAction.Value, the caret after it
 )
 
 // TextRange is a span of a textbox's Value, in runes from its start; an empty one is the caret.
@@ -173,8 +174,8 @@ func (n *AccessNode) Dump() string {
 type AccessAction struct {
 	ID        uint64
 	Action    Action
-	Value     string    // for ActionSetValue
-	Selection TextRange // for ActionSelect
+	Value     string    // for ActionSetValue and ActionInsert
+	Selection TextRange // for ActionSelect and ActionInsert
 }
 
 // Accessible is a Window a platform's screen reader can see: the app sends it the tree's changes after each

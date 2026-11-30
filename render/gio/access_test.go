@@ -550,4 +550,35 @@ func TestAppKitHeaderMatchesGo(t *testing.T) {
 		"orielAXNoteAnnounce": int(noteAnnounce), "orielAXNoteExpanded": int(noteExpanded),
 		"orielAXNoteCollapsed": int(noteCollapsed), "orielAXNoteCount": int(noteCount),
 	})
+	check(order("orielAXPress"), map[string]int{
+		"orielAXPress": int(axPress), "orielAXIncrement": int(axIncrement), "orielAXDecrement": int(axDecrement),
+		"orielAXFocus": int(axFocus), "orielAXSetValue": int(axSetValue), "orielAXSelect": int(axSelect),
+		"orielAXInsert": int(axInsert),
+	})
+}
+
+// What AppKit asks of a node, as the app's actions. Its ranges are in UTF-16 units; the app's in runes. Setting a text
+// field's selected text, as the emoji picker does, inserts it over the selection.
+func TestAppKitActions(t *testing.T) {
+	value := "a😀b" // 😀 is two UTF-16 units
+	for _, c := range []struct {
+		op     axOp
+		text   string
+		loc, n int
+		want   render.AccessAction
+	}{
+		{axPress, "", 0, 0, render.AccessAction{ID: 7, Action: render.ActionClick}},
+		{axSetValue, "x", 0, 0, render.AccessAction{ID: 7, Action: render.ActionSetValue, Value: "x"}},
+		{axSelect, "", 3, 1, render.AccessAction{ID: 7, Action: render.ActionSelect, Selection: render.TextRange{Start: 2, End: 3}}},
+		{axInsert, "👍🏽", 4, 0, render.AccessAction{ID: 7, Action: render.ActionInsert, Value: "👍🏽", Selection: render.TextRange{Start: 3, End: 3}}},
+		{axInsert, "❤️", 1, 2, render.AccessAction{ID: 7, Action: render.ActionInsert, Value: "❤️", Selection: render.TextRange{Start: 1, End: 2}}},
+	} {
+		got, ok := appkitAction(7, value, c.op, c.text, c.loc, c.n)
+		if !ok || got != c.want {
+			t.Errorf("op %d %q at %d,%d: %+v %v, want %+v", c.op, c.text, c.loc, c.n, got, ok, c.want)
+		}
+	}
+	if _, ok := appkitAction(7, value, axOp(99), "", 0, 0); ok {
+		t.Error("an unknown op made an action")
+	}
 }
