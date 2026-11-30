@@ -95,12 +95,8 @@ func TestHandlerGivesUpWhenThePluginStops(t *testing.T) {
 		done <- err
 	}()
 	vm.Close()
-	select {
-	case err := <-done:
-		if !errors.Is(err, script.ErrClosed) {
-			t.Errorf("the handler: %v", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("the handler waited on a stopped plugin")
+	// Without the fix it waits out handlerWait, then fails saying the Lua didn't answer.
+	if err := <-done; !errors.Is(err, script.ErrClosed) {
+		t.Errorf("the handler: %v", err)
 	}
 }
