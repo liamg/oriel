@@ -1,0 +1,70 @@
+{
+ "list-releases": {
+  "path": "/repos/{owner}/{repo}/releases",
+  "summary": "List releases",
+  "description": "This returns a list of releases, which does not include regular Git tags that have not been associated with a release. To get a list of Git tags, use the [Repository Tags API](https://docs.github.com/rest/repos/repos#list-repository-tags).\n\nInformation about published releases are available to everyone. Only users with push access will receive listings for draft releases.",
+  "parameters": [
+   {
+    "$ref": "#/components/parameters/owner"
+   },
+   {
+    "$ref": "#/components/parameters/repo"
+   },
+   {
+    "$ref": "#/components/parameters/per-page"
+   },
+   {
+    "$ref": "#/components/parameters/page"
+   }
+  ],
+  "responses": {
+   "200": {
+    "description": "Response",
+    "release": {
+     "required": [
+      "assets_url",
+      "upload_url",
+      "tarball_url",
+      "zipball_url",
+      "created_at",
+      "published_at",
+      "draft",
+      "id",
+      "node_id",
+      "author",
+      "html_url",
+      "name",
+      "prerelease",
+      "tag_name",
+      "target_commitish",
+      "assets",
+      "url"
+     ],
+     "properties": {
+      "tag_name": {
+       "description": "The name of the tag.",
+       "example": "v1.0.0",
+       "type": "string"
+      },
+      "draft": {
+       "description": "true to create a draft (unpublished) release, false to create a published one.",
+       "example": false,
+       "type": "boolean"
+      },
+      "prerelease": {
+       "description": "Whether to identify the release as a prerelease or a full release.",
+       "example": false,
+       "type": "boolean"
+      },
+      "assets": {
+       "type": "array",
+       "items": {
+        "$ref": "#/components/schemas/release-asset"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

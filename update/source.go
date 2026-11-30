@@ -14,6 +14,7 @@ import (
 
 	gh "github.com/liamg/oriel/integ/github"
 	"github.com/liamg/oriel/internal/atomicfile"
+	"github.com/liamg/oriel/semver"
 )
 
 // The files of a release besides its artifacts.
@@ -33,7 +34,21 @@ type Source interface {
 // History is a source that can list every published release on a channel, newest first: the update card shows the
 // notes of each version an update goes past, not only the newest's. Each is verified before it's read.
 type History interface {
-	Releases(ctx context.Context, channel string) ([]Release, error)
+	// Releases lists those newer than after, or all of them for "": one whose name (a tag, a directory) is a version
+	// no newer than after is passed over unread. A name decides only what's left out; what's kept is verified.
+	Releases(ctx context.Context, channel, after string) ([]Release, error)
+}
+
+// passedOver says a listing of releases after after can leave out the one named name unread: name is a version no
+// newer. A name that isn't a version is read, and its manifest decides.
+func passedOver(name, after string) bool {
+	if after == "" {
+		return false
+	}
+	if _, err := semver.Parse(name); err != nil {
+		return false
+	}
+	return !Newer(name, after)
 }
 
 // Dir is a release laid out in a directory: manifest.json, manifest.sig and the artifacts.
@@ -62,14 +77,14 @@ func (d Dir) Open(_ context.Context, name string) (io.ReadCloser, error) {
 // the newest is Latest.
 type Dirs string
 
-func (d Dirs) Releases(ctx context.Context, channel string) ([]Release, error) {
+func (d Dirs) Releases(ctx context.Context, channel, after string) ([]Release, error) {
 	entries, err := os.ReadDir(string(d))
 	if err != nil {
 		return nil, err
 	}
 	var out []Release
 	for _, e := range entries {
-		if !e.IsDir() {
+		if !e.IsDir() || passedOver(e.Name(), after) {
 			continue
 		}
 		if rel, err := Dir(filepath.Join(string(d), e.Name())).Latest(ctx, channel); err == nil {
@@ -137,82 +152,142 @@ type GitHub struct {
 
 	mu     sync.Mutex
 	assets map[string]gh.Asset // the last release's, by name
+	listed []gh.Release        // the list Latest last read, for the Releases after it to take rather than read again
+	latest struct {            // the release Latest last returned, by its tag
+		tag string
+		rel Release
+	}
 }
+
+// releaseReads are how many of a listing's manifests are read at once.
+const releaseReads = 4
 
 func (g *GitHub) rest() gh.REST { return gh.REST{Base: g.Base, Token: g.Token, Client: g.Client} }
 
+// session is a client for one listing's requests, the user's token looked up once for all of them.
+func (g *GitHub) session(ctx context.Context) (gh.REST, error) {
+	r := g.rest()
+	if g.Token == nil {
+		return r, nil
+	}
+	tok, err := g.Token(ctx)
+	if err != nil {
+		return r, err
+	}
+	r.Token = func(context.Context) (string, error) { return tok, nil }
+	return r, nil
+}
+
+// listed is the repo's releases on channel with a manifest and its signature, newest first.
+func listed(list []gh.Release, channel string) []gh.Release {
+	var out []gh.Release
+	for _, rel := range list {
+		_, m := rel.Asset(ManifestFile)
+		_, sig := rel.Asset(SignatureFile)
+		if !rel.Draft && (!rel.Prerelease || channel == Nightly) && m && sig {
+			out = append(out, rel)
+		}
+	}
+	return out
+}
+
 // Latest is the newest release with a manifest: a pre-release counts only on the nightly channel.
 func (g *GitHub) Latest(ctx context.Context, channel string) (Release, error) {
-	list, err := g.rest().Releases(ctx, g.Repo, 30)
+	r, err := g.session(ctx)
+	if err != nil {
+		return Release{}, err
+	}
+	list, err := r.Releases(ctx, g.Repo, 30)
 	if err != nil {
 		return Release{}, g.private(ctx, err)
 	}
-	for _, rel := range list {
-		if rel.Draft || rel.Prerelease && channel != Nightly {
-			continue
-		}
-		_, m := rel.Asset(ManifestFile)
-		_, sig := rel.Asset(SignatureFile)
-		if !m || !sig {
-			continue
-		}
-		assets := map[string]gh.Asset{}
-		for _, a := range rel.Assets {
-			assets[a.Name] = a
-		}
-		g.mu.Lock()
-		g.assets = assets
-		g.mu.Unlock()
-		man, err := g.read(ctx, ManifestFile)
-		if err != nil {
-			return Release{}, err
-		}
-		signature, err := g.read(ctx, SignatureFile)
-		if err != nil {
-			return Release{}, err
-		}
-		return Release{Manifest: man, Signature: signature}, nil
+	rels := listed(list, channel)
+	if len(rels) == 0 {
+		return Release{}, fmt.Errorf("%s has no %s release", g.Repo, channel)
 	}
-	return Release{}, fmt.Errorf("%s has no %s release", g.Repo, channel)
+	newest := rels[0]
+	out, err := g.readRelease(ctx, r, newest)
+	if err != nil {
+		return Release{}, err
+	}
+	assets := map[string]gh.Asset{}
+	for _, a := range newest.Assets {
+		assets[a.Name] = a
+	}
+	g.mu.Lock()
+	g.assets, g.listed = assets, list
+	g.latest.tag, g.latest.rel = newest.Tag, out
+	g.mu.Unlock()
+	return out, nil
 }
 
-// Releases is every published release with a manifest, newest first, as Latest picks among them.
-func (g *GitHub) Releases(ctx context.Context, channel string) ([]Release, error) {
-	list, err := g.rest().Releases(ctx, g.Repo, 30)
+// Releases is every published release with a manifest newer than after, newest first, as Latest picks among them:
+// the list Latest read just before, if there is one, and the release it returned, without reading them again.
+func (g *GitHub) Releases(ctx context.Context, channel, after string) ([]Release, error) {
+	r, err := g.session(ctx)
 	if err != nil {
-		return nil, g.private(ctx, err)
+		return nil, err
 	}
-	var out []Release
-	for _, rel := range list {
-		if rel.Draft || rel.Prerelease && channel != Nightly {
+	g.mu.Lock()
+	list, latestTag, latest := g.listed, g.latest.tag, g.latest.rel
+	g.listed = nil
+	g.mu.Unlock()
+	if list == nil {
+		if list, err = r.Releases(ctx, g.Repo, 30); err != nil {
+			return nil, g.private(ctx, err)
+		}
+	}
+	var rels []gh.Release
+	for _, rel := range listed(list, channel) {
+		if !passedOver(rel.Tag, after) {
+			rels = append(rels, rel)
+		}
+	}
+	out := make([]Release, len(rels))
+	errs := make([]error, len(rels))
+	slots := make(chan struct{}, releaseReads)
+	var wg sync.WaitGroup
+	for i, rel := range rels {
+		if rel.Tag != "" && rel.Tag == latestTag {
+			out[i] = latest
 			continue
 		}
-		m, okm := rel.Asset(ManifestFile)
-		sig, oks := rel.Asset(SignatureFile)
-		if !okm || !oks {
-			continue
-		}
-		man, err := g.readAsset(ctx, m)
-		if err != nil {
-			return nil, err
-		}
-		signature, err := g.readAsset(ctx, sig)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, Release{Manifest: man, Signature: signature})
+		wg.Add(1)
+		slots <- struct{}{}
+		go func() {
+			defer func() { <-slots; wg.Done() }()
+			out[i], errs[i] = g.readRelease(ctx, r, rel)
+		}()
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
 
+// readRelease reads rel's manifest and its signature.
+func (g *GitHub) readRelease(ctx context.Context, r gh.REST, rel gh.Release) (Release, error) {
+	m, _ := rel.Asset(ManifestFile)
+	sig, _ := rel.Asset(SignatureFile)
+	man, err := g.readAsset(ctx, r, m)
+	if err != nil {
+		return Release{}, err
+	}
+	signature, err := g.readAsset(ctx, r, sig)
+	if err != nil {
+		return Release{}, err
+	}
+	return Release{Manifest: man, Signature: signature}, nil
+}
+
 // readAsset reads a small file of a release, up to 1MB.
-func (g *GitHub) readAsset(ctx context.Context, a gh.Asset) ([]byte, error) {
-	rc, err := g.rest().OpenAsset(ctx, a)
+func (g *GitHub) readAsset(ctx context.Context, r gh.REST, a gh.Asset) ([]byte, error) {
+	b, err := r.ReadAsset(ctx, a, 1<<20)
 	if err != nil {
 		return nil, g.private(ctx, err)
 	}
-	defer func() { _ = rc.Close() }()
-	return io.ReadAll(io.LimitReader(rc, 1<<20))
+	return b, nil
 }
 
 func (g *GitHub) Open(ctx context.Context, name string) (io.ReadCloser, error) {
@@ -224,15 +299,6 @@ func (g *GitHub) Open(ctx context.Context, name string) (io.ReadCloser, error) {
 	}
 	rc, err := g.rest().OpenAsset(ctx, a)
 	return rc, g.private(ctx, err)
-}
-
-func (g *GitHub) read(ctx context.Context, name string) ([]byte, error) {
-	r, err := g.Open(ctx, name)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = r.Close() }()
-	return io.ReadAll(io.LimitReader(r, 1<<20))
 }
 
 // private says, of GitHub's 404 read with no token, that a private repo needs one.

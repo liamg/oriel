@@ -60,7 +60,7 @@ func Changes(ctx context.Context, src Source, keys []ed25519.PublicKey, channel,
 	if !ok {
 		return out
 	}
-	rels, err := h.Releases(ctx, channel)
+	rels, err := h.Releases(ctx, channel, current)
 	if err != nil {
 		return out
 	}
@@ -84,7 +84,7 @@ func (u *Updater) History(ctx context.Context, channel string) ([]Manifest, erro
 	if !ok {
 		return nil, errors.New("the release source can't list its releases")
 	}
-	rels, err := h.Releases(ctx, channel)
+	rels, err := h.Releases(ctx, channel, "")
 	if err != nil {
 		return nil, err
 	}
