@@ -39,9 +39,10 @@ type Stats struct {
 	mu      sync.Mutex // the stats store, and the events records it reads, and what's below
 	usageMu sync.Mutex
 
-	saved time.Time             // when the stats file was last written
-	found map[string]discovered // each provider's logs, as last looked for
-	roots map[string]string     // the work tree each outside session's directory is in
+	saved  time.Time             // when the stats file was last written
+	pruned time.Time             // when the scans of logs gone were last dropped
+	found  map[string]discovered // each provider's logs, as last looked for
+	roots  map[string]string     // the work tree each outside session's directory is in
 }
 
 // discovered is what a provider's Discover found, and when.
@@ -57,6 +58,8 @@ const (
 	rediscover = time.Minute
 	// resave is how often the stats file is written while queries keep reading: it holds every scan.
 	resave = 30 * time.Second
+	// reprune is how often the scans of logs gone are dropped: it stats every log the file holds.
+	reprune = time.Hour
 )
 
 // Close writes what the queries read since the stats file was last written.
@@ -184,11 +187,28 @@ func (s *Stats) Sessions(only core.SessionID, since time.Time) []stats.Session {
 	if only == "" || len(out) == 0 {
 		out = append(out, s.outside(only, since, own)...)
 	}
+	if now := s.env.Now(); only == "" && (s.pruned.IsZero() || now.Sub(s.pruned) >= reprune) {
+		s.prune(out)
+		s.pruned = now
+	}
 	if now := s.env.Now(); now.Sub(s.saved) >= resave {
 		s.Store().Save()
 		s.saved = now
 	}
 	return out
+}
+
+// prune drops the scans of logs gone but those of the host's sessions and of read, the outside sessions a full read
+// found: an outside session whose transcripts are gone is never found again.
+func (s *Stats) prune(read []stats.Session) {
+	keep := map[string]bool{}
+	for _, se := range s.st.Snapshot().Sessions {
+		keep[string(se.ID)] = true
+	}
+	for _, ss := range read {
+		keep[ss.ID] = true
+	}
+	s.Store().Prune(func(session string) bool { return keep[session] })
 }
 
 func (s *Stats) session(se core.SessionState, logs []stats.Log) stats.Session {

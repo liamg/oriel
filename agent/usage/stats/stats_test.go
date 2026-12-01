@@ -373,6 +373,37 @@ func TestStoreRescansOnlyWhatWasAppended(t *testing.T) {
 	}
 }
 
+// Prune drops the scans of logs that are gone, but those of the sessions kept, and the stats file no longer holds
+// them: a log no session reads any more is never asked for again.
+func TestStorePruneDropsGoneLogsOfSessionsNotKept(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "stats.json")
+	line := asst("2026-10-01T09:00:00Z", "claude-opus-5", "high", `{"type":"text","text":"a"}`, 0, 1000, 0, 0, 0)
+	gone, kept, here := write(t, line), write(t, line), write(t, line)
+	st := NewStore(file, nil, testFormats)
+	st.Scan("outside", []Log{{Path: gone, Format: claude.UsageLog.Name}})
+	st.Scan("own", []Log{{Path: kept, Format: claude.UsageLog.Name}})
+	st.Scan("idle", []Log{{Path: here, Format: claude.UsageLog.Name}})
+	st.Save()
+	for _, p := range []string{gone, kept} {
+		if err := os.Remove(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st = NewStore(file, nil, testFormats)
+	st.Prune(func(session string) bool { return session == "own" })
+	st.Save()
+	after := NewStore(file, nil, testFormats)
+	if got := after.Scans("outside"); len(got) != 0 {
+		t.Errorf("the gone log of a session not kept is still in the stats file: %d scans", len(got))
+	}
+	if got := after.Scans("own"); len(got) != 1 || got[0].Requests != 1 {
+		t.Errorf("the kept session's gone log: %d scans; want its one, as it was", len(got))
+	}
+	if got := after.Scans("idle"); len(got) != 1 {
+		t.Errorf("a log still there: %d scans; want 1", len(got))
+	}
+}
+
 // A log read at other prices is read again at the book's; one whose log is gone keeps the costs it had.
 //
 // ref:   cost-dev/models.json
