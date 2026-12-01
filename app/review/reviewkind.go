@@ -49,6 +49,7 @@ func (x *PRReview) contributeKind() {
 	x.Add(h.Contribute(registry.SessionDone{Name: "review.approved", Done: approved}))
 	x.Add(h.Contribute(registry.SessionUnsaved{Name: "review.unsent", Unsaved: x.unsent}))
 	x.Add(h.Contribute(registry.Service{Name: services.ReviewsService, Impl: reviewsService{x}}))
+	x.Add(h.View(ReviewColumnView, reviewColumn{x}))
 	x.Add(h.Contribute(uireg.SlotView{Name: "review.pr", Slot: prui.PRView, Kinds: []core.Kind{core.KindReview}, View: reviewTab{x}}))
 }
 

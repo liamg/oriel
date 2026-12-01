@@ -156,8 +156,8 @@ Every option Oriel registers. A test checks this table against the registry.
 | `debug.inline_values` | true: while paused, the frame's variables after the lines that name them | app | |
 | `diff.expanded` | false: the review diff opens with only the first file expanded; true, every file | app | |
 | `diff.layout` | `split`: the review diff's old and new side by side; `unified`, one above the other | app | |
-| `review.ai.provider` | `auto`: the session agent's; or a provider's name (`claude`, `codex`, a plugin's) | app | |
-| `review.ai.model` | `default`: the session agent's, or the picked provider's default; or a model's name | app | |
+| `review.ai.provider` | `auto`: another signed-in provider than the session agent's, else its own; or a provider's name (`claude`, `codex`, a plugin's) | app | |
+| `review.ai.model` | `default`: the reviewing provider's default (the session agent's model, on its provider); or a model's name, on the session agent's provider unless one is picked | app | |
 | `github.trusted_orgs` | `[]`: GitHub orgs whose members' review comments the agent may read; empty means the repository's owner | app | |
 | `github.trusted_users` | `[]`: GitHub logins whose review comments the agent may read, beside the trusted orgs' members | app | |
 | `review.severity_badges` | `true`: each comment a review session posts is headed with a badge of its kind and severity | app | |

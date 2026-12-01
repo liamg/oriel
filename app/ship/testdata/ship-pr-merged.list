@@ -264,7 +264,7 @@ clip 224,50 1376x924 r 0
       text "Verify…" @1380,333.90524 #4f4a40 Inter 12
       text "○" @1346,376.269 #7c7566 Inter 13
       clip 1370,363.97775 141.25x15.124512 r 0
-        text "AI review" @1370,376.08713 #b3ab99 Inter 12.5
+        text "Second opinion" @1370,376.08713 #b3ab99 Inter 12.5
       pop
       text "optional" @1521.25,375.32 #7c7566 JetBrains Mono 10.5
       rect 1370,386.54 61.75x26 fill #191815 radius 6 stroke 1 #332f27

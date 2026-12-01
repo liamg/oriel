@@ -181,7 +181,7 @@ func (x *PRReview) banner(c *ui.Ctx, text, action string, do func()) {
 	widget.Rule(c, "rule2")
 }
 
-// progress is where the two reviewers are: the agent, and the AI review beside it.
+// progress is where the two reviewers are: the agent, and the second opinion when one was asked for.
 func (x *PRReview) progress(c *ui.Ctx, se core.SessionState) {
 	th := c.Theme()
 	agent, agentBusy := "agent: not started", false
@@ -195,15 +195,15 @@ func (x *PRReview) progress(c *ui.Ctx, se core.SessionState) {
 			agent = "agent: waiting to start"
 		}
 	}
-	ai, aiBusy := "AI review: not run", false
+	ai, aiBusy := "second opinion: not asked", false
 	if r, ok := se.LastAIReview(); ok {
 		switch {
 		case r.Running:
-			ai, aiBusy = "AI review: running", true
+			ai, aiBusy = "second opinion: reading", true
 		case r.Error != "":
-			ai = "AI review: failed"
+			ai = "second opinion: failed"
 		default:
-			ai = "AI review: done"
+			ai = "second opinion: done"
 		}
 	}
 	c.Row("progress", ui.Style{W: ui.Flex(1), Gap: 14, Cross: ui.Center, Help: prReviewHelp}, func(c *ui.Ctx) {
@@ -276,7 +276,7 @@ func (x *PRReview) review(c *ui.Ctx, se core.SessionState, src registry.HostSite
 			c.Row("t", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
 				text := fmt.Sprintf("%s · %d of %d triaged · %d to post", words.Counted(len(items), "comment"), decided, len(items), kept)
 				if len(items) == 0 {
-					text = "No comments yet: the agent's and the AI review's land here as they're made, and yours (gc in the diff)."
+					text = "No comments yet: the agent's and any second opinion's land here as they're made, and yours (gc in the diff)."
 				}
 				c.Text("t", text, widget.UIFont(12.5, th.C(theme.FgMuted)))
 			})
@@ -397,9 +397,9 @@ func itemTags(it reviewItem) []string {
 	case it.mine:
 		tags = append(tags, "you")
 	case it.both():
-		tags = append(tags, "agent + AI review")
+		tags = append(tags, "agent + second opinion")
 	case it.finding != "":
-		tags = append(tags, "AI review")
+		tags = append(tags, "second opinion")
 	}
 	if it.pick.Body != "" {
 		tags = append(tags, "reworded")
@@ -677,12 +677,7 @@ func (x *PRReview) foot(c *ui.Ctx, session, thread string, where uireg.ThreadWhe
 			c.Text("cap", "YOUR REVIEW", widget.MonoFont(9.5, th.C(theme.FgFaint)))
 			widget.Chip(c, "sev", strings.ToUpper(prui.FindingShort(it.cat, cmp.Or(it.severity(), "note"))), prui.SeverityTone(th, it.severity()), prReviewKeysHelp)
 			c.Row("state", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("t", state, widget.MonoFont(10.5, th.C(theme.FgMuted))) })
-			if it.pick.State != core.PickKeep && widget.Button(c, "keep", "Keep", widget.ButtonOpts{Ghost: true, Help: prReviewKeysHelp}) {
-				x.run("review.pr.pick", a(registry.Args{"state": core.PickKeep}))
-			}
-			if it.pick.State != core.PickDrop && widget.Button(c, "drop", "Drop", widget.ButtonOpts{Ghost: true, Help: prReviewKeysHelp}) {
-				x.run("review.pr.pick", a(registry.Args{"state": core.PickDrop}))
-			}
+			x.pickButtons(c, session, it)
 			if widget.Button(c, "tab", "In the review ↗", widget.ButtonOpts{Ghost: true, Help: prReviewKeysHelp}) {
 				x.form(se.ID).sel = it.id
 				x.run("ship.pr.open", nil)

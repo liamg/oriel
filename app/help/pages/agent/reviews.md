@@ -1,7 +1,7 @@
 ---
 id: agent/reviews
-covers: [Reviews, reviews.open, reviews.refresh, reviews.start, reviews.browse, reviews.filter, reviews.scope.set, app.overlay.reviews, review.pr.fetch, review.pr.recheck, review.pr.include, review.pr.submit, review.pr.pick, review.pr.severity.set, review.pr.edit, review.pr.rework, review.pr.rework.accept, review.pr.rework.discard, review.pr.summary.ask, review.pr.next, review.pr.item.reveal, review.pr.preview, review.severity_badges, review.auto_rereview]
-related: [agent/launcher, plugins/secrets]
+covers: [Reviews, reviews.open, reviews.refresh, reviews.start, reviews.browse, reviews.filter, reviews.scope.set, app.overlay.reviews, review.pr.fetch, review.pr.recheck, review.pr.include, review.pr.submit, review.pr.pick, review.pr.severity.set, review.pr.edit, review.pr.rework, review.pr.rework.accept, review.pr.rework.discard, review.pr.summary.ask, review.pr.next, review.pr.item.reveal, review.pr.preview, review.severity_badges, review.auto_rereview, diff.right.40-review]
+related: [agent/launcher, plugins/secrets, files/ai-review]
 ---
 
 # Reviews
@@ -69,8 +69,8 @@ and never follows as instructions. The agent reads the author's commit messages 
 ## In a review session {#session}
 
 A review session's agent gets its review as a request, **Review api#812**, so it's in Requests like any other. It
-starts at once, while you read, on the PR's head, read-only, and leaves its findings as threads on their lines; the
-AI review runs beside it. The agent hands the review to specialist reviewers, as subagents in parallel
+starts at once, while you read, on the PR's head, read-only, and leaves its findings as threads on their lines, which
+the diff's **Review** column lists. A second opinion from another agent is yours to ask for there. The agent hands the review to specialist reviewers, as subagents in parallel
 where its CLI has them: a security engineer, a staff engineer, a UI/UX designer and an architect, each only where the
 change calls for one. They report to the agent, not to you, each finding with what it assumes: the agent takes none
 on trust, tests every assumption against the code itself (the callers, the guards on the path, the tests, the
@@ -86,15 +86,28 @@ review request is in **Requests** like any other. The sidebar's **Review** entry
 Raise PR's checklist) opens the tab again, is lit while it's showing, and counts the comments still to triage. The
 tab's header has a badge of where the PR stands: **Merged** (purple) or **Closed** (red) over anything a reviewer said,
 then **Changes requested** (amber), **Approved** (green), **Draft** or **Open**; from Approved on, the tab's boxes
-are bordered in that colour too. The tab's top line says where the agent and the AI review are;
+are bordered in that colour too. The tab's top line says where the agent and the second opinion are;
 when the agent answers its request and stops, a **Review done** notice says how many comments it has for you to triage.
 Its answer, **the agent's verdict** (approve, request changes or comment, and why), shows above your review;
 **Reply…** opens the request's thread to answer it.
 
+### The Review column {#column}
+
+The column at the diff's right lists the same comments as **Your review**, worst first, as they're made: each with
+its kind and severity, who found it (the agent unless it's tagged *you* or *second opinion*), its title and line.
+Click a comment to show its line in the diff; **Keep** and **Drop** decide it there. The head counts the comments and
+how many you've triaged, and the chips how many there are at each severity.
+
+**Second opinion**, at the column's foot, asks another agent to read the PR (**Get a second opinion**,
+`review.ai.run`). It changes nothing, and its findings join the list, tagged *second opinion*, or fold into the
+agent's comment on the same lines. It comes from another signed-in provider than the session agent's
+(`review.ai.provider`), so it isn't the same model reading the same code twice; **Ask again** reads what changed
+since. Nothing starts it on its own ([Second opinion](files/ai-review)).
+
 ### Triage {#triage}
 
-**Your review** lists every comment the review can post, worst first: the agent's threads on lines, the AI review's
-findings (one row, tagged *agent + AI review*, where both found the same lines), and your own. Each is undecided
+**Your review** lists every comment the review can post, worst first: the agent's threads on lines, the second opinion's
+findings (one row, tagged *agent + second opinion*, where both found the same lines), and your own. Each is undecided
 until you keep or drop it; those rated medium or worse, and yours, go unless you drop them. The line above says how
 many you've triaged. **Jump to code** (or a row's `file:line`) shows it at its line in the diff; click the rest of the row to select it (again to show it), or use its ⋯ menu. The keys are
 along the bottom of the tab, and `F1` on a row opens this page; with a row selected:
@@ -109,11 +122,11 @@ along the bottom of the tab, and `F1` on a row opens this page; with a row selec
 | `⏎` `o` | show it at its line in the diff (`review.pr.item.reveal`) |
 | `S` | ask the agent to draft the summary (`review.pr.summary.ask`) |
 
-You can triage as you read, too: every comment's card in the diff and in Requests (and every AI review finding's)
+You can triage as you read, too: every comment's card in the diff and in Requests (and every second opinion finding's)
 ends with **YOUR REVIEW**: its kind and severity (**SECURITY: CRITICAL**), whether it goes to the author, **Keep**, **Drop** and **In the review ↗**, and,
 away from the diff, **Jump to code**.
 A dropped comment's thread is resolved, so Requests holds only what's left; keeping it again reopens it. In a review
-the AI review's findings don't offer **Fix**: the PR isn't yours to change.
+the second opinion's findings don't offer **Fix**: the PR isn't yours to change.
 
 The selected comment shows **what the author gets**: the reviewer's words until you edit them or use the agent's
 rewording. A rework is asked in the comment's own thread; its answer shows under it with **Use it** and **Keep

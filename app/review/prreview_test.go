@@ -121,7 +121,7 @@ func TestReviewSessionPRTab(t *testing.T) {
 	s.Run("view.open", registry.Args{"id": kit.ExplorerView, "place": "dock", "edge": "left", "alone": true, "fixed": true})
 	a := lw.Fake.WaitStarted(t)
 	for a.Spec.Pack.Name != "review" {
-		a = lw.Fake.WaitStarted(t) // the AI review's reviewer starts first
+		a = lw.Fake.WaitStarted(t)
 	}
 	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Takes one whatever the cost."})
 	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 1, "severity": "nit", "category": "style", "body": "Name the package for what it limits."})
