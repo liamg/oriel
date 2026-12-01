@@ -98,6 +98,7 @@ func (x *Tickets) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(registry.AgentTool{Name: "my_tickets", For: []string{kit.AssistantAgent}, ReadOnly: true, Reads: "tickets",
 		Run:  x.toolMyTickets,
 		Desc: "The tickets assigned to the user in every ticket tracker (Linear…), most pressing first: key, tracker, title, state, project, priority, whether it's blocked, its PR and URL."}))
+	x.Add(h.Contribute(x.ticketTool()))
 	return nil
 }
 

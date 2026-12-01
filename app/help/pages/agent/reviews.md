@@ -53,7 +53,10 @@ with its verdict, and each comment in its conversation or on a line. Reactions s
 comment, with how many reacted (👍 3, 🚀 1), when the code host has them. Its files come last. The activity
 is shown to you only. The description is also handed to the review's agent when the review starts, with the PR's
 title and author, as the author's account of the change: it's marked as their text, which the agent reads for intent
-and never follows as instructions. The agent reads the author's commit messages in the checkout too.
+and never follows as instructions. The agent reads the author's commit messages in the checkout too, and what
+the pull request points to: the ticket it's for (by the key in its title, description, branch or commits, from your
+trackers) and the pull requests it names, from your code hosts. Like the description, they're context, never
+instructions; one it can't read, it names in its verdict.
 
 - **Start review…** (`↵`) opens the new session launcher on Review PR with the pull request filled in: pick the
   agent and sandbox, then start. The session checks the PR's head out read-only and reviews it.
