@@ -181,6 +181,30 @@ func TestScrollIntoView(t *testing.T) {
 	}
 }
 
+// A range shows whole when it fits, from its first row's top otherwise; one whose last row isn't laid out runs past
+// the view, and its first row goes to the top.
+func TestScrollRangeIntoView(t *testing.T) {
+	s := newScroller(20, BarsAuto)
+	from, to := any(10), any(12)
+	b := s.build
+	s.build = func(c *Ctx) {
+		b(c)
+		c.ScrollRangeIntoView(s.id, Child(s.id, from), Child(s.id, to))
+	}
+	s.frame()
+	s.frame()
+	// Rows 10 to 12 span 200–260 of the content; a 100-tall view shows them all when scrolled to 160.
+	if y := s.u.Scroll(s.id).Y; y != 160 {
+		t.Errorf("scrolled to %v, want 160 (row 12 at the bottom)", y)
+	}
+	from, to = 14, "never built"
+	s.frame()
+	s.frame()
+	if y := s.u.Scroll(s.id).Y; y != 280 {
+		t.Errorf("scrolled to %v, want 280 (row 14 at the top)", y)
+	}
+}
+
 // A jump to a row out of view, or near its edge, puts it in the middle of the view; one in the middle half stays.
 func TestCentreInView(t *testing.T) {
 	s := newScroller(20, BarsAuto)

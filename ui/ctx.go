@@ -499,6 +499,27 @@ func (c *Ctx) ScrollIntoView(box, target ID) {
 	if !ok {
 		return
 	}
+	c.scrollToShow(box, br, tr, s)
+}
+
+// ScrollRangeIntoView scrolls box the least it takes to show from the top of from to the bottom of to, nodes inside
+// it, as ScrollIntoView does one. A to that isn't laid out, as a virtual list's item out of view isn't, runs on past
+// the view, so from goes to its top.
+func (c *Ctx) ScrollRangeIntoView(box, from, to ID) {
+	br, tr, s, ok := c.scrollRects(box, from)
+	if !ok {
+		return
+	}
+	if _, last, _, ok := c.scrollRects(box, to); ok {
+		tr.Max.Y = max(tr.Max.Y, last.Max.Y)
+	} else {
+		tr.Max.Y = float32(math.Inf(1))
+	}
+	c.scrollToShow(box, br, tr, s)
+}
+
+// scrollToShow scrolls box, at s, the least it takes to bring tr into br.
+func (c *Ctx) scrollToShow(box ID, br, tr render.Rect, s render.Point) {
 	switch {
 	case tr.Min.Y < br.Min.Y:
 		s.Y -= br.Min.Y - tr.Min.Y
