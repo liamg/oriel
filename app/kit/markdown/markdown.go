@@ -29,9 +29,10 @@ func ForThread(se core.SessionState, t core.Thread) kit.MarkdownOpts {
 	return o
 }
 
-// Spans is a paragraph's inline markdown as spans: `code`, *emphasis*, **strong**, ~~struck~~, and [links](url) as
-// their text. Emphasis follows CommonMark's delimiter runs (spec/gfm, "Emphasis and strong emphasis"): a run opens or
-// closes by what flanks it, so a snake_case name or 2 * 3 * 4 stays as written.
+// Spans is a paragraph's inline markdown as spans: `code`, *emphasis*, **strong**, ~~struck~~, and links, each a
+// span with its Link: [text](url) to a web address (a relative one, an attachment's, stays its text), <url>, and the
+// addresses GFM links by themselves (autolinkAt). Emphasis follows CommonMark's delimiter runs (spec/gfm, "Emphasis
+// and strong emphasis"): a run opens or closes by what flanks it, so a snake_case name or 2 * 3 * 4 stays as written.
 func Spans(s string) []widget.Span {
 	toks := mdTokens(s)
 	mdEmphasis(toks)
@@ -41,6 +42,9 @@ func Spans(s string) []widget.Span {
 		switch {
 		case t.code:
 			out = append(out, widget.Span{Text: t.text, Code: true, Italic: it > 0, Bold: bold > 0, Strike: strike > 0})
+			continue
+		case t.link != "":
+			out = append(out, widget.Span{Text: t.text, Link: t.link, Italic: it > 0, Bold: bold > 0, Strike: strike > 0})
 			continue
 		case t.delim != 0:
 			// What a run didn't use is text; what it used opens or closes, after its leftovers when it closes and
@@ -62,7 +66,7 @@ func Spans(s string) []widget.Span {
 
 // mdAppend adds sp to out, joined to the last span when they're set alike.
 func mdAppend(out []widget.Span, sp widget.Span) []widget.Span {
-	if n := len(out); n > 0 && !out[n-1].Code && !sp.Code && out[n-1].Italic == sp.Italic && out[n-1].Bold == sp.Bold && out[n-1].Strike == sp.Strike {
+	if n := len(out); n > 0 && !out[n-1].Code && !sp.Code && out[n-1].Link == "" && sp.Link == "" && out[n-1].Italic == sp.Italic && out[n-1].Bold == sp.Bold && out[n-1].Strike == sp.Strike {
 		out[n-1].Text += sp.Text
 		return out
 	}
@@ -72,10 +76,11 @@ func mdAppend(out []widget.Span, sp widget.Span) []widget.Span {
 // mdStyle counts emphasis a delimiter run opens or closes.
 type mdStyle struct{ it, bold, strike int }
 
-// mdTok is a piece of a paragraph: text, a code span, or a delimiter run of *, _ or ~.
+// mdTok is a piece of a paragraph: text, a code span, a link, or a delimiter run of *, _ or ~.
 type mdTok struct {
 	text          string
 	code          bool
+	link          string // a link's address, its text in text
 	delim         byte
 	n, orig       int // the run's characters left unused, and its length as written
 	open, close   bool
@@ -103,10 +108,31 @@ func mdTokens(s string) []mdTok {
 		case '[':
 			if j := strings.Index(s[i:], "]("); j > 0 {
 				if e := strings.IndexByte(s[i+j:], ')'); e > 0 {
-					b.WriteString(s[i+1 : i+j])
+					if u := strings.TrimSpace(s[i+j+2 : i+j+e]); webAddress(u) {
+						flush()
+						toks = append(toks, mdTok{text: s[i+1 : i+j], link: u})
+					} else {
+						b.WriteString(s[i+1 : i+j])
+					}
 					i += j + e
 					continue
 				}
+			}
+		case '<':
+			if j := strings.IndexByte(s[i:], '>'); j > 0 {
+				if u := s[i+1 : i+j]; (strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://")) && !strings.ContainsAny(u, " <") {
+					flush()
+					toks = append(toks, mdTok{text: u, link: u})
+					i += j
+					continue
+				}
+			}
+		case 'h', 'f', 'w':
+			if n, url, ok := autolinkAt(s, i); ok {
+				flush()
+				toks = append(toks, mdTok{text: s[i : i+n], link: url})
+				i += n - 1
+				continue
 			}
 		case ':':
 			if name, e, ok := emojiCodeAt(s, i); ok {
