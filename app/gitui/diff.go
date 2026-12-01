@@ -29,6 +29,7 @@ import (
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/text"
 	"github.com/liamg/oriel/ui"
+	"github.com/liamg/oriel/ui/widget"
 )
 
 // DiffView is the review diff: a repo's branch against its base, every changed file, hunk by hunk.
@@ -125,6 +126,8 @@ type diffState struct {
 	pan     []diffPan                  // sideways scrolls asked for, for the next frame
 	ctx     map[string]*fileContext    // each file's hidden lines shown
 	codeW   float32                    // the width a line's code had last frame
+	right   core.Pane                  // the right column's fold and width, for a tree in no session
+	split   widget.SplitState          // the right column's width while its edge is dragged
 }
 
 // diffSel is a place in the diff: a file, a hunk of it, a line of the hunk (-1 for the hunk as a whole).
@@ -234,6 +237,9 @@ func (x *Diff) commands() []registry.Command {
 		{ID: "diff.comment", Grant: string(plugin.CapAgentPrompt), Title: "Open a thread on the selected line of the diff, or its hunk's lines: {to} the agent or the author, as thread.new", Available: has, Args: []registry.Arg{registry.StringArg("to")}, Run: on(x.comment)},
 		{ID: "diff.explain", Grant: string(plugin.CapAgentPrompt), Title: "Explain the code unit of the selected line (" + ExplainUnit + ")", Available: has, Args: registry.NoArgs, Run: on(x.explain)},
 		{ID: "diff.source.open", Grant: registry.Open, Title: "Open the selected line in the editor", Available: has, Args: registry.NoArgs, Run: on(x.source)},
+		{ID: "diff.right.toggle", Grant: registry.Open, Title: "Fold the diff's right column away, or show it again: {folded}, or the other way; the session keeps it",
+			Available: func(registry.Args) bool { return x.focus != nil && len(x.slotIDs(kit.DiffRight, x.focus.root)) > 0 },
+			Args:      []registry.Arg{registry.AnyArg("folded")}, Run: on(x.rightToggle)},
 		{ID: "diff.wrap.toggle", Grant: registry.Open, Title: "Wrap the diff's long lines, or stop wrapping them: {wrap}, or the other way (the editor's 'wrap')", Args: []registry.Arg{registry.AnyArg("wrap")}, Run: func(_ registry.Ctx, a registry.Args) error {
 			on, ok := a["wrap"].(bool)
 			if !ok {

@@ -58,9 +58,9 @@ func (e SessionSynced) Apply(s *State) error {
 		return fmt.Errorf("session has no id")
 	}
 	if se := s.session(e.Session.ID); se != nil {
-		unseen, pui := se.Unseen, se.ProjectUI
+		unseen, pui, panes := se.Unseen, se.ProjectUI, se.Panes
 		*se = e.Session
-		se.Unseen, se.ProjectUI = unseen, pui
+		se.Unseen, se.ProjectUI, se.Panes = unseen, pui, panes
 		return nil
 	}
 	s.Sessions = append(s.Sessions, e.Session)

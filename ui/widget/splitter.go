@@ -18,13 +18,18 @@ const splitterGrab = 7
 type SplitState struct {
 	Size  float32
 	start float32 // Size when the drag began
+	held  bool
 }
+
+// Held says a drag is under way: a caller that saves the width waits for it to end.
+func (st *SplitState) Held() bool { return st.held }
 
 // SplitterOpts are a Splitter's limits.
 type SplitterOpts struct {
 	Default  float32 // its width until dragged, and what a double click puts back
 	Min, Max float32 // the narrowest and widest it's dragged to; a Max under the Min gives the Min
 	Label    string  // its name to assistive technology: "Resize the list"
+	After    bool    // the line is before the box it resizes, at a row's right: dragged left, the box widens
 	Help     string
 }
 
@@ -40,13 +45,15 @@ func (st *SplitState) Width(o SplitterOpts) float32 {
 	return max(w, o.Min)
 }
 
-// Splitter is the line after a box in a row, dragged sideways to resize the box (st, sized with st.Width), lit while
-// it's under the pointer; a double click puts it back to its Default. It reports whether the width changed.
+// Splitter is the line after a box in a row (before it, with After), dragged sideways to resize the box (st, sized
+// with st.Width), lit while it's under the pointer; a double click puts it back to its Default. It reports whether
+// the width changed.
 func Splitter(c *ui.Ctx, key any, st *SplitState, o SplitterOpts) bool {
 	th := c.Theme()
 	was := st.Width(o)
 	c.Box(key, ui.Style{W: ui.Px(1), H: ui.Flex(1), Fill: th.C(tSplitterLine)}, func(c *ui.Ctx) {
 		in := c.Interaction(c.Next("grab"))
+		st.held = in.Held
 		switch {
 		case in.DoubleClicked:
 			st.Size, st.start = 0, 0
@@ -55,7 +62,11 @@ func Splitter(c *ui.Ctx, key any, st *SplitState, o SplitterOpts) bool {
 				if st.start == 0 {
 					st.start = was
 				}
-				st.Size = st.start + in.Pointer().X - from.X
+				dx := in.Pointer().X - from.X
+				if o.After {
+					dx = -dx
+				}
+				st.Size = st.start + dx
 				st.Size = st.Width(o)
 			}
 		default:

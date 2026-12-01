@@ -96,7 +96,9 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 			st.open[files[0].Path] = true
 		}
 		right := x.slotIDs(kit.DiffRight, st.root)
+		sideW := float32(0)
 		if len(x.slotIDs(kit.DiffSide, st.root)) > 0 {
+			sideW = 230
 			c.Column("side", ui.Style{W: ui.Px(230), H: ui.Flex(1), Fill: th.C(tDiffFiles), ScrollY: true, KeepScroll: diffScroll{st, "side"}}, func(c *ui.Ctx) {
 				x.slots(c, kit.DiffSide, st.root, 230)
 			})
@@ -106,14 +108,13 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 				x.slots(c, kit.DiffHeader, st.root, vc.Width)
 				expandAllButton(c, st)
+				x.rightFoldButton(c, st, len(right) > 0)
 			})
 			x.body(c, vc, st, gs, root)
 			lineKeys(c, st)
 		})
 		if len(right) > 0 {
-			c.Column("right", ui.Style{W: ui.Px(360), H: ui.Flex(1), Fill: th.C(tDiffFiles)}, func(c *ui.Ctx) {
-				x.slots(c, kit.DiffRight, st.root, 360)
-			})
+			x.rightColumn(c, st, vc.Width, sideW)
 		}
 	})
 }

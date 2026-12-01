@@ -53,6 +53,13 @@ lines scroll across together, the line numbers staying put: with a sideways whee
 **split** shows the old file at the left and the new at the right; **unified** shows one above the other. The
 choice is remembered (`diff.layout`).
 
+## Right column {#right}
+
+Plugins can add a column of their own at the right, such as the [AI review](files/ai-review). **»** at the top of
+the diff folds it away to a strip, and **«** on the strip shows it again (`diff.right.toggle`). Drag its left edge
+to make it wider or narrower; a double click puts it back to its default width. The session keeps both, so each
+session has its own.
+
 ## Reviewed {#review}
 
 **Mark reviewed** at a hunk's right, or `r`, marks it reviewed. A mark belongs to the change itself, not to its

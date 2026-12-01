@@ -52,8 +52,9 @@ type SessionState struct {
 	AIReviews  []AIReview `json:"aiReviews,omitempty"`
 	Findings   []Finding  `json:"findings,omitempty"` // the AI reviews' findings
 	// Verifications are the verify quizzes taken before raising its PRs, the last one standing.
-	Verifications []Verification `json:"verifications,omitempty"`
-	ProjectUI     ProjectUI      `json:"projectUI,omitzero"`
+	Verifications []Verification  `json:"verifications,omitempty"`
+	ProjectUI     ProjectUI       `json:"projectUI,omitzero"`
+	Panes         map[string]Pane `json:"panes,omitempty"` // pane name → its fold and width
 
 	data KindData // its kind's own: Data, DataOf
 }
