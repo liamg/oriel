@@ -30,7 +30,7 @@ func TestTicketsPageLoading(t *testing.T) {
 	}
 	s.SetNow(s.Now().Add(time.Second))
 	s.Frame()
-	if n := s.Node("Tickets"); n.Role != "status" {
+	if n := s.Within("Slow tickets", "Tickets"); n.Role != "status" {
 		t.Errorf("the skeleton reads as %+v", n)
 	}
 	answer := func() {

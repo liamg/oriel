@@ -115,7 +115,7 @@ func TestSilenceEndsDictation(t *testing.T) {
 	}
 }
 
-// Esc drops the live phrase; the page stays open.
+// Esc drops the live phrase; Settings › Prompts stays open.
 func TestEscapeDropsTheLivePhrase(t *testing.T) {
 	mic := &voicetest.Mic{Hold: true, Script: voicetest.Script(voicetest.Silence(300*time.Millisecond), voicetest.Speech(1500*time.Millisecond))}
 	s, x, _ := voiceScene(t, dictation.VoiceConfig{Mic: mic, Transcriber: &voicetest.Transcriber{}})
@@ -131,8 +131,8 @@ func TestEscapeDropsTheLivePhrase(t *testing.T) {
 	if got := value(s, styleText); got != before {
 		t.Errorf("after Escape the field reads %q, want %q", got, before)
 	}
-	if !s.Shown("prompts") {
-		t.Error("Escape while dictating closed the page too")
+	if !s.Shown("settings") {
+		t.Error("Escape while dictating closed Settings too")
 	}
 }
 

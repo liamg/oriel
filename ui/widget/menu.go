@@ -70,21 +70,8 @@ func Menu(c *ui.Ctx, key any, items []MenuItem, o MenuOpts) (chosen int, closed 
 		w = 250
 	}
 	h, scroll := ui.Size{}, false
-	if o.MaxHeight > 0 {
-		total := float32(8)
-		for _, it := range items {
-			switch {
-			case it.Separator:
-				total += 9
-			case it.Heading:
-				total += 24
-			default:
-				total += 30
-			}
-		}
-		if total > o.MaxHeight {
-			h, scroll = ui.Px(o.MaxHeight), true
-		}
+	if o.MaxHeight > 0 && menuHeight(items) > o.MaxHeight {
+		h, scroll = ui.Px(o.MaxHeight), true
 	}
 	c.Column(key, ui.Style{W: ui.Px(w), H: h, ScrollY: scroll, Pad: ui.PadXY(0, 4), Fill: col(c, tMenuBg), Stroke: col(c, tMenuBorder), Border: 1, Radius: 6,
 		Enter: dropIn, Exit: fade, Focusable: true, KeyMode: "menu", Help: o.Help, Role: ui.RoleMenu}, func(c *ui.Ctx) {
@@ -233,9 +220,12 @@ func ContextMenu(c *ui.Ctx, key any, target ui.ID, items []MenuItem) ContextResu
 		return res
 	}
 	const w = 250
-	at := st.at
-	if size := c.Size(); at.X+w > size.X {
+	at, size := st.at, c.Size()
+	if at.X+w > size.X {
 		at.X -= w
+	}
+	if h := menuHeight(all); at.Y+h > size.Y {
+		at.Y = max(0, size.Y-h)
 	}
 	var chosen int
 	var closed bool
@@ -253,6 +243,22 @@ func ContextMenu(c *ui.Ctx, key any, target ui.ID, items []MenuItem) ContextResu
 	}
 	res.Open = st.open
 	return res
+}
+
+// menuHeight is the height a menu of items takes unscrolled.
+func menuHeight(items []MenuItem) float32 {
+	total := float32(8)
+	for _, it := range items {
+		switch {
+		case it.Separator:
+			total += 9
+		case it.Heading:
+			total += 24
+		default:
+			total += 30
+		}
+	}
+	return total
 }
 
 type PopoverOpts struct {

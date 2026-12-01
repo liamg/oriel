@@ -7,7 +7,7 @@ import (
 	"github.com/liamg/oriel/script"
 )
 
-// fields reads a record-shaped Lua table (an inbox card, say), noting each field that's there but of the wrong
+// fields reads a record-shaped Lua table (an item of the queue, say), noting each field that's there but of the wrong
 // type, so a plugin hears of `mine = "true"` rather than getting false.
 type fields struct {
 	t    script.Table

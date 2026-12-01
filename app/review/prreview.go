@@ -30,12 +30,8 @@ const (
 	prReviewKeysHelp = "agent/reviews#triage"
 )
 
-// PRReviewKeyMode is the keymap mode of a review session's pull request tab, for triaging its comments; the preview
-// of the review about to be posted has its own.
-const (
-	PRReviewKeyMode        = "review.pr"
-	PRReviewPreviewKeyMode = "review.pr.preview"
-)
+// PRReviewKeyMode is the keymap mode of a review session's pull request tab, for triaging its comments.
+const PRReviewKeyMode = "review.pr"
 
 // The options a review session's review is written and kept up to date with.
 const (
@@ -55,11 +51,14 @@ type PRReview struct {
 	fetching map[core.SessionID]bool
 	saved    map[core.SessionID]int // the last draft saved, by its number
 
-	forms  map[core.SessionID]*reviewForm       // on the loop
-	drafts map[core.SessionID]*core.ReviewDraft // the latest set, on the loop
-	seq    int                                  // on the loop
-	asking map[core.SessionID]bool              // the review's request was open, as last seen; on the loop
-	heard  map[core.SessionID]int               // the replies from the PR's author and others, as last counted; on the loop
+	forms     map[core.SessionID]*reviewForm       // on the loop
+	drafts    map[core.SessionID]*core.ReviewDraft // the latest set, on the loop
+	seq       int                                  // on the loop
+	asking    map[core.SessionID]bool              // the review's request was open, as last seen; on the loop
+	heard     map[core.SessionID]int               // the replies from the PR's author and others, as last counted; on the loop
+	tabSteps  map[core.SessionID]string            // the step each review's tab shows: Brief or Send; on the loop
+	briefOpen map[core.SessionID]bool              // the brief over the PR's diff unfolded; on the loop
+	tickets   map[string]*briefTicket              // by key
 }
 
 // reviewForm is the tab's own state: the summary as typed, the comment selected and being edited, and the last fetch.
@@ -74,9 +73,11 @@ type reviewForm struct {
 	edit    string
 	asking  string // the item a rework is being asked for in the user's words
 	ask     string
-	preview string // the verdict whose preview is open
-	focused bool   // the preview has been given focus
-	focus   bool   // the selected comment takes focus when next drawn: the tab's just come into view
+	focus   bool // the selected comment takes focus when next drawn: the tab's just come into view
+
+	verdict     string // Send's, as picked; what's kept calls for until another is
+	verdictFrom string // the verdict what's kept called for when verdict was set
+	showDropped bool   // Send's dropped comments unfolded
 }
 
 // reviewItem is a comment the review can post: the agent's thread on a line, the AI review's finding (or both, where
@@ -117,9 +118,10 @@ func (x *PRReview) Manifest() plugin.Manifest { return plugin.Manifest{ID: "pr-r
 
 func (x *PRReview) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(registry.Busy{Name: "prreview", Busy: x.busy.Busy}))
-	x.h, x.details, x.forms = h, map[string]*reviewDetail{}, map[core.SessionID]*reviewForm{}
+	x.h, x.details, x.forms, x.tickets = h, map[string]*reviewDetail{}, map[core.SessionID]*reviewForm{}, map[string]*briefTicket{}
 	x.fetching, x.saved = map[core.SessionID]bool{}, map[core.SessionID]int{}
 	x.drafts, x.asking, x.heard = map[core.SessionID]*core.ReviewDraft{}, map[core.SessionID]bool{}, map[core.SessionID]int{}
+	x.tabSteps, x.briefOpen = map[core.SessionID]string{}, map[core.SessionID]bool{}
 	x.contributeKind()
 	x.Add(h.Contribute(x.pullRequestTool()))
 	for _, o := range x.options() {
@@ -149,34 +151,11 @@ func (x *PRReview) Activate(_ context.Context, h plugin.Host) error {
 		}
 		h.Do(func() { x.watch(id) })
 	}))
-	// A review's own entry in place of Raise PR's checklist: its tab, and how many comments are still to triage.
+	x.Add(h.Contribute(uireg.ThreadFoot{Name: "review", Draw: x.foot}))
 	front := func() (core.SessionState, bool) {
 		se, err := x.session(nil)
 		return se, err == nil && reviewPR(se) != ""
 	}
-	x.Add(h.Contribute(uireg.RailEntry{Name: "review", Icon: "pullrequest", Title: "Review", Command: "ship.pr.open", Scope: uireg.ScopeProjectEntry,
-		Order: 40, Kinds: []core.Kind{core.KindReview}, Shown: func(project string) bool {
-			se, ok := front()
-			p, _ := prProject(se)
-			return ok && (project == "" || project == p.Name)
-		},
-		Active: func(string) bool {
-			return slices.ContainsFunc(h.Layout().Visible(), func(v layout.ViewRef) bool { return v.ID == prui.PRView })
-		},
-		Badge: func() int {
-			se, ok := front()
-			if !ok {
-				return 0
-			}
-			n := 0
-			for _, it := range x.items(se) {
-				if it.pick.State == "" {
-					n++
-				}
-			}
-			return n
-		}}))
-	x.Add(h.Contribute(uireg.ThreadFoot{Name: "review", Draw: x.foot}))
 	x.Add(registry.DisposeFunc(h.Layout().OnShow(func(v layout.ViewRef) {
 		if se, ok := front(); ok && v.ID == prui.PRView {
 			x.form(se.ID).focus = true
@@ -220,7 +199,7 @@ func (x *PRReview) keymaps() []registry.Keymap {
 	for i := range out {
 		out[i].Mode = PRReviewKeyMode
 	}
-	out = append(out, registry.Keymap{Mode: PRReviewPreviewKeyMode, Keys: "<Esc>", Command: "review.pr.preview", Args: registry.Args{"verdict": ""}, Desc: "Back"})
+	out = append(out, registry.Keymap{Mode: kit.DiffKeyMode, Keys: "gb", Command: "review.brief.toggle", Desc: "The pull request's brief"})
 	for i, s := range core.Severities {
 		out = append(out, registry.Keymap{Mode: PRReviewKeyMode, Keys: fmt.Sprint(i + 1), Command: "review.pr.severity.set", Args: registry.Args{"severity": s},
 			Desc: "Rate it " + s})

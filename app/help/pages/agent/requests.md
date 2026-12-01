@@ -7,7 +7,7 @@ related: [agent/console, agent/asks, editor/pane]
 # Requests
 
 A request is a thread with the agent: a comment on a line, or about the whole change, and the replies to it. The
-Requests view lists them (`⌘⇧R`, or the rail); one opens in the main area to read and answer. A thread between the
+navigator's Requests section lists them (`⌘⇧R`); one opens in the main area to read and answer. A thread between the
 editor's lines and its request here are the same thread: reply in either.
 
 ## List
@@ -59,6 +59,12 @@ and between the lines. A click sends your "Do it" in the thread, just as if you'
 anyone else writes in the thread. A reply that disagrees, answers a question, or reports a change already made gets no
 button. A pull request review thread's draft reply that offers a fix gets it too, beside **↗ Forward**: the reviewer
 sees nothing until you forward a reply. `thread.proposal.accept {thread}` does the same from keys or Lua.
+
+## The work behind a reply {#activity}
+
+Under each of the agent's replies, one line says what its turn did on the way: `▸ Worked 3m 10s · read 6 files · 2
+searches · edited handler.go +3 −1 · go test ✓`. A click unfolds it into the turn's calls, each with ✓ or ✕; the agent
+console in the drawer has them in full.
 
 ## Evidence
 

@@ -24,7 +24,7 @@ var ceilings = map[string]int{
 	"functions over 120 lines elsewhere":   29,
 	"files over 900 lines in host/":        0,
 	"Focus calls outside ui/":              0,
-	"RequestFocus calls outside ui/":       35,
+	"RequestFocus calls outside ui/":       34,
 	"multi-line Input outside Prose":       0,
 	"mutable package-level vars":           0,
 	// The rest of the tree (cmd, sandbox, render, regex, integ…) is held to the same rule from here, its count only

@@ -13,7 +13,7 @@ import (
 	"github.com/liamg/oriel/render/headless"
 )
 
-// A thread between a file's lines opens in full view in Requests, and the request's Open in editor goes back to the
+// A thread between a file's lines opens in full view in Requests, and its anchor's open in editor goes back to the
 // file with the thread in view.
 func TestAThreadBetweenTheLinesOpensInFullViewAndBack(t *testing.T) {
 	r, a, _ := apptest.AgentWindow(t)
@@ -41,11 +41,11 @@ func TestAThreadBetweenTheLinesOpensInFullViewAndBack(t *testing.T) {
 	card := "Thread Why one hundred and forty-seven?"
 	r.WaitAccess("the card's full view link", func(r *apptest.Window) bool { return inThread(r, card, "Full view") })
 	r.ClickAccessIn(card, "Full view")
-	r.WaitAccess("the request in full view", func(r *apptest.Window) bool { return r.Access("Open in editor ↗") != nil })
-	r.Latest("the request in front of the file", func(f headless.Frame) bool { return strings.Contains(f.Text(), "THIS REQUEST") })
-	r.ClickAccess("Open in editor ↗")
+	r.WaitAccess("the request in full view", func(r *apptest.Window) bool { return r.Access("open in editor ↗") != nil })
+	r.Latest("the request in front of the file", func(f headless.Frame) bool { return strings.Contains(f.Text(), "anchored · follows edits") })
+	r.ClickAccess("open in editor ↗")
 	r.Latest("the editor back at the thread", func(f headless.Frame) bool {
 		text := f.Text()
-		return !strings.Contains(text, "THIS REQUEST") && strings.Contains(text, "v147") && strings.Contains(text, "Why one hundred and forty-seven?")
+		return !strings.Contains(text, "anchored · follows edits") && strings.Contains(text, "v147") && strings.Contains(text, "Why one hundred and forty-seven?")
 	})
 }

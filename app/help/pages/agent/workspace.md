@@ -6,8 +6,8 @@ related: [agent/permissions, agent/console]
 
 # Workspace
 
-Where the session in front's agent works, the sandbox it runs in, and what it may do. Open it from **Workspace** in
-the sidebar, or `workspace.open` (with `{tab}` for one tab).
+Where the session in front's agent works, the sandbox it runs in, and what it may do: a tab in the session. Open it
+from the session strip's `⋯` → **Workspace**, or `workspace.open` (with `{tab}` for one tab); `⌘W` closes it.
 
 ## Overview
 

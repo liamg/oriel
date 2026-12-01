@@ -10,6 +10,7 @@ func init() {
 	RegisterEvent[Notified]("Notified")
 	RegisterEvent[NoticeDismissed]("NoticeDismissed")
 	RegisterEvent[SessionFocused]("SessionFocused")
+	RegisterEvent[HomeFocused]("HomeFocused")
 	RegisterEvent[TabOpened]("TabOpened")
 	RegisterEvent[TabClosed]("TabClosed")
 	RegisterEvent[TabMoved]("TabMoved")
@@ -140,8 +141,24 @@ func (e SessionFocused) Apply(s *State) error {
 		}
 		se.Unseen = 0
 		s.openTab(e.ID)
+		if e.ID != s.Focus {
+			s.Home = false // another session to the front puts Home away; the same one again leaves it
+		}
 	}
 	s.Focus = e.ID
+	return nil
+}
+
+// HomeFocused brings Home to the front, or puts it away again behind the session in front: the window's place for
+// what no session owns. The session in front stays as it was, to come back to.
+type HomeFocused struct {
+	Home bool `json:"home"`
+}
+
+func (e HomeFocused) Scope() SessionID { return "" }
+
+func (e HomeFocused) Apply(s *State) error {
+	s.Home = e.Home
 	return nil
 }
 

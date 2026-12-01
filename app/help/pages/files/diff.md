@@ -50,13 +50,28 @@ lines scroll across together, the line numbers staying put: with a sideways whee
 
 ## Split or unified {#layout}
 
-**split** shows the old file at the left and the new at the right; **unified** shows one above the other. The
-choice is remembered (`diff.layout`).
+**split** shows the old file at the left and the new at the right; **unified** shows one above the other. Until you
+pick one, a diff is split with room and unified in a narrow pane (Changes beside a conversation, say); the choice is
+remembered (`diff.layout`).
+
+## The side column {#side}
+
+Plugins put views across the diff's top (a review's brief), in its header (a review's reading) and in columns at its
+right, such as a second opinion's findings; and they can order its files (`oriel.diff.order`), as a review lists them
+in reading order. In a diff too narrow for them beside the
+change (Changes beside a conversation), the column shrinks to a strip along the edge: **‹** opens it, **›** shrinks it
+again.
+
+## Changes {#changes}
+
+In a work session the diff is **Changes**, beside the conversation: **THIS REQUEST** shows only the files the request
+in front changed, and follows the request you pick; **WHOLE CHANGE** shows the session's whole diff.
 
 ## Reviewed {#review}
 
-**Mark reviewed** at a hunk's right, or `r`, marks it reviewed. A mark belongs to the change itself, not to its
-place, so it stays when other parts of the file are edited, and it's kept with the session.
+**Mark reviewed** at a hunk's right, or `r`, marks it reviewed; `R` marks the whole file and moves on to the next
+(`diff.file.review`). A mark belongs to the change itself, not to its place, so it stays when other parts of the file
+are edited, and it's kept with the session. A file is reviewed once every one of its hunks is marked.
 
 ## Explain {#explain}
 
@@ -64,7 +79,8 @@ The `?` at a hunk's left, or `?` on a selected line, asks for the code there to 
 
 ## Keys {#keys}
 
-`]h` and `[h` go between hunks, `j` and `k` between lines, `r` marks the hunk reviewed, `gc` opens a thread on the
+`]h` and `[h` go between hunks, `]f` and `[f` between files, `]t` and `[t` between the threads on its lines, `j`
+and `k` between lines, `r` marks the hunk reviewed, `R` the file (and moves on), `gc` opens a thread on the
 line (or the hunk's lines), `?` explains, `o` opens the line in the editor, `⏎` shows or folds the file, `zA` every file, `zo` and
 `zR` show hidden lines, and `zl`, `zh`, `zL` and `zH` scroll across. A click on a line opens a thread on it too
 (see [Between the lines](agent/requests#inline)), and a Shift-click on another line of its hunk widens that thread to

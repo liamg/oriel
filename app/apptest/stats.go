@@ -61,5 +61,9 @@ func StatsScene(t *testing.T) (*Scene, *rig.Stats, *stats.Stats) {
 	if err := s.Registry().Options().Set(stats.AccountsOption, registry.LayerUser, registry.At{}, map[string]string{rig.WorkAccount: "Work"}); err != nil {
 		t.Fatal(err)
 	}
+	// A session's stats tab as wide as the main area, not in its conversation's half of it.
+	if err := s.Registry().Options().Set("layout.companion", registry.LayerUser, registry.At{}, "tabs"); err != nil {
+		t.Fatal(err)
+	}
 	return s, r, x
 }

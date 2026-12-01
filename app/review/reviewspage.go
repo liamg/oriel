@@ -16,6 +16,7 @@ import (
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/registry/services"
 	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/render/typeset"
 	"github.com/liamg/oriel/theme"
@@ -34,9 +35,8 @@ const reviewsHelp = "agent/reviews"
 // The page's scopes: every request, those asked of you, those asked of a team of yours.
 var reviewScopes = []string{"all", "me", "teams"}
 
-// reviewsPage is the page's state.
+// reviewsPage is the Reviews section's state.
 type reviewsPage struct {
-	open        bool
 	source      string // the one source it lists; every source's when ""
 	filter      string
 	focusFilter bool
@@ -50,7 +50,7 @@ type reviewsPage struct {
 const (
 	listDefault   = 440
 	listMin       = 340
-	detailLeastAt = 420
+	detailLeastAt = 600
 )
 
 // reviewDetail is a request as its source's lookup told it.
@@ -66,17 +66,23 @@ type reviewDetail struct {
 	asked      time.Time // when the page last asked, by its clock
 }
 
-func (x *Reviews) openPage(source string) error {
+func (x *Reviews) openPage(source, url string) error {
 	source = strings.TrimSpace(source)
 	if source != "" && !slices.ContainsFunc(kit.Sites(x.h).ReviewSources(), func(s registry.HostSite) bool { return s.Name == source }) {
 		return fmt.Errorf("no review source %q", source)
 	}
-	x.page = reviewsPage{open: true, source: source, scope: x.page.scope}
+	x.page = reviewsPage{source: source, scope: x.page.scope, sel: url, list: x.page.list}
 	for _, s := range x.pageSources() {
 		x.fresh(s, reviewsSoon)
 	}
-	return nil
+	return x.h.Run(context.Background(), "home.open", registry.Args{"section": reviewsSection})
 }
+
+// reviewsSection is the Reviews section's name in Home.
+const reviewsSection = "reviews"
+
+// pageOpen says Home shows the Reviews section.
+func (x *Reviews) pageOpen() bool { return services.HomeShowing(x.h) == reviewsSection }
 
 func (x *Reviews) setScope(scope string) error {
 	if scope == "" {
@@ -194,14 +200,17 @@ func (x *Reviews) selectedRow(rows []reviewRow) (reviewRow, bool) {
 	return rows[first], true
 }
 
-// act starts or continues the row's review, closing the page as the launcher or session comes up.
+// act starts or continues the row's review: its session comes to the front.
 func (x *Reviews) act(r reviewRow) {
 	if err := x.start(context.Background(), r); err != nil {
 		x.page.err = err.Error()
-		return
 	}
-	if r.req != nil {
-		x.page.open = false
+}
+
+// actWithOptions starts the row's review from the launcher, over Home.
+func (x *Reviews) actWithOptions(r reviewRow) {
+	if err := x.withOptions(context.Background(), r); err != nil {
+		x.page.err = err.Error()
 	}
 }
 
@@ -218,40 +227,46 @@ func (x *Reviews) browse(r reviewRow) {
 // pageCommand runs one of the page's keys on the selected request.
 func (x *Reviews) pageCommand(what string) error {
 	r, ok := x.selectedRow(x.pageRows())
-	if !x.page.open || !ok {
+	if !x.pageOpen() || !ok {
 		return nil
 	}
 	switch what {
 	case "start":
 		x.act(r)
+	case "options":
+		x.actWithOptions(r)
 	case "browse":
 		x.browse(r)
 	}
 	return nil
 }
 
+// pageView is the Reviews section of Home: the requests down the left, the one selected in full at the right.
 func (x *Reviews) pageView(c *ui.Ctx) {
-	if !x.page.open || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
 	rows := x.pageRows()
-	widget.Page(c, "reviews", &x.page.open, widget.PageOpts{KeyMode: ReviewsKeyMode, Label: x.pageTitle() + " page", Help: reviewsHelp},
-		func(c *ui.Ctx) {
-			th := c.Theme()
-			x.pageHeader(c, rows)
-			c.Row("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
-				split := widget.SplitterOpts{Default: listDefault, Min: listMin, Max: c.Size().X - detailLeastAt, Label: "Resize the list",
-					Help: reviewsHelp + "#list"}
-				x.pageList(c, rows, x.page.list.Width(split))
-				widget.Splitter(c, "divider", &x.page.list, split)
-				c.Column("detail", ui.Style{W: ui.Flex(1), H: ui.Flex(1), ScrollY: true, Pad: ui.Insets{L: 18, R: 18, T: 14, B: 18}, Gap: 12,
-					Fill: th.C(theme.BgBase)}, func(c *ui.Ctx) {
-					if r, ok := x.selectedRow(rows); ok {
-						x.pageDetail(c, r)
-					}
-				})
+	th := c.Theme()
+	c.Column("reviews", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Role: ui.RoleRegion, Label: x.pageTitle(), Help: reviewsHelp}, func(c *ui.Ctx) {
+		x.pageHeader(c, rows)
+		width := c.Size().X
+		if r, ok := c.Rect(c.Next("body")); ok {
+			width = r.Dx()
+		}
+		c.Row("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
+			split := widget.SplitterOpts{Default: listDefault, Min: listMin, Max: max(width-detailLeastAt, listMin), Label: "Resize the list",
+				Help: reviewsHelp + "#list"}
+			x.pageList(c, rows, x.page.list.Width(split))
+			widget.Splitter(c, "divider", &x.page.list, split)
+			c.Column("detail", ui.Style{W: ui.Flex(1), H: ui.Flex(1), ScrollY: true, Pad: ui.Insets{L: 18, R: 18, T: 14, B: 18}, Gap: 12,
+				Fill: th.C(theme.BgBase)}, func(c *ui.Ctx) {
+				if r, ok := x.selectedRow(rows); ok {
+					x.pageDetail(c, r)
+				}
 			})
 		})
+	})
 }
 
 func (x *Reviews) pageHeader(c *ui.Ctx, rows []reviewRow) {
@@ -302,9 +317,6 @@ func (x *Reviews) pageHeader(c *ui.Ctx, rows []reviewRow) {
 		if widget.Button(c, "refresh", "Refresh", widget.ButtonOpts{Key: "r", Busy: x.pageState().Phase == widget.Pending, BusyLabel: "Refreshing",
 			Help: reviewsHelp + "#page"}) {
 			x.refreshAll()
-		}
-		if widget.Button(c, "close", "✕", widget.ButtonOpts{Key: "esc", Help: reviewsHelp + "#page"}) {
-			x.page.open = false
 		}
 	})
 	widget.Rule(c, "rule")
@@ -565,7 +577,8 @@ func (x *Reviews) checkout(r registry.ReviewRequest) (string, string) {
 	return "", ""
 }
 
-// pageDetail is the selected request: the list's fields at once, then its source's detail, and what to do with it.
+// pageDetail is the selected request: the list's fields at once, then its source's detail, its author's description
+// first, and what to do with it.
 func (x *Reviews) pageDetail(c *ui.Ctx, r reviewRow) {
 	th := c.Theme()
 	q := r.req
@@ -589,14 +602,21 @@ func (x *Reviews) pageDetail(c *ui.Ctx, r reviewRow) {
 				}
 			}
 		}
-		label := "Start review…"
+		label := "Start review"
 		if r.se != nil {
-			label = "Continue review…"
+			label = "Continue review"
+		} else if widget.Button(c, "options", "Options…", widget.ButtonOpts{Ghost: true, Key: "⌥↵", Disabled: r.src.Checkout == nil, Help: help}) {
+			x.actWithOptions(r)
 		}
 		if widget.Button(c, "start", label, widget.ButtonOpts{Primary: true, Key: "↵", Disabled: r.se == nil && r.src.Checkout == nil, Help: help}) {
 			x.act(r)
 		}
 	})
+	if r.se == nil {
+		c.Row("on", ui.Style{W: ui.Flex(1), Main: ui.End}, func(c *ui.Ctx) {
+			c.Text("t", x.defaultsNote(), widget.MonoFont(10, th.C(theme.FgFaint)))
+		})
+	}
 	c.Row("meta", ui.Style{W: ui.Flex(1), Gap: 7, Cross: ui.Center}, func(c *ui.Ctx) {
 		widget.Chip(c, "st", stateLabel(r), kit.TokenColour(th, stateTone(r), th.C(theme.Accent)), help)
 		if done && full.State != "" {
@@ -628,9 +648,6 @@ func (x *Reviews) pageDetail(c *ui.Ctx, r reviewRow) {
 	if r.se != nil {
 		fields = append(fields, [2]string{"session", r.se.Name()})
 	}
-	c.Row("cards", ui.Style{W: ui.Flex(1), Gap: 12}, func(c *ui.Ctx) {
-		prStatusBoxes(c, prStatus{full: full, done: done, read: read, host: r.src.Label(), fields: fields})
-	})
 	switch {
 	case !done:
 		widget.Busy(c, "asking", widget.LoadState{Phase: widget.Pending, Since: d.since}, widget.BusyOpts{Label: "Asking " + r.src.Label() + " for the rest",
@@ -639,18 +656,13 @@ func (x *Reviews) pageDetail(c *ui.Ctx, r reviewRow) {
 		widget.Wrap(c, "err", failed, 640, widget.MonoFont(11, th.C(theme.Error)))
 	default:
 		prDescription(c, x.h, full, 640)
+	}
+	c.Row("cards", ui.Style{W: ui.Flex(1), Gap: 12}, func(c *ui.Ctx) {
+		prStatusBoxes(c, prStatus{full: full, done: done, read: read, host: r.src.Label(), fields: fields})
+	})
+	if done && failed == "" {
+		prFiles(c, full)
 		prActivity(c, x.h, full.Events, 640)
-		if len(full.Files) > 0 {
-			reviewCard(c, "files", fmt.Sprintf("FILES  %d", len(full.Files)), ui.Flex(1), func(c *ui.Ctx) {
-				for i, f := range full.Files {
-					c.Row(i, ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-						c.Box("p", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("t", f.Path, widget.MonoFont(11, th.C(theme.Fg))) })
-						c.Text("a", fmt.Sprintf("+%d", f.Adds), widget.MonoFont(11, th.C(theme.OK)))
-						c.Text("d", fmt.Sprintf("−%d", f.Dels), widget.MonoFont(11, th.C(theme.Error)))
-					})
-				}
-			})
-		}
 	}
 }
 

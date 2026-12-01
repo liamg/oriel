@@ -200,7 +200,7 @@ func (x *Editor) follow(dir string) {
 // commands are the editor's commands.
 func (x *Editor) commands(h plugin.Host) []registry.Command {
 	return []registry.Command{
-		{ID: "editor.open", Grant: registry.Open, Title: "Open a file in the editor, at {line} if given, in a {place}: tab, split or vsplit",
+		{ID: "editor.open", Grant: registry.Open, Title: "Open a file in the editor, at {line} if given, in a {place}: tab, split, vsplit, or companion (beside what's in front)",
 			Args: []registry.Arg{registry.IntArg("line"), registry.StringArg("path"), registry.StringArg("place")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 				viewed, err := x.open(ctx, a.String("path"), a.String("place"))
 				if err != nil {
@@ -403,7 +403,8 @@ func (x *Editor) open(ctx registry.Ctx, path, place string) (viewed bool, err er
 	return false, x.h.Run(ctx, "view.open", x.placed(registry.Args{"id": kit.EditorView, "instance": strconv.Itoa(int(id))}, place))
 }
 
-// placed is view.open's args for a view opened in place (a tab, a split or a vsplit) beside the focused editor.
+// placed is view.open's args for a view opened in place (a tab, a split or a vsplit) beside the focused editor, or
+// with what's in front's companion.
 func (x *Editor) placed(args registry.Args, place string) registry.Args {
 	args["place"] = "tab"
 	switch place {
@@ -411,6 +412,9 @@ func (x *Editor) placed(args registry.Args, place string) registry.Args {
 		args["place"], args["side"] = "split", "down"
 	case "vsplit":
 		args["place"], args["side"] = "split", "right"
+	case "companion":
+		args["place"] = "companion"
+		return args
 	}
 	if f := x.h.Layout().Focus; f != nil && f.ID == kit.EditorView {
 		args["beside"] = f.ID + "#" + f.Instance

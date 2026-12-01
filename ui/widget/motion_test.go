@@ -71,7 +71,6 @@ func TestWidgetMotion(t *testing.T) {
 		{"meter-ring-progress", valuesScene, func(s *motionState) { s.frac = .8 }},
 		{"badge-in", badgeScene, func(s *motionState) { s.n = 3 }},
 		{"badge-roll", badgeScene, func(s *motionState) { s.n = 12 }},
-		{"page-open", pageScene, func(s *motionState) { s.on = true }},
 	}
 	for _, sc := range scenes {
 		for _, reduced := range []bool{false, true} {
@@ -246,10 +245,4 @@ func valuesScene(s *motionState) func(c *ui.Ctx) {
 
 func badgeScene(s *motionState) func(c *ui.Ctx) {
 	return func(c *ui.Ctx) { Badge(c, "badge", s.n, BadgeOpts{}) }
-}
-
-func pageScene(s *motionState) func(c *ui.Ctx) {
-	return func(c *ui.Ctx) {
-		Page(c, "settings", &s.on, PageOpts{Label: "Settings"}, func(c *ui.Ctx) { c.Text("t", "Settings", ui.TextStyle{}) })
-	}
 }

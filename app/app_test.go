@@ -282,8 +282,8 @@ func TestPointerSetsTheCursor(t *testing.T) {
 	if _, err := b.win.WaitFrame(ctx, func(headless.Frame) bool { return true }); err != nil {
 		t.Fatal(err)
 	}
-	// The root view sits under the titlebar, right of the rail.
-	b.win.Send(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: kit.RailW + 30, Y: kit.TitleH + 10}})
+	// The root view sits under the titlebar.
+	b.win.Send(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 74, Y: kit.TitleH + 10}})
 	apptest.Poll(t, "the pointer cursor over the link", func() bool { return b.win.Cursor() == render.CursorPointer })
 	b.win.Send(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 300, Y: 300}})
 	apptest.Poll(t, "the default cursor off the link", func() bool { return b.win.Cursor() == render.CursorDefault })
@@ -493,7 +493,7 @@ func TestSettingsFileReloadsLive(t *testing.T) {
 }
 
 // Moving the pointer over nothing that reacts to it builds no frames. Reduced motion keeps what loops on its own
-// (Ori's blink on the rail) from waking frames of its own while it's counted.
+// (Ori's blink in the title bar) from waking frames of its own while it's counted.
 func TestPointerMovesOverNothingDrawNothing(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "init.lua"), []byte(`oriel.option["ui.reduced_motion"] = true`), 0o644); err != nil {

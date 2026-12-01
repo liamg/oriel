@@ -5,285 +5,328 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-clip 101.9375,0 1354.2438x50 r 0
+path 9 segments fill #0c0c0b
+text "Home" @113.9375,21.54712 #ece6d8 Inter 12.5
+text "⌘0" @113.9375,38.42 #4f4a40 JetBrains Mono 9.5
+clip 164.9375,0 1164.6031x50 r 0
 pop
-text "INBOX" @1488.1813,28.779999 #b3ab99 JetBrains Mono 10.5
+path 6 segments fill #060606
+path 6 segments stroke 1.4 #ffd23f
+effect glow 1354.9407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+effect glow 1358.8407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+path 2 segments stroke 0.8 #ffd23f
+rect 1399.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
+text "nothing needs you" @1408.5406,29.365234 #7c7566 Inter 12
 rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
 text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
-rect 0,50 44x924 fill #0c0c0b
-clip 0,50 43x924 r 0
-  text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1
-  path 7 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  rect 9.5,254 24x1 fill #332f27
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 4 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 6 segments fill #060606
-  path 6 segments stroke 1.4 #ffd23f
-  effect glow 18.9,920.9 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  effect glow 22.8,920.9 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  path 2 segments stroke 0.8 #ffd23f
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
+rect 0,50 232x924 fill #0c0c0b
+path 5 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+clip 40,69.135254 178x15.729492 r 0
+  text "Now" @40,81.729004 #b3ab99 Inter 13
 pop
-rect 43,50 1x924 fill #24221d
-rect 44,50 1556x924 fill #060606
+path 6 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 3 segments stroke 1.2727273 #b3ab99
+path 3 segments stroke 1.2727273 #b3ab99
+clip 40,105.135254 178x15.729492 r 0
+  text "Reviews" @40,117.729004 #b3ab99 Inter 13
+pop
+path 6 segments stroke 1.2727273 #b3ab99
+path 3 segments stroke 1.2727273 #b3ab99
+path 3 segments stroke 1.2727273 #b3ab99
+clip 40,141.13525 178x15.729492 r 0
+  text "Tickets" @40,153.729 #b3ab99 Inter 13
+pop
+path 5 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+clip 40,177.13525 162x15.729492 r 0
+  text "Sessions" @40,189.729 #b3ab99 Inter 13
+pop
+text "0" @212,188.59999 #7c7566 JetBrains Mono 10
+path 5 segments stroke 1.2727273 #b3ab99
+path 4 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+clip 40,213.13525 178x15.729492 r 0
+  text "Jobs" @40,225.729 #b3ab99 Inter 13
+pop
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 4 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+clip 40,249.13525 178x15.729492 r 0
+  text "Repos" @40,261.729 #b3ab99 Inter 13
+pop
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+clip 40,285.13525 178x15.729492 r 0
+  text "Stats" @40,297.729 #b3ab99 Inter 13
+pop
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+clip 40,321.13525 178x15.729492 r 0
+  text "Usage" @40,333.729 #b3ab99 Inter 13
+pop
+text "ORIEL" @16,375.69 #7c7566 JetBrains Mono 9.5
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 4 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+clip 40,395.67526 178x15.729492 r 0
+  text "Plugins" @40,408.269 #b3ab99 Inter 13
+pop
+rect 0,422.54 232x34 fill #1f1c0f
+rect 0,422.54 2x34 fill #ffd23f
+path 6 segments stroke 1.2727273 #ece6d8
+path 6 segments stroke 1.2727273 #ece6d8
+path 2 segments stroke 1.2727273 #ece6d8
+path 2 segments stroke 1.2727273 #ece6d8
+path 2 segments stroke 1.2727273 #ece6d8
+path 2 segments stroke 1.2727273 #ece6d8
+path 2 segments stroke 1.2727273 #ece6d8
+path 2 segments stroke 1.2727273 #ece6d8
+path 2 segments stroke 1.2727273 #ece6d8
+path 2 segments stroke 1.2727273 #ece6d8
+clip 40,431.67526 178x15.729492 r 0
+  text "Settings" @40,444.269 #ece6d8 Inter 13
+pop
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+clip 40,467.67526 178x15.729492 r 0
+  text "Performance" @40,480.269 #b3ab99 Inter 13
+pop
+path 5 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+text "Ori" @40,918.729 #b3ab99 Inter 13
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+text "Help" @40,952.729 #b3ab99 Inter 13
+rect 232,50 1x924 fill #24221d
+rect 233,50 1367x924 fill #060606
+text "SETTINGS" @249,79.96 #ffd23f JetBrains Mono 11
+rect 328.07,61 420x30 fill #060606 radius 6
+clip 328.07,61 420x30 r 6
+  text "search · @modified · @project · @plugin:id" @338.07,80.54712 #7c7566 Inter 12.5
+pop
+rect 328.07,61 420x30 radius 6 stroke 1 #332f27
+text "EDITING" @1196.19,79.42 #7c7566 JetBrains Mono 9.5
+clip 1261.5,64 185.09998x24 r 5
+  rect 1261.5,64 47.80005x24 fill #1f1c0f
+  text "USER" @1271.5,79.420006 #ffd23f JetBrains Mono 9.5
+  text "PROJECT" @1319.3,79.420006 #7c7566 JetBrains Mono 9.5
+  text "SESSION" @1387.95,79.420006 #7c7566 JetBrains Mono 9.5
+pop
+rect 1261.5,64 185.09998x24 radius 5 stroke 1 #332f27
+clip 1460.6,64 123.400024x24 r 5
+  rect 1460.6,64 75.599976x24 fill #1f1c0f
+  text "CONTROLS" @1470.6,79.420006 #ffd23f JetBrains Mono 9.5
+  text "TOML" @1546.2,79.420006 #7c7566 JetBrains Mono 9.5
+pop
+rect 1460.6,64 123.400024x24 radius 5 stroke 1 #332f27
+rect 233,102 1367x1 fill #24221d
+rect 233,103 240x841 fill #0c0c0b
+clip 233,103 240x841 r 0
+  text "SECTIONS" @241,124.69 #7c7566 JetBrains Mono 9.5
+  text "assistant" @251,156.269 #b3ab99 Inter 13
+  text "debug" @251,186.26901 #b3ab99 Inter 13
+  text "editor" @251,216.26901 #b3ab99 Inter 13
+  text "files" @251,246.26901 #b3ab99 Inter 13
+  text "git" @251,276.269 #b3ab99 Inter 13
+  text "home" @251,306.269 #b3ab99 Inter 13
+  text "hooks" @251,336.269 #b3ab99 Inter 13
+  text "hud" @251,366.269 #b3ab99 Inter 13
+  text "keymap" @251,396.269 #b3ab99 Inter 13
+  text "layout" @251,426.269 #b3ab99 Inter 13
+  text "lsp" @251,456.269 #b3ab99 Inter 13
+  text "markdown" @251,486.269 #b3ab99 Inter 13
+  text "navigator" @251,516.26904 #b3ab99 Inter 13
+  text "needs" @251,546.26904 #b3ab99 Inter 13
+  text "plugins" @251,576.26904 #b3ab99 Inter 13
+  text "prompts" @251,606.26904 #b3ab99 Inter 13
+  text "repos" @251,636.26904 #b3ab99 Inter 13
+  text "review" @251,666.26904 #b3ab99 Inter 13
+  text "rules" @251,696.26904 #b3ab99 Inter 13
+  text "sandbox" @251,726.26904 #b3ab99 Inter 13
+  text "secrets" @251,756.26904 #b3ab99 Inter 13
+  text "sessions" @251,786.26904 #b3ab99 Inter 13
+  text "stats" @251,816.26904 #b3ab99 Inter 13
+  text "terminal" @251,846.26904 #b3ab99 Inter 13
+  rect 241,857.54004 224x28 fill #1f1c0f radius 5
+  text "ui" @251,876.26904 #ece6d8 Inter 13
+  text "● 2" @437,875.1401 #ffd23f JetBrains Mono 10
+  text "updates" @251,906.26904 #b3ab99 Inter 13
+  text "usage" @251,936.26904 #b3ab99 Inter 13
+pop
+rect 473,103 1x841 fill #24221d
+clip 474,103 1126x841 r 0
+  text "ui" @502,143.54785 #ece6d8 Inter 18
+  rect 1474.3594,124 97.640625x26 radius 6 stroke 1 #332f27
+  text "Reset section" @1484.3594,141.36523 #ece6d8 Inter 12
+  text "ui.completion.font_size" @521,181.93774 #ece6d8 JetBrains Mono 12.5
+  text "The completion menu's text size; it follows ui.font_size until it's set." @521,201.79712 #7c7566 Inter 12.5
+  text "follows ui.font_size" @1116.6719,190.78001 #7c7566 JetBrains Mono 10.5
+  rect 1264.5469,185 186x4 fill #060606 radius 2 stroke 1 #332f27
+  path 6 segments fill #ece6d8 stroke 1.5 #332f27
+  rect 1460.5469,172 64x30 fill #060606 radius 6
+  clip 1460.5469,172 64x30 r 6
+    text "13" @1470.5469,191.54712 #ece6d8 Inter 12.5
+  pop
+  rect 1460.5469,172 64x30 radius 6 stroke 1 #332f27
+  rect 1540.5469,174 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,191.36523 #4f4a40 Inter 12
+  text "ui.font" @521,241.75 #ece6d8 JetBrains Mono 12.5
+  text "The font the UI's text is set in: a family installed on this machine; Oriel's own (Inter) when" @521,261.60938 #7c7566 Inter 12.5
+  text "empty." @521,279.7339 #7c7566 Inter 12.5
+  text "default" @1202.3906,259.6545 #7c7566 JetBrains Mono 10.5
+  rect 1494.1406,242.87451 30.40625x26 fill #191815 radius 6 stroke 1 #332f27
+  text " ▾" @1504.1406,260.23975 #ece6d8 Inter 12
+  rect 1540.5469,242.87451 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,260.23975 #4f4a40 Inter 12
+  text "ui.font_mono" @521,319.49902 #ece6d8 JetBrains Mono 12.5
+  text "The fixed-width font: the editor, terminals, and the labels set in it. A family installed on this" @521,339.3584 #7c7566 Inter 12.5
+  text "machine; Oriel's own (JetBrains Mono) when empty." @521,357.4829 #7c7566 Inter 12.5
+  text "default" @1202.3906,337.40353 #7c7566 JetBrains Mono 10.5
+  rect 1494.1406,320.62354 30.40625x26 fill #191815 radius 6 stroke 1 #332f27
+  text " ▾" @1504.1406,337.98877 #ece6d8 Inter 12
+  rect 1540.5469,320.62354 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,337.98877 #4f4a40 Inter 12
+  text "ui.font_size" @521,397.24805 #ece6d8 JetBrains Mono 12.5
+  text "The UI's text size. It zooms the whole window, so panels grow with their text; ⌘= and ⌘-" @521,417.10742 #7c7566 Inter 12.5
+  text "step it, ⌘0 resets it." @521,435.23193 #7c7566 Inter 12.5
+  text "default" @1202.3906,415.15256 #7c7566 JetBrains Mono 10.5
+  rect 1264.5469,409.37256 186x4 fill #060606 radius 2 stroke 1 #332f27
+  path 6 segments fill #ece6d8 stroke 1.5 #332f27
+  rect 1460.5469,396.37256 64x30 fill #060606 radius 6
+  clip 1460.5469,396.37256 64x30 r 6
+    text "13" @1470.5469,415.91968 #ece6d8 Inter 12.5
+  pop
+  rect 1460.5469,396.37256 64x30 radius 6 stroke 1 #332f27
+  rect 1540.5469,398.37256 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,415.7378 #4f4a40 Inter 12
+  text "ui.hover.font_size" @521,475.1848 #ece6d8 JetBrains Mono 12.5
+  text "The text size of hovers and signature help; it follows ui.font_size until it's set." @521,495.0442 #7c7566 Inter 12.5
+  text "follows ui.font_size" @1116.6719,484.02707 #7c7566 JetBrains Mono 10.5
+  rect 1264.5469,478.24707 186x4 fill #060606 radius 2 stroke 1 #332f27
+  path 6 segments fill #ece6d8 stroke 1.5 #332f27
+  rect 1460.5469,465.24707 64x30 fill #060606 radius 6
+  clip 1460.5469,465.24707 64x30 r 6
+    text "13" @1470.5469,484.7942 #ece6d8 Inter 12.5
+  pop
+  rect 1460.5469,465.24707 64x30 radius 6 stroke 1 #332f27
+  rect 1540.5469,467.24707 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,484.6123 #4f4a40 Inter 12
+  text "ui.link_preview" @521,534.9971 #ece6d8 JetBrains Mono 12.5
+  text "Show what a link in text leads to while the pointer rests on it: a pull request's title and state," @521,554.85645 #7c7566 Inter 12.5
+  text "a page's title, description and picture. public fetches pages from the internet, never from" @521,572.98096 #7c7566 Inter 12.5
+  text "this machine or a private network; all fetches those too; off shows only the address." @521,591.10547 #7c7566 Inter 12.5
+  text "default" @1202.3906,561.96387 #7c7566 JetBrains Mono 10.5
+  clip 1381.1469,546.18384 143.40002x24 r 5
+    rect 1381.1469,546.18384 61.69995x24 fill #1f1c0f
+    text "PUBLIC" @1391.1469,561.6038 #ffd23f JetBrains Mono 9.5
+    text "ALL" @1452.8468,561.6038 #7c7566 JetBrains Mono 9.5
+    text "OFF" @1493.6969,561.6038 #7c7566 JetBrains Mono 9.5
+  pop
+  rect 1381.1469,546.18384 143.40002x24 radius 5 stroke 1 #332f27
+  rect 1540.5469,545.18384 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,562.5491 #4f4a40 Inter 12
+  rect 502,626.86285 3x36 fill #ffd23f radius 2
+  text "ui.reduced_motion" @521,630.8706 #ece6d8 JetBrains Mono 12.5
+  text "Jump straight to the end of every animation, and show animated GIFs and WebPs still." @521,650.73 #7c7566 Inter 12.5
+  text "init.lua wins over settings.toml" @521,668.45514 #b98aff JetBrains Mono 10.5
+  text "Open init.lua:12" @740,668.45514 #ffd23f JetBrains Mono 10.5
+  text "set in init.lua:12" @1129.8594,648.6429 #b98aff JetBrains Mono 10.5
+  opacity 0.45
+    rect 1492.5469,635.86285 32x18 fill #ffd23f radius 9
+    rect 1508.5469,637.86285 14x14 fill #ece6d8 radius 7
+  pop
+  rect 1540.5469,631.86285 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,649.2281 #4f4a40 Inter 12
+  text "ui.scrollbars" @521,708.3551 #ece6d8 JetBrains Mono 12.5
+  text "When scrollbars show: auto, while the pointer is over what scrolls and for a moment after it" @521,728.2145 #7c7566 Inter 12.5
+  text "scrolls; or always, whenever there's more than fits." @521,746.339 #7c7566 Inter 12.5
+  text "default" @1202.3906,726.25964 #7c7566 JetBrains Mono 10.5
+  clip 1415.0469,710.4796 109.5x24 r 5
+    rect 1415.0469,710.4796 47.80005x24 fill #1f1c0f
+    text "AUTO" @1425.0469,725.8996 #ffd23f JetBrains Mono 9.5
+    text "ALWAYS" @1472.8469,725.8996 #7c7566 JetBrains Mono 9.5
+  pop
+  rect 1415.0469,710.4796 109.5x24 radius 5 stroke 1 #332f27
+  rect 1540.5469,709.4796 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,726.84485 #4f4a40 Inter 12
+  text "ui.statusline.font_size" @521,786.2919 #ece6d8 JetBrains Mono 12.5
+  text "The status line's text size; it follows ui.font_size until it's set." @521,806.15125 #7c7566 Inter 12.5
+  text "follows ui.font_size" @1116.6719,795.13416 #7c7566 JetBrains Mono 10.5
+  rect 1264.5469,789.3541 186x4 fill #060606 radius 2 stroke 1 #332f27
+  path 6 segments fill #ece6d8 stroke 1.5 #332f27
+  rect 1460.5469,776.3541 64x30 fill #060606 radius 6
+  clip 1460.5469,776.3541 64x30 r 6
+    text "13" @1470.5469,795.90125 #ece6d8 Inter 12.5
+  pop
+  rect 1460.5469,776.3541 64x30 radius 6 stroke 1 #332f27
+  rect 1540.5469,778.3541 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,795.71936 #4f4a40 Inter 12
+  rect 502,833.3541 3x36 fill #ffd23f radius 2
+  text "ui.theme" @521,846.2919 #ece6d8 JetBrains Mono 12.5
+  text "The theme, by name: a built-in, or a file in your themes directory. :Themes previews them." @521,866.15125 #7c7566 Inter 12.5
+  text "user" @1222.1719,855.13416 #7c7566 JetBrains Mono 10.5
+  rect 1469.1406,838.3541 55.40625x26 fill #191815 radius 6 stroke 1 #332f27
+  text "oriel ▾" @1479.1406,855.71936 #ece6d8 Inter 12
+  rect 1540.5469,838.3541 31.453125x26 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,855.71936 #ece6d8 Inter 12
+  text "ui.tooltip.font_size" @521,906.2919 #ece6d8 JetBrains Mono 12.5
+  text "Tooltips' text size; it follows ui.font_size until it's set." @521,926.15125 #7c7566 Inter 12.5
+  text "follows ui.font_size" @1116.6719,915.13416 #7c7566 JetBrains Mono 10.5
+  rect 1264.5469,909.3541 186x4 fill #060606 radius 2 stroke 1 #332f27
+  path 6 segments fill #ece6d8 stroke 1.5 #332f27
+  rect 1460.5469,896.3541 64x30 fill #060606 radius 6
+  clip 1460.5469,896.3541 64x30 r 6
+    text "13" @1470.5469,915.90125 #ece6d8 Inter 12.5
+  pop
+  rect 1460.5469,896.3541 64x30 radius 6 stroke 1 #332f27
+  rect 1540.5469,898.3541 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,915.71936 #4f4a40 Inter 12
+  text "ui.variant" @521,966.2919 #ece6d8 JetBrains Mono 12.5
+  text "The theme's dark or light variant; system follows the OS." @521,986.15125 #7c7566 Inter 12.5
+  text "default" @1202.3906,975.13416 #7c7566 JetBrains Mono 10.5
+  clip 1360.2969,959.3541 164.25x24 r 5
+    rect 1360.2969,959.3541 61.69995x24 fill #1f1c0f
+  pop
+  rect 1360.2969,959.3541 164.25x24 radius 5 stroke 1 #332f27
+  rect 1540.5469,958.3541 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "↺" @1550.5469,975.71936 #4f4a40 Inter 12
+pop
+rect 233,944 1367x30 fill #0c0c0b stroke 1 #24221d
+text "writing to ~/.config/oriel/settings.toml" @249,962.78 #7c7566 JetBrains Mono 10.5
+rect 1452.7188,946 50.78125x26 fill #191815 radius 6 stroke 1 #332f27
+text "Undo" @1462.7188,963.36523 #4f4a40 Inter 12
+rect 1515.5,946 68.5x26 radius 6 stroke 1 #332f27
+text "Reset all" @1525.5,963.36523 #ece6d8 Inter 12
 rect 0,974 1600x26 fill #0c0c0b
-text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11
-text "0" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
-text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
-text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
-rect 0,0 44x50 fill #060606
-rect 44,0 1556x974 fill #060606
-clip 44,0 1556x974 r 0
-  text "SETTINGS" @60,29.96 #ffd23f JetBrains Mono 11
-  rect 139.07,11 420x30 fill #060606 radius 6
-  clip 139.07,11 420x30 r 6
-    text "search · @modified · @project · @plugin:id" @149.07,30.54712 #7c7566 Inter 12.5
-  pop
-  rect 139.07,11 420x30 radius 6 stroke 1 #332f27
-  text "EDITING" @1196.19,29.419998 #7c7566 JetBrains Mono 9.5
-  clip 1261.5,14 185.09998x24 r 5
-    rect 1261.5,14 47.80005x24 fill #1f1c0f
-    text "USER" @1271.5,29.419998 #ffd23f JetBrains Mono 9.5
-    text "PROJECT" @1319.3,29.419998 #7c7566 JetBrains Mono 9.5
-    text "SESSION" @1387.95,29.419998 #7c7566 JetBrains Mono 9.5
-  pop
-  rect 1261.5,14 185.09998x24 radius 5 stroke 1 #332f27
-  clip 1460.6,14 123.400024x24 r 5
-    rect 1460.6,14 75.599976x24 fill #1f1c0f
-    text "CONTROLS" @1470.6,29.419998 #ffd23f JetBrains Mono 9.5
-    text "TOML" @1546.2,29.419998 #7c7566 JetBrains Mono 9.5
-  pop
-  rect 1460.6,14 123.400024x24 radius 5 stroke 1 #332f27
-  rect 44,52 1556x1 fill #24221d
-  rect 44,53 240x891 fill #0c0c0b
-  clip 44,53 240x891 r 0
-    text "SECTIONS" @52,74.69 #7c7566 JetBrains Mono 9.5
-    text "assistant" @62,106.269005 #b3ab99 Inter 13
-    text "debug" @62,136.26901 #b3ab99 Inter 13
-    text "editor" @62,166.26901 #b3ab99 Inter 13
-    text "files" @62,196.26901 #b3ab99 Inter 13
-    text "git" @62,226.26901 #b3ab99 Inter 13
-    text "hooks" @62,256.269 #b3ab99 Inter 13
-    text "hud" @62,286.269 #b3ab99 Inter 13
-    text "inbox" @62,316.269 #b3ab99 Inter 13
-    text "keymap" @62,346.269 #b3ab99 Inter 13
-    text "lsp" @62,376.269 #b3ab99 Inter 13
-    text "markdown" @62,406.269 #b3ab99 Inter 13
-    text "plugins" @62,436.269 #b3ab99 Inter 13
-    text "prompts" @62,466.269 #b3ab99 Inter 13
-    text "repos" @62,496.269 #b3ab99 Inter 13
-    text "review" @62,526.26904 #b3ab99 Inter 13
-    text "rules" @62,556.26904 #b3ab99 Inter 13
-    text "sandbox" @62,586.26904 #b3ab99 Inter 13
-    text "secrets" @62,616.26904 #b3ab99 Inter 13
-    text "sessions" @62,646.26904 #b3ab99 Inter 13
-    text "sidebar" @62,676.26904 #b3ab99 Inter 13
-    text "stats" @62,706.26904 #b3ab99 Inter 13
-    text "terminal" @62,736.26904 #b3ab99 Inter 13
-    rect 52,747.54004 224x28 fill #1f1c0f radius 5
-    text "ui" @62,766.26904 #ece6d8 Inter 13
-    text "● 2" @248,765.1401 #ffd23f JetBrains Mono 10
-    text "updates" @62,796.26904 #b3ab99 Inter 13
-    text "usage" @62,826.26904 #b3ab99 Inter 13
-    text "voice" @62,856.26904 #b3ab99 Inter 13
-    text "whichkey" @62,886.26904 #b3ab99 Inter 13
-    text "● 1" @248,885.1401 #ffd23f JetBrains Mono 10
-  pop
-  rect 284,53 1x891 fill #24221d
-  clip 285,53 1315x891 r 0
-    text "ui" @313,93.54785 #ece6d8 Inter 18
-    rect 1474.3594,74 97.640625x26 radius 6 stroke 1 #332f27
-    text "Reset section" @1484.3594,91.365234 #ece6d8 Inter 12
-    text "ui.completion.font_size" @332,131.93774 #ece6d8 JetBrains Mono 12.5
-    text "The completion menu's text size; it follows ui.font_size until it's set." @332,151.79712 #7c7566 Inter 12.5
-    text "follows ui.font_size" @1116.6719,140.78001 #7c7566 JetBrains Mono 10.5
-    rect 1264.5469,135 186x4 fill #060606 radius 2 stroke 1 #332f27
-    path 6 segments fill #ece6d8 stroke 1.5 #332f27
-    rect 1460.5469,122 64x30 fill #060606 radius 6
-    clip 1460.5469,122 64x30 r 6
-      text "13" @1470.5469,141.54712 #ece6d8 Inter 12.5
-    pop
-    rect 1460.5469,122 64x30 radius 6 stroke 1 #332f27
-    rect 1540.5469,124 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,141.36523 #4f4a40 Inter 12
-    text "ui.font" @332,191.75 #ece6d8 JetBrains Mono 12.5
-    text "The font the UI's text is set in: a family installed on this machine; Oriel's own (Inter) when" @332,211.60938 #7c7566 Inter 12.5
-    text "empty." @332,229.73389 #7c7566 Inter 12.5
-    text "default" @1202.3906,209.65453 #7c7566 JetBrains Mono 10.5
-    rect 1494.1406,192.87451 30.40625x26 fill #191815 radius 6 stroke 1 #332f27
-    text " ▾" @1504.1406,210.23975 #ece6d8 Inter 12
-    rect 1540.5469,192.87451 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,210.23975 #4f4a40 Inter 12
-    text "ui.font_mono" @332,269.49902 #ece6d8 JetBrains Mono 12.5
-    text "The fixed-width font: the editor, terminals, and the labels set in it. A family installed on this" @332,289.3584 #7c7566 Inter 12.5
-    text "machine; Oriel's own (JetBrains Mono) when empty." @332,307.4829 #7c7566 Inter 12.5
-    text "default" @1202.3906,287.40353 #7c7566 JetBrains Mono 10.5
-    rect 1494.1406,270.62354 30.40625x26 fill #191815 radius 6 stroke 1 #332f27
-    text " ▾" @1504.1406,287.98877 #ece6d8 Inter 12
-    rect 1540.5469,270.62354 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,287.98877 #4f4a40 Inter 12
-    text "ui.font_size" @332,347.24805 #ece6d8 JetBrains Mono 12.5
-    text "The UI's text size. It zooms the whole window, so panels grow with their text; ⌘= and ⌘-" @332,367.10742 #7c7566 Inter 12.5
-    text "step it, ⌘0 resets it." @332,385.23193 #7c7566 Inter 12.5
-    text "default" @1202.3906,365.15256 #7c7566 JetBrains Mono 10.5
-    rect 1264.5469,359.37256 186x4 fill #060606 radius 2 stroke 1 #332f27
-    path 6 segments fill #ece6d8 stroke 1.5 #332f27
-    rect 1460.5469,346.37256 64x30 fill #060606 radius 6
-    clip 1460.5469,346.37256 64x30 r 6
-      text "13" @1470.5469,365.91968 #ece6d8 Inter 12.5
-    pop
-    rect 1460.5469,346.37256 64x30 radius 6 stroke 1 #332f27
-    rect 1540.5469,348.37256 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,365.7378 #4f4a40 Inter 12
-    text "ui.hover.font_size" @332,425.1848 #ece6d8 JetBrains Mono 12.5
-    text "The text size of hovers and signature help; it follows ui.font_size until it's set." @332,445.0442 #7c7566 Inter 12.5
-    text "follows ui.font_size" @1116.6719,434.02707 #7c7566 JetBrains Mono 10.5
-    rect 1264.5469,428.24707 186x4 fill #060606 radius 2 stroke 1 #332f27
-    path 6 segments fill #ece6d8 stroke 1.5 #332f27
-    rect 1460.5469,415.24707 64x30 fill #060606 radius 6
-    clip 1460.5469,415.24707 64x30 r 6
-      text "13" @1470.5469,434.7942 #ece6d8 Inter 12.5
-    pop
-    rect 1460.5469,415.24707 64x30 radius 6 stroke 1 #332f27
-    rect 1540.5469,417.24707 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,434.6123 #4f4a40 Inter 12
-    rect 313,480.98932 3x36 fill #ffd23f radius 2
-    text "ui.reduced_motion" @332,484.99707 #ece6d8 JetBrains Mono 12.5
-    text "Jump straight to the end of every animation, and show animated GIFs and WebPs still." @332,504.85645 #7c7566 Inter 12.5
-    text "init.lua wins over settings.toml" @332,522.5816 #b98aff JetBrains Mono 10.5
-    text "Open init.lua:12" @551,522.5816 #ffd23f JetBrains Mono 10.5
-    text "set in init.lua:12" @1129.8594,502.76932 #b98aff JetBrains Mono 10.5
-    opacity 0.45
-      rect 1492.5469,489.98932 32x18 fill #ffd23f radius 9
-      rect 1508.5469,491.98932 14x14 fill #ece6d8 radius 7
-    pop
-    rect 1540.5469,485.98932 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,503.35455 #4f4a40 Inter 12
-    text "ui.scrollbars" @332,562.48157 #ece6d8 JetBrains Mono 12.5
-    text "When scrollbars show: auto, while the pointer is over what scrolls and for a moment after it" @332,582.34094 #7c7566 Inter 12.5
-    text "scrolls; or always, whenever there's more than fits." @332,600.46545 #7c7566 Inter 12.5
-    text "default" @1202.3906,580.3861 #7c7566 JetBrains Mono 10.5
-    clip 1415.0469,564.6061 109.5x24 r 5
-      rect 1415.0469,564.6061 47.80005x24 fill #1f1c0f
-      text "AUTO" @1425.0469,580.02606 #ffd23f JetBrains Mono 9.5
-      text "ALWAYS" @1472.8469,580.02606 #7c7566 JetBrains Mono 9.5
-    pop
-    rect 1415.0469,564.6061 109.5x24 radius 5 stroke 1 #332f27
-    rect 1540.5469,563.6061 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,580.9713 #4f4a40 Inter 12
-    text "ui.statusline.font_size" @332,640.41833 #ece6d8 JetBrains Mono 12.5
-    text "The status line's text size; it follows ui.font_size until it's set." @332,660.2777 #7c7566 Inter 12.5
-    text "follows ui.font_size" @1116.6719,649.2606 #7c7566 JetBrains Mono 10.5
-    rect 1264.5469,643.4806 186x4 fill #060606 radius 2 stroke 1 #332f27
-    path 6 segments fill #ece6d8 stroke 1.5 #332f27
-    rect 1460.5469,630.4806 64x30 fill #060606 radius 6
-    clip 1460.5469,630.4806 64x30 r 6
-      text "13" @1470.5469,650.0277 #ece6d8 Inter 12.5
-    pop
-    rect 1460.5469,630.4806 64x30 radius 6 stroke 1 #332f27
-    rect 1540.5469,632.4806 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,649.8458 #4f4a40 Inter 12
-    rect 313,687.4806 3x36 fill #ffd23f radius 2
-    text "ui.theme" @332,700.41833 #ece6d8 JetBrains Mono 12.5
-    text "The theme, by name: a built-in, or a file in your themes directory. :Themes previews them." @332,720.2777 #7c7566 Inter 12.5
-    text "user" @1222.1719,709.2606 #7c7566 JetBrains Mono 10.5
-    rect 1469.1406,692.4806 55.40625x26 fill #191815 radius 6 stroke 1 #332f27
-    text "oriel ▾" @1479.1406,709.8458 #ece6d8 Inter 12
-    rect 1540.5469,692.4806 31.453125x26 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,709.8458 #ece6d8 Inter 12
-    text "ui.tooltip.font_size" @332,760.41833 #ece6d8 JetBrains Mono 12.5
-    text "Tooltips' text size; it follows ui.font_size until it's set." @332,780.2777 #7c7566 Inter 12.5
-    text "follows ui.font_size" @1116.6719,769.2606 #7c7566 JetBrains Mono 10.5
-    rect 1264.5469,763.4806 186x4 fill #060606 radius 2 stroke 1 #332f27
-    path 6 segments fill #ece6d8 stroke 1.5 #332f27
-    rect 1460.5469,750.4806 64x30 fill #060606 radius 6
-    clip 1460.5469,750.4806 64x30 r 6
-      text "13" @1470.5469,770.0277 #ece6d8 Inter 12.5
-    pop
-    rect 1460.5469,750.4806 64x30 radius 6 stroke 1 #332f27
-    rect 1540.5469,752.4806 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,769.8458 #4f4a40 Inter 12
-    text "ui.variant" @332,820.41833 #ece6d8 JetBrains Mono 12.5
-    text "The theme's dark or light variant; system follows the OS." @332,840.2777 #7c7566 Inter 12.5
-    text "default" @1202.3906,829.2606 #7c7566 JetBrains Mono 10.5
-    clip 1360.2969,813.4806 164.25x24 r 5
-      rect 1360.2969,813.4806 61.69995x24 fill #1f1c0f
-      text "SYSTEM" @1370.2969,828.9006 #ffd23f JetBrains Mono 9.5
-      text "DARK" @1431.9968,828.9006 #7c7566 JetBrains Mono 9.5
-      text "LIGHT" @1479.7969,828.9006 #7c7566 JetBrains Mono 9.5
-    pop
-    rect 1360.2969,813.4806 164.25x24 radius 5 stroke 1 #332f27
-    rect 1540.5469,812.4806 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-    text "↺" @1550.5469,829.8458 #4f4a40 Inter 12
-  pop
-  rect 44,944 1556x30 fill #0c0c0b stroke 1 #24221d
-  text "writing to ~/.config/oriel/settings.toml" @60,962.78 #7c7566 JetBrains Mono 10.5
-  rect 1381.375,946 50.78125x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Undo" @1391.375,963.36523 #4f4a40 Inter 12
-  rect 1444.1562,946 68.5x26 radius 6 stroke 1 #332f27
-  text "Reset all" @1454.1562,963.36523 #ece6d8 Inter 12
-  text "esc close" @1524.6562,962.78 #7c7566 JetBrains Mono 10.5
-pop
+text "✕" @0,990.95996 #b3ab99 JetBrains Mono 11
+text "0" @11.59375,990.95996 #b3ab99 JetBrains Mono 11
+text "⚠" @32.1875,990.95996 #b3ab99 JetBrains Mono 11
+text "0" @43.78125,990.95996 #b3ab99 JetBrains Mono 11

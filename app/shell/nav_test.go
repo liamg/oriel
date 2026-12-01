@@ -40,8 +40,9 @@ func windowDir(s *apptest.Scene) string {
 	return w.Dir()
 }
 
-// The side buttons go back and forward through the sessions and pages the window has shown, like a browser's.
-func TestSideButtonsGoBackThroughSessionsAndPages(t *testing.T) {
+// The side buttons go back and forward through the sessions and Home's sections the window has shown, like a
+// browser's.
+func TestSideButtonsGoBackThroughSessionsAndHome(t *testing.T) {
 	s := navScene(t, "")
 	if err := s.Store().Apply(core.SessionFocused{ID: "pricing"}); err != nil {
 		t.Fatal(err)
@@ -52,7 +53,7 @@ func TestSideButtonsGoBackThroughSessionsAndPages(t *testing.T) {
 	}
 	s.Frame()
 	s.Run("settings.open", nil)
-	at(s, t, "settings opened", "billing", "settings")
+	at(s, t, "settings opened", "billing", "home/settings")
 
 	s.Press("<X1Mouse>")
 	at(s, t, "back once", "billing", "")
@@ -62,26 +63,29 @@ func TestSideButtonsGoBackThroughSessionsAndPages(t *testing.T) {
 	at(s, t, "back at the start", "pricing", "")
 	s.Press("<X2Mouse>")
 	s.Press("<X2Mouse>")
-	at(s, t, "forward twice", "billing", "settings")
+	at(s, t, "forward twice", "billing", "home/settings")
 
 	// Somewhere new after going back drops what was forward, and a session that's gone is passed over.
 	s.Press("<X1Mouse>")
 	s.Press("<X1Mouse>")
 	s.Run("stats.open", nil)
-	at(s, t, "stats opened", "pricing", "stats")
+	at(s, t, "stats opened", "pricing", "home/stats")
+	s.Run("usage.open", nil)
+	at(s, t, "usage opened", "pricing", "home/usage")
+	s.Press("<X1Mouse>")
+	at(s, t, "back to stats", "pricing", "home/stats")
 	s.Press("<X2Mouse>")
-	at(s, t, "nothing forward", "pricing", "stats")
+	s.Press("<X2Mouse>")
+	at(s, t, "nothing forward", "pricing", "home/usage")
 	if err := s.Store().Apply(core.SessionFocused{ID: "billing"}); err != nil {
 		t.Fatal(err)
 	}
-	at(s, t, "billing over stats", "billing", "stats")
-	s.Press("<Esc>")
-	at(s, t, "stats closed", "billing", "")
+	at(s, t, "billing in front of Home", "billing", "")
 	if err := s.Store().Apply(core.SessionArchived{ID: "billing", Archived: true}); err != nil {
 		t.Fatal(err)
 	}
 	s.Press("<X1Mouse>")
-	at(s, t, "past the archived session", "pricing", "stats")
+	at(s, t, "past the archived session", "pricing", "home/usage")
 }
 
 // In the editor, back goes through the jumplist first, as CTRL-O does, then through the window's history.
@@ -110,8 +114,8 @@ func TestSideButtonsInTheEditorJumpFirst(t *testing.T) {
 	at(s, t, "back past the jumplist", "pricing", "")
 }
 
-// Back to a session in another directory opens the window there again, every plugin starting over, and then the page
-// it showed.
+// Back to a session in another directory opens the window there again, every plugin starting over, and then Home's
+// section it showed.
 func TestSideButtonsBackToAnotherDirectory(t *testing.T) {
 	a, b := t.TempDir(), t.TempDir()
 	s := apptest.New(t, apptest.Options{WorkDir: a, Size: render.Point{X: 1200, Y: 800}})
@@ -126,7 +130,7 @@ func TestSideButtonsBackToAnotherDirectory(t *testing.T) {
 	}
 	settle()
 	s.Run("stats.open", nil)
-	at(s, t, "stats in pricing", "pricing", "stats")
+	at(s, t, "stats in pricing", "pricing", "home/stats")
 	if err := s.Store().Apply(core.SessionFocused{ID: "billing"}); err != nil {
 		t.Fatal(err)
 	}
@@ -140,28 +144,34 @@ func TestSideButtonsBackToAnotherDirectory(t *testing.T) {
 	if windowDir(s) != a {
 		t.Errorf("back didn't open the window on pricing's directory: %s", windowDir(s))
 	}
-	at(s, t, "back to pricing", "pricing", "stats")
+	at(s, t, "back to pricing", "pricing", "home/stats")
 }
 
-// A Lua plugin's page joins the history as a place: back closes it, forward opens it again with its command.
-func TestLuaPageIsAPlace(t *testing.T) {
+// A Lua plugin's Home section is listed in Home's column with its count, draws what its build returns, opens with
+// home.open, and replaces a built-in of its name.
+func TestLuaHomeSection(t *testing.T) {
 	s := apptest.LuaScene(t, `
-local open = false
-oriel.command("Board", function() open = true end, { desc = "the board" })
-oriel.place.add{ name = "board", title = "Board", command = "Board", shown = function() return open end, close = function() open = false end }
+oriel.home.section{ name = "board", title = "Board", icon = "◆", order = 45, count = function() return 2 end,
+  build = function(ctx) return oriel.ui.text("what's on the board") end }
+oriel.home.section{ name = "perf", title = "Load", group = "oriel", build = function() return oriel.ui.text("the plugin's load") end }
 `)
+	s.Press("<D-0>")
 	s.Frame()
-	s.Run("Board", nil)
-	at(s, t, "the board opened", "", "board")
-	s.Press("<X1Mouse>")
-	at(s, t, "back", "", "")
-	s.Press("<X2Mouse>")
-	at(s, t, "forward", "", "board")
+	s.Click(apptest.Centre(s.HomeSection("Board").Bounds), 0)
+	s.Until("the board", func() bool { return s.Has("what's on the board") })
+	if !s.Shown("board") {
+		t.Error("the board isn't Home's section showing")
+	}
+	s.Run("perf.open", nil)
+	s.Until("the plugin's Performance", func() bool { return s.Has("the plugin's load") })
+	if s.Find("Performance") != nil {
+		t.Error("the plugin's section didn't replace the built-in of its name")
+	}
 }
 
-// A page gives way to what's put in front: a view shown from the sidebar or a command, or a file opened, closes the
-// page over the layout. A view already open under the page is revealed, not toggled away.
-func TestPagesGiveWayToViews(t *testing.T) {
+// Home gives way to what's put in front: a view shown from the sidebar or a command, or a file opened, puts Home
+// away. A view already open behind Home is revealed, not toggled away.
+func TestHomeGivesWayToViews(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("one\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -186,7 +196,7 @@ func TestPagesGiveWayToViews(t *testing.T) {
 	s.Run("view.toggle", explorer)
 	s.Frame()
 	if p := shown(); p != "" || !kit.Showing(s.Host(), kit.ExplorerView, "") {
-		t.Errorf("the Explorer open under %q was toggled away, or the page stayed", p)
+		t.Errorf("the Explorer open behind %q was toggled away, or Home stayed", p)
 	}
 
 	s.Run("settings.open", nil)

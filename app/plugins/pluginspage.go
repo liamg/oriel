@@ -47,7 +47,6 @@ type pluginRow struct {
 
 // pluginsPage is the page's state, kept by builtin:catalog.
 type pluginsPage struct {
-	open   bool
 	tab    int
 	sel    int
 	filter string
@@ -100,7 +99,7 @@ func (x *Catalog) act(id, cmd, title string, a registry.Args) {
 // pageCommands are the page's commands and its view.
 func (x *Catalog) pageCommands(h plugin.Host) {
 	open := func(tab string) {
-		x.page.open = true
+		defer func() { _ = kit.OpenHome(x.h, pluginsSection) }()
 		switch tab {
 		case "updates":
 			x.page.tab = tabUpdates
@@ -124,13 +123,12 @@ func (x *Catalog) pageCommands(h plugin.Host) {
 	} {
 		x.Add(h.Command(c))
 	}
-	x.Add(h.Contribute(kit.PagePlace("plugins", "Plugins", "plugins.open", &x.page.open)))
-	x.Add(h.Contribute(uireg.StartEntry{Name: "plugins", Icon: "plugins", Title: "Plugins", Desc: "What's installed, updates, and the plugin registries",
-		Command: "plugins.open", Order: 96, Link: true}))
-	x.Add(h.View(kit.OverlayPrefix+"plugins", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
-		return &ui.Func{Key: "plugins", Fn: x.pageView}
-	})))
+	x.Add(h.Contribute(uireg.HomeSection{Name: pluginsSection, Title: "Plugins", Icon: "plugins", Group: uireg.GroupOriel, Order: 10,
+		KeyMode: PluginsKeyMode, Command: "plugins.open", Build: func(c *ui.Ctx, _ uireg.ViewCtx) { x.pageView(c) }}))
 }
+
+// pluginsSection is the Plugins section's name in Home.
+const pluginsSection = "plugins"
 
 // turnBundled turns a bundled plugin on or off, in your settings' bundled.disabled.
 func (x *Catalog) turnBundled(ctx registry.Ctx, id string, on bool) error {
@@ -301,7 +299,7 @@ func contributes(r registry.Registry, id string, m plugin.Manifest) []string {
 	if n > 0 {
 		out = append(out, words.Counted(n, "option"))
 	}
-	for _, kind := range []string{"agent.tool", "agent.pack", "inbox.source", "hud.indicator", "ticket.tracker", "start.entry", "font", "icon"} {
+	for _, kind := range []string{"agent.tool", "agent.pack", "needs.source", "hud.indicator", "ticket.tracker", "start.entry", "font", "icon"} {
 		n := 0
 		for _, c := range r.Contributions(kind) {
 			if v := reflect.ValueOf(c); v.Kind() == reflect.Struct {
@@ -322,8 +320,9 @@ func contributes(r registry.Registry, id string, m plugin.Manifest) []string {
 	return out
 }
 
+// pageView is the Plugins section of Home.
 func (x *Catalog) pageView(c *ui.Ctx) {
-	if !x.page.open || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
 	if x.page.tab == tabRegistry && !x.page.asked {
@@ -335,7 +334,7 @@ func (x *Catalog) pageView(c *ui.Ctx) {
 			x.fetch()
 		}
 	}
-	widget.Page(c, "plugins", &x.page.open, widget.PageOpts{KeyMode: PluginsKeyMode, Label: "Plugins page", Help: pluginsHelp},
+	c.Column("plugins", ui.Style{W: ui.Flex(1), H: ui.Flex(1)},
 		func(c *ui.Ctx) {
 			th := c.Theme()
 			rows := x.rows()
@@ -417,9 +416,6 @@ func (x *Catalog) pageHeader(c *ui.Ctx, rows []pluginRow) {
 		c.Box("filter", ui.Style{W: ui.Px(300)}, func(c *ui.Ctx) {
 			widget.Input(c, "q", &x.page.filter, widget.InputOpts{Label: "Filter plugins", Placeholder: "filter by name, kind, permission…", Help: pluginsHelp})
 		})
-		if widget.Button(c, "close", "Close", widget.ButtonOpts{Key: "esc", Help: pluginsHelp}) {
-			x.page.open = false
-		}
 	})
 }
 

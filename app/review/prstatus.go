@@ -187,3 +187,35 @@ func activityBody(e registry.PREvent) string {
 	}
 	return body
 }
+
+// prActivityBrief is a pull request's history in the status column, oldest first: who did what, and the first line
+// of what they said.
+func prActivityBrief(c *ui.Ctx, events []registry.PREvent) {
+	if len(events) == 0 {
+		return
+	}
+	th := c.Theme()
+	prui.PRBox(c, "activity", fmt.Sprintf("ACTIVITY · %d", len(events)), func(c *ui.Ctx) {
+		c.Column("events", ui.Style{W: ui.Flex(1), Gap: 7, Pad: ui.Insets{T: 4}}, func(c *ui.Ctx) {
+			for i, e := range events {
+				_, verb, _ := activityLine(c, e)
+				line := cmp.Or(e.Who, "someone") + " " + verb
+				if body := firstLine(activityBody(e)); body != "" {
+					line += " · " + body
+				}
+				c.Box(i, ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) {
+					widget.Wrap(c, "t", line, 250, widget.UIFont(12, th.C(theme.FgMuted)))
+				})
+			}
+		})
+	}, nil)
+}
+
+// firstLine is s's first line, cut to a phrase.
+func firstLine(s string) string {
+	s, _, _ = strings.Cut(strings.TrimSpace(s), "\n")
+	if r := []rune(s); len(r) > 90 {
+		s = strings.TrimSpace(string(r[:90])) + "…"
+	}
+	return s
+}

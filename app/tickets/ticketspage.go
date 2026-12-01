@@ -31,7 +31,6 @@ const ticketsHelp = "agent/tickets"
 
 // ticketsPage is the page's state.
 type ticketsPage struct {
-	open        bool
 	tracker     string // the one tracker it lists; every tracker's when ""
 	filter      string
 	focusFilter bool
@@ -52,9 +51,15 @@ func (x *Tickets) openPage(tracker string) error {
 	if tracker != "" && !slices.ContainsFunc(registry.TicketTrackers(x.h), func(tr registry.TicketTracker) bool { return tr.Name == tracker }) {
 		return fmt.Errorf("no ticket tracker %q", tracker)
 	}
-	x.page = ticketsPage{open: true, tracker: tracker}
-	return nil
+	x.page = ticketsPage{tracker: tracker}
+	return kit.OpenHome(x.h, ticketsSection)
 }
+
+// ticketsSection is the Tickets section's name in Home.
+const ticketsSection = "tickets"
+
+// pageOpen says Home shows the Tickets section.
+func (x *Tickets) pageOpen() bool { return kit.HomeShows(x.h, ticketsSection) }
 
 // pageTrackers are the trackers the page lists.
 func (x *Tickets) pageTrackers() []registry.TicketTracker {
@@ -136,9 +141,7 @@ func (x *Tickets) act(r ticketRow, kind core.Kind, resume bool) {
 	run := func(id string, a registry.Args) {
 		if err := x.h.Run(context.Background(), id, a); err != nil {
 			x.page.err = err.Error()
-			return
 		}
-		x.page.open = false
 	}
 	switch r.action {
 	case "key":
@@ -170,7 +173,7 @@ func (x *Tickets) browse(r ticketRow) {
 // pageCommand runs one of the page's keys on the selected ticket.
 func (x *Tickets) pageCommand(what string) error {
 	r, ok := x.selectedRow(x.pageRows())
-	if !x.page.open || !ok {
+	if !x.pageOpen() || !ok {
 		return nil
 	}
 	switch what {
@@ -185,11 +188,11 @@ func (x *Tickets) pageCommand(what string) error {
 }
 
 func (x *Tickets) pageView(c *ui.Ctx) {
-	if !x.page.open || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
 	rows := x.pageRows()
-	widget.Page(c, "tickets", &x.page.open, widget.PageOpts{KeyMode: TicketsKeyMode, Label: x.pageTitle() + " page", Help: ticketsHelp},
+	c.Column("tickets", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Role: ui.RoleRegion, Label: x.pageTitle(), Help: ticketsHelp},
 		func(c *ui.Ctx) {
 			th := c.Theme()
 			x.pageHeader(c)
@@ -232,9 +235,6 @@ func (x *Tickets) pageHeader(c *ui.Ctx) {
 		if widget.Button(c, "refresh", "Refresh", widget.ButtonOpts{Key: "r", Busy: x.pageState().Phase == widget.Pending, BusyLabel: "Refreshing",
 			Help: ticketsHelp + "#page"}) {
 			x.refreshAll()
-		}
-		if widget.Button(c, "close", "✕", widget.ButtonOpts{Key: "esc", Help: ticketsHelp + "#page"}) {
-			x.page.open = false
 		}
 	})
 	widget.Rule(c, "rule")

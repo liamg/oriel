@@ -21,7 +21,7 @@ A contribution is given as its spec table: { name, run = fn, order, … } (oriel
 - `oriel.json_encode(v)` (`ui`): Encode a value as JSON text: a table, a string, a number, a boolean.
 - `oriel.load(fn, opts?)` (`ui`): A load for oriel.ui.async and busy: fn(done) starts the work on the loop and calls done(value) when it has it, or done(nil, err) when it failed (from an oriel.http.request answer, say). opts: timeout (seconds; a load still running then fails). Returns a handle: h:start() (once; does nothing while loading or loaded), h:reload() (keeps the value on show), h:reset(), h:value(), h:state() ({ phase = idle|pending|ready|failed, error, stale, note, elapsed }).
 - `oriel.log(msg, lvl)` (`ui`): Write to Oriel's log: level is debug, info, warn or error.
-- `oriel.notify(msg, lvl)` (`ui`): Tell the user something, through the one path every notice takes: level is info, warn, error or question (it waits in the inbox until dismissed).
+- `oriel.notify(msg, lvl)` (`ui`): Tell the user something, through the one path every notice takes: level is info, warn, error or question (it waits in the queue of what needs you until it's answered).
 - `oriel.now()` (`ui`): The time on Oriel's clock, in seconds since 1970 with a fraction: the window's clock, which a test can fix, so prefer it to os.time for anything shown.
 - `oriel.on(event, opts?, fn)` (`ui`): Hook an event: fn(ev) observes it; returns false, reason to veto it, a changed ev to rewrite it, or a value to decide it; vetoing, rewriting or deciding needs the gate capability. opts: pattern (a glob over the event's file), priority, desc.
 - `oriel.placeholder(first, spec?, fn?)` (`ui`): Stand in for what fn provides, until it's first used, as a lazy plugin does: spec has commands (globs: 'Jira*'), keys ('<leader>f' in normal mode, or 'global <D-j>'), events ('SessionStart', or 'BufRead *.go'), filetypes ('go'), omnibox (prefixes) and views (globs over view ids, for view.open). The first use calls fn, then goes on as if it had all been there; load:<name> calls it now. Takes its spec too: { name, commands, keys, …, run = fn }.
@@ -64,6 +64,10 @@ What agents are offered and asked, and the agents themselves: a plugin brings an
 - `oriel.diagnostics.list()` (`ui`): Every diagnostic, each { file, line, col, end_col, severity, message, owner }, 1-based.
 - `oriel.diagnostics.set(owner, file, list)` (`ui`): Set owner's diagnostics for a file, replacing its last: a list of { line, col, end_col, severity (error, warning, info, hint), message }, 1-based. An empty list clears them; so does reloading the config. owner is your plugin's own, shown as '<plugin>:<owner>' ('init.lua:lint' for your config's), so it never touches a built-in's.
 
+## oriel.diff
+
+- `oriel.diff.order(spec)` (`ui`): Order the files of a work tree's diff, for reading: { name, order = fn(root) }. order returns the paths in the repo, the first to read first, or nil when it has none for root; the diff lists them so, the files it leaves out after, and ]f and R move through them so. The first by name with an order for a work tree has it. It runs as the diff draws, so answer from what you have.
+
 ## oriel.editor
 
 - `oriel.editor.action(spec)` (`ui`): Add a button at the right of an editor's breadcrumb, for the files when(path) takes: { name, label, label_on, icon, icon_on, command, args, run = fn(window), when = fn(path), show = fn(window), on = fn(window), note = fn(window), order (50 by default), help }. window is { id, path, presenter }. show keeps it to the windows it says, such as those with a presenter; on lights it, and label_on and icon_on show while it's on; note is dim text after the label (a count). icon is a built-in icon's name or a glyph. command runs with args.window set to the window it was clicked in, when it takes one; run is a function in its place.
@@ -75,6 +79,10 @@ What agents are offered and asked, and the agents themselves: a plugin brings an
 
 - `oriel.explorer.badge(spec)` (`ui`): Mark files in the Explorer: { name, glyph, tone (a theme token), noun (what's counted: 'comment' makes the tooltip '3 comments'), order (50 by default), counts = fn(session) returning { [absolute path] = count } }. A file's mark is the glyph and its count; a folder's sums its files'. counts is called once a frame while the Explorer shows: keep it cheap.
 
+## oriel.home
+
+- `oriel.home.section(spec)` (`ui`): Add a section to Home, the window's place for what no session owns, or replace one by its name (a built-in's: now, reviews, tickets, jobs, repos, stats, usage, plugins, settings, perf): { name, title, icon, order (50 by default), group, count, note, build, command, key_mode }. It's listed down Home's column, and build = fn(ctx) returns the oriel.ui nodes it draws in Home's main area while it's chosen; ctx is a view's. count = fn() returns how many there want you, and the theme token of its pill; note = fn() is dim text at its right when there's no count. group = 'oriel' lists it below, with Oriel's own (Plugins, Settings). home.open { section = name } brings Home to the front on it, and so does command (a plugin's own, which does that), whose keys then work anywhere on Home. key_mode is its keys while it shows.
+
 ## oriel.http
 
 - `oriel.http.request(spec, fn)` (capability by target): Make an HTTP request off the loop, and call fn(res, err) on it when it's answered: res is { status, body, headers } (headers by lower-case name), err why it failed. spec: { method (GET by default), url, headers = { Name = value } (User-Agent is Oriel's own unless set), body (a string: oriel.json_encode(t) for JSON), auth, url_secret, timeout (seconds, 30 by default) }. The host must be in the plugin's net grant. A secret is named, never read: auth = 'NAME' sends it in the Authorization header, as a bearer token unless auth_scheme says another: 'none' sends it as it is, 'basic' as HTTP Basic's password, and any other word goes before it ('token' for Gitea: 'token <secret>'), url_secret = 'NAME' is a secret that is the whole URL (an incoming webhook, in place of url); each goes only to the host its secrets grant binds it to, over https, and no answer or error shows it.
@@ -85,11 +93,6 @@ What agents are offered and asked, and the agents themselves: a plugin brings an
 - `oriel.hud.refresh(name)` (`ui`): Builds the indicator name again now.
 - `oriel.hud.set(name, nodes)` (`ui`): Shows nodes in the indicator name now: until it's built again, for one built by a function; for good, for one given its nodes.
 
-## oriel.inbox
-
-- `oriel.inbox.add(card)` (`ui`): Adds a card to the inbox, or replaces the one with its id: { id, type, title, sub (its inbox row's second line), group (agents, bus, codehost (a pull request's activity; github is taken as it) or sandbox: its filter), mine, session, icon, tone (a theme token), kicker, detail, code, note, interrupt (stacks over the window while it waits), banner (on its own at the top), prompt (in the middle of the window, one at a time, while its session is in front and once typing pauses; its tab calls for you while it is behind), done (history only), expires (seconds from now: a countdown ring), body (oriel.ui nodes under its text, or fn() returning them: choices, a field to type an answer), actions = { { label, key, primary, command, args, run = fn() } }, open = { command, args } or fn() }. An action runs its command or its function and answers the card: it goes to the inbox's history. open takes you to where the card is answered: choosing its row in the Inbox panel runs it rather than opening the card there.
-- `oriel.inbox.remove(id)` (`ui`): Takes the inbox card id away: answered, it stays in the inbox's history.
-
 ## oriel.keymap
 
 - `oriel.keymap.set(modes, lhs, rhs, opts?)` (`keymap`): Map keys in one or more modes (n, i, x, a panel's own) to a command id, or a Lua function. opts: desc, args, nowait (run at once, not waiting for a longer mapping). A plugin needs the keymap capability, and may bind only a command it could run itself with oriel.run: one already registered, whose capability it holds, never one that's yours alone.
@@ -97,6 +100,10 @@ What agents are offered and asked, and the agents themselves: a plugin brings an
 ## oriel.language
 
 - `oriel.language.add(spec)` (`ui`): Add a language: { name, extensions, filenames, shebangs, grammar = 'path/to/grammar.wasm', queries = { highlights = '…' } or a directory of .scm files }.
+
+## oriel.link
+
+- `oriel.link.preview(spec)` (`ui`): Say where links lead, for the card a link in text shows while the pointer rests on it: { name, order (50 by default), match = fn(url), preview = fn(url) }. match returns true for the links it previews, and runs as the card shows, so answer at once; preview returns { kicker, title, text }, or nil for nothing. Of the previewers that match a link, the first by order to answer previews it; the built-ins are code-host (10) and web (90).
 
 ## oriel.lsp
 
@@ -106,6 +113,16 @@ What agents are offered and asked, and the agents themselves: a plugin brings an
 
 - `oriel.menu.add(spec)` (`ui`): Add a right-click menu entry: { name (the label, where it's called from, if omitted), label, run = fn(at) or a command id, args (the command's), when = { view, file = '*.go', selection (an editor's), text (text selected in a page), help, subject = 'session:', 'image', 'textfield' }, group, order (50 by default), key }. at has view, instance, file, selection, selected_text (the text selected in a page), help and subject (what the clicked thing stands for: 'session:<id>'). An entry that runs agent.fix gets an 'Ask the agent to explain' twin beside it, with the same args. A plugin's entry may run only a command it could run itself with oriel.run: one already registered, whose capability it holds, never one that's yours alone.
 
+## oriel.navigator
+
+- `oriel.navigator.section(spec)` (`ui`): Add a section to a session's navigator, the left column in front of a session, or replace one by its name (a built-in's: requests, repos, docs): { name, title, icon, order (50 by default), kinds, can, lead, count, build, view, grow, replaces }. It's a heading in the navigator's outline, folded or open, and build = fn(ctx) returns the oriel.ui nodes it draws open; ctx is a view's, with its session. view in place of build is a view's id it shows; that view opened docked on the left unfolds it. kinds lists the kinds of session it's in (every kind's, with none), can what their kind must be able to do (owns-changes, ships…), lead the kinds it comes first in; count = fn(session) returns how many there want you, and the theme token of its pill. grow has it share the column's height with the other open sections that grow; replaces names a section it takes the place of in the sessions it's in.
+- `oriel.navigator.tool(spec)` (`ui`): Add a tool to a session's navigator, an icon in its head, or replace one by its name (a built-in's: search, git, pull-request, tests, debug): { name, title, icon, order (50 by default), view, kinds, can, count, hidden }. Its icon takes the navigator's column over with the view it names, a back arrow leading back to the outline; the view opened docked on the left shows it too. kinds lists the kinds of session it's a tool of (every kind's, with none), can what their kind must be able to do; count = fn(session) returns a figure on its icon and the theme token of its pill; hidden keeps it out of the head, for a tool opened from elsewhere.
+
+## oriel.needs
+
+- `oriel.needs.add(item)` (`ui`): Adds an item to the queue of what needs you (the title bar's pill, ⌘J, a session tab's peek), or replaces the one with its id: { id, type, title, sub (its row's second line), group (agents, bus, codehost (a pull request's activity; github is taken as it) or sandbox: its filter), mine, session, icon, tone (a theme token), kicker, detail, code, note, banner (on its own at the top of the window while it waits), prompt (in the middle of the window, one at a time, while its session is in front and once typing pauses; its tab calls for you while it is behind), expires (seconds from now: a countdown ring), body (oriel.ui nodes under its text, or fn() returning them: choices, a field to type an answer), actions = { { label, key, primary, command, args, run = fn() } }, go = { command, args } or fn() }. An action runs its command or its function and answers the item: it leaves the queue. go lands where the item is answered: ⌘J and the queue's rows run it.
+- `oriel.needs.remove(id)` (`ui`): Takes the queue's item id away: it's been answered, or no longer needs you.
+
 ## oriel.overview
 
 - `oriel.overview.add(spec)` (`ui`): Add a panel to the project overview's cards: { name, title, order (50 by default), repos = true, dirs = true, compute = fn(dir) }. compute returns rows, each { label, value }, and runs on the app's loop, so keep it quick.
@@ -114,17 +131,9 @@ What agents are offered and asked, and the agents themselves: a plugin brings an
 
 - `oriel.picker.source(spec)` (`ui`): A source of results for the omnibox and the pickers: { name, title, prefix ('!' narrows the omnibox to it), order (50), picker_only, items = fn(query), run = fn(item), preview = fn(item), loading = fn() }. items returns a list of { label, detail, desc (matched, but left out of the row for the preview to show), note, icon, icon_style, badge, badge_style, key, boost, id, ... }; the omnibox matches the query against label, detail and desc, and the item comes back to run and preview as it was given, so keep your own fields on it. items runs as the omnibox draws: answer from what you have, and fetch in the background; while loading returns true the picker shows it's still loading, and says there are no matches only once it doesn't. preview returns oriel.ui nodes.
 
-## oriel.place
-
-- `oriel.place.add(spec)` (`ui`): Add a full-window page to the window's history, which nav.back and nav.forward (and the mouse's side buttons) go through with the session in front: { name, title, command, args, shown = fn(), close = fn() }. shown says it's showing now, command with args opens it, and close puts it away.
-
 ## oriel.process
 
 - `oriel.process.spawn(path, opts?)` (capability by target): Start a process plugin that speaks JSON-RPC 2.0 over stdio, a message a line: path is the plugin's own binary (relative to its directory: no grant needed) or a program its exec grant names. A plugin's process runs in an OS sandbox (Landlock, sandbox-exec) holding only what its grants allow; its stderr goes to the log. opts: args, cwd, env = { NAME = value }, on = { method = fn(params) returning the result } answering its requests and notifications (others go to the host: log, notify, fs.read, fs.write), on_exit = fn(err). Returns a process: proc:request(method, params, fn(result, err)), proc:notify(method, params), proc:on(method, fn), proc:pid(), proc:running(), proc:stop(); or nil and why, when the program isn't there.
-
-## oriel.rail
-
-- `oriel.rail.add(spec)` (`ui`): Add an entry to the project sidebar down the window's left edge: { name, icon, title, command, args, scope, order (50 by default), bottom, note, badge, badge_tone, shown, active }. scope is project (one of each project's panels: listed under the open project, its command run with args.project set to the project), session (below the projects; the default) or global (a page of every session's, below a second divider with Stats, Usage and Settings). note = fn(project) returns dim text for its right: a live figure. badge = fn() returns a count shown as a pill in its place (0 for none), in badge_tone, a theme token (rail.badge by default). icon is a built-in icon's name (files, search, git, pullrequest, tests, requests, ship, debug, settings, stats, usage, jobs) or a glyph, or one a plugin's [contributes] icons brings. It's dimmed while the command isn't available, and listed only while shown = fn(project) returns true, when there's a shown: oriel.secret.has('NAME') keeps a plugin's entry hidden until its secret is set. active = fn(project) lights it while its panel is showing; without it, a view.* command's view showing does. A view.* command docked on the left opens alone and fixed: the sidebar shows one panel at a time.
 
 ## oriel.regex
 
@@ -132,6 +141,10 @@ What agents are offered and asked, and the agents themselves: a plugin brings an
 - `oriel.regex.find_all(pat, s, flags?)` (`ui`): Every match of pat in s, each { start, finish, groups }.
 - `oriel.regex.match(pat, s, flags?)` (`ui`): Whether pat (PCRE2) matches s.
 - `oriel.regex.replace(pat, s, repl, flags?)` (`ui`): s with every match of pat replaced by repl ($1, ${name}, $$), and how many.
+
+## oriel.repo
+
+- `oriel.repo.line(spec)` (`ui`): Add to the state line of each repo's node in the navigator, after its branch and changes: { name, order (50 by default), parts = fn(project, dir) }. parts returns a list of { text, style, dot }: style a theme token (the line's own when none), dot a dot before it in that colour, as a CI result has. It runs as the navigator draws, so answer from what you have.
 
 ## oriel.secret
 
@@ -144,7 +157,7 @@ What agents are offered and asked, and the agents themselves: a plugin brings an
 - `oriel.session.done(spec, fn?)` (`session.control`): Says when a session's work looks finished: fn(session) returns why ('You approved the PR.'), or nil. Closing the tab of a finished session offers to archive or delete it. Takes its spec too: { name, run = fn }.
 - `oriel.session.keep(id, key, value)` (`session.control`): Keep a value for a session (the one in front when id is empty) under key, nil to forget it: the window keeps it as the session is switched away from and back, and across restarts, until the session is gone. Use your plugin's name in key. value crosses as JSON.
 - `oriel.session.kept(id, key)` (`session.control`): What oriel.session.keep last kept for a session (the one in front when id is empty) under key, or nil.
-- `oriel.session.kind(spec)` (`session.control`): A kind of session, shadowing a built-in of the same name: { name, title, desc, about, from (prompt, pr, name or dir), pack, worktrees (now, start-work, pr, none or init), needs_repo, launcher, order, prompt_file, agent_gate (the agent's own gate: ask, light, auto or bypass; ask by default), opens = { { command, args } }, can = { capabilities: add-projects, ships, owns-changes, next-pr, delete, owns-branch, comments-in-diff, restarts-agent, deletes-on-end }, gates = { ship gate names }, label = fn(session), chips = fn(session), prepare = fn(spec) }. label returns how a session of it reads; chips a list of texts or { text, help } for its card; prepare returns the fields of the spec to change before it starts (name, title, prompt, context, branch, base).
+- `oriel.session.kind(spec)` (`session.control`): A kind of session, shadowing a built-in of the same name: { name, title, desc, about, from (prompt, pr, name or dir), pack, worktrees (now, start-work, pr, none or init), needs_repo, launcher, order, prompt_file, agent_gate (the agent's own gate: ask, light, auto or bypass; ask by default), tone (the theme token its badge is drawn in: violet), layout = { main, companion, drawer = { { command, args } }, drawer_open } (how its sessions lay out the first time they're in front: what lands in the main area, the companion beside it and the drawer along the bottom, shrunk to its ticker unless drawer_open; a view.open there is placed in its part), can = { capabilities: add-projects, ships, owns-changes, next-pr, delete, owns-branch, comments-in-diff, restarts-agent, deletes-on-end }, gates = { ship gate names }, label = fn(session), chips = fn(session), actions = fn(session), steps = fn(session), prepare = fn(spec) }. label returns how a session of it reads; chips a list of texts or { text, help } for its card; actions a list of { label, command, args, primary, off, note, note_tone } for its strip, the primary one drawn big at the right and off saying why it can't run now; steps its lifecycle in its strip, a list of { label, count, state (done, current or ahead), command, args, off }; prepare returns the fields of the spec to change before it starts (name, title, prompt, context, branch, base).
 - `oriel.session.unsaved(spec, fn?)` (`session.control`): Says what ending a session would lose that only your plugin knows of: fn(session) returns what ('Your review isn't sent.'), or nil. Closing or ending the session asks first, and lists it. Takes its spec too: { name, run = fn }.
 
 ## oriel.ship
@@ -154,7 +167,7 @@ What agents are offered and asked, and the agents themselves: a plugin brings an
 
 ## oriel.start
 
-- `oriel.start.add(spec)` (`ui`): Add an action to the start view: { name, icon, title, desc, command, args, order (50 by default), link, note, shown, unlisted }. It's dimmed while the command isn't available, and listed only while shown = fn() returns true, when there's a shown. link = true makes it a small link under the actions. note = fn() is its figure, beside its title. unlisted = true draws nothing: only its command's keys work on the start view, which keeps other keys out.
+- `oriel.start.add(spec)` (`ui`): Add an action to the head of Home › Now: { name, icon, title, desc, command, args, order (50 by default), link, note, shown, unlisted }. It's a button with its key, its desc in its tooltip, dimmed while the command isn't available, and listed only while shown = fn() returns true, when there's a shown. link = true lists it after the actions, only while its command is available. note = fn() is its figure, beside its title. unlisted = true draws nothing: only its command's keys work on Home with no directory open, which keeps other keys out.
 
 ## oriel.status
 
@@ -181,7 +194,7 @@ What agents are offered and asked, and the agents themselves: a plugin brings an
 - `oriel.ui.column(children)` (`ui`): A column of nodes; options beside them: gap, pad (px), and lines as a row's.
 - `oriel.ui.date_picker(spec)` (`ui`): A range of days (widget.DatePicker): { from, to, on_change = fn(from, to), placeholder, id, label }. Days are YYYY-MM-DD; a button showing the range opens a calendar under it, where arrows move, Enter picks one end then the other, Esc cancels, and a range can be typed as 2026-09-01..2026-09-30.
 - `oriel.ui.dots(spec)` (`ui`): Someone at work with no known end (widget.Dots): three dots with a wave crossing them, { name (what's going on, read out), color (a theme token or #rrggbb; status.working by default), size (each dot's px across, 5 by default), id }. They hold still with reduced motion.
-- `oriel.ui.indicator(spec)` (`ui`): An indicator: { label, value, bar (0 to 1), warn (the bar's warning level), tone (ok, warn, error), dot (a status dot before the value: ok, warn, error, accent, dim), on_click = fn(), id }. on_click makes it a button, as the title bar's Inbox and HUD are: a plugin's title-bar indicator opens its panel so.
+- `oriel.ui.indicator(spec)` (`ui`): An indicator: { label, value, bar (0 to 1), warn (the bar's warning level), tone (ok, warn, error), dot (a status dot before the value: ok, warn, error, accent, dim), on_click = fn(), id }. on_click makes it a button, as the title bar's queue pill and HUD are: a plugin's title-bar indicator opens its panel so.
 - `oriel.ui.input(spec)` (`ui`): A text field: { value, placeholder, on_change = fn(text), on_submit = fn(text), id, label, lines, enter_submits, suggestions, max, on_pick = fn(value) }: lines > 1 takes several lines (⏎ a new line, ⌘⏎ submits; with enter_submits, a message's: ⏎ submits, ⇧⏎ a new line). Keep the text in oriel.ui.state and give it back as value. suggestions makes a one-line field autocomplete: a list of values, or of { value, label, detail } (detail dim at the right: a name, a presence), of which those matching what's typed show in a list under it, at most max (8 by default); ↓ ↑ move, ⏎ or Tab or a click picks one, Esc puts the list away. A pick calls on_pick(value), or without it on_change(value), filling the field.
 - `oriel.ui.list(items, row)` (`ui`): A list: each of items through row(item), which returns a node.
 - `oriel.ui.mode()` (`ui`): The editor's mode, as the built-in status line shows it.

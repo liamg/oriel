@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"path/filepath"
@@ -8,7 +9,9 @@ import (
 	"strings"
 
 	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/app/kit/icons"
 	"github.com/liamg/oriel/app/kit/statefile"
+	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry/uireg"
 
 	"github.com/liamg/oriel/plugin"
@@ -77,7 +80,9 @@ func (l *layoutPlugin) Activate(_ context.Context, h plugin.Host) error {
 		}
 	})
 	l.panes = l.newPanes(h)
-	for _, c := range l.commands(h) {
+	l.Add(h.Option(registry.OptionSpec{Name: companionOption, Type: registry.Enum, Values: []string{"auto", "beside", "tabs"}, Default: "auto",
+		Scopes: registry.ScopeUser, Help: "Where a view's companion goes (a work session's changes beside its conversation, a plan's code beside its doc): beside it, as a tab in its group, or auto, beside it in a main area " + fmt.Sprint(companionRoom) + "px wide or more. ⌘\\ flips a session's by hand."}))
+	for _, c := range append(l.commands(h), l.panelCommands()...) {
 		l.Add(h.Command(c))
 	}
 	for _, k := range layoutKeys() {
@@ -99,8 +104,8 @@ func (l *layoutPlugin) arrive() {
 	if l.sh != nil && l.sh.openedFor != "" {
 		f = l.sh.openedFor // the session it moved for, though another may be in front by now
 	}
-	if f != "" && slices.ContainsFunc(h.Commands(), func(c registry.Command) bool { return c.ID == "session.opens.run" }) {
-		kit.RunCalls(h, []kit.Call{{Command: "session.opens.run", Args: registry.Args{"id": string(f)}}})
+	if f != "" && slices.ContainsFunc(h.Commands(), func(c registry.Command) bool { return c.ID == "session.layout.apply" }) {
+		kit.RunCalls(h, []kit.Call{{Command: "session.layout.apply", Args: registry.Args{"id": string(f)}}})
 	}
 	if l.sh != nil && l.sh.afterOpen != nil && l.sh.afterOpen.session == f {
 		calls := l.sh.afterOpen.calls
@@ -183,7 +188,57 @@ func (l *layoutPlugin) newPanes(h plugin.Host) panes.Panes {
 		}
 		return p.Name
 	}
+	panes.Strip = func(c *ui.Ctx, e layout.Edge, views []layout.ViewRef) bool { return l.strip(c, h, e, views) }
 	return panes
+}
+
+// strip is a shrunk dock's strip: along the bottom, the line of the first of its views to have one (the agent
+// console's ticker), else their titles; down a side, their icons and counts. It answers a click, which opens the dock.
+func (l *layoutPlugin) strip(c *ui.Ctx, h plugin.Host, e layout.Edge, views []layout.ViewRef) bool {
+	th := c.Theme()
+	forms := make([]uireg.Shrunk, len(views))
+	titles := make([]string, len(views))
+	for i, v := range views {
+		titles[i] = cmp.Or(v.Title, v.ID)
+		view, ok := h.ViewByID(v.ID)
+		if !ok {
+			continue
+		}
+		if t, ok := view.(uireg.Titled); ok {
+			titles[i] = cmp.Or(t.Title(v.Instance), titles[i])
+		}
+		if s, ok := uireg.As[uireg.Shrinkable](view); ok {
+			registry.IgnorePanic(func() { forms[i] = s.Shrunk(v.Instance) })
+		}
+	}
+	if e == layout.Bottom {
+		for _, f := range forms {
+			if f.Line != nil {
+				clicked := false
+				registry.IgnorePanic(func() { clicked = f.Line(c) })
+				return clicked
+			}
+		}
+	}
+	dir := ui.Column
+	if e == layout.Bottom {
+		dir = ui.Row
+	}
+	return widget.Clickable(c, "open", ui.Style{Dir: dir, W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Pad(6), Gap: 8, Cross: ui.Center, Label: "Open " + strings.Join(titles, ", "),
+		Help: panes.HelpPane}, func(c *ui.Ctx) {
+		for i, f := range forms {
+			c.Box(i, ui.Style{Tooltip: titles[i]}, func(c *ui.Ctx) {
+				if e == layout.Bottom || f.Icon == "" {
+					c.Text("t", titles[i], widget.MonoFont(10.5, th.C(theme.FgFaint)))
+				} else {
+					icons.Icon(c, h, "i", f.Icon, 14, th.C(theme.FgFaint))
+				}
+				if f.Count > 0 {
+					widget.Badge(c, "n", f.Count, widget.BadgeOpts{Fill: kit.TokenColour(th, f.Tone, render.Color{}), Size: 8})
+				}
+			})
+		}
+	}).Clicked
 }
 
 // commands are view.open and the layout's own.
@@ -204,7 +259,7 @@ func (l *layoutPlugin) commands(h plugin.Host) []registry.Command {
 		return ok || held
 	}
 	return []registry.Command{
-		{ID: "view.open", Grant: registry.Open, Title: "Open a view: {id, instance, place, edge, side, size, beside, title, project}; alone, in a dock, closes what was there; fixed, it can't be dragged away", Available: viewRegistered, Args: []registry.Arg{registry.BoolArg("alone"), registry.StringArg("beside"), registry.StringArg("edge"), registry.BoolArg("fixed"), registry.StringArg("id"), registry.StringArg("instance"), registry.StringArg("place"), registry.StringArg("project"), registry.StringArg("side"), registry.FloatArg("size"), registry.StringArg("title")}, Run: func(_ registry.Ctx, a registry.Args) error {
+		{ID: "view.open", Grant: registry.Open, Title: "Open a view: {id, instance, place, edge, side, size, beside, title, project}; alone, in a dock, closes what was there; fixed, it can't be dragged away", Available: viewRegistered, Args: []registry.Arg{registry.BoolArg("alone"), registry.StringArg("beside"), registry.StringArg("edge"), registry.BoolArg("fixed"), registry.StringArg("id"), registry.StringArg("instance"), registry.StringArg("place"), registry.StringArg("project"), registry.BoolArg("shrunk"), registry.StringArg("side"), registry.FloatArg("size"), registry.StringArg("title")}, Run: func(_ registry.Ctx, a registry.Args) error {
 			id := a.String("id")
 			if _, ok := viewFor(h, id); !ok {
 				return fmt.Errorf("no view %q", id)
@@ -214,18 +269,26 @@ func (l *layoutPlugin) commands(h plugin.Host) []registry.Command {
 				place = layout.Tab
 			}
 			o := layout.Opts{Edge: layout.Edge(a.String("edge")), Side: layout.Side(a.String("side")), Size: float32(a.Float("size")), Alone: a.Bool("alone"),
-				Fixed: a.Bool("fixed")}
+				Fixed: a.Bool("fixed"), Shrunk: a.Bool("shrunk")}
 			if b := a.String("beside"); b != "" {
 				id, inst, _ := strings.Cut(b, "#")
 				o.Beside = &layout.ViewRef{ID: id, Instance: inst}
 			}
+			l.leaveHome(h)
+			if place == layout.Docked && edgeOpen(h, string(o.Edge), a) {
+				return nil // its edge's host shows it: the navigator, on the left
+			}
 			return l.root.Open(layout.ViewRef{ID: id, Instance: a.String("instance"), Title: a.String("title"), Project: a.String("project")}, place, o)
 		}},
 		{ID: "view.toggle", Grant: registry.Open, Title: "Show a view {id} (for a {project}), or close it if it's showing", Available: viewRegistered,
-			Args: []registry.Arg{registry.BoolArg("alone"), registry.StringArg("beside"), registry.StringArg("edge"), registry.BoolArg("fixed"), registry.StringArg("id"), registry.StringArg("instance"), registry.StringArg("place"), registry.StringArg("project"), registry.StringArg("side"), registry.FloatArg("size"), registry.StringArg("title")}, Run: func(ctx registry.Ctx, a registry.Args) error {
+			Args: []registry.Arg{registry.BoolArg("alone"), registry.StringArg("beside"), registry.StringArg("edge"), registry.BoolArg("fixed"), registry.StringArg("id"), registry.StringArg("instance"), registry.StringArg("place"), registry.StringArg("project"), registry.BoolArg("shrunk"), registry.StringArg("side"), registry.FloatArg("size"), registry.StringArg("title")}, Run: func(ctx registry.Ctx, a registry.Args) error {
+				if a.String("place") == string(layout.Docked) && !h.State().Home && edgeClose(h, a.String("edge"), a) {
+					return nil
+				}
 				if s, ok := l.matching(a, l.root.Visible()); ok {
 					if uireg.PlaceShown(h) {
-						// Open under a page: asked for, it's revealed, not put away.
+						// Open under a page or Home: asked for, it's revealed, not put away.
+						l.leaveHome(h)
 						l.root.Show(s)
 						return nil
 					}
@@ -238,6 +301,9 @@ func (l *layoutPlugin) commands(h plugin.Host) []registry.Command {
 			if id := a.String("id"); id != "" {
 				if v, ok := l.matching(a, l.root.All()); ok {
 					l.root.Close(v)
+				}
+				for _, e := range []string{string(layout.Left), string(layout.Right), string(layout.Bottom)} {
+					edgeClose(h, e, a)
 				}
 				return nil
 			}
@@ -295,6 +361,42 @@ func (l *layoutPlugin) commands(h plugin.Host) []registry.Command {
 	}
 }
 
+// panelCommands shrink a dock to its strip and open it again, and flip the main view's companion.
+func (l *layoutPlugin) panelCommands() []registry.Command {
+	return []registry.Command{
+		{ID: "layout.companion.toggle", Grant: registry.Open, Title: "Put the main view's companion beside it, or fold it into its group as a tab (toggle); kept so for the session",
+			Available: func(registry.Args) bool { return l.root.Pair != nil }, Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error {
+				l.root.TogglePair()
+				return nil
+			}},
+		{ID: "layout.dock.fold", Grant: registry.Open, Title: "Shrink a dock to its strip along its edge, or open it whole again: the {edge} one, or the focused view's; {folded}, or switch",
+			Args: []registry.Arg{registry.StringArg("edge"), registry.AnyArg("folded")}, Run: func(_ registry.Ctx, a registry.Args) error {
+				e := layout.Edge(a.String("edge"))
+				if e == "" {
+					if l.root.Focus == nil {
+						return fmt.Errorf("no view has focus")
+					}
+					v := *l.root.Focus
+					w := l.root.Find(v)
+					if w == nil || w.Placement != layout.Docked {
+						return fmt.Errorf("%s isn't docked", v)
+					}
+					e = w.Edge
+				}
+				d, ok := l.root.Docks[e]
+				if !ok || !d.Open {
+					return fmt.Errorf("no open dock on edge %q", e)
+				}
+				folded := !d.Shrunk
+				if f, ok := a["folded"].(bool); ok {
+					folded = f
+				}
+				l.root.ShrinkDock(e, folded)
+				return nil
+			}},
+	}
+}
+
 // layoutKeys are ⌃W's keys, everywhere, and q and Escape on a view with none of its own.
 func layoutKeys() []registry.Keymap {
 	var out []registry.Keymap
@@ -304,6 +406,8 @@ func layoutKeys() []registry.Keymap {
 		{Keys: "<C-w>T", Command: "layout.move", Args: registry.Args{"place": "tab"}},
 		{Keys: "<C-w>F", Command: "layout.move", Args: registry.Args{"place": "float"}},
 		{Keys: "<C-w>Z", Command: "layout.zoom"},
+		{Keys: "<C-w>S", Command: "layout.dock.fold"},
+		{Keys: "<D-Bslash>", Command: "layout.companion.toggle", Desc: "The companion beside, or as a tab"},
 		{Keys: "<C-w>=", Command: "layout.equalize"},
 		{Keys: "<C-w>M", Command: "layout.menu.open"},
 		{Keys: "<C-w>h", Command: "layout.focus", Args: registry.Args{"dir": "h"}},
@@ -333,6 +437,7 @@ func layoutKeys() []registry.Keymap {
 func (l *layoutPlugin) view(h plugin.Host) uireg.View {
 	return uireg.ViewFunc(func(vc uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "layout", Fn: func(c *ui.Ctx) {
+			l.fitPair(h, vc.Width)
 			l.rects = l.panes.RectsIn(c)
 			panes.View(c, "panes", l.root, &l.panes, func(c *ui.Ctx, v layout.ViewRef, focused bool) {
 				view, ok := h.ViewByID(v.ID)
@@ -356,6 +461,57 @@ func (l *layoutPlugin) view(h plugin.Host) uireg.View {
 			l.keep(h) // after the views, which take their keys as they're built
 		}}
 	})
+}
+
+// companionOption pins where a companion goes; companionRoom is the main area's width a companion sits beside the main
+// view in, by itself.
+const (
+	companionOption = "layout.companion"
+	companionRoom   = 1100
+)
+
+// fitPair lays the main view's companion out for the room there is, or where layout.companion pins it, unless it was
+// flipped by hand.
+func (l *layoutPlugin) fitPair(h plugin.Host, width float32) {
+	p := l.root.Pair
+	if p == nil {
+		return
+	}
+	front, ok := l.root.PairFront()
+	if ok && wideView(h, front.ID) {
+		l.root.FoldPairBehind() // a page that wants the width: the companion waits behind it
+		return
+	}
+	if p.Behind {
+		if ok && slices.Contains(p.Views, front) {
+			return // a companion's view picked from the folded group: it stays folded
+		}
+		p.Behind = false
+		if !p.Pinned || !p.Tabs {
+			l.root.UnfoldPair()
+		}
+	}
+	if p.Pinned {
+		return
+	}
+	switch m, _ := registry.Option[string](h.Options(), companionOption, registry.At{}); m {
+	case "beside":
+		l.root.UnfoldPair()
+	case "tabs":
+		l.root.FoldPair()
+	default:
+		l.root.FitPair(width >= companionRoom)
+	}
+}
+
+// wideView says view id is a page that takes the main area's whole width (uireg.Wide).
+func wideView(h plugin.Host, id string) bool {
+	v, ok := h.ViewByID(id)
+	if !ok {
+		return false
+	}
+	_, wide := uireg.As[uireg.Wide](v)
+	return wide
 }
 
 // matching is the first of vs that's view {id}, of {instance} and {project} when they're given.
@@ -411,7 +567,39 @@ func viewFor(h plugin.Host, id string) (uireg.View, bool) {
 	return h.ViewByID(id)
 }
 
-// onHome says the window shows Home, where a view opens as a page over the start view (home).
+// leaveHome puts Home away when a view opens in the session's layout behind it: what's opened is to be seen. With no
+// directory there's no layout behind Home, and the view floats over it.
+func (l *layoutPlugin) leaveHome(h plugin.Host) {
+	if l.sh != nil && l.sh.cfg.WorkDir != "" && h.State().Home {
+		_ = h.Apply(core.HomeFocused{Home: false})
+	}
+}
+
+// onHome says the window shows Home, where a view opens in a window over it.
 func (l *layoutPlugin) onHome(h plugin.Host) bool {
 	return l.sh != nil && !sessionRunning(frameWindow(h.State(), l.sh.cfg.WorkDir))
+}
+
+// edgeOpen hands a view opened docked on edge to the edge's host, if one takes it.
+func edgeOpen(h plugin.Host, edge string, a registry.Args) bool {
+	host, ok := uireg.EdgeHostOf(h, edge)
+	if !ok || host.Open == nil {
+		return false
+	}
+	shown := false
+	registry.IgnorePanic(func() {
+		shown = host.Open(a.String("id"), a.String("instance"), a.String("project"), a.String("title"))
+	})
+	return shown
+}
+
+// edgeClose puts a view an edge's host shows away, saying it was showing.
+func edgeClose(h plugin.Host, edge string, a registry.Args) bool {
+	host, ok := uireg.EdgeHostOf(h, edge)
+	if !ok || host.Close == nil {
+		return false
+	}
+	closed := false
+	registry.IgnorePanic(func() { closed = host.Close(a.String("id"), a.String("instance"), a.String("project")) })
+	return closed
 }

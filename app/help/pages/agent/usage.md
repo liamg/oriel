@@ -6,7 +6,8 @@ related: [agent/stats, agent/console]
 
 # Usage
 
-`:Usage` or `⌘⇧U`, or the title bar's meters: each provider's plan windows. Nothing is prompted to read them, so
+A section of [Home](shell/home): `:Usage` or `⌘⇧U`, Home's **Usage**, or the title bar's meters: each provider's plan
+windows. Nothing is prompted to read them, so
 reading costs no tokens.
 
 ## Accounts {#accounts}
@@ -22,7 +23,7 @@ account data. When the provider doesn't say, there's no chip.
 ## Indicators {#indicators}
 
 The title bar's meters are the plan of the account the session in front runs on (this machine's with no session).
-Hovering shows every account's windows with their resets and burn; a click opens this page. An account whose login
+Hovering shows every account's windows with their resets and burn; a click opens this section. An account whose login
 has stopped working is marked **signed out** until you log in again.
 
 ## Windows {#windows}

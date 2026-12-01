@@ -21,7 +21,7 @@ import (
 	"github.com/liamg/oriel/render/typeset"
 )
 
-// requestsSession is agentSession with the Requests view open from the rail's key, ⌘⇧R.
+// requestsSession is agentSession with the navigator's Requests open from its key, ⌘⇧R.
 func requestsSession(t *testing.T) (*apptest.Window, *agenttest.FakeSession, *rig.Host) {
 	t.Helper()
 	r, a, lw := apptest.AgentWindow(t)
@@ -513,18 +513,18 @@ func TestCommentMenu(t *testing.T) {
 	r, a, _ := requestsSession(t)
 	newRequest(t, r, a, "Round **half** to `even`")
 	r.WaitText("half")
-	r.Hover("half", "⋯")
+	r.HoverAccess("half", "Comment actions")
 	r.ClickAccess("Comment actions")
 	r.WaitText("Copy as markdown")
 	r.ClickTop("Copy")
 	waitClip(t, r, "Round half to even")
 	r.WaitGone("Copy as markdown") // the menu gone, not fading out under the next click
-	r.Hover("half", "⋯")
+	r.HoverAccess("half", "Comment actions")
 	r.ClickAccess("Comment actions")
 	r.ClickTop("Copy as markdown")
 	waitClip(t, r, "Round **half** to `even`")
 	r.WaitGone("Copy as markdown")
-	r.Hover("half", "⋯")
+	r.HoverAccess("half", "Comment actions")
 	r.ClickAccess("Comment actions")
 	r.ClickTop("View markdown")
 	r.WaitText("Round **half** to `even`")
@@ -594,7 +594,7 @@ func TestQueuedMessagesEditAndDelete(t *testing.T) {
 	}
 	menu := func(text, item string) {
 		t.Helper()
-		r.Hover(text, "⋯")
+		r.HoverAccess(text, "Comment actions")
 		r.ClickAccess("Comment actions")
 		r.WaitText(item)
 		r.ClickTop(item)
@@ -643,7 +643,7 @@ func TestQueuedEditKeepsTheToggles(t *testing.T) {
 	}
 	edit := func(text, to, toggle string) {
 		t.Helper()
-		r.Hover(text, "⋯")
+		r.HoverAccess(text, "Comment actions")
 		r.ClickAccess("Comment actions")
 		r.WaitText("Edit")
 		r.ClickTop("Edit")

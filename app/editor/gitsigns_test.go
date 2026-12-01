@@ -95,9 +95,15 @@ func TestGutterBarsJoin(t *testing.T) {
 	s, _ := signsScene(t)
 	s.Frame()
 	added := s.UI().Theme().C(kit.TGitAdded)
+	var pane render.Rect // the editor's: the navigator's file rows have bars of their own
+	for _, v := range s.Host().Layout().Visible() {
+		if r, ok := s.Host().PaneRect(v); ok && v.ID == kit.EditorView {
+			pane = r
+		}
+	}
 	var bars []render.Rect
 	for _, op := range s.List().Ops {
-		if op.Kind == render.OpRect && op.Style.Fill == added && op.Rect.Dx() < 8 {
+		if op.Kind == render.OpRect && op.Style.Fill == added && op.Rect.Dx() < 8 && op.Rect.Min.X >= pane.Min.X && op.Rect.Max.X <= pane.Max.X {
 			bars = append(bars, op.Rect)
 		}
 	}

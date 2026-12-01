@@ -49,6 +49,7 @@ type ThemeEditor struct {
 	Dir string // the user's themes directory, where a local theme goes
 
 	open       bool
+	win        widget.WindowState
 	picking    bool
 	previewing bool        // ui.variant is the toggle's, at the preview layer
 	probe      *image.RGBA // the window in probeTh, taken as pick mode starts
@@ -111,9 +112,6 @@ func (e *ThemeEditor) Activate(_ context.Context, h plugin.Host) error {
 	e.h = h
 	e.live, e.files = map[string]*liveFile{}, kit.FileTexts{}
 	e.fixtures = map[*theme.Resolved]*fixture{}
-	place := kit.PagePlace("theme", "Theme editor", "theme.edit", &e.open)
-	place.Shown = func() bool { return e.open || e.picking }
-	e.Add(h.Contribute(place))
 	for _, c := range e.commands() {
 		e.Add(h.Command(c))
 	}
@@ -402,6 +400,7 @@ func (e *ThemeEditor) fail(err error) {
 
 // --- the editor ---
 
+// build is the theme editor: a window over whatever is in front, which its changes preview on as they're made.
 func (e *ThemeEditor) build(c *ui.Ctx) {
 	if !e.open && !e.picking {
 		e.endPreview()
@@ -413,7 +412,10 @@ func (e *ThemeEditor) build(c *ui.Ctx) {
 	if e.picked == "" {
 		e.choose("accent")
 	}
-	widget.Page(c, "theme", &e.open, widget.PageOpts{KeyMode: "theme", Label: "Theme editor", Help: "shell/theme"}, func(c *ui.Ctx) {
+	size := c.Size()
+	o := widget.WindowOpts{Title: "THEME", Close: true, KeyMode: "theme", Label: "Theme editor", Help: "shell/theme", Min: render.Point{X: 900, Y: 520},
+		Default: render.Rect{Min: render.Point{X: size.X * .05, Y: size.Y * .08}, Max: render.Point{X: size.X * .95, Y: size.Y * .94}}}
+	if widget.Window(c, "theme", &e.win, o, func(c *ui.Ctx) {
 		c.Row("main", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 			e.tokens(c, th)
 			widget.VRule(c, "d1")
@@ -427,7 +429,9 @@ func (e *ThemeEditor) build(c *ui.Ctx) {
 			e.inspector(c, th)
 		})
 		e.footer(c, th)
-	})
+	}).Closed {
+		e.open = false
+	}
 }
 
 // capLabel is a field's caption.

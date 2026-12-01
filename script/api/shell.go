@@ -2,6 +2,9 @@ package api
 
 import (
 	"fmt"
+	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/plugin"
+	"slices"
 
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
@@ -9,62 +12,121 @@ import (
 	"github.com/liamg/oriel/ui"
 )
 
-//oriel:api name=rail cap=ui
-type Rail struct{ a *APIs }
+//oriel:api name=navigator cap=ui
+type Navigator struct{ a *APIs }
 
-//oriel:api doc="Add an entry to the project sidebar down the window's left edge: { name, icon, title, command, args, scope, order (50 by default), bottom, note, badge, badge_tone, shown, active }. scope is project (one of each project's panels: listed under the open project, its command run with args.project set to the project), session (below the projects; the default) or global (a page of every session's, below a second divider with Stats, Usage and Settings). note = fn(project) returns dim text for its right: a live figure. badge = fn() returns a count shown as a pill in its place (0 for none), in badge_tone, a theme token (rail.badge by default). icon is a built-in icon's name (files, search, git, pullrequest, tests, requests, ship, debug, settings, stats, usage, jobs) or a glyph, or one a plugin's [contributes] icons brings. It's dimmed while the command isn't available, and listed only while shown = fn(project) returns true, when there's a shown: oriel.secret.has('NAME') keeps a plugin's entry hidden until its secret is set. active = fn(project) lights it while its panel is showing; without it, a view.* command's view showing does. A view.* command docked on the left opens alone and fixed: the sidebar shows one panel at a time."
-func (r Rail) Add(spec script.Table, where string) error {
-	e := uireg.RailEntry{Name: str(spec, "name"), Icon: str(spec, "icon"), Title: str(spec, "title"), Command: str(spec, "command"),
-		Order: 50, Source: where}
-	if e.Name == "" || e.Command == "" {
-		return fmt.Errorf("a rail entry needs a name and a command")
-	}
-	if a, ok := spec["args"].(script.Table); ok {
-		e.Args = registry.Args(a)
+//oriel:api doc="Add a section to a session's navigator, the left column in front of a session, or replace one by its name (a built-in's: requests, repos, docs): { name, title, icon, order (50 by default), kinds, can, lead, count, build, view, grow, replaces }. It's a heading in the navigator's outline, folded or open, and build = fn(ctx) returns the oriel.ui nodes it draws open; ctx is a view's, with its session. view in place of build is a view's id it shows; that view opened docked on the left unfolds it. kinds lists the kinds of session it's in (every kind's, with none), can what their kind must be able to do (owns-changes, ships…), lead the kinds it comes first in; count = fn(session) returns how many there want you, and the theme token of its pill. grow has it share the column's height with the other open sections that grow; replaces names a section it takes the place of in the sessions it's in."
+func (n Navigator) Section(spec script.Table, where string) error {
+	build, _ := spec["build"].(*script.Fn)
+	s := uireg.NavSection{Name: str(spec, "name"), Title: str(spec, "title"), Icon: str(spec, "icon"), Order: 50, View: str(spec, "view"),
+		Can: registry.Capability(str(spec, "can")), Source: where}
+	if s.Name == "" || s.Title == "" || build == nil && s.View == "" {
+		return fmt.Errorf("a navigator section needs a name, a title, and a build function or a view")
 	}
 	if o, ok := spec["order"].(float64); ok {
-		e.Order = int(o)
+		s.Order = int(o)
 	}
-	e.Bottom, _ = spec["bottom"].(bool)
-	e.BadgeTone = str(spec, "badge_tone")
-	if fn, ok := spec["badge"].(*script.Fn); ok {
-		e.Badge = func() int {
-			out, ok := r.a.contributed(e.ContributionKind(), e.Name, fn)
-			if !ok || len(out) == 0 {
-				return 0
+	s.Grow, _ = spec["grow"].(bool)
+	s.Replaces = str(spec, "replaces")
+	kind := s.ContributionKind()
+	s.When, s.Lead = kindsIn(spec["kinds"], true), kindsIn(spec["lead"], false)
+	s.Count = n.a.countFn(kind, s.Name, spec["count"])
+	if build != nil {
+		s.Build = func(c *ui.Ctx, vc uireg.ViewCtx) {
+			out, ok := n.a.contributed(kind, s.Name, build, n.a.viewCtx(vc))
+			if ok && len(out) > 0 {
+				buildView(c, out[0], n.a)
 			}
-			return int(num(out[0]))
 		}
 	}
-	switch sc := str(spec, "scope"); sc {
-	case "", uireg.ScopeSessionEntry, uireg.ScopeProjectEntry, uireg.ScopeGlobalEntry:
-		e.Scope = sc
-	default:
-		return fmt.Errorf("a rail entry's scope is project, session or global, not %q", sc)
+	n.a.own(n.a.Host.Contribute(s))
+	return nil
+}
+
+//oriel:api doc="Add a tool to a session's navigator, an icon in its head, or replace one by its name (a built-in's: search, git, pull-request, tests, debug): { name, title, icon, order (50 by default), view, kinds, can, count, hidden }. Its icon takes the navigator's column over with the view it names, a back arrow leading back to the outline; the view opened docked on the left shows it too. kinds lists the kinds of session it's a tool of (every kind's, with none), can what their kind must be able to do; count = fn(session) returns a figure on its icon and the theme token of its pill; hidden keeps it out of the head, for a tool opened from elsewhere."
+func (n Navigator) Tool(spec script.Table, where string) error {
+	t := uireg.NavTool{Name: str(spec, "name"), Title: str(spec, "title"), Icon: str(spec, "icon"), Order: 50, View: str(spec, "view"),
+		Can: registry.Capability(str(spec, "can")), Source: where}
+	if t.Name == "" || t.Title == "" || t.View == "" {
+		return fmt.Errorf("a navigator tool needs a name, a title and a view")
 	}
-	if fn, ok := spec["shown"].(*script.Fn); ok {
-		e.Shown = func(project string) bool { return r.a.truthy(e.ContributionKind(), e.Name, fn, project) }
+	if o, ok := spec["order"].(float64); ok {
+		t.Order = int(o)
 	}
-	if fn, ok := spec["active"].(*script.Fn); ok {
-		e.Active = func(project string) bool { return r.a.truthy(e.ContributionKind(), e.Name, fn, project) }
-	}
-	if fn, ok := spec["note"].(*script.Fn); ok {
-		e.Note = func(project string) string {
-			out, ok := r.a.contributed(e.ContributionKind(), e.Name, fn, project)
-			if !ok || len(out) == 0 || out[0] == nil {
-				return ""
-			}
-			return fmt.Sprint(out[0])
+	t.Hidden, _ = spec["hidden"].(bool)
+	t.When = kindsIn(spec["kinds"], true)
+	t.Count = n.a.countFn(t.ContributionKind(), t.Name, spec["count"])
+	n.a.own(n.a.Host.Contribute(t))
+	return nil
+}
+
+// kindsIn says a session is of one of the kinds a Lua list names; with none, all, or none for dflt false.
+func kindsIn(v any, dflt bool) func(core.SessionState) bool {
+	kinds := plugin.Strings(v)
+	if len(kinds) == 0 {
+		if dflt {
+			return nil
 		}
+		return func(core.SessionState) bool { return false }
 	}
-	r.a.own(r.a.Host.Contribute(e))
+	return func(se core.SessionState) bool { return slices.Contains(kinds, string(se.Kind)) }
+}
+
+// countFn is a Lua count = fn(session) as a count of a session's: how many, and the theme token of its pill.
+func (a *APIs) countFn(kind, name string, v any) func(core.SessionID) (int, string) {
+	fn, ok := v.(*script.Fn)
+	if !ok {
+		return nil
+	}
+	return func(id core.SessionID) (int, string) {
+		out, ok := a.contributed(kind, name, fn, string(id))
+		if !ok || len(out) == 0 {
+			return 0, ""
+		}
+		tone := ""
+		if len(out) > 1 && out[1] != nil {
+			tone = fmt.Sprint(out[1])
+		}
+		return int(num(out[0])), tone
+	}
+}
+
+//oriel:api name=repo cap=ui
+type Repo struct{ a *APIs }
+
+//oriel:api doc="Add to the state line of each repo's node in the navigator, after its branch and changes: { name, order (50 by default), parts = fn(project, dir) }. parts returns a list of { text, style, dot }: style a theme token (the line's own when none), dot a dot before it in that colour, as a CI result has. It runs as the navigator draws, so answer from what you have."
+func (r Repo) Line(spec script.Table, where string) error {
+	fn, _ := spec["parts"].(*script.Fn)
+	l := uireg.RepoLine{Name: str(spec, "name"), Order: 50, Source: where}
+	if l.Name == "" || fn == nil {
+		return fmt.Errorf("a repo line needs a name and a parts function")
+	}
+	if o, ok := spec["order"].(float64); ok {
+		l.Order = int(o)
+	}
+	l.Parts = func(project, dir string) []uireg.StatePart {
+		out, ok := r.a.contributed(l.ContributionKind(), l.Name, fn, project, dir)
+		if !ok || len(out) == 0 {
+			return nil
+		}
+		list, _ := out[0].([]any)
+		var parts []uireg.StatePart
+		for _, it := range list {
+			if t, ok := it.(script.Table); ok && str(t, "text") != "" {
+				dot, _ := t["dot"].(bool)
+				parts = append(parts, uireg.StatePart{Text: str(t, "text"), Style: str(t, "style"), Dot: dot})
+			}
+		}
+		return parts
+	}
+	r.a.own(r.a.Host.Contribute(l))
 	return nil
 }
 
 //oriel:api name=start cap=ui
 type Start struct{ a *APIs }
 
-//oriel:api doc="Add an action to the start view: { name, icon, title, desc, command, args, order (50 by default), link, note, shown, unlisted }. It's dimmed while the command isn't available, and listed only while shown = fn() returns true, when there's a shown. link = true makes it a small link under the actions. note = fn() is its figure, beside its title. unlisted = true draws nothing: only its command's keys work on the start view, which keeps other keys out."
+//oriel:api doc="Add an action to the head of Home › Now: { name, icon, title, desc, command, args, order (50 by default), link, note, shown, unlisted }. It's a button with its key, its desc in its tooltip, dimmed while the command isn't available, and listed only while shown = fn() returns true, when there's a shown. link = true lists it after the actions, only while its command is available. note = fn() is its figure, beside its title. unlisted = true draws nothing: only its command's keys work on Home with no directory open, which keeps other keys out."
 func (s Start) Add(spec script.Table, where string) error {
 	e := uireg.StartEntry{Name: str(spec, "name"), Icon: str(spec, "icon"), Title: str(spec, "title"), Desc: str(spec, "desc"),
 		Command: str(spec, "command"), Order: 50, Source: where}
@@ -95,23 +157,53 @@ func (s Start) Add(spec script.Table, where string) error {
 	return nil
 }
 
-//oriel:api name=place cap=ui
-type Place struct{ a *APIs }
+//oriel:api name=home cap=ui
+type Home struct{ a *APIs }
 
-//oriel:api doc="Add a full-window page to the window's history, which nav.back and nav.forward (and the mouse's side buttons) go through with the session in front: { name, title, command, args, shown = fn(), close = fn() }. shown says it's showing now, command with args opens it, and close puts it away."
-func (p Place) Add(spec script.Table, where string) error {
-	shown, _ := spec["shown"].(*script.Fn)
-	closer, _ := spec["close"].(*script.Fn)
-	pl := uireg.Place{Name: str(spec, "name"), Title: str(spec, "title"), Command: str(spec, "command"), Source: where}
-	if pl.Name == "" || pl.Command == "" || shown == nil || closer == nil {
-		return fmt.Errorf("a place needs a name, a command, and shown and close functions")
+//oriel:api doc="Add a section to Home, the window's place for what no session owns, or replace one by its name (a built-in's: now, reviews, tickets, jobs, repos, stats, usage, plugins, settings, perf): { name, title, icon, order (50 by default), group, count, note, build, command, key_mode }. It's listed down Home's column, and build = fn(ctx) returns the oriel.ui nodes it draws in Home's main area while it's chosen; ctx is a view's. count = fn() returns how many there want you, and the theme token of its pill; note = fn() is dim text at its right when there's no count. group = 'oriel' lists it below, with Oriel's own (Plugins, Settings). home.open { section = name } brings Home to the front on it, and so does command (a plugin's own, which does that), whose keys then work anywhere on Home. key_mode is its keys while it shows."
+func (h Home) Section(spec script.Table, where string) error {
+	build, _ := spec["build"].(*script.Fn)
+	s := uireg.HomeSection{Name: str(spec, "name"), Title: str(spec, "title"), Icon: str(spec, "icon"), Order: 50, Group: str(spec, "group"),
+		Command: str(spec, "command"), KeyMode: str(spec, "key_mode"), Source: where}
+	if s.Name == "" || s.Title == "" || build == nil {
+		return fmt.Errorf("a Home section needs a name, a title and a build function")
 	}
-	if a, ok := spec["args"].(script.Table); ok {
-		pl.Args = registry.Args(a)
+	if s.Group != "" && s.Group != uireg.GroupOriel {
+		return fmt.Errorf("a Home section's group is %q or none, not %q", uireg.GroupOriel, s.Group)
 	}
-	pl.Shown = func() bool { return p.a.truthy(pl.ContributionKind(), pl.Name, shown) }
-	pl.Close = func() { p.a.contributed(pl.ContributionKind(), pl.Name, closer) }
-	p.a.own(p.a.Host.Contribute(pl))
+	if o, ok := spec["order"].(float64); ok {
+		s.Order = int(o)
+	}
+	kind := s.ContributionKind()
+	if fn, ok := spec["count"].(*script.Fn); ok {
+		s.Count = func() (int, string) {
+			out, ok := h.a.contributed(kind, s.Name, fn)
+			if !ok || len(out) == 0 {
+				return 0, ""
+			}
+			tone := ""
+			if len(out) > 1 && out[1] != nil {
+				tone = fmt.Sprint(out[1])
+			}
+			return int(num(out[0])), tone
+		}
+	}
+	if fn, ok := spec["note"].(*script.Fn); ok {
+		s.Note = func() string {
+			out, ok := h.a.contributed(kind, s.Name, fn)
+			if !ok || len(out) == 0 || out[0] == nil {
+				return ""
+			}
+			return fmt.Sprint(out[0])
+		}
+	}
+	s.Build = func(c *ui.Ctx, vc uireg.ViewCtx) {
+		out, ok := h.a.contributed(kind, s.Name, build, h.a.viewCtx(vc))
+		if ok && len(out) > 0 {
+			buildView(c, out[0], h.a)
+		}
+	}
+	h.a.own(h.a.Host.Contribute(s))
 	return nil
 }
 

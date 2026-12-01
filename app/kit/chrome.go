@@ -30,9 +30,8 @@ var TOmniBorder = theme.Declare("omnibox.border", "line.strong")
 
 var TScrimOmni = theme.Declare("omnibox.scrim", "alpha(#030508, 60%)")
 
-// The window's bars: the title bar's height, the status line's, and the sidebar's narrow strip's width.
+// The window's bars: the title bar's height and the status line's.
 const (
 	TitleH  = 50
 	StatusH = 26
-	RailW   = 44
 )

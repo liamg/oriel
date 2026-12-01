@@ -40,26 +40,6 @@ func settle(s *apptest.Scene, x *stats.Stats) {
 	s.Until("the stats to come in", func() bool { return !x.Busy() })
 }
 
-// startCard is the start view's card or row named label, not the rail's entry of the same name.
-func startCard(s *apptest.Scene, label string) *render.AccessNode {
-	s.T.Helper()
-	var found *render.AccessNode
-	var find func(n *render.AccessNode)
-	find = func(n *render.AccessNode) {
-		if n.Name == label && n.Role == render.RoleButton && n.Bounds.Min.X >= 0 {
-			found = n
-		}
-		for _, k := range n.Children {
-			find(k)
-		}
-	}
-	find(s.Access())
-	if found == nil {
-		s.T.Fatalf("no start card %q:\n%s", label, s.Text())
-	}
-	return found
-}
-
 // The global page grouped by repo: the tiles, the chart in the repos' colours, the table with
 // the split's repo-sessions; drilling into a repo adds its chip and regroups by session.
 func TestStatsPageSnapshots(t *testing.T) {
@@ -167,31 +147,30 @@ func TestUsageSnapshot(t *testing.T) {
 	s.WantFrame("ChatGPT Pro", "22%", "48%")
 }
 
-// Every way to the pages opens them: the sidebar's entries, the title bar's meters, :Stats and :Usage, the
-// keys, and the start view's links.
+// Every way to Stats and Usage opens them: Home's column, with their figures; the title bar's meters; :Stats and
+// :Usage; the keys. Escape goes back to the session behind Home.
 func TestStatsEntryPoints(t *testing.T) {
 	s, _, x := statsScene(t)
 	settle(s, x)
+	s.Press("<D-0>")
+	settle(s, x)
 	s.WantFrame("today", "wk 71%")
-	s.Click(apptest.Centre(s.Node("Stats").Bounds), 0)
+	s.Click(apptest.Centre(s.HomeSection("Stats").Bounds), 0)
 	if !s.Shown("stats") {
-		t.Error("the sidebar's Stats didn't open the page")
+		t.Error("Home's Stats didn't open the section")
 	}
-	s.Close("stats")
-	s.Frame()
-	s.Click(apptest.Centre(s.Node("Usage").Bounds), 0)
-	if !s.Shown("usage") {
-		t.Error("the sidebar's Usage didn't open the page")
+	s.Click(apptest.Centre(s.HomeSection("Usage").Bounds), 0)
+	if !s.Shown("usage") || s.Shown("stats") {
+		t.Error("Home's Usage didn't open the section in Stats' place")
 	}
-	s.Close("usage")
+	s.Press("<Esc>")
+	if s.Shown("usage") || s.Store().State().Home {
+		t.Error("Escape didn't go back to the session")
+	}
 	s.Frame()
 	s.Click(apptest.Centre(s.Node("Claude Max usage").Bounds), 0)
 	if !s.Shown("usage") {
 		t.Error("the title bar's meters didn't open Usage")
-	}
-	s.Press("<Esc>")
-	if s.Shown("usage") {
-		t.Error("Escape didn't close Usage")
 	}
 	s.Run("stats.open", registry.Args{"args": "repo=api 7d"})
 	if !s.Shown("stats") || x.Range() != 0 || x.Filters()["repo"][0] != "api" {
@@ -209,7 +188,7 @@ func TestStatsEntryPoints(t *testing.T) {
 	// The pages are in the omnibox, with their keys.
 	var labels []string
 	for _, src := range s.Registry().Pickers() {
-		if src.ID == "pages" {
+		if src.ID == "home" {
 			for _, it := range src.Items(context.Background(), "") {
 				labels = append(labels, it.Label+" "+it.Key)
 			}
@@ -218,25 +197,6 @@ func TestStatsEntryPoints(t *testing.T) {
 	if got := strings.Join(labels, ", "); !strings.Contains(got, "Stats ⇧⌘S") || !strings.Contains(got, "Usage ⇧⌘U") ||
 		!strings.Contains(got, "Settings ⌘,") {
 		t.Errorf("pages = %s", got)
-	}
-}
-
-// The start view's links, each with its figure, open their pages.
-func TestStartViewLinks(t *testing.T) {
-	r := rig.NewStats(t)
-	s := apptest.New(t, apptest.Options{Config: apptest.Connect(r.W, r.Claude, r.Codex)})
-	x := apptest.PluginOf[*stats.Stats](s, "stats")
-	s.UntilState("the machine", func(st core.State) bool { return !st.Machine.Sampled.IsZero() })
-	settle(s, x)
-	s.Click(apptest.Centre(startCard(s, "Stats").Bounds), 0)
-	if !s.Shown("stats") {
-		t.Error("the start view's Stats link didn't open the page")
-	}
-	s.Close("stats")
-	s.Frame()
-	s.Click(apptest.Centre(startCard(s, "Usage").Bounds), 0)
-	if !s.Shown("usage") {
-		t.Error("the start view's Usage link didn't open the page")
 	}
 }
 

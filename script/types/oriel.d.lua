@@ -8,21 +8,24 @@
 ---@field coverage oriel.coverage
 ---@field decorations oriel.decorations
 ---@field diagnostics oriel.diagnostics
+---@field diff oriel.diff
 ---@field editor oriel.editor
 ---@field explorer oriel.explorer
+---@field home oriel.home
 ---@field http oriel.http
 ---@field hud oriel.hud
----@field inbox oriel.inbox
 ---@field keymap oriel.keymap
 ---@field language oriel.language
+---@field link oriel.link
 ---@field lsp oriel.lsp
 ---@field menu oriel.menu
+---@field navigator oriel.navigator
+---@field needs oriel.needs
 ---@field overview oriel.overview
 ---@field picker oriel.picker
----@field place oriel.place
 ---@field process oriel.process
----@field rail oriel.rail
 ---@field regex oriel.regex
+---@field repo oriel.repo
 ---@field secret oriel.secret
 ---@field session oriel.session
 ---@field ship oriel.ship
@@ -85,7 +88,7 @@ function oriel.load(fn, opts) end
 ---@param lvl string
 function oriel.log(msg, lvl) end
 
---- Tell the user something, through the one path every notice takes: level is info, warn, error or question (it waits in the inbox until dismissed).
+--- Tell the user something, through the one path every notice takes: level is info, warn, error or question (it waits in the queue of what needs you until it's answered).
 ---@param msg string
 ---@param lvl string
 function oriel.notify(msg, lvl) end
@@ -218,6 +221,13 @@ function oriel.diagnostics.list() end
 ---@param list any
 function oriel.diagnostics.set(owner, file, list) end
 
+---@class oriel.diff
+oriel.diff = {}
+
+--- Order the files of a work tree's diff, for reading: { name, order = fn(root) }. order returns the paths in the repo, the first to read first, or nil when it has none for root; the diff lists them so, the files it leaves out after, and ]f and R move through them so. The first by name with an order for a work tree has it. It runs as the diff draws, so answer from what you have.
+---@param spec table
+function oriel.diff.order(spec) end
+
 ---@class oriel.editor
 oriel.editor = {}
 
@@ -243,6 +253,13 @@ oriel.explorer = {}
 --- Mark files in the Explorer: { name, glyph, tone (a theme token), noun (what's counted: 'comment' makes the tooltip '3 comments'), order (50 by default), counts = fn(session) returning { [absolute path] = count } }. A file's mark is the glyph and its count; a folder's sums its files'. counts is called once a frame while the Explorer shows: keep it cheap.
 ---@param spec table
 function oriel.explorer.badge(spec) end
+
+---@class oriel.home
+oriel.home = {}
+
+--- Add a section to Home, the window's place for what no session owns, or replace one by its name (a built-in's: now, reviews, tickets, jobs, repos, stats, usage, plugins, settings, perf): { name, title, icon, order (50 by default), group, count, note, build, command, key_mode }. It's listed down Home's column, and build = fn(ctx) returns the oriel.ui nodes it draws in Home's main area while it's chosen; ctx is a view's. count = fn() returns how many there want you, and the theme token of its pill; note = fn() is dim text at its right when there's no count. group = 'oriel' lists it below, with Oriel's own (Plugins, Settings). home.open { section = name } brings Home to the front on it, and so does command (a plugin's own, which does that), whose keys then work anywhere on Home. key_mode is its keys while it shows.
+---@param spec table
+function oriel.home.section(spec) end
 
 ---@class oriel.http
 oriel.http = {}
@@ -270,17 +287,6 @@ function oriel.hud.refresh(name) end
 ---@param nodes any
 function oriel.hud.set(name, nodes) end
 
----@class oriel.inbox
-oriel.inbox = {}
-
---- Adds a card to the inbox, or replaces the one with its id: { id, type, title, sub (its inbox row's second line), group (agents, bus, codehost (a pull request's activity; github is taken as it) or sandbox: its filter), mine, session, icon, tone (a theme token), kicker, detail, code, note, interrupt (stacks over the window while it waits), banner (on its own at the top), prompt (in the middle of the window, one at a time, while its session is in front and once typing pauses; its tab calls for you while it is behind), done (history only), expires (seconds from now: a countdown ring), body (oriel.ui nodes under its text, or fn() returning them: choices, a field to type an answer), actions = { { label, key, primary, command, args, run = fn() } }, open = { command, args } or fn() }. An action runs its command or its function and answers the card: it goes to the inbox's history. open takes you to where the card is answered: choosing its row in the Inbox panel runs it rather than opening the card there.
----@param card table
-function oriel.inbox.add(card) end
-
---- Takes the inbox card id away: answered, it stays in the inbox's history.
----@param id string
-function oriel.inbox.remove(id) end
-
 ---@class oriel.keymap
 oriel.keymap = {}
 
@@ -298,6 +304,13 @@ oriel.language = {}
 ---@param spec table
 function oriel.language.add(spec) end
 
+---@class oriel.link
+oriel.link = {}
+
+--- Say where links lead, for the card a link in text shows while the pointer rests on it: { name, order (50 by default), match = fn(url), preview = fn(url) }. match returns true for the links it previews, and runs as the card shows, so answer at once; preview returns { kicker, title, text }, or nil for nothing. Of the previewers that match a link, the first by order to answer previews it; the built-ins are code-host (10) and web (90).
+---@param spec table
+function oriel.link.preview(spec) end
+
 ---@class oriel.lsp
 oriel.lsp = {}
 
@@ -311,6 +324,28 @@ oriel.menu = {}
 --- Add a right-click menu entry: { name (the label, where it's called from, if omitted), label, run = fn(at) or a command id, args (the command's), when = { view, file = '*.go', selection (an editor's), text (text selected in a page), help, subject = 'session:', 'image', 'textfield' }, group, order (50 by default), key }. at has view, instance, file, selection, selected_text (the text selected in a page), help and subject (what the clicked thing stands for: 'session:<id>'). An entry that runs agent.fix gets an 'Ask the agent to explain' twin beside it, with the same args. A plugin's entry may run only a command it could run itself with oriel.run: one already registered, whose capability it holds, never one that's yours alone.
 ---@param spec table
 function oriel.menu.add(spec) end
+
+---@class oriel.navigator
+oriel.navigator = {}
+
+--- Add a section to a session's navigator, the left column in front of a session, or replace one by its name (a built-in's: requests, repos, docs): { name, title, icon, order (50 by default), kinds, can, lead, count, build, view, grow, replaces }. It's a heading in the navigator's outline, folded or open, and build = fn(ctx) returns the oriel.ui nodes it draws open; ctx is a view's, with its session. view in place of build is a view's id it shows; that view opened docked on the left unfolds it. kinds lists the kinds of session it's in (every kind's, with none), can what their kind must be able to do (owns-changes, ships…), lead the kinds it comes first in; count = fn(session) returns how many there want you, and the theme token of its pill. grow has it share the column's height with the other open sections that grow; replaces names a section it takes the place of in the sessions it's in.
+---@param spec table
+function oriel.navigator.section(spec) end
+
+--- Add a tool to a session's navigator, an icon in its head, or replace one by its name (a built-in's: search, git, pull-request, tests, debug): { name, title, icon, order (50 by default), view, kinds, can, count, hidden }. Its icon takes the navigator's column over with the view it names, a back arrow leading back to the outline; the view opened docked on the left shows it too. kinds lists the kinds of session it's a tool of (every kind's, with none), can what their kind must be able to do; count = fn(session) returns a figure on its icon and the theme token of its pill; hidden keeps it out of the head, for a tool opened from elsewhere.
+---@param spec table
+function oriel.navigator.tool(spec) end
+
+---@class oriel.needs
+oriel.needs = {}
+
+--- Adds an item to the queue of what needs you (the title bar's pill, ⌘J, a session tab's peek), or replaces the one with its id: { id, type, title, sub (its row's second line), group (agents, bus, codehost (a pull request's activity; github is taken as it) or sandbox: its filter), mine, session, icon, tone (a theme token), kicker, detail, code, note, banner (on its own at the top of the window while it waits), prompt (in the middle of the window, one at a time, while its session is in front and once typing pauses; its tab calls for you while it is behind), expires (seconds from now: a countdown ring), body (oriel.ui nodes under its text, or fn() returning them: choices, a field to type an answer), actions = { { label, key, primary, command, args, run = fn() } }, go = { command, args } or fn() }. An action runs its command or its function and answers the item: it leaves the queue. go lands where the item is answered: ⌘J and the queue's rows run it.
+---@param item table
+function oriel.needs.add(item) end
+
+--- Takes the queue's item id away: it's been answered, or no longer needs you.
+---@param id string
+function oriel.needs.remove(id) end
 
 ---@class oriel.overview
 oriel.overview = {}
@@ -326,13 +361,6 @@ oriel.picker = {}
 ---@param spec table
 function oriel.picker.source(spec) end
 
----@class oriel.place
-oriel.place = {}
-
---- Add a full-window page to the window's history, which nav.back and nav.forward (and the mouse's side buttons) go through with the session in front: { name, title, command, args, shown = fn(), close = fn() }. shown says it's showing now, command with args opens it, and close puts it away.
----@param spec table
-function oriel.place.add(spec) end
-
 ---@class oriel.process
 oriel.process = {}
 
@@ -341,13 +369,6 @@ oriel.process = {}
 ---@param opts? table
 ---@return table?,string?
 function oriel.process.spawn(path, opts) end
-
----@class oriel.rail
-oriel.rail = {}
-
---- Add an entry to the project sidebar down the window's left edge: { name, icon, title, command, args, scope, order (50 by default), bottom, note, badge, badge_tone, shown, active }. scope is project (one of each project's panels: listed under the open project, its command run with args.project set to the project), session (below the projects; the default) or global (a page of every session's, below a second divider with Stats, Usage and Settings). note = fn(project) returns dim text for its right: a live figure. badge = fn() returns a count shown as a pill in its place (0 for none), in badge_tone, a theme token (rail.badge by default). icon is a built-in icon's name (files, search, git, pullrequest, tests, requests, ship, debug, settings, stats, usage, jobs) or a glyph, or one a plugin's [contributes] icons brings. It's dimmed while the command isn't available, and listed only while shown = fn(project) returns true, when there's a shown: oriel.secret.has('NAME') keeps a plugin's entry hidden until its secret is set. active = fn(project) lights it while its panel is showing; without it, a view.* command's view showing does. A view.* command docked on the left opens alone and fixed: the sidebar shows one panel at a time.
----@param spec table
-function oriel.rail.add(spec) end
 
 ---@class oriel.regex
 oriel.regex = {}
@@ -380,6 +401,13 @@ function oriel.regex.match(pat, s, flags) end
 ---@param flags? string
 ---@return string,integer
 function oriel.regex.replace(pat, s, repl, flags) end
+
+---@class oriel.repo
+oriel.repo = {}
+
+--- Add to the state line of each repo's node in the navigator, after its branch and changes: { name, order (50 by default), parts = fn(project, dir) }. parts returns a list of { text, style, dot }: style a theme token (the line's own when none), dot a dot before it in that colour, as a CI result has. It runs as the navigator draws, so answer from what you have.
+---@param spec table
+function oriel.repo.line(spec) end
 
 ---@class oriel.secret
 oriel.secret = {}
@@ -418,7 +446,7 @@ function oriel.session.keep(id, key, value) end
 ---@return any
 function oriel.session.kept(id, key) end
 
---- A kind of session, shadowing a built-in of the same name: { name, title, desc, about, from (prompt, pr, name or dir), pack, worktrees (now, start-work, pr, none or init), needs_repo, launcher, order, prompt_file, agent_gate (the agent's own gate: ask, light, auto or bypass; ask by default), opens = { { command, args } }, can = { capabilities: add-projects, ships, owns-changes, next-pr, delete, owns-branch, comments-in-diff, restarts-agent, deletes-on-end }, gates = { ship gate names }, label = fn(session), chips = fn(session), prepare = fn(spec) }. label returns how a session of it reads; chips a list of texts or { text, help } for its card; prepare returns the fields of the spec to change before it starts (name, title, prompt, context, branch, base).
+--- A kind of session, shadowing a built-in of the same name: { name, title, desc, about, from (prompt, pr, name or dir), pack, worktrees (now, start-work, pr, none or init), needs_repo, launcher, order, prompt_file, agent_gate (the agent's own gate: ask, light, auto or bypass; ask by default), tone (the theme token its badge is drawn in: violet), layout = { main, companion, drawer = { { command, args } }, drawer_open } (how its sessions lay out the first time they're in front: what lands in the main area, the companion beside it and the drawer along the bottom, shrunk to its ticker unless drawer_open; a view.open there is placed in its part), can = { capabilities: add-projects, ships, owns-changes, next-pr, delete, owns-branch, comments-in-diff, restarts-agent, deletes-on-end }, gates = { ship gate names }, label = fn(session), chips = fn(session), actions = fn(session), steps = fn(session), prepare = fn(spec) }. label returns how a session of it reads; chips a list of texts or { text, help } for its card; actions a list of { label, command, args, primary, off, note, note_tone } for its strip, the primary one drawn big at the right and off saying why it can't run now; steps its lifecycle in its strip, a list of { label, count, state (done, current or ahead), command, args, off }; prepare returns the fields of the spec to change before it starts (name, title, prompt, context, branch, base).
 ---@param spec table
 function oriel.session.kind(spec) end
 
@@ -441,7 +469,7 @@ function oriel.ship.gate(spec) end
 ---@class oriel.start
 oriel.start = {}
 
---- Add an action to the start view: { name, icon, title, desc, command, args, order (50 by default), link, note, shown, unlisted }. It's dimmed while the command isn't available, and listed only while shown = fn() returns true, when there's a shown. link = true makes it a small link under the actions. note = fn() is its figure, beside its title. unlisted = true draws nothing: only its command's keys work on the start view, which keeps other keys out.
+--- Add an action to the head of Home › Now: { name, icon, title, desc, command, args, order (50 by default), link, note, shown, unlisted }. It's a button with its key, its desc in its tooltip, dimmed while the command isn't available, and listed only while shown = fn() returns true, when there's a shown. link = true lists it after the actions, only while its command is available. note = fn() is its figure, beside its title. unlisted = true draws nothing: only its command's keys work on Home with no directory open, which keeps other keys out.
 ---@param spec table
 function oriel.start.add(spec) end
 
@@ -524,7 +552,7 @@ function oriel.ui.date_picker(spec) end
 ---@return table
 function oriel.ui.dots(spec) end
 
---- An indicator: { label, value, bar (0 to 1), warn (the bar's warning level), tone (ok, warn, error), dot (a status dot before the value: ok, warn, error, accent, dim), on_click = fn(), id }. on_click makes it a button, as the title bar's Inbox and HUD are: a plugin's title-bar indicator opens its panel so.
+--- An indicator: { label, value, bar (0 to 1), warn (the bar's warning level), tone (ok, warn, error), dot (a status dot before the value: ok, warn, error, accent, dim), on_click = fn(), id }. on_click makes it a button, as the title bar's queue pill and HUD are: a plugin's title-bar indicator opens its panel so.
 ---@param spec table
 ---@return table
 function oriel.ui.indicator(spec) end

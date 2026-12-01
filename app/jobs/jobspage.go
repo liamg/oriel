@@ -31,12 +31,13 @@ import (
 // runsShown is how many runs the runs card lists before "N more".
 const runsShown = 6
 
+// page is the Jobs section of Home: the jobs down the left, the one selected at the right.
 func (x *Jobs) page(c *ui.Ctx) {
-	if !x.open || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
 	rows := x.rows()
-	widget.Page(c, "jobs", &x.open, widget.PageOpts{KeyMode: JobsKeyMode, Label: "Jobs page", Help: "agent/jobs#page"}, func(c *ui.Ctx) {
+	c.Column("jobs", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 		th := c.Theme()
 		x.header(c, rows)
 		c.Row("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
@@ -82,9 +83,6 @@ func (x *Jobs) header(c *ui.Ctx, rows []jobRow) {
 		}
 		if widget.Button(c, "stats", "Stats", widget.ButtonOpts{Key: "kind=job", Help: "agent/jobs#page"}) {
 			x.run("stats.open", registry.Args{"kind": string(core.KindJob)})
-		}
-		if widget.Button(c, "close", "Close", widget.ButtonOpts{Key: "esc", Help: "agent/jobs#page"}) {
-			x.open = false
 		}
 	})
 	widget.Rule(c, "rule")
@@ -533,10 +531,9 @@ func (x *Jobs) summary(r runRow) string {
 
 // openRun brings a run's session up: its console the main tab, the sidebar narrow.
 func (x *Jobs) openRun(id core.SessionID) {
-	x.open = false
 	x.runInBackground("session.open", registry.Args{"id": string(id), "then": kit.Then(
 		kit.Call{Command: "view.open", Args: registry.Args{"id": kit.AgentConsoleView, "place": "tab", "title": "Agent"}},
-		kit.Call{Command: "sidebar.form.set", Args: registry.Args{"form": "narrow"}},
+		kit.Call{Command: "navigator.form.set", Args: registry.Args{"form": "narrow"}},
 	)})
 }
 

@@ -96,21 +96,14 @@ func (x *Reviews) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.Keymap(k))
 	}
 	x.Add(h.Picker(x.source()))
-	x.Add(h.View(kit.OverlayPrefix+"reviews", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "reviews", Fn: x.pageView} })))
-	shown := func(string) bool { return x.any() }
-	x.Add(h.Contribute(kit.PagePlace("reviews", "Reviews", "reviews.open", &x.page.open)))
-	x.Add(h.Contribute(uireg.RailEntry{Name: "reviews", Icon: "pullrequest", Title: "Reviews", Command: "reviews.open", Scope: uireg.ScopeGlobalEntry,
-		Order: 6, Badge: x.count, BadgeTone: tRailBadgeReview.Name(), Active: func(string) bool { return x.page.open }, Shown: shown}))
-	x.Add(h.Contribute(uireg.StartEntry{Name: "reviews", Icon: "pullrequest", Title: "Reviews", Desc: "Pull requests that ask for your review",
-		Command: "reviews.open", Order: 26, Shown: x.any, Note: func() string {
-			if n := x.count(); n > 0 {
-				return fmt.Sprintf("%d waiting on you", n)
-			}
-			return ""
-		}}))
+	x.Add(h.Contribute(uireg.HomeSection{Name: reviewsSection, Title: "Reviews", Icon: "pullrequest", Order: 10, KeyMode: ReviewsKeyMode, Command: "reviews.open",
+		Count: func() (int, string) { return x.count(), tRailBadgeReview.Name() },
+		Build: func(c *ui.Ctx, _ uireg.ViewCtx) { x.pageView(c) }}))
+	x.Add(h.Contribute(x.nowReviews()))
 	for _, it := range x.menuItems() {
 		x.Add(h.Contribute(it))
 	}
+	x.Add(h.Contribute(uireg.NeedsSource{Name: "reviews", Items: x.needsItems}))
 	x.Add(h.Contribute(registry.AgentTool{Name: "review_requests", For: []string{kit.AssistantAgent}, ReadOnly: true, Reads: "reviews",
 		Run:  x.toolReviewRequests,
 		Desc: "Pull requests waiting on the user's review, from every code host (GitHub…), oldest ask first, then those they're part way through: number, title, repo, url, author, source, state (new, re-requested, changes, commented), the team asked if not them, draft, when asked, and the session on it if there is one."}))
@@ -144,8 +137,10 @@ func (x *Reviews) menuItems() []registry.MenuItem {
 	return []registry.MenuItem{
 		{Name: "reviews.start", Label: "Start review", Key: "↵", Group: "review", Order: 10, When: when, Source: "builtin:reviews",
 			Run: onRow(func(_ registry.Ctx, r reviewRow) error { x.act(r); return nil })},
+		{Name: "reviews.launcher.open", Label: "Start review with options…", Key: "⌥↵", Group: "review", Order: 15, When: when, Disabled: reviewing,
+			Source: "builtin:reviews", Run: onRow(func(_ registry.Ctx, r reviewRow) error { x.actWithOptions(r); return nil })},
 		{Name: "reviews.background.start", Label: "Start review in background", Group: "review", Order: 20, When: when, Disabled: reviewing,
-			Source: "builtin:reviews", Run: onRow(func(ctx registry.Ctx, r reviewRow) error { return x.startBehind(ctx, r.req.URL) })},
+			Source: "builtin:reviews", Run: onRow(func(ctx registry.Ctx, r reviewRow) error { return x.startNow(ctx, r.req.URL, true) })},
 	}
 }
 
@@ -166,21 +161,23 @@ func (x *Reviews) options() []registry.OptionSpec {
 // commands open the Reviews page and act on what it lists.
 func (x *Reviews) commands() []registry.Command {
 	has := func(registry.Args) bool { return x.any() }
-	open := func(registry.Args) bool { return x.page.open }
+	open := func(registry.Args) bool { return x.pageOpen() }
 	out := []registry.Command{
-		{ID: "reviews.open", Grant: registry.Open, Title: "Open the Reviews page: every source's pull requests waiting on your review, or one {source}'s", Ex: []string{"Reviews"}, ExArg: "source", Args: []registry.Arg{registry.StringArg("source")}, Run: func(_ registry.Ctx, a registry.Args) error {
-			return x.openPage(a.String("source"))
+		{ID: "reviews.open", Grant: registry.Open, Title: "Open the Reviews page: every source's pull requests waiting on your review, or one {source}'s; {url} selects that one", Ex: []string{"Reviews"}, ExArg: "source", Args: []registry.Arg{registry.StringArg("source"), registry.StringArg("url")}, Run: func(_ registry.Ctx, a registry.Args) error {
+			return x.openPage(a.String("source"), a.String("url"))
 		}},
 		{ID: "reviews.refresh", Grant: registry.Open, Title: "Ask every review source for the pull requests waiting on you again now", Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error {
 			x.refreshAll()
 			return nil
 		}},
-		{ID: "reviews.start", Grant: string(plugin.CapSessionControl), Title: "Start a review of the pull request selected on the Reviews page, or continue its session", Available: open,
+		{ID: "reviews.start", Grant: string(plugin.CapSessionControl), Title: "Start a review of the pull request selected on the Reviews page at once, on your default agent and sandbox, or continue its session", Available: open,
 			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { return x.pageCommand("start") }},
+		{ID: "reviews.launcher.open", Grant: string(plugin.CapSessionControl), Title: "Start a review of the pull request selected on the Reviews page from the launcher, to pick its agent, sandbox and repos", Available: open,
+			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { return x.pageCommand("options") }},
 		{ID: "reviews.background.start", Grant: string(plugin.CapSessionControl), Title: "Start a review of pull request {url} behind the session in front, on the default agent",
 			Available: func(registry.Args) bool { return sessionkit.HasSessions(x.h) },
 			Args:      []registry.Arg{registry.StringArg("url")},
-			Run:       func(ctx registry.Ctx, a registry.Args) error { return x.startBehind(ctx, a.String("url")) }},
+			Run:       func(ctx registry.Ctx, a registry.Args) error { return x.startNow(ctx, a.String("url"), true) }},
 		{ID: "reviews.browse", Grant: registry.Open, Title: "Open the pull request selected on the Reviews page in the browser", Available: open,
 			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { return x.pageCommand("browse") }},
 		{ID: "reviews.filter", Grant: registry.Open, Title: "Filter the Reviews page's list", Available: open,
@@ -202,6 +199,7 @@ func (x *Reviews) commands() []registry.Command {
 func (x *Reviews) keymaps() []registry.Keymap {
 	out := []registry.Keymap{
 		{Keys: "<CR>", Command: "reviews.start", Desc: "Start review, or continue"},
+		{Keys: "<M-CR>", Command: "reviews.launcher.open", Desc: "Start review with options"},
 		{Keys: "o", Command: "reviews.browse", Desc: "Open in the browser"},
 		{Keys: "r", Command: "reviews.refresh", Desc: "Refresh"},
 		{Keys: "/", Command: "reviews.filter", Desc: "Filter"},
@@ -354,7 +352,8 @@ func (x *Reviews) fresh(s registry.HostSite, stale time.Duration) <-chan struct{
 	return done
 }
 
-// notifyNew tells the user of each ask that counts and wasn't in the source's last answer.
+// notifyNew tells the user of each ask that counts and wasn't in the source's last answer, in a toast: the ask
+// itself waits in the queue of what needs you.
 func (x *Reviews) notifyNew(s registry.HostSite, before, now []registry.ReviewRequest) {
 	if !x.optBool("reviews.notify") {
 		return
@@ -372,10 +371,10 @@ func (x *Reviews) notifyNew(s registry.HostSite, before, now []registry.ReviewRe
 			continue
 		}
 		id := "reviews.asked:" + r.URL
-		x.h.Notify(core.Notice{ID: id, Severity: core.SevQuestion, Source: s.Source, Title: "Review requested", Text: askedText(r),
+		x.h.Notify(core.Notice{ID: id, Severity: core.SevInfo, Source: s.Source, Title: "Review requested", Text: askedText(r),
 			Actions: []core.Action{
 				{Title: "Start review in background", Command: "reviews.background.start", Args: map[string]any{"url": r.URL}},
-				{Title: "Ignore", Command: "notice.dismiss", Args: map[string]any{"id": id}},
+				{Title: "Snooze", Command: "needs.snooze.set", Args: map[string]any{"id": "reviews/" + r.URL}},
 			}})
 	}
 }
@@ -590,6 +589,18 @@ func (x *Reviews) start(ctx context.Context, r reviewRow) error {
 	if r.src.Checkout == nil {
 		return fmt.Errorf("%s can't check out %s for a review", r.src.Label(), r.req.Key())
 	}
+	return x.startNow(ctx, r.req.URL, false)
+}
+
+// withOptions starts a review of the row's pull request from the launcher, on Review PR, to pick its agent, sandbox and
+// repos; its session comes back if it has one.
+func (x *Reviews) withOptions(ctx context.Context, r reviewRow) error {
+	if r.req == nil || r.se != nil {
+		return x.start(ctx, r)
+	}
+	if r.src.Checkout == nil {
+		return fmt.Errorf("%s can't check out %s for a review", r.src.Label(), r.req.Key())
+	}
 	args := map[string]any{"kind": string(core.KindReview), "pr": r.req.URL}
 	if x.cloneFirst(ctx, r, "session.new", args) {
 		return nil
@@ -637,9 +648,9 @@ func (x *Reviews) cloneURL(ctx context.Context, src registry.HostSite, url strin
 	return got.Clone
 }
 
-// startBehind starts a review of url behind the session in front, on the agent the launcher would pick, and says
-// so once it's up.
-func (x *Reviews) startBehind(ctx registry.Ctx, url string) error {
+// startNow starts a review of url at once, on the agent and sandbox the launcher would pick: in front, or behind the
+// session in front, saying so once it's up. With no agent to pick, the launcher asks.
+func (x *Reviews) startNow(ctx registry.Ctx, url string, background bool) error {
 	if url == "" {
 		return errors.New("start a review of which pull request? {url}")
 	}
@@ -653,11 +664,18 @@ func (x *Reviews) startBehind(ctx registry.Ctx, url string) error {
 		return []core.Action{{Title: "Open", Command: "session.open", Args: map[string]any{"id": string(se.ID())}}}
 	}
 	if se, ok := prSession(x.h, url); ok {
+		if !background {
+			return x.h.Run(ctx, "session.open", registry.Args{"id": string(se.ID())})
+		}
 		x.h.Notify(core.Notice{ID: "reviews.started:" + url, Severity: core.SevInfo, Source: "reviews", Text: se.Name() + " is already reviewing " + name,
 			Actions: open(se)})
 		return nil
 	}
-	if x.cloneFirst(ctx, row, "reviews.background.start", map[string]any{"url": url}) {
+	again := kit.Call{Command: "reviews.background.start", Args: map[string]any{"url": url}}
+	if !background {
+		again = kit.Call{Command: "session.new", Args: map[string]any{"kind": string(core.KindReview), "pr": url}}
+	}
+	if x.cloneFirst(ctx, row, again.Command, again.Args) {
 		return nil
 	}
 	h, st := x.h, x.h.State()
@@ -667,14 +685,22 @@ func (x *Reviews) startBehind(ctx registry.Ctx, url string) error {
 	}
 	sandbox := sessionkit.DefaultSandbox(h.Options())
 	return plugin.RunSlow(ctx, h, plugin.Slow{ID: "reviews.start:" + url, Doing: "Starting a review of " + name},
-		func(ctx context.Context) (struct{}, error) {
+		func(ctx context.Context) (bool, error) {
 			provider, model := kit.DefaultAgent(st, w.ProviderInfo(ctx))
+			if provider == "" {
+				return false, nil
+			}
 			a := sessionkit.SpecArgs(core.SessionSpec{Kind: core.KindReview, PR: url, Provider: provider, Model: model, Sandbox: sandbox})
-			a["background"] = true
-			return struct{}{}, plugin.Await(ctx, func(ctx registry.Ctx) error { return h.Run(ctx, "session.start", a) })
+			if background {
+				a["background"] = true
+			}
+			return true, plugin.Await(ctx, func(ctx registry.Ctx) error { return h.Run(ctx, "session.start", a) })
 		},
-		func(registry.Ctx, struct{}) error {
-			if se, ok := prSession(h, url); ok {
+		func(ctx registry.Ctx, started bool) error {
+			if !started {
+				return h.Run(ctx, "session.new", registry.Args{"kind": string(core.KindReview), "pr": url})
+			}
+			if se, ok := prSession(h, url); ok && background {
 				h.Notify(core.Notice{ID: "reviews.started:" + url, Severity: core.SevInfo, Source: "reviews", Text: "Reviewing " + name + " in the background",
 					Actions: open(se)})
 			}
@@ -733,7 +759,7 @@ func (x *Reviews) source() uireg.PickerSource {
 					draw.PreviewField(c, "pr", q.Key())
 					draw.PreviewField(c, "author", q.Author)
 					draw.PreviewField(c, "asked", askedWhom(*q))
-					hint := "↵ starts a review: the launcher on Review PR"
+					hint := "↵ starts a review on your defaults · ⌥↵ with options"
 					if r.se != nil {
 						draw.PreviewField(c, "session", r.se.Name())
 						hint = "↵ continues it in " + r.se.Name()

@@ -50,7 +50,6 @@ const (
 type Workspace struct {
 	kit.Disposer
 	h    plugin.Host
-	open bool
 	tab  int
 	by   map[core.SessionID]*wsState
 	dirs *draw.DirTree // the files tab's folders
@@ -80,12 +79,7 @@ func (x *Workspace) Activate(_ context.Context, h plugin.Host) error {
 	for _, c := range x.commands() {
 		x.Add(h.Command(c))
 	}
-	if sessionkit.HasSessions(x.h) {
-		x.Add(h.Contribute(uireg.RailEntry{Name: "workspace", Icon: "workspace", Title: "Workspace", Command: "workspace.open", Order: 75,
-			Active: func(string) bool { return x.open }}))
-	}
-	x.Add(h.Contribute(kit.PagePlace("workspace", "Workspace", "workspace.open", &x.open)))
-	x.Add(h.View(kit.OverlayPrefix+"workspace", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "workspace", Fn: x.page} })))
+	x.Add(h.View(kit.WorkspaceView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "workspace", Fn: x.page} })))
 	return nil
 }
 
@@ -102,7 +96,7 @@ func (x *Workspace) commands() []registry.Command {
 		{ID: "workspace.open", Grant: registry.Open, Title: "Show where the session in front's agent works, its sandbox and image, and what it may do: {tab} overview, files, image, build log or permissions",
 			Available: inFront,
 			Args:      []registry.Arg{registry.StringArg("tab")},
-			Run: func(_ registry.Ctx, a registry.Args) error {
+			Run: func(ctx registry.Ctx, a registry.Args) error {
 				if t := a.String("tab"); t != "" {
 					i := slices.Index(wsTabs, t)
 					if i < 0 {
@@ -110,8 +104,7 @@ func (x *Workspace) commands() []registry.Command {
 					}
 					x.tab = i
 				}
-				x.open = true
-				return nil
+				return h.Run(ctx, "view.open", registry.Args{"id": kit.WorkspaceView, "place": "tab", "title": "Workspace"})
 			}},
 		{ID: "workspace.image.rebuild", Grant: string(plugin.CapSessionControl), Title: "Build the sandbox image of {id}, the session in front by default, again without the cache, then restart its agent on it",
 			Available: inFront, Args: []registry.Arg{registry.StringArg("id")}, Run: func(_ registry.Ctx, a registry.Args) error { return x.rebuild(session(a)) }},
@@ -220,13 +213,15 @@ func (x *Workspace) run(id string, a registry.Args) {
 	kit.RunOrNotify(x.h, "workspace", id, a)
 }
 
-// The page.
+// The tab.
 
+// page is the Workspace tab: the session in front's.
 func (x *Workspace) page(c *ui.Ctx) {
-	if !x.open || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
-	widget.Page(c, "workspace", &x.open, widget.PageOpts{KeyMode: WorkspaceKeyMode, Label: "Workspace page", Help: workspaceHelp},
+	c.Column("workspace", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Focusable: true, KeyMode: WorkspaceKeyMode, Role: ui.RoleRegion, Label: "Workspace",
+		Help: workspaceHelp},
 		func(c *ui.Ctx) {
 			se, ok := x.h.State().Session(x.h.State().Focus)
 			if !ok {
@@ -296,9 +291,6 @@ func (x *Workspace) header(c *ui.Ctx, s core.SessionState, st *wsState) {
 			default:
 				widget.Chip(c, "where", ws.Backend+" · stopped", th.C(theme.FgFaint), workspaceHelp)
 			}
-		}
-		if widget.Button(c, "close", "Close", widget.ButtonOpts{Key: "esc", Help: workspaceHelp}) {
-			x.open = false
 		}
 	})
 }
@@ -387,7 +379,6 @@ func (x *Workspace) overview(c *ui.Ctx, s core.SessionState, st *wsState, ws hos
 			c.Text("t", "Archive it to keep its history, or delete it.", widget.UIFont(12, th.C(theme.FgMuted)))
 		})
 		if widget.Button(c, "end", "End session…", widget.ButtonOpts{Help: kit.EndHelp}) {
-			x.open = false
 			x.run("session.end", registry.Args{"id": string(s.ID)})
 		}
 	})
@@ -434,11 +425,9 @@ func (x *Workspace) actions(c *ui.Ctx, s core.SessionState, st *wsState, ws host
 		}
 		c.Box("gap", ui.Style{W: ui.Px(8)}, nil)
 		if widget.Button(c, "term", "Sandbox terminal", widget.ButtonOpts{Disabled: !ws.Running, Help: workspaceHelp}) {
-			x.open = false
 			x.run("term.open", registry.Args{"dir": ws.Root})
 		}
 		if widget.Button(c, "hostterm", "Host terminal", widget.ButtonOpts{Help: workspaceHelp}) {
-			x.open = false
 			x.run("term.host.open", registry.Args{"dir": ws.Root})
 		}
 	})
@@ -505,7 +494,6 @@ func (x *Workspace) files(c *ui.Ctx, st *wsState, ws hostapi.Workspace) {
 		x.dirs.ReadOpened(res.Toggled, "")
 	}
 	if p := x.dirs.Path(res.Activated, ""); p != "" {
-		x.open = false
 		x.run("editor.open", registry.Args{"path": p})
 	}
 }

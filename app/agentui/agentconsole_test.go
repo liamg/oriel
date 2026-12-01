@@ -152,7 +152,7 @@ func TestQuestionCardAnswers(t *testing.T) {
 	if d := waitDecision(t, ch); d.Answers[q] != "Not yet" {
 		t.Errorf("answered %+v", d)
 	}
-	r.WaitGone(q)
+	answered(t, r, "Not yet")
 }
 
 // Interrupt in the console's header interrupts the agent's turn.
@@ -236,7 +236,7 @@ func TestALostLoginLogsInFromTheAgentsTerminal(t *testing.T) {
 	r.TypeKeys("<Esc>")
 	r.WaitGone("Signed out: OAuth token revoked")
 
-	r.ClickText("Log in")
+	r.ClickAccessIn("Fake needs you to log in", "Log in l") // the login's card, at the top of the window
 	apptest.Poll(t, "/login typed in the agent's terminal", func() bool { return strings.Contains(a.Term().Shown(), "/login\r") })
 	r.WaitGone("needs you to log in")
 	r.WaitGone("signed out")

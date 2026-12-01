@@ -138,15 +138,16 @@ func (x *Repos) shown() []core.Repo {
 	return rs
 }
 
+// page is the Repos section of Home.
 func (x *Repos) page(c *ui.Ctx) {
-	if !x.open || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
 	rows := x.shown()
 	if _, ok := x.find(string(x.sel)); !ok && len(rows) > 0 {
 		x.sel = rows[0].ID
 	}
-	widget.Page(c, "repos", &x.open, widget.PageOpts{KeyMode: ReposKeyMode, Label: "Repos page", Help: "agent/repos#page"}, func(c *ui.Ctx) {
+	c.Column("repos", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 		th := c.Theme()
 		x.header(c)
 		c.Row("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
@@ -190,9 +191,6 @@ func (x *Repos) header(c *ui.Ctx) {
 		}
 		if widget.Button(c, "scan", "Scan for repos", widget.ButtonOpts{Busy: x.scanning, BusyLabel: "Scanning", Help: "agent/repos#discovery"}) {
 			x.run("repos.scan", nil)
-		}
-		if widget.Button(c, "close", "Close", widget.ButtonOpts{Key: "esc", Help: "agent/repos#page"}) {
-			x.open = false
 		}
 	})
 	widget.Rule(c, "rule")

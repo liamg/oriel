@@ -15,7 +15,8 @@ last one it had. Resting on **COST · EST.** says when cost.dev last updated the
 
 ## Global stats {#page}
 
-`:Stats` or `⌘⇧S`, or **Stats** in the sidebar: every session, grouped by repo.
+A section of [Home](shell/home): `:Stats` or `⌘⇧S`, or **Stats** in Home's column, with today's cost beside it. Every
+session, grouped by repo.
 
 ## Oriel and outside it {#origin}
 
@@ -24,7 +25,7 @@ Oriel also reads every transcript Claude Code and Codex keep on this machine (`~
 counts too. A transcript an Oriel session owns is that session's; any other is a session **outside Oriel**, named by
 its first prompt and its repo taken from where it ran. Nothing is counted twice.
 
-**ALL**, **ORIEL** and **OUTSIDE** in the toolbar (`:Stats origin=outside`) keep the page to one side; grouping by
+**ALL**, **ORIEL** and **OUTSIDE** in the toolbar (`:Stats origin=outside`) keep it to one side; grouping by
 origin (`g` `o`) stacks the two day by day. The Tokens tile says how much of the range was outside Oriel, and in the
 sessions table an outside one is marked **outside**.
 
@@ -73,7 +74,7 @@ The groups with their share and the last 30 days. `j`/`k` move, `⏎` or a click
 
 ## Session stats {#session}
 
-`:Stats session`, the cost in the session stats box, or **Session stats** on the page filtered to one session (a
+`:Stats session`, the cost in the session stats box, or **Session stats** in Stats filtered to one session (a
 session outside Oriel too): one session as a main tab. Its cost over its life by token
 kind with idle gaps, turns and compactions marked, its cost per repo, models, tools with errors and timings, hours
 and effort.

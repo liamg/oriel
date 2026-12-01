@@ -5,547 +5,524 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-clip 101.9375,0 1144.3063x50 r 0
-  path 9 segments fill #0c0c0b
+path 9 segments fill #0c0c0b
+text "Home" @113.9375,21.54712 #ece6d8 Inter 12.5
+text "⌘0" @113.9375,38.42 #4f4a40 JetBrains Mono 9.5
+clip 164.9375,0 954.66565x50 r 0
   path 6 segments stroke 1.5 #232220
   path 25 segments stroke 1.5 #4cc9f0
-  text "pricing-rounding" @141.9375,25.54712 #ece6d8 Inter 12.5
-  text "work" @139.9375,42.600002 #7c7566 JetBrains Mono 10
-  text "⌘1" @170.9375,42.42 #4f4a40 JetBrains Mono 9.5
-  text "+" @282.39844,33.356 #7c7566 JetBrains Mono 12.1
+  text "pricing-rounding" @204.9375,25.54712 #b3ab99 Inter 12.5
+  text "work" @202.9375,42.600002 #7c7566 JetBrains Mono 10
+  text "⌘1" @233.9375,42.42 #4f4a40 JetBrains Mono 9.5
+  text "+" @342.08594,33.356 #7c7566 JetBrains Mono 12.1
 pop
-rect 1260.2438,13 209.9375x24 radius 5 stroke 1 #332f27
-text "5H" @1268.2438,28.779999 #7c7566 JetBrains Mono 10.5
-rect 1289.4313,23 44x4 fill #24221d radius 2
-rect 1289.4313,23 16.71997x4 fill #ff9b45 radius 2
-text "38%" @1341.4313,28.779999 #ece6d8 JetBrains Mono 10.5
-text "WK" @1369.2125,28.779999 #7c7566 JetBrains Mono 10.5
-rect 1390.4,23 44x4 fill #24221d radius 2
-rect 1390.4,23 31.23999x4 fill #ff9b45 radius 2
-text "71%" @1442.4,28.779999 #ece6d8 JetBrains Mono 10.5
-text "INBOX" @1488.1813,28.779999 #b3ab99 JetBrains Mono 10.5
+path 6 segments fill #060606
+path 6 segments stroke 1.4 #ffd23f
+effect glow 1145.0032,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+effect glow 1148.9032,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+path 2 segments stroke 0.8 #ffd23f
+rect 1175.6031,13 209.9375x24 radius 5 stroke 1 #332f27
+text "5H" @1183.6031,28.779999 #7c7566 JetBrains Mono 10.5
+rect 1204.7906,23 44x4 fill #24221d radius 2
+rect 1204.7906,23 16.71997x4 fill #ff9b45 radius 2
+text "38%" @1256.7906,28.779999 #ece6d8 JetBrains Mono 10.5
+text "WK" @1284.5719,28.779999 #7c7566 JetBrains Mono 10.5
+rect 1305.7594,23 44x4 fill #24221d radius 2
+rect 1305.7594,23 31.23999x4 fill #ff9b45 radius 2
+text "71%" @1357.7594,28.779999 #ece6d8 JetBrains Mono 10.5
+rect 1399.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
+text "nothing needs you" @1408.5406,29.365234 #7c7566 Inter 12
 rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
 text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
-rect 0,50 224x924 fill #0c0c0b
-clip 0,50 223x924 r 0
-  clip 12,57.73 157x12.539997 r 0
-    text "PROJECTS" @12,67.42 #7c7566 JetBrains Mono 9.5
-  pop
-  text "+" @179.70312,67.96 #7c7566 JetBrains Mono 11
-  text "«" @203.70312,67.96 #7c7566 JetBrains Mono 11
-  rect 0,78 223x1 fill #24221d
-  rect 0,83 223x39.72 fill #1d160f
-  text "▾" @10,99.22 #7c7566 JetBrains Mono 11
-  rect 25,91.26 8x8 fill #4cc9f0 radius 2
-  text "pricing" @39,99.22 #ece6d8 JetBrains Mono 11
-  rect 196.1875,88.32 18.8125x13.879997 radius 3 stroke 1 #332f27
-  text "⌃1" @200.1875,98.5 #7c7566 JetBrains Mono 9
-  clip 10,104.520004 205x13.199997 r 0
-    text "tester/s0000008" @25,114.72 #7c7566 JetBrains Mono 10
-    text "·" @119,114.72 #7c7566 JetBrains Mono 10
-    text "clean" @129,114.72 #7c7566 JetBrains Mono 10
-  pop
-  path 7 segments stroke 1.25 #7c7566
-  text "Explorer" @54,138.58524 #b3ab99 Inter 12
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Search" @54,161.58524 #b3ab99 Inter 12
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Git" @54,184.58524 #b3ab99 Inter 12
-  path 3 segments stroke 1.25 #7c7566
-  text "Tests" @54,207.58524 #b3ab99 Inter 12
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Debug" @54,230.58524 #b3ab99 Inter 12
-  text "▸" @10,253.94 #7c7566 JetBrains Mono 11
-  rect 25,245.98 8x8 fill #b98aff radius 2
-  text "billing-ui" @39,253.94 #b3ab99 JetBrains Mono 11
-  rect 196.1875,243.04001 18.8125x13.880005 radius 3 stroke 1 #332f27
-  text "⌃2" @200.1875,253.22 #7c7566 JetBrains Mono 9
-  clip 10,259.24 205x13.200012 r 0
-    text "tester/s0000008" @25,269.44 #7c7566 JetBrains Mono 10
-    text "·" @119,269.44 #7c7566 JetBrains Mono 10
-    text "clean" @129,269.44 #7c7566 JetBrains Mono 10
-  pop
-  rect 10,282.44 203x1 fill #332f27
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 4 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  text "Requests" @33,304.30524 #b3ab99 Inter 12
-  path 5 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Agent console" @33,327.30524 #b3ab99 Inter 12
-  path 7 segments stroke 1.25 #7c7566
-  path 3 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Workspace" @33,350.30524 #b3ab99 Inter 12
-  rect 10,807.00006 203x1 fill #332f27
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 4 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Repos" @33,828.8653 #b3ab99 Inter 12
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 3 segments stroke 1.25 #7c7566
-  path 3 segments stroke 1.25 #7c7566
-  text "Reviews" @33,851.8653 #b3ab99 Inter 12
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Stats" @33,874.8653 #b3ab99 Inter 12
-  text "$38.51 today" @141,874.1001 #7c7566 JetBrains Mono 10
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Usage" @33,897.8653 #b3ab99 Inter 12
-  text "wk 71%" @177,897.1001 #7c7566 JetBrains Mono 10
-  path 5 segments stroke 1.25 #7c7566
-  path 4 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 5 segments stroke 1.25 #7c7566
-  text "Jobs" @33,920.8653 #b3ab99 Inter 12
-  path 6 segments fill #060606
-  path 6 segments stroke 1.1374999 #ffd23f
-  effect glow 16.3875,937.7938 1.0562496x2.9249878 blur 1.625 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  effect glow 19.55625,937.7938 1.0562496x2.9249878 blur 1.625 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  path 2 segments stroke 0.8 #ffd23f
-  text "Ori" @33,943.8653 #b3ab99 Inter 12
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Settings" @33,966.8653 #b3ab99 Inter 12
+rect 0,50 232x924 fill #0c0c0b
+path 5 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+clip 40,69.135254 178x15.729492 r 0
+  text "Now" @40,81.729004 #b3ab99 Inter 13
 pop
-rect 223,50 1x924 fill #24221d
-rect 224,50 1376x924 fill #060606
+path 6 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 3 segments stroke 1.2727273 #b3ab99
+path 3 segments stroke 1.2727273 #b3ab99
+clip 40,105.135254 178x15.729492 r 0
+  text "Reviews" @40,117.729004 #b3ab99 Inter 13
+pop
+path 6 segments stroke 1.2727273 #b3ab99
+path 3 segments stroke 1.2727273 #b3ab99
+path 3 segments stroke 1.2727273 #b3ab99
+clip 40,141.13525 178x15.729492 r 0
+  text "Tickets" @40,153.729 #b3ab99 Inter 13
+pop
+path 5 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+clip 40,177.13525 162x15.729492 r 0
+  text "Sessions" @40,189.729 #b3ab99 Inter 13
+pop
+text "8" @212,188.59999 #7c7566 JetBrains Mono 10
+path 5 segments stroke 1.2727273 #b3ab99
+path 4 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 5 segments stroke 1.2727273 #b3ab99
+clip 40,213.13525 178x15.729492 r 0
+  text "Jobs" @40,225.729 #b3ab99 Inter 13
+pop
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 4 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+clip 40,249.13525 126x15.729492 r 0
+  text "Repos" @40,261.729 #b3ab99 Inter 13
+pop
+text "6 repos" @176,260.6 #7c7566 JetBrains Mono 10
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+clip 40,285.13525 96x15.729492 r 0
+  text "Stats" @40,297.729 #b3ab99 Inter 13
+pop
+text "$38.51 today" @146,296.6 #7c7566 JetBrains Mono 10
+rect 0,312 232x34 fill #1f1c0f
+rect 0,312 2x34 fill #ffd23f
+path 2 segments stroke 1.2727273 #ece6d8
+path 2 segments stroke 1.2727273 #ece6d8
+path 2 segments stroke 1.2727273 #ece6d8
+clip 40,321.13525 132x15.729492 r 0
+  text "Usage" @40,333.729 #ece6d8 Inter 13
+pop
+text "wk 71%" @182,332.6 #7c7566 JetBrains Mono 10
+text "ORIEL" @16,375.69 #7c7566 JetBrains Mono 9.5
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 4 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+clip 40,395.67526 178x15.729492 r 0
+  text "Plugins" @40,408.269 #b3ab99 Inter 13
+pop
+path 6 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+clip 40,431.67526 178x15.729492 r 0
+  text "Settings" @40,444.269 #b3ab99 Inter 13
+pop
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+clip 40,467.67526 178x15.729492 r 0
+  text "Performance" @40,480.269 #b3ab99 Inter 13
+pop
+path 5 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+text "Ori" @40,918.729 #b3ab99 Inter 13
+path 2 segments stroke 1.2727273 #b3ab99
+path 2 segments stroke 1.2727273 #b3ab99
+path 6 segments stroke 1.2727273 #b3ab99
+text "Help" @40,952.729 #b3ab99 Inter 13
+rect 232,50 1x924 fill #24221d
+rect 233,50 1367x924 fill #060606
+rect 233,50 1367x42 fill #0c0c0b
+text "USAGE" @251,75.844 #ece6d8 Space Grotesk 14
+text "plan windows · 2 accounts · Wed Oct 14 12:17" @309.51874,74.96 #7c7566 JetBrains Mono 11
+text "read just now" @1338.3438,74.96 #7c7566 JetBrains Mono 11
+rect 1436.0625,58 84.75x26 fill #191815 radius 6 stroke 1 #332f27
+text "Refresh" @1446.0625,75.365234 #ece6d8 Inter 12
+rect 1496.8125,63.5 14x15 radius 3 stroke 1 #ece6d866
+text "r" @1500.8125,74.420006 #ece6d8cc JetBrains Mono 9.5
+rect 1532.8125,58 49.1875x26 fill #191815 radius 6 stroke 1 #332f27
+text "Stats" @1542.8125,75.365234 #ece6d8 Inter 12
+rect 233,92 1367x1 fill #24221d
+clip 233,93 1367x881 r 0
+  text "ACCOUNT" @251,122.420006 #4f4a40 JetBrains Mono 9.5
+  clip 312.31,107 415.11365x24 r 5
+    rect 312.31,107 193.56372x24 fill #1f1c0f
+    text "WORK · CLAUDE MAX" @322.31,122.420006 #ffd23f JetBrains Mono 9.5
+    rect 446.45996,112 49.413757x14 radius 3 stroke 1 #ffd23f73
+    text "MAX 20×" @450.45996,122.06 #ffd23f JetBrains Mono 8.5
+    text "ADA@EXAMPLE.COM · CHATGPT PRO" @515.8737,122.420006 #7c7566 JetBrains Mono 9.5
+  pop
+  rect 312.31,107 415.11365x24 radius 5 stroke 1 #332f27
+  rect 251,145.57 18x18 fill #ff9b45d9 radius 4
+  text "C" @257.29688,157.63 #060606 JetBrains Mono 8.5
+  text "Claude Max" @279,159.76 #ece6d8 Space Grotesk 15
+  rect 373.01562,146.3 59.98999x16.539993 fill #ff9b4512 radius 10 stroke 1 #ff9b4559
+  text "MAX 20×" @380.01562,157.99 #ff9b45 JetBrains Mono 9.5
+  text "Work" @443.0056,158.35 #b3ab99 JetBrains Mono 10.5
+  text "claude-opus-4-7 · claude-sonnet-4-6 · 7 sessions" @479.3806,158.35 #7c7566 JetBrains Mono 10.5
+  text "windows from /usage, through the Oriel mod" @1264,158.17 #4f4a40 JetBrains Mono 10
+  text " · just now" @1516,158.17 #4f4a40 JetBrains Mono 10
+  rect 251,174.14 435.66663x173.16798 fill #0c0c0b radius 8 stroke 1 #24221d
+  text "5-HOUR WINDOW" @265,194.49 #b3ab99 JetBrains Mono 9.5
+  text "resets 14:40" @513.0104,194.85 #ece6d8 JetBrains Mono 10.5
+  text "· in 2h 23m" @600.1354,194.85 #4f4a40 JetBrains Mono 10.5
+  text "38%" @265,233.552 #ffd23f Space Grotesk 28
+  text "used · opened 09:40" @328.5,238.578 #7c7566 JetBrains Mono 10.5
+  rect 265,249.728 407.66663x10 fill #191815 radius 2
+  clip 419.91333,249.728 136.02478x10 r 0
+    path 60 segments stroke 1.5 #343330
+  pop
+  rect 265,249.728 154.91333x10 fill #ffd23f radius 2
+  rect 418.91333,247.728 2x14 fill #ece6d8
+  text "0" @265,277.928 #4f4a40 JetBrains Mono 10
+  text "at reset ≈ 71" @423.8333,277.928 #4f4a40 JetBrains Mono 10
+  text "100" @654.6666,277.928 #4f4a40 JetBrains Mono 10
+  text "BURN" @265,299.60797 #4f4a40 JetBrains Mono 9.5
+  text "14.0%/h" @304.32,300.14798 #ece6d8 JetBrains Mono 11
+  text "over the last 30 min" @360.47626,299.96796 #7c7566 JetBrains Mono 10.5
+  rect 265,311.448 407.66663x25.859985 fill #4fe0a012 radius 5 stroke 1 #4fe0a059
+  text "≈ 71% at the reset · won't run out" @275,328.158 #4fe0a0 JetBrains Mono 10.5
+  rect 698.6666,174.14 435.66663x190.028 fill #0c0c0b radius 8 stroke 1 #ff5f6d99
+  text "WEEKLY" @712.6666,194.49 #b3ab99 JetBrains Mono 9.5
+  text "resets Fri 09:00" @934.302,194.85 #ece6d8 JetBrains Mono 10.5
+  text "· in 1d 20h" @1047.802,194.85 #4f4a40 JetBrains Mono 10.5
+  text "71%" @712.6666,233.552 #ff9b45 Space Grotesk 28
+  text "used · since Fri Oct 9 09:00" @769.6666,238.578 #7c7566 JetBrains Mono 10.5
+  rect 712.6666,249.728 407.66663x10 fill #191815 radius 2
+  clip 1002.1099,249.728 118.22333x10 r 0
+    path 52 segments stroke 1.5 #ff5f6d80
+  pop
+  rect 712.6666,249.728 289.4433x10 fill #ff9b45 radius 2
+  rect 1001.1099,247.728 2x14 fill #ece6d8
+  text "0" @712.6666,277.928 #4f4a40 JetBrains Mono 10
+  text "full Thu 14:38" @1036.3333,277.928 #ff5f6d JetBrains Mono 10
+  text "BURN" @712.6666,299.60797 #4f4a40 JetBrains Mono 9.5
+  text "1.1%/h" @751.98663,300.14798 #ece6d8 JetBrains Mono 11
+  text "over the last 24h" @801.54913,299.96796 #7c7566 JetBrains Mono 10.5
+  text "· 0.6%/h over the week" @923.6429,299.96796 #7c7566 JetBrains Mono 10.5
+  rect 712.6666,311.448 407.66663x42.72 fill #ff5f6d12 radius 5 stroke 1 #ff5f6d59
+  text "at this rate the weekly window runs out Thu 14:38 · 18h" @722.6666,328.158 #ff5f6d JetBrains Mono 10.5
+  text "21m before the reset" @722.6666,345.01797 #ff5f6d JetBrains Mono 10.5
+  rect 1146.3333,174.14 435.66663x173.16798 fill #0c0c0b radius 8 stroke 1 #24221d
+  text "WEEKLY · OPUS" @1160.3333,194.49 #b3ab99 JetBrains Mono 9.5
+  text "resets Fri 09:00" @1381.9686,194.85 #ece6d8 JetBrains Mono 10.5
+  text "· in 1d 20h" @1495.4686,194.85 #4f4a40 JetBrains Mono 10.5
+  text "58%" @1160.3333,233.552 #b98aff Space Grotesk 28
+  text "used · opus only" @1223.6301,238.578 #7c7566 JetBrains Mono 10.5
+  rect 1160.3333,249.728 407.66663x10 fill #191815 radius 2
+  clip 1396.7799,249.728 162.75891x10 r 0
+    path 70 segments stroke 1.5 #343330
+  pop
+  rect 1160.3333,249.728 236.44666x10 fill #b98aff radius 2
+  rect 1395.7799,247.728 2x14 fill #ece6d8
+  text "0" @1160.3333,277.928 #4f4a40 JetBrains Mono 10
+  text "at reset ≈ 98" @1319.1666,277.928 #4f4a40 JetBrains Mono 10
+  text "100" @1549.9999,277.928 #4f4a40 JetBrains Mono 10
+  text "BURN" @1160.3333,299.60797 #4f4a40 JetBrains Mono 9.5
+  text "0.9%/h" @1199.6532,300.14798 #ece6d8 JetBrains Mono 11
+  text "over the last 24h" @1249.2157,299.96796 #7c7566 JetBrains Mono 10.5
+  text "· 0.5%/h over the week" @1371.3096,299.96796 #7c7566 JetBrains Mono 10.5
+  rect 1160.3333,311.448 407.66663x25.859985 fill #ff9b4512 radius 5 stroke 1 #ff9b4559
+  text "≈ 98% at the reset · tight" @1170.3333,328.158 #ff9b45 JetBrains Mono 10.5
+  rect 251,374.168 870.2656x232.86002 fill #0c0c0b radius 8 stroke 1 #24221d
+  text "WINDOW USAGE · LAST 7 DAYS" @263,393.518 #b3ab99 JetBrains Mono 9.5
+  text "↺ resets · dashed: at this rate" @463.58002,393.698 #4f4a40 JetBrains Mono 10
+  rect 769.3281,386.098 8x8 fill #6d5b20 radius 2
+  text "5-hour, peak per window" @782.3281,393.878 #b3ab99 JetBrains Mono 10.5
+  rect 945.9844,386.098 8x8 fill #ff9b45 radius 2
+  text "weekly" @958.9844,393.878 #b3ab99 JetBrains Mono 10.5
+  rect 1010.5469,386.098 8x8 fill #b98aff radius 2
+  text "weekly · opus" @1023.5469,393.878 #b3ab99 JetBrains Mono 10.5
+  rect 299,575.028 810.2656x0.5 fill #24221d
+  text "0%" @282.1875,573.028 #4f4a40 JetBrains Mono 9
+  rect 299,490.028 810.2656x0.5 fill #24221d
+  text "50%" @276.78125,493.618 #4f4a40 JetBrains Mono 9
+  rect 299,405.028 810.2656x0.5 fill #24221d
+  text "100%" @271.375,408.618 #4f4a40 JetBrains Mono 9
+  rect 299.5588,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 303.55026,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 307.54172,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 311.53317,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 315.52463,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 319.51608,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 323.50754,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 327.499,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 331.49045,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 335.4819,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 339.47336,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 343.4648,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 347.45627,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 351.44772,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 355.43918,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 359.43066,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 363.42212,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 367.41357,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 371.40503,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 375.39648,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 379.38794,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 383.3794,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 387.37085,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 391.3623,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 395.35376,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 399.3452,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 403.33667,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 407.32812,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 411.31958,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 415.31104,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 419.3025,537.628 2.8738403x37.400024 fill #6d5b20
+  rect 423.29395,537.628 2.8738403x37.400024 fill #6d5b20
+  rect 427.2854,537.628 2.8738403x37.400024 fill #6d5b20
+  rect 431.2769,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 435.26834,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 439.2598,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 443.25125,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 447.2427,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 451.23416,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 455.22562,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 459.21707,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 463.20853,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 467.19998,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 471.19144,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 475.1829,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 479.17435,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 483.1658,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 487.15726,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 491.1487,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 495.14017,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 499.13162,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 503.12308,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 507.11453,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 511.106,527.42804 2.8738708x47.599976 fill #6d5b20
+  rect 515.0974,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 519.08887,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 523.0803,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 527.0718,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 531.06323,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 535.0547,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 539.04614,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 543.0376,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 547.02905,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 551.0205,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 555.01196,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 559.0035,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 562.99493,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 566.9864,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 570.97784,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 574.9693,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 578.96075,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 582.9522,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 586.94366,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 590.9351,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 594.9266,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 598.918,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 602.9095,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 606.90094,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 610.8924,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 614.88385,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 618.8753,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 622.86676,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 626.8582,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 630.8497,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 634.8411,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 638.8326,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 642.82404,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 646.8155,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 650.80695,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 654.7984,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 658.78986,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 662.7813,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 666.77277,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 670.7642,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 674.7557,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 678.74713,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 682.7386,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 686.73004,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 690.7215,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 694.71295,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 698.7044,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 702.69586,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 706.6873,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 710.6788,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 714.6702,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 718.6617,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 722.65314,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 726.6446,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 730.63605,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 734.6275,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 738.61896,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 742.6104,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 746.60187,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 750.5933,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 754.5848,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 758.57623,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 762.5677,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 766.55914,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 770.5506,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 774.54205,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 778.5335,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 782.52496,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 786.5164,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 790.5079,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 794.4993,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 798.4908,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 802.48224,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 806.4737,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 810.46515,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 814.45667,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 818.4481,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 822.4396,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 826.431,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 830.4225,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 834.41394,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 838.4054,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 842.39685,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 846.3883,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 850.37976,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 854.3712,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 858.3627,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 862.3541,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 866.3456,530.828 2.8738403x44.200012 fill #6d5b20
+  rect 870.33704,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 874.3285,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 878.31995,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 882.3114,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 886.30286,527.42804 2.8738403x47.599976 fill #6d5b20
+  rect 890.2943,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 894.28577,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 898.2772,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 902.2687,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 906.26013,517.228 2.8738403x57.799988 fill #6d5b20
+  rect 910.2516,510.428 2.8738403x64.600006 fill #6d5b20
+  rect 914.24304,510.428 2.8738403x64.600006 fill #6d5b20
+  rect 918.2345,510.428 2.8738403x64.600006 fill #6d5b20
+  rect 922.22595,510.428 2.8738403x64.600006 fill #6d5b20
+  path 157 segments stroke 1.5 #ff9b45
+  path 108 segments stroke 1.5 #ff9b45
+  path 157 segments stroke 1.5 #b98aff
+  path 104 segments stroke 1.5 #b98aff
+  path 58 segments stroke 1 #ffd23f
+  text "↺ weekly · Fri 09:00" @435.7138,415.208 #ffd23f JetBrains Mono 9
+  path 58 segments stroke 1 #ff5f6d
+  text "full Thu 14:38" @1033.0232,415.208 #ff5f6d JetBrains Mono 9
+  rect 924.2938,405.028 1x170 fill #7c7566
+  text "now" @927.7938,415.208 #7c7566 JetBrains Mono 9
+  text "5h ↺" @263,584.208 #4f4a40 JetBrains Mono 9
+  rect 300.49573,577.028 1x6 fill #4f4a40
+  rect 320.453,577.028 1x6 fill #4f4a40
+  rect 340.41028,577.028 1x6 fill #4f4a40
+  rect 360.36758,577.028 1x6 fill #4f4a40
+  rect 380.32486,577.028 1x6 fill #4f4a40
+  rect 400.28214,577.028 1x6 fill #4f4a40
+  rect 420.2394,577.028 1x6 fill #4f4a40
+  rect 440.19672,577.028 1x6 fill #4f4a40
+  rect 452.17108,577.028 1x6 fill #4f4a40
+  rect 472.12836,577.028 1x6 fill #4f4a40
+  rect 492.08563,577.028 1x6 fill #4f4a40
+  rect 512.0429,577.028 1x6 fill #4f4a40
+  rect 532.0002,577.028 1x6 fill #4f4a40
+  rect 551.95746,577.028 1x6 fill #4f4a40
+  rect 571.9148,577.028 1x6 fill #4f4a40
+  rect 591.8721,577.028 1x6 fill #4f4a40
+  rect 611.82935,577.028 1x6 fill #4f4a40
+  rect 631.7866,577.028 1x6 fill #4f4a40
+  rect 651.7439,577.028 1x6 fill #4f4a40
+  rect 671.7012,577.028 1x6 fill #4f4a40
+  rect 691.65845,577.028 1x6 fill #4f4a40
+  rect 711.6157,577.028 1x6 fill #4f4a40
+  rect 731.573,577.028 1x6 fill #4f4a40
+  rect 751.5303,577.028 1x6 fill #4f4a40
+  rect 771.48755,577.028 1x6 fill #4f4a40
+  rect 791.4448,577.028 1x6 fill #4f4a40
+  rect 811.40216,577.028 1x6 fill #4f4a40
+  rect 831.35944,577.028 1x6 fill #4f4a40
+  rect 851.3167,577.028 1x6 fill #4f4a40
+  rect 871.274,577.028 1x6 fill #4f4a40
+  rect 891.23126,577.028 1x6 fill #4f4a40
+  rect 911.18854,577.028 1x6 fill #4f4a40
+  rect 931.1458,577.028 1x6 fill #4f4a40
+  rect 933.8068,577.028 1x6 fill #4f4a40
+  text "Thu 8" @335.37756,596.208 #4f4a40 JetBrains Mono 9
+  text "Fri 9" @431.17255,596.208 #4f4a40 JetBrains Mono 9
+  text "Sat 10" @524.26434,596.208 #4f4a40 JetBrains Mono 9
+  text "Sun 11" @620.0593,596.208 #4f4a40 JetBrains Mono 9
+  text "Mon 12" @715.85425,596.208 #4f4a40 JetBrains Mono 9
+  text "Tue 13" @811.64923,596.208 #4f4a40 JetBrains Mono 9
+  text "Wed 14" @907.44415,596.208 #4f4a40 JetBrains Mono 9
+  text "Thu 15" @1003.23914,596.208 #4f4a40 JetBrains Mono 9
+  rect 1133.2656,374.168 448.73438x306.71957 fill #0c0c0b radius 8 stroke 1 #24221d
+  text "BURNED THE WEEKLY WINDOW" @1145.2656,398.588 #b3ab99 JetBrains Mono 9.5
+  clip 1454.4,383.168 115.599976x24 r 5
+    rect 1488.3,383.168 33.900024x24 fill #1f1c0f
+    text "5H" @1464.4,398.588 #7c7566 JetBrains Mono 9.5
+    text "WK" @1498.3,398.588 #ffd23f JetBrains Mono 9.5
+    text "OPUS" @1532.2001,398.588 #7c7566 JetBrains Mono 9.5
+  pop
+  rect 1454.4,383.168 115.599976x24 radius 5 stroke 1 #332f27
+  text "since Fri 09:00 · by repo, multi-repo sessions split as in Stats" @1145.2656,425.368 #4f4a40 JetBrains Mono 10
+  clip 1145.2656,436.368 424.73438x14 r 3
+    rect 1145.2656,436.368 34.740723x14 fill #ff9b45
+    rect 1182.0063,436.368 15.573975x14 fill #4cc9f0
+    rect 1199.5803,436.368 17.562988x14 fill #b98aff
+    rect 1219.1433,436.368 12.095947x14 fill #5c8dff
+    rect 1233.2393,436.368 9.44873x14 fill #4fe0a0
+    rect 1244.6879,436.368 325.31213x14 fill #504e49
+  pop
+  rect 1145.2656,464.36798 8x8 fill #ff9b45 radius 2
+  text "api" @1161.2656,472.32797 #ece6d8 JetBrains Mono 11
+  text "2 sess" @1412.4375,472.32797 #b3ab99 JetBrains Mono 11
+  text "6pt" @1484.2188,472.32797 #b3ab99 JetBrains Mono 11
+  text "$24.60" @1530.4375,472.32797 #ece6d8 JetBrains Mono 11
+  rect 1145.2656,492.36798 8x8 fill #4cc9f0 radius 2
+  text "pricing" @1161.2656,500.32797 #ece6d8 JetBrains Mono 11
+  text "1 sess" @1412.4375,500.32797 #b3ab99 JetBrains Mono 11
+  text "3pt" @1484.2188,500.32797 #b3ab99 JetBrains Mono 11
+  text "$22.19" @1530.4375,500.32797 #ece6d8 JetBrains Mono 11
+  rect 1145.2656,520.368 8x8 fill #b98aff radius 2
+  text "billing-ui" @1161.2656,528.32794 #ece6d8 JetBrains Mono 11
+  text "2 sess" @1412.4375,528.32794 #b3ab99 JetBrains Mono 11
+  text "3pt" @1484.2188,528.32794 #b3ab99 JetBrains Mono 11
+  text "$14.33" @1530.4375,528.32794 #ece6d8 JetBrains Mono 11
+  rect 1145.2656,548.368 8x8 fill #5c8dff radius 2
+  text "web" @1161.2656,556.32794 #ece6d8 JetBrains Mono 11
+  text "2 sess" @1412.4375,556.32794 #b3ab99 JetBrains Mono 11
+  text "2pt" @1484.2188,556.32794 #b3ab99 JetBrains Mono 11
+  text "$9.77" @1537.0312,556.32794 #ece6d8 JetBrains Mono 11
+  rect 1145.2656,576.368 8x8 fill #4fe0a0 radius 2
+  text "admin-ui" @1161.2656,584.32794 #ece6d8 JetBrains Mono 11
+  text "1 sess" @1412.4375,584.32794 #b3ab99 JetBrains Mono 11
+  text "2pt" @1484.2188,584.32794 #b3ab99 JetBrains Mono 11
+  text "$8.26" @1537.0312,584.32794 #ece6d8 JetBrains Mono 11
+  rect 1145.2656,604.368 8x8 fill #504e49 radius 2
+  text "outside Oriel" @1161.2656,612.32794 #ece6d8 JetBrains Mono 11
+  text "" @1452,612.32794 #b3ab99 JetBrains Mono 11
+  text "56pt" @1477.625,612.32794 #b3ab99 JetBrains Mono 11
+  text "–" @1563.4062,612.32794 #ece6d8 JetBrains Mono 11
+  text "total" @1145.2656,640.32794 #ece6d8 JetBrains Mono 11
+  text "" @1452,640.32794 #b3ab99 JetBrains Mono 11
+  text "71pt" @1477.625,640.32794 #b3ab99 JetBrains Mono 11
+  text "" @1570,640.32794 #ece6d8 JetBrains Mono 11
+  text "pt: points of the window · $ est. from the price table" @1145.2656,666.22784 #4f4a40 JetBrains Mono 10
+  text "Open in Stats ›" @1485.2656,665.99304 #ffd23f Inter 12
+  rect 1485.2656,669.8876 84.734375x1 fill #ffd23fb3
+  rect 251,694.8876 1331x31.859985 radius 6 stroke 1 #332f27
+  text "How it's measured" @263,714.5976 #ece6d8 JetBrains Mono 10.5
+  text "Oriel reads each provider's own figures; nothing is prompted, so reading spends no tokens · burn is the slope over the last 30 min (5h) or 24h (weekly)" @381.09375,714.0876 #4f4a40 JetBrains Mono 10
+pop
 rect 0,974 1600x26 fill #0c0c0b
-text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11
-text "0" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
-text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
-text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
-rect 0,0 224x50 fill #060606
-rect 224,0 1376x974 fill #060606
-clip 224,0 1376x974 r 0
-  rect 224,0 1376x42 fill #0c0c0b
-  text "USAGE" @242,25.844 #ece6d8 Space Grotesk 14
-  text "plan windows · 2 accounts · Wed Oct 14 12:17" @300.51874,24.96 #7c7566 JetBrains Mono 11
-  text "read just now" @1241.75,24.96 #7c7566 JetBrains Mono 11
-  rect 1339.4688,8 84.75x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Refresh" @1349.4688,25.365234 #ece6d8 Inter 12
-  rect 1400.2188,13.5 14x15 radius 3 stroke 1 #ece6d866
-  text "r" @1404.2188,24.42 #ece6d8cc JetBrains Mono 9.5
-  rect 1436.2188,8 49.1875x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Stats" @1446.2188,25.365234 #ece6d8 Inter 12
-  rect 1497.4062,8 84.59375x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Close" @1507.4062,25.365234 #ece6d8 Inter 12
-  rect 1546,13.5 26x15 radius 3 stroke 1 #ece6d866
-  text "esc" @1550,24.42 #ece6d8cc JetBrains Mono 9.5
-  rect 224,42 1376x1 fill #24221d
-  clip 224,43 1376x931 r 0
-    text "ACCOUNT" @242,72.42 #4f4a40 JetBrains Mono 9.5
-    clip 303.31,57 415.11365x24 r 5
-      rect 303.31,57 193.56372x24 fill #1f1c0f
-      text "WORK · CLAUDE MAX" @313.31,72.42 #ffd23f JetBrains Mono 9.5
-      rect 437.45996,62 49.413757x14 radius 3 stroke 1 #ffd23f73
-      text "MAX 20×" @441.45996,72.06 #ffd23f JetBrains Mono 8.5
-      text "ADA@EXAMPLE.COM · CHATGPT PRO" @506.87372,72.42 #7c7566 JetBrains Mono 9.5
-    pop
-    rect 303.31,57 415.11365x24 radius 5 stroke 1 #332f27
-    rect 242,95.57 18x18 fill #ff9b45d9 radius 4
-    text "C" @248.29688,107.63 #060606 JetBrains Mono 8.5
-    text "Claude Max" @270,109.76 #ece6d8 Space Grotesk 15
-    rect 364.01562,96.3 59.98999x16.54 fill #ff9b4512 radius 10 stroke 1 #ff9b4559
-    text "MAX 20×" @371.01562,107.990005 #ff9b45 JetBrains Mono 9.5
-    text "Work" @434.0056,108.35 #b3ab99 JetBrains Mono 10.5
-    text "claude-opus-4-7 · claude-sonnet-4-6 · 7 sessions" @470.3806,108.35 #7c7566 JetBrains Mono 10.5
-    text "windows from /usage, through the Oriel mod" @1264,108.17 #4f4a40 JetBrains Mono 10
-    text " · just now" @1516,108.17 #4f4a40 JetBrains Mono 10
-    rect 242,124.14 438.66663x173.16798 fill #0c0c0b radius 8 stroke 1 #24221d
-    text "5-HOUR WINDOW" @256,144.49 #b3ab99 JetBrains Mono 9.5
-    text "resets 14:40" @507.0104,144.85 #ece6d8 JetBrains Mono 10.5
-    text "· in 2h 23m" @594.1354,144.85 #4f4a40 JetBrains Mono 10.5
-    text "38%" @256,183.552 #ffd23f Space Grotesk 28
-    text "used · opened 09:40" @319.5,188.578 #7c7566 JetBrains Mono 10.5
-    rect 256,199.728 410.66663x10 fill #191815 radius 2
-    clip 412.0533,199.728 137.02579x10 r 0
-      path 60 segments stroke 1.5 #343330
-    pop
-    rect 256,199.728 156.05331x10 fill #ffd23f radius 2
-    rect 411.0533,197.728 2x14 fill #ece6d8
-    text "0" @256,227.928 #4f4a40 JetBrains Mono 10
-    text "at reset ≈ 71" @416.3333,227.928 #4f4a40 JetBrains Mono 10
-    text "100" @648.6666,227.928 #4f4a40 JetBrains Mono 10
-    text "BURN" @256,249.608 #4f4a40 JetBrains Mono 9.5
-    text "14.0%/h" @295.32,250.148 #ece6d8 JetBrains Mono 11
-    text "over the last 30 min" @351.47626,249.968 #7c7566 JetBrains Mono 10.5
-    rect 256,261.448 410.66663x25.859985 fill #4fe0a012 radius 5 stroke 1 #4fe0a059
-    text "≈ 71% at the reset · won't run out" @266,278.158 #4fe0a0 JetBrains Mono 10.5
-    rect 692.6666,124.14 438.66663x190.028 fill #0c0c0b radius 8 stroke 1 #ff5f6d99
-    text "WEEKLY" @706.6666,144.49 #b3ab99 JetBrains Mono 9.5
-    text "resets Fri 09:00" @931.302,144.85 #ece6d8 JetBrains Mono 10.5
-    text "· in 1d 20h" @1044.802,144.85 #4f4a40 JetBrains Mono 10.5
-    text "71%" @706.6666,183.552 #ff9b45 Space Grotesk 28
-    text "used · since Fri Oct 9 09:00" @763.6666,188.578 #7c7566 JetBrains Mono 10.5
-    rect 706.6666,199.728 410.66663x10 fill #191815 radius 2
-    clip 998.2399,199.728 119.09332x10 r 0
-      path 52 segments stroke 1.5 #ff5f6d80
-    pop
-    rect 706.6666,199.728 291.5733x10 fill #ff9b45 radius 2
-    rect 997.2399,197.728 2x14 fill #ece6d8
-    text "0" @706.6666,227.928 #4f4a40 JetBrains Mono 10
-    text "full Thu 14:38" @1033.3333,227.928 #ff5f6d JetBrains Mono 10
-    text "BURN" @706.6666,249.608 #4f4a40 JetBrains Mono 9.5
-    text "1.1%/h" @745.98663,250.148 #ece6d8 JetBrains Mono 11
-    text "over the last 24h" @795.54913,249.968 #7c7566 JetBrains Mono 10.5
-    text "· 0.6%/h over the week" @917.6429,249.968 #7c7566 JetBrains Mono 10.5
-    rect 706.6666,261.448 410.66663x42.72 fill #ff5f6d12 radius 5 stroke 1 #ff5f6d59
-    text "at this rate the weekly window runs out Thu 14:38 · 18h 21m" @716.6666,278.158 #ff5f6d JetBrains Mono 10.5
-    text "before the reset" @716.6666,295.01797 #ff5f6d JetBrains Mono 10.5
-    rect 1143.3333,124.14 438.66663x173.16798 fill #0c0c0b radius 8 stroke 1 #24221d
-    text "WEEKLY · OPUS" @1157.3333,144.49 #b3ab99 JetBrains Mono 9.5
-    text "resets Fri 09:00" @1381.9686,144.85 #ece6d8 JetBrains Mono 10.5
-    text "· in 1d 20h" @1495.4686,144.85 #4f4a40 JetBrains Mono 10.5
-    text "58%" @1157.3333,183.552 #b98aff Space Grotesk 28
-    text "used · opus only" @1220.6301,188.578 #7c7566 JetBrains Mono 10.5
-    rect 1157.3333,199.728 410.66663x10 fill #191815 radius 2
-    clip 1395.5199,199.728 163.95667x10 r 0
-      path 70 segments stroke 1.5 #343330
-    pop
-    rect 1157.3333,199.728 238.18665x10 fill #b98aff radius 2
-    rect 1394.5199,197.728 2x14 fill #ece6d8
-    text "0" @1157.3333,227.928 #4f4a40 JetBrains Mono 10
-    text "at reset ≈ 98" @1317.6666,227.928 #4f4a40 JetBrains Mono 10
-    text "100" @1549.9999,227.928 #4f4a40 JetBrains Mono 10
-    text "BURN" @1157.3333,249.608 #4f4a40 JetBrains Mono 9.5
-    text "0.9%/h" @1196.6532,250.148 #ece6d8 JetBrains Mono 11
-    text "over the last 24h" @1246.2157,249.968 #7c7566 JetBrains Mono 10.5
-    text "· 0.5%/h over the week" @1368.3096,249.968 #7c7566 JetBrains Mono 10.5
-    rect 1157.3333,261.448 410.66663x25.859985 fill #ff9b4512 radius 5 stroke 1 #ff9b4559
-    text "≈ 98% at the reset · tight" @1167.3333,278.158 #ff9b45 JetBrains Mono 10.5
-    rect 242,324.168 879.2656x232.86002 fill #0c0c0b radius 8 stroke 1 #24221d
-    text "WINDOW USAGE · LAST 7 DAYS" @254,343.518 #b3ab99 JetBrains Mono 9.5
-    text "↺ resets · dashed: at this rate" @454.58002,343.698 #4f4a40 JetBrains Mono 10
-    rect 769.3281,336.098 8x8 fill #6d5b20 radius 2
-    text "5-hour, peak per window" @782.3281,343.878 #b3ab99 JetBrains Mono 10.5
-    rect 945.9844,336.098 8x8 fill #ff9b45 radius 2
-    text "weekly" @958.9844,343.878 #b3ab99 JetBrains Mono 10.5
-    rect 1010.5469,336.098 8x8 fill #b98aff radius 2
-    text "weekly · opus" @1023.5469,343.878 #b3ab99 JetBrains Mono 10.5
-    rect 290,525.028 819.2656x0.5 fill #24221d
-    text "0%" @273.1875,523.028 #4f4a40 JetBrains Mono 9
-    rect 290,440.028 819.2656x0.5 fill #24221d
-    text "50%" @267.78125,443.618 #4f4a40 JetBrains Mono 9
-    rect 290,355.028 819.2656x0.5 fill #24221d
-    text "100%" @262.375,358.618 #4f4a40 JetBrains Mono 9
-    rect 290.565,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 294.6008,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 298.6366,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 302.67236,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 306.70816,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 310.74396,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 314.77975,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 318.81555,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 322.85132,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 326.88712,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 330.9229,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 334.9587,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 338.9945,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 343.03027,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 347.06607,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 351.10187,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 355.13766,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 359.17346,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 363.20923,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 367.24506,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 371.28082,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 375.31662,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 379.35242,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 383.3882,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 387.424,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 391.45978,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 395.49557,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 399.53137,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 403.56717,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 407.60297,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 411.63873,487.62802 2.9057617x37.399994 fill #6d5b20
-    rect 415.67453,487.62802 2.9057617x37.399994 fill #6d5b20
-    rect 419.71033,487.62802 2.9057617x37.399994 fill #6d5b20
-    rect 423.74612,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 427.78192,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 431.8177,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 435.8535,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 439.88928,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 443.92508,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 447.96088,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 451.99664,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 456.03247,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 460.06824,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 464.10403,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 468.13983,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 472.1756,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 476.21143,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 480.2472,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 484.283,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 488.3188,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 492.35455,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 496.39038,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 500.42615,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 504.46194,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 508.49774,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 512.5335,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 516.56934,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 520.6051,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 524.6409,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 528.6767,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 532.71246,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 536.7483,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 540.78406,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 544.8199,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 548.85565,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 552.8914,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 556.92725,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 560.963,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 564.99884,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 569.0346,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 573.0704,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 577.1062,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 581.14197,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 585.1778,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 589.21356,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 593.2493,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 597.28516,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 601.321,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 605.35675,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 609.3925,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 613.4283,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 617.4641,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 621.49994,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 625.5357,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 629.5715,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 633.60724,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 637.64307,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 641.6789,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 645.71466,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 649.7504,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 653.7862,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 657.822,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 661.85785,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 665.8936,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 669.9294,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 673.96515,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 678.001,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 682.0368,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 686.0726,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 690.10834,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 694.1441,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 698.17993,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 702.21576,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 706.2515,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 710.2873,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 714.32306,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 718.3589,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 722.3947,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 726.4305,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 730.46625,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 734.502,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 738.53784,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 742.57367,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 746.60944,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 750.6452,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 754.68097,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 758.7168,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 762.7526,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 766.7884,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 770.82416,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 774.86,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 778.89575,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 782.9316,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 786.96735,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 791.0031,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 795.03894,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 799.0747,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 803.11053,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 807.1463,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 811.18207,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 815.2179,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 819.25366,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 823.2895,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 827.32526,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 831.361,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 835.39685,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 839.4326,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 843.46844,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 847.5042,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 851.54,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 855.5758,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 859.6116,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 863.6474,480.828 2.9057617x44.200012 fill #6d5b20
-    rect 867.68317,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 871.71893,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 875.75476,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 879.7905,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 883.82635,477.428 2.9057617x47.600006 fill #6d5b20
-    rect 887.8621,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 891.89795,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 895.9337,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 899.9695,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 904.0053,467.22803 2.9057617x57.799988 fill #6d5b20
-    rect 908.0411,460.428 2.9057617x64.600006 fill #6d5b20
-    rect 912.0769,460.428 2.9057617x64.600006 fill #6d5b20
-    rect 916.1127,460.428 2.9057617x64.600006 fill #6d5b20
-    rect 920.14844,460.428 2.9057617x64.600006 fill #6d5b20
-    path 157 segments stroke 1.5 #ff9b45
-    path 104 segments stroke 1.5 #ff9b45
-    path 157 segments stroke 1.5 #b98aff
-    path 106 segments stroke 1.5 #b98aff
-    path 58 segments stroke 1 #ffd23f
-    text "↺ weekly · Fri 09:00" @428.199,365.208 #ffd23f JetBrains Mono 9
-    path 58 segments stroke 1 #ff5f6d
-    text "full Thu 14:38" @1032.1431,365.208 #ff5f6d JetBrains Mono 9
-    rect 922.2449,355.028 1x170 fill #7c7566
-    text "now" @925.7449,365.208 #7c7566 JetBrains Mono 9
-    text "5h ↺" @254,534.208 #4f4a40 JetBrains Mono 9
-    rect 291.51788,527.028 1x6 fill #4f4a40
-    rect 311.69684,527.028 1x6 fill #4f4a40
-    rect 331.8758,527.028 1x6 fill #4f4a40
-    rect 352.05478,527.028 1x6 fill #4f4a40
-    rect 372.23373,527.028 1x6 fill #4f4a40
-    rect 392.4127,527.028 1x6 fill #4f4a40
-    rect 412.59164,527.028 1x6 fill #4f4a40
-    rect 432.7706,527.028 1x6 fill #4f4a40
-    rect 444.878,527.028 1x6 fill #4f4a40
-    rect 465.05695,527.028 1x6 fill #4f4a40
-    rect 485.2359,527.028 1x6 fill #4f4a40
-    rect 505.41486,527.028 1x6 fill #4f4a40
-    rect 525.5938,527.028 1x6 fill #4f4a40
-    rect 545.77277,527.028 1x6 fill #4f4a40
-    rect 565.9517,527.028 1x6 fill #4f4a40
-    rect 586.1307,527.028 1x6 fill #4f4a40
-    rect 606.30963,527.028 1x6 fill #4f4a40
-    rect 626.4886,527.028 1x6 fill #4f4a40
-    rect 646.66754,527.028 1x6 fill #4f4a40
-    rect 666.8465,527.028 1x6 fill #4f4a40
-    rect 687.02545,527.028 1x6 fill #4f4a40
-    rect 707.2044,527.028 1x6 fill #4f4a40
-    rect 727.38336,527.028 1x6 fill #4f4a40
-    rect 747.5623,527.028 1x6 fill #4f4a40
-    rect 767.7413,527.028 1x6 fill #4f4a40
-    rect 787.9202,527.028 1x6 fill #4f4a40
-    rect 808.0992,527.028 1x6 fill #4f4a40
-    rect 828.27814,527.028 1x6 fill #4f4a40
-    rect 848.4571,527.028 1x6 fill #4f4a40
-    rect 868.63605,527.028 1x6 fill #4f4a40
-    rect 888.815,527.028 1x6 fill #4f4a40
-    rect 908.99396,527.028 1x6 fill #4f4a40
-    rect 929.1729,527.028 1x6 fill #4f4a40
-    rect 931.86346,527.028 1x6 fill #4f4a40
-    text "Thu 8" @326.93176,546.208 #4f4a40 JetBrains Mono 9
-    text "Fri 9" @423.79077,546.208 #4f4a40 JetBrains Mono 9
-    text "Sat 10" @517.94666,546.208 #4f4a40 JetBrains Mono 9
-    text "Sun 11" @614.80566,546.208 #4f4a40 JetBrains Mono 9
-    text "Mon 12" @711.6646,546.208 #4f4a40 JetBrains Mono 9
-    text "Tue 13" @808.5236,546.208 #4f4a40 JetBrains Mono 9
-    text "Wed 14" @905.3826,546.208 #4f4a40 JetBrains Mono 9
-    text "Thu 15" @1002.2416,546.208 #4f4a40 JetBrains Mono 9
-    rect 1133.2656,324.168 448.73438x306.71957 fill #0c0c0b radius 8 stroke 1 #24221d
-    text "BURNED THE WEEKLY WINDOW" @1145.2656,348.588 #b3ab99 JetBrains Mono 9.5
-    clip 1454.4,333.168 115.599976x24 r 5
-      rect 1488.3,333.168 33.900024x24 fill #1f1c0f
-      text "5H" @1464.4,348.588 #7c7566 JetBrains Mono 9.5
-      text "WK" @1498.3,348.588 #ffd23f JetBrains Mono 9.5
-      text "OPUS" @1532.2001,348.588 #7c7566 JetBrains Mono 9.5
-    pop
-    rect 1454.4,333.168 115.599976x24 radius 5 stroke 1 #332f27
-    text "since Fri 09:00 · by repo, multi-repo sessions split as in Stats" @1145.2656,375.368 #4f4a40 JetBrains Mono 10
-    clip 1145.2656,386.368 424.73438x14 r 3
-      rect 1145.2656,386.368 34.740723x14 fill #ff9b45
-      rect 1182.0063,386.368 15.573975x14 fill #4cc9f0
-      rect 1199.5803,386.368 17.562988x14 fill #b98aff
-      rect 1219.1433,386.368 12.095947x14 fill #5c8dff
-      rect 1233.2393,386.368 9.44873x14 fill #4fe0a0
-      rect 1244.6879,386.368 325.31213x14 fill #504e49
-    pop
-    rect 1145.2656,414.36798 8x8 fill #ff9b45 radius 2
-    text "api" @1161.2656,422.32797 #ece6d8 JetBrains Mono 11
-    text "2 sess" @1412.4375,422.32797 #b3ab99 JetBrains Mono 11
-    text "6pt" @1484.2188,422.32797 #b3ab99 JetBrains Mono 11
-    text "$24.60" @1530.4375,422.32797 #ece6d8 JetBrains Mono 11
-    rect 1145.2656,442.36798 8x8 fill #4cc9f0 radius 2
-    text "pricing" @1161.2656,450.32797 #ece6d8 JetBrains Mono 11
-    text "1 sess" @1412.4375,450.32797 #b3ab99 JetBrains Mono 11
-    text "3pt" @1484.2188,450.32797 #b3ab99 JetBrains Mono 11
-    text "$22.19" @1530.4375,450.32797 #ece6d8 JetBrains Mono 11
-    rect 1145.2656,470.36798 8x8 fill #b98aff radius 2
-    text "billing-ui" @1161.2656,478.32797 #ece6d8 JetBrains Mono 11
-    text "2 sess" @1412.4375,478.32797 #b3ab99 JetBrains Mono 11
-    text "3pt" @1484.2188,478.32797 #b3ab99 JetBrains Mono 11
-    text "$14.33" @1530.4375,478.32797 #ece6d8 JetBrains Mono 11
-    rect 1145.2656,498.36798 8x8 fill #5c8dff radius 2
-    text "web" @1161.2656,506.32797 #ece6d8 JetBrains Mono 11
-    text "2 sess" @1412.4375,506.32797 #b3ab99 JetBrains Mono 11
-    text "2pt" @1484.2188,506.32797 #b3ab99 JetBrains Mono 11
-    text "$9.77" @1537.0312,506.32797 #ece6d8 JetBrains Mono 11
-    rect 1145.2656,526.368 8x8 fill #4fe0a0 radius 2
-    text "admin-ui" @1161.2656,534.32794 #ece6d8 JetBrains Mono 11
-    text "1 sess" @1412.4375,534.32794 #b3ab99 JetBrains Mono 11
-    text "2pt" @1484.2188,534.32794 #b3ab99 JetBrains Mono 11
-    text "$8.26" @1537.0312,534.32794 #ece6d8 JetBrains Mono 11
-    rect 1145.2656,554.368 8x8 fill #504e49 radius 2
-    text "outside Oriel" @1161.2656,562.32794 #ece6d8 JetBrains Mono 11
-    text "" @1452,562.32794 #b3ab99 JetBrains Mono 11
-    text "56pt" @1477.625,562.32794 #b3ab99 JetBrains Mono 11
-    text "–" @1563.4062,562.32794 #ece6d8 JetBrains Mono 11
-    text "total" @1145.2656,590.32794 #ece6d8 JetBrains Mono 11
-    text "" @1452,590.32794 #b3ab99 JetBrains Mono 11
-    text "71pt" @1477.625,590.32794 #b3ab99 JetBrains Mono 11
-    text "" @1570,590.32794 #ece6d8 JetBrains Mono 11
-    text "pt: points of the window · $ est. from the price table" @1145.2656,616.22784 #4f4a40 JetBrains Mono 10
-    text "Open in Stats ›" @1485.2656,615.99304 #ffd23f Inter 12
-    rect 1485.2656,619.8876 84.734375x1 fill #ffd23fb3
-    rect 242,644.8876 1340x31.859985 radius 6 stroke 1 #332f27
-    text "How it's measured" @254,664.5976 #ece6d8 JetBrains Mono 10.5
-    text "Oriel reads each provider's own figures; nothing is prompted, so reading spends no tokens · burn is the slope over the last 30 min (5h) or 24h (weekly)" @372.09375,664.0876 #4f4a40 JetBrains Mono 10
-  pop
-pop
+text "✕" @0,990.95996 #b3ab99 JetBrains Mono 11
+text "0" @11.59375,990.95996 #b3ab99 JetBrains Mono 11
+text "⚠" @32.1875,990.95996 #b3ab99 JetBrains Mono 11
+text "0" @43.78125,990.95996 #b3ab99 JetBrains Mono 11

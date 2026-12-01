@@ -451,7 +451,9 @@ func TestDefaultAgent(t *testing.T) {
 func TestLauncherClosesFromThePlusInASession(t *testing.T) {
 	r, _, _ := apptest.AgentWindow(t)
 	r.Run("view.open", registry.Args{"id": "log", "place": "dock", "edge": "bottom", "title": "Docked log", "size": 300})
-	r.WaitText("DOCKED LOG")
+	// The log is the dock's title alone, or its tab once the session's drawer shares the dock.
+	docked := func(s string) bool { return strings.Contains(strings.ToUpper(s), "DOCKED LOG") }
+	r.WaitFrame("the docked log", docked)
 	for _, focus := range []string{"", "<D-1>"} {
 		if focus != "" {
 			r.TypeKeys(focus)
@@ -460,7 +462,7 @@ func TestLauncherClosesFromThePlusInASession(t *testing.T) {
 		r.Latest("the launcher from +", func(f headless.Frame) bool { return strings.Contains(f.Text(), "Start Work") })
 		r.TypeKeys("<Esc>")
 		r.WaitGone("NEW SESSION")
-		r.WaitText("DOCKED LOG") // the docked view behind it stays
+		r.WaitFrame("the docked log, still", docked) // the docked view behind it stays
 	}
 }
 

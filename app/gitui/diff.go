@@ -97,36 +97,40 @@ func instanceRoot(instance string) (root string, head bool) {
 
 // diffState is one diff view's place: the files open, the selection, and what to do next frame.
 type diffState struct {
-	root    string
-	head    bool // against HEAD (Uncommitted's), not the base (Changed's)
-	open    map[string]bool
-	expand  bool // diff.expanded: a file not yet shown or folded shows
-	sel     diffSel
-	span    diffSpan
-	reveal  bool
-	tries   int  // frames reveal has waited for its target to be built and laid out
-	making  bool // reveal's file was waiting for its diff last frame
-	centre  bool // reveal puts its target in the middle of the view: a jump, not a step
-	focus   bool
-	focused bool                       // it had keyboard focus when last drawn
-	goLine  int                        // a line of the selected file to select once it's drawn
-	goOld   bool                       // goLine is the old side's
-	order   []diffSel                  // every hunk drawn, in order
-	lines   map[diffSel]int            // lines each hunk has, as drawn
-	bufs    map[string]diffBuf         // the new side of files not open in the editor
-	ids     map[diffSel]ui.ID          // hunks and lines as last drawn
-	hunks   map[string][]diffHunk      // each file's hunks as last drawn
-	before  map[string][]diffHunk      // each file's hunks as last drawn, across frames that draw none: what sel is in
-	drawn   map[string]*diffFile       // each file's diff as last drawn
-	files   []gitx.FileState           // the files listed, as last drawn
-	marks   map[string]map[string]bool // each file's marks as last drawn
-	slider  map[string]bool            // image files shown as a slider, not side by side
-	waiting map[string]time.Time       // files whose diff is being made, since when
-	pan     []diffPan                  // sideways scrolls asked for, for the next frame
-	ctx     map[string]*fileContext    // each file's hidden lines shown
-	rows    map[string]*fileRows       // each file's rows, as last made
-	last    *diffList                  // the files' rows as one list, as last made
-	codeW   float32                    // the width a line's code had last frame
+	root      string
+	head      bool    // against HEAD (Uncommitted's), not the base (Changed's)
+	request   bool    // only what the request in front changed: Changes' THIS REQUEST
+	none      string  // what the diff says with no file to show, when it isn't that there are no changes
+	width     float32 // the diff's, last frame
+	rightOpen bool    // its side column opened in a diff too narrow to show it by itself
+	open      map[string]bool
+	expand    bool // diff.expanded: a file not yet shown or folded shows
+	sel       diffSel
+	span      diffSpan
+	reveal    bool
+	tries     int  // frames reveal has waited for its target to be built and laid out
+	making    bool // reveal's file was waiting for its diff last frame
+	centre    bool // reveal puts its target in the middle of the view: a jump, not a step
+	focus     bool
+	focused   bool                       // it had keyboard focus when last drawn
+	goLine    int                        // a line of the selected file to select once it's drawn
+	goOld     bool                       // goLine is the old side's
+	order     []diffSel                  // every hunk drawn, in order
+	lines     map[diffSel]int            // lines each hunk has, as drawn
+	bufs      map[string]diffBuf         // the new side of files not open in the editor
+	ids       map[diffSel]ui.ID          // hunks and lines as last drawn
+	hunks     map[string][]diffHunk      // each file's hunks as last drawn
+	before    map[string][]diffHunk      // each file's hunks as last drawn, across frames that draw none: what sel is in
+	drawn     map[string]*diffFile       // each file's diff as last drawn
+	files     []gitx.FileState           // the files listed, as last drawn
+	marks     map[string]map[string]bool // each file's marks as last drawn
+	slider    map[string]bool            // image files shown as a slider, not side by side
+	waiting   map[string]time.Time       // files whose diff is being made, since when
+	pan       []diffPan                  // sideways scrolls asked for, for the next frame
+	ctx       map[string]*fileContext    // each file's hidden lines shown
+	rows      map[string]*fileRows       // each file's rows, as last made
+	last      *diffList                  // the files' rows as one list, as last made
+	codeW     float32                    // the width a line's code had last frame
 }
 
 // diffSel is a place in the diff: a file, a hunk of it, a line of the hunk (-1 for the hunk as a whole).
@@ -145,8 +149,8 @@ func (x *Diff) Activate(_ context.Context, h plugin.Host) error {
 	x.started, x.waking, x.styled = map[diffKey]time.Time{}, map[diffKey]bool{}, map[diffKey]bool{}
 	x.local = core.State{Sessions: []core.SessionState{{ID: localReviews}}}
 	x.limit = make(chan struct{}, 4)
-	x.Add(h.Option(registry.OptionSpec{Name: "diff.layout", Section: "git", Type: registry.Enum, Values: []string{"split", "unified"}, Default: "split",
-		Scopes: registry.ScopeUser, Help: "How the diff shows a change: old and new side by side, or one above the other."}))
+	x.Add(h.Option(registry.OptionSpec{Name: "diff.layout", Section: "git", Type: registry.Enum, Values: []string{"auto", "split", "unified"}, Default: "auto",
+		Scopes: registry.ScopeUser, Help: "How the diff shows a change: old and new side by side, one above the other, or auto, side by side in a diff " + fmt.Sprint(diffSplitMin) + "px wide or more."}))
 	x.Add(h.Option(registry.OptionSpec{Name: "diff.expanded", Section: "git", Type: registry.Bool, Default: false,
 		Scopes: registry.ScopeUser, Help: "Open every file of the diff expanded, not only the first."}))
 	for _, c := range x.commands() {
@@ -155,6 +159,11 @@ func (x *Diff) Activate(_ context.Context, h plugin.Host) error {
 	for _, k := range []registry.Keymap{
 		{Keys: "]h", Command: "diff.hunk.next", Desc: "Next hunk"},
 		{Keys: "[h", Command: "diff.hunk.prev", Desc: "Hunk before"},
+		{Keys: "]f", Command: "diff.file.next", Desc: "Next file"},
+		{Keys: "[f", Command: "diff.file.prev", Desc: "File before"},
+		{Keys: "]t", Command: "diff.thread.next", Desc: "Next thread"},
+		{Keys: "[t", Command: "diff.thread.prev", Desc: "Thread before"},
+		{Keys: "R", Command: "diff.file.review", Args: registry.Args{"reviewed": true, "next": true}, Desc: "Mark the file read and move on"},
 		{Keys: "j", Command: "diff.line.next", Desc: "Next line"},
 		{Keys: "<Down>", Command: "diff.line.next", Desc: "Next line"},
 		{Keys: "k", Command: "diff.line.prev", Desc: "Line before"},
@@ -206,12 +215,23 @@ func (x *Diff) commands() []registry.Command {
 			Args: []registry.Arg{registry.StringArg("against"), registry.StringArg("file"), registry.IntArg("line"), registry.StringArg("root"), registry.StringArg("side")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 				return x.open(ctx, a.String("root"), a.String("file"), a.Int("line"), a.String("side") == "old", a.String("against") == "head")
 			}},
+		{ID: "diff.changes.open", Grant: registry.Open, Title: "Open the session's Changes beside what's in front: the diff of the work tree at {root} (its primary project's if none), on what the request in front changed",
+			Args: []registry.Arg{registry.StringArg("root")}, Run: func(ctx registry.Ctx, a registry.Args) error {
+				root, err := workRoot(x.h, a.String("root"))
+				if err != nil {
+					return err
+				}
+				st := x.state(diffInstance(root, false))
+				st.request = true
+				kit.Git(x.h).Tree(root)
+				return x.h.Run(ctx, "view.open", registry.Args{"id": DiffView, "instance": diffInstance(root, false), "place": "companion"})
+			}},
 		{ID: "diff.file.toggle", Grant: registry.Open, Title: "Switch between the file you're editing and its diff: from the editor, the diff at the cursor's line; from the diff, the editor at its selected line",
 			Args: registry.NoArgs, Run: func(ctx registry.Ctx, _ registry.Args) error { return x.toggleFile(ctx) }},
 		{ID: "diff.layout.toggle", Grant: registry.Open, Title: "Show the diff split or unified: {layout}, or the other one", Args: []registry.Arg{registry.StringArg("layout")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 			l := a.String("layout")
 			if l == "" {
-				l = map[string]string{"split": "unified", "unified": "split"}[x.layout()]
+				l = map[string]string{"split": "unified", "unified": "split"}[x.layoutOf(x.focus)]
 			}
 			// Kept in the user's settings.toml, as the settings page keeps it, so it's still the choice after a restart.
 			if h.Available("settings.set", nil) {
@@ -225,14 +245,25 @@ func (x *Diff) commands() []registry.Command {
 		{ID: "diff.line.prev", Grant: registry.Open, Title: "Diff: the line before", Available: has, Args: registry.NoArgs, Run: move(x.moveLine, -1)},
 		{ID: "diff.review", Grant: registry.Open, Title: "Mark the selected hunk reviewed, or not again; or {path}'s hunk {hunk} (0-based)", Available: has,
 			Args: []registry.Arg{registry.IntArg("hunk"), registry.StringArg("path")}, Run: on(func(st *diffState, a registry.Args) error { return x.reviewHunk(st, hunkArg(st, a)) })},
-		{ID: "diff.file.review", Grant: registry.Open, Title: "Mark every hunk of {path} (the selected file if none) reviewed, or {reviewed}", Available: has,
-			Args: []registry.Arg{registry.StringArg("path"), registry.AnyArg("reviewed")}, Run: on(func(st *diffState, a registry.Args) error {
+		{ID: "diff.file.review", Grant: registry.Open, Title: "Mark every hunk of {path} (the selected file if none) reviewed, or {reviewed}; with {next}, then move to the next file", Available: has,
+			Args: []registry.Arg{registry.BoolArg("next"), registry.StringArg("path"), registry.AnyArg("reviewed")}, Run: on(func(st *diffState, a registry.Args) error {
 				var want *bool
 				if v, ok := a["reviewed"].(bool); ok {
 					want = &v
 				}
-				return x.reviewFile(st, cmp.Or(a.String("path"), st.sel.file), want)
+				if err := x.reviewFile(st, cmp.Or(a.String("path"), st.sel.file), want); err != nil {
+					return err
+				}
+				if a.Bool("next") {
+					x.moveFile(st, 1)
+				}
+				return nil
 			})},
+		{ID: "diff.file.next", Grant: registry.Open, Title: "Diff: the next file", Available: has, Args: registry.NoArgs, Run: move(x.moveFile, 1)},
+		{ID: "diff.file.prev", Grant: registry.Open, Title: "Diff: the file before", Available: has, Args: registry.NoArgs, Run: move(x.moveFile, -1)},
+		{ID: "diff.thread.next", Grant: registry.Open, Title: "Diff: the next thread on its lines, a review's findings among them", Available: has, Args: registry.NoArgs,
+			Run: move(x.moveThread, 1)},
+		{ID: "diff.thread.prev", Grant: registry.Open, Title: "Diff: the thread before on its lines", Available: has, Args: registry.NoArgs, Run: move(x.moveThread, -1)},
 		{ID: "diff.comment", Grant: string(plugin.CapAgentPrompt), Title: "Open a thread on the selected line of the diff, or its hunk's lines: {to} the agent or the author, as thread.new", Available: has, Args: []registry.Arg{registry.StringArg("to")}, Run: on(x.comment)},
 		{ID: "diff.explain", Grant: string(plugin.CapAgentPrompt), Title: "Explain the code unit of the selected line (" + ExplainUnit + ")", Available: has, Args: registry.NoArgs, Run: on(x.explain)},
 		{ID: "diff.source.open", Grant: registry.Open, Title: "Open the selected line in the editor", Available: has, Args: registry.NoArgs, Run: on(x.source)},
@@ -276,8 +307,21 @@ func hunkArg(st *diffState, a registry.Args) diffSel {
 	return diffSel{file: a.String("path"), hunk: a.Int("hunk"), line: -1}
 }
 
-func (x *Diff) layout() string {
-	if v, _ := registry.Option[string](x.h.Options(), "diff.layout", registry.At{}); v == "unified" {
+// diffSplitMin is how wide a diff is that auto shows side by side; diffRightMin, one that has room for the columns
+// plugins put at its right (a second opinion).
+const (
+	diffSplitMin = 900
+	diffRightMin = 1000
+)
+
+// layoutOf is how st's diff shows a change: as diff.layout says, auto being side by side in a diff diffSplitMin px wide
+// or more.
+func (x *Diff) layoutOf(st *diffState) string {
+	switch v, _ := registry.Option[string](x.h.Options(), "diff.layout", registry.At{}); v {
+	case "split", "unified":
+		return v
+	}
+	if st != nil && st.width > 0 && st.width < diffSplitMin {
 		return "unified"
 	}
 	return "split"
@@ -357,6 +401,7 @@ func (x *Diff) open(ctx registry.Ctx, root, file string, line int, old, head boo
 		return err
 	}
 	st := x.state(diffInstance(root, head))
+	st.request = false // the work tree's diff: Changes' WHOLE CHANGE
 	if file != "" {
 		st.open[file] = true
 		st.sel = diffSel{file: file, hunk: -1, line: -1}
@@ -425,12 +470,12 @@ func (x *Diff) record(root string, ev core.Event, send func(c hostapi.ShipCalls,
 	return nil
 }
 
-// setMarks marks changes of a file reviewed or not.
-func (x *Diff) setMarks(root, file string, ids []string, on bool) error {
+// setMarks marks changes of a file reviewed or not, with how many changes the file has (of), for whether it's read.
+func (x *Diff) setMarks(root, file string, ids []string, on bool, of int) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	local := core.HunksReviewed{Session: localReviews, Project: root, File: file, Hunks: slices.Clone(ids), Reviewed: on}
+	local := core.HunksReviewed{Session: localReviews, Project: root, File: file, Hunks: slices.Clone(ids), Reviewed: on, Of: of}
 	return x.record(root, local, func(c hostapi.ShipCalls, sid core.SessionID, project string) error {
 		ev := local
 		ev.Session, ev.Project = sid, project
@@ -462,7 +507,7 @@ func (x *Diff) reviewHunk(st *diffState, s diffSel) error {
 	if !ok {
 		return errors.New("no hunk is selected")
 	}
-	return x.setMarks(st.root, s.file, h.ids, !reviewed(h, x.marks(st.root, s.file)))
+	return x.setMarks(st.root, s.file, h.ids, !reviewed(h, x.marks(st.root, s.file)), changesIn(st, s.file))
 }
 
 // reviewFile marks every hunk of a file, reviewed unless want says otherwise, or every one already is.
@@ -485,56 +530,20 @@ func (x *Diff) reviewFile(st *diffState, file string, want *bool) error {
 	if want != nil {
 		on = *want
 	}
-	return x.setMarks(st.root, file, ids, on)
+	return x.setMarks(st.root, file, ids, on, len(ids))
 }
 
-// moveHunk selects the next or previous hunk of the files open.
-func (x *Diff) moveHunk(st *diffState, d int) {
-	if len(st.order) == 0 {
-		return
+// changesIn is how many changes file's diff has, as last drawn.
+func changesIn(st *diffState, file string) int {
+	hs := st.hunks[file]
+	if d := st.drawn[file]; d != nil {
+		hs = d.hunks
 	}
-	i := slices.IndexFunc(st.order, func(s diffSel) bool { return s.file == st.sel.file && s.hunk == st.sel.hunk })
-	switch {
-	case i < 0 && d < 0:
-		i = len(st.order) - 1
-	case i < 0:
-		i = 0
-	default:
-		i = min(max(i+d, 0), len(st.order)-1)
+	n := 0
+	for _, h := range hs {
+		n += len(h.ids)
 	}
-	st.sel = st.order[i]
-	st.sel.line = -1
-	st.reveal = true
-}
-
-// moveLine selects the next or previous line, across hunks.
-func (x *Diff) moveLine(st *diffState, d int) {
-	if len(st.order) == 0 {
-		return
-	}
-	i := slices.IndexFunc(st.order, func(s diffSel) bool { return s.file == st.sel.file && s.hunk == st.sel.hunk })
-	if i < 0 {
-		st.sel = st.order[0]
-		st.sel.line = 0
-		st.reveal = true
-		return
-	}
-	line := st.sel.line + d
-	if d < 0 && st.sel.line < 0 {
-		line = -1
-	}
-	n := st.lines[st.order[i]]
-	switch {
-	case line >= n && i+1 < len(st.order):
-		st.sel = st.order[i+1]
-		st.sel.line = 0
-	case line < 0 && i > 0:
-		st.sel = st.order[i-1]
-		st.sel.line = st.lines[st.order[i-1]] - 1
-	default:
-		st.sel.line = min(max(line, 0), n-1)
-	}
-	st.reveal = true
+	return n
 }
 
 // comment opens a thread on the selection's lines, between them in the diff.
@@ -812,7 +821,7 @@ func (v diffView) Title(instance string) string {
 	if head {
 		return "Uncommitted · " + filepath.Base(root)
 	}
-	return "Diff · " + filepath.Base(root)
+	return "Changes · " + filepath.Base(root)
 }
 func (v diffView) EdgeToEdge() {}
 func (v diffView) ModeLabel(string) (string, string) {

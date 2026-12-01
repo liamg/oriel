@@ -1,6 +1,7 @@
 package gitui
 
 import (
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -60,6 +61,9 @@ func (x *Diff) view(c *ui.Ctx, vc uireg.ViewCtx) {
 	if st.seekLine() {
 		c.WakeAt(c.Now())
 	}
+	if r, ok := c.Rect(root); ok {
+		st.width = r.Dx()
+	}
 	st.focused = c.FocusWithin(root)
 	if st.focused || x.focus == nil {
 		x.focus = st
@@ -75,9 +79,19 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 		if st.head {
 			files = gs.Whole() // a file staged and edited again is one change against HEAD
 		}
+		touched, inFront := x.requestFiles(st)
+		st.none = ""
+		if st.request && !st.head {
+			files = slices.DeleteFunc(slices.Clone(files), func(f gitx.FileState) bool { return !touched[f.Path] })
+			st.none = "This request hasn't changed a file yet."
+			if !inFront {
+				st.none = "No request in front: pick one in the navigator, or see the whole change."
+			}
+		}
 		if st.sel.file != "" && !slices.ContainsFunc(files, func(f gitx.FileState) bool { return f.Path == st.sel.file }) {
 			files = append(slices.Clone(files), gitx.FileState{Path: st.sel.file}) // asked for, and unchanged
 		}
+		files = x.ordered(st.root, files)
 		st.files = files
 		st.drawn, st.marks = map[string]*diffFile{}, map[string]map[string]bool{}
 		for _, f := range files {
@@ -101,7 +115,9 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 			})
 		}
 		c.Column("center", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
+			c.Column("top", ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) { x.slots(c, kit.DiffTop, st.root, vc.Width) })
 			c.Row("header", ui.Style{W: ui.Flex(1), Cross: ui.Center}, func(c *ui.Ctx) {
+				x.changesScope(c, st)
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 				x.slots(c, kit.DiffHeader, st.root, vc.Width)
 				expandAllButton(c, st)
@@ -110,11 +126,77 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 			lineKeys(c, st)
 		})
 		if len(right) > 0 {
-			c.Column("right", ui.Style{W: ui.Px(360), H: ui.Flex(1), Fill: th.C(tDiffFiles)}, func(c *ui.Ctx) {
-				x.slots(c, kit.DiffRight, st.root, 360)
-			})
+			x.rightColumn(c, st)
 		}
 	})
+}
+
+// rightColumn is the columns plugins put at the diff's right (a second opinion). In a diff too narrow for them beside
+// the change, it shrinks to a strip along the edge, which opens it; ‹ shrinks it again.
+func (x *Diff) rightColumn(c *ui.Ctx, st *diffState) {
+	th := c.Theme()
+	narrow := st.width > 0 && st.width < diffRightMin
+	if narrow && !st.rightOpen {
+		c.Column("right", ui.Style{W: ui.Px(28), H: ui.Flex(1), Fill: th.C(tDiffFiles), Pad: ui.PadXY(0, 6), Cross: ui.Center}, func(c *ui.Ctx) {
+			if widget.IconButton(c, "open", "‹", widget.IconButtonOpts{Label: "Show the side column: a second opinion", Help: "files/diff#side", Size: 22}) {
+				st.rightOpen = true
+			}
+		})
+		return
+	}
+	c.Column("right", ui.Style{W: ui.Px(360), H: ui.Flex(1), Fill: th.C(tDiffFiles)}, func(c *ui.Ctx) {
+		if narrow {
+			c.Row("fold", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(6, 4), Main: ui.End}, func(c *ui.Ctx) {
+				if widget.IconButton(c, "shrink", "›", widget.IconButtonOpts{Label: "Shrink the side column", Help: "files/diff#side", Size: 22}) {
+					st.rightOpen = false
+				}
+			})
+		}
+		x.slots(c, kit.DiffRight, st.root, 360)
+	})
+}
+
+// changesScope is Changes' switch in a session: THIS REQUEST, what the request in front changed, or WHOLE CHANGE.
+func (x *Diff) changesScope(c *ui.Ctx, st *diffState) {
+	if st.head {
+		return
+	}
+	if _, _, ok := x.session(st.root); !ok {
+		return
+	}
+	i := 1
+	if st.request {
+		i = 0
+	}
+	c.Row("scope", ui.Style{Pad: ui.PadXY(12, 4)}, func(c *ui.Ctx) {
+		if widget.Segmented(c, "seg", []string{"THIS REQUEST", "WHOLE CHANGE"}, &i, widget.SegmentedOpts{Help: "files/diff#changes", Label: "Changes"}) {
+			st.request = i == 0
+		}
+	})
+}
+
+// requestFiles are the files the request in front changed in st's work tree, by their path in the repo; inFront is
+// false with no request in front.
+func (x *Diff) requestFiles(st *diffState) (files map[string]bool, inFront bool) {
+	se, project, ok := x.session(st.root)
+	if !ok {
+		return nil, false
+	}
+	id, ok := services.RequestInFront(x.h, se.ID)
+	if !ok {
+		return nil, false
+	}
+	th, ok := se.Thread(id)
+	if !ok {
+		return nil, false
+	}
+	files = map[string]bool{}
+	for _, t := range th.Touched {
+		if t.Project == "" || t.Project == project {
+			files[filepath.ToSlash(t.Path)] = true
+		}
+	}
+	return files, true
 }
 
 // expandAllButton shows every file, or folds them all once every one shows: as zA does.
@@ -251,14 +333,14 @@ func (x *Diff) body(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, gs *gitx.State, 
 	if st.ids == nil {
 		st.ids = map[diffSel]ui.ID{}
 	}
-	layout := x.layout()
+	layout := x.layoutOf(st)
 	if len(st.files) == 0 {
 		base := "its base"
 		if gs.Base != "" {
 			base = gs.Base + "@" + gs.BaseHash
 		}
 		c.Column("none", ui.Style{W: ui.Flex(1), Pad: ui.Pad(40), Cross: ui.Center}, func(c *ui.Ctx) {
-			c.Text("t", "No changes against "+base+".", widget.UIFont(13, th.C(theme.FgFaint)))
+			c.Text("t", cmp.Or(st.none, "No changes against "+base+"."), widget.UIFont(13, th.C(theme.FgFaint)))
 		})
 	}
 	st.panLines(c)
@@ -440,7 +522,7 @@ func (x *Diff) fileHead(c *ui.Ctx, st *diffState, f gitx.FileState, d *diffFile,
 	c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(34), Pad: ui.Insets{R: 14}, Gap: 10, Cross: ui.Center, Fill: th.C(tDiffFileHead), Role: ui.RoleGroup,
 		Label: f.Path}, func(c *ui.Ctx) {
 		if widget.Clickable(c, "toggle", ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Insets{L: 14}, Gap: 10, Cross: ui.Center,
-			Label: f.Path, Help: "files/diff#files"}, func(c *ui.Ctx) {
+			Label: f.Path, Selected: st.sel.file == f.Path, Help: "files/diff#files"}, func(c *ui.Ctx) {
 			c.Box("mark", ui.Style{W: ui.Px(9), H: ui.Px(9), Radius: 2, Fill: th.C(tDiffFileMark)}, nil)
 			c.Text("p", f.Path, widget.MonoFont(12, th.C(theme.Fg)))
 			if f.Old != "" {

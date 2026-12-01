@@ -40,18 +40,18 @@ func (s *Scene) HasCommand(id string) bool {
 	return slices.ContainsFunc(s.Registry().Commands(), func(c registry.Command) bool { return c.ID == id })
 }
 
-// InboxCard is the card id from the inbox source named source.
-func (s *Scene) InboxCard(source, id string) (uireg.InboxCard, bool) {
-	for _, src := range registry.ContributionsOf[uireg.InboxSource](s.Registry()) {
+// NeedsItem is the item id from the needs source named source.
+func (s *Scene) NeedsItem(source, id string) (uireg.NeedsItem, bool) {
+	for _, src := range registry.ContributionsOf[uireg.NeedsSource](s.Registry()) {
 		if src.Name == source {
-			for _, card := range src.Cards() {
-				if card.ID == id {
-					return card, true
+			for _, it := range src.Items() {
+				if it.ID == id {
+					return it, true
 				}
 			}
 		}
 	}
-	return uireg.InboxCard{}, false
+	return uireg.NeedsItem{}, false
 }
 
 // Notices are the notification history's titles and texts, for a failure's message.

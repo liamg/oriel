@@ -5,12 +5,11 @@ import (
 	"github.com/liamg/oriel/ui"
 )
 
-// The window's areas, which a frame lays out with Area and what floats over them (pages, the HUD, banners, windows)
+// The window's areas, which a frame lays out with Area and what floats over them (the HUD, banners, windows)
 // asks for with AreaRect instead of assuming the frame's sizes.
 const (
-	AreaPage   = "page"   // what a page covers
 	AreaTop    = "top"    // across the top: the title bar
-	AreaSide   = "side"   // beside the main area: the rail; a page leaves it showing
+	AreaSide   = "side"   // beside the main area: the rail
 	AreaMain   = "main"   // the main area
 	AreaBottom = "bottom" // along the bottom: the status line
 )

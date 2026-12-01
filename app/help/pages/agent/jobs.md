@@ -1,6 +1,6 @@
 ---
 id: agent/jobs
-covers: [jobs.open, jobs.new, jobs.run, app.overlay.jobs, app.overlay.jobs.form]
+covers: [jobs.open, jobs.new, jobs.run, app.overlay.jobs.form]
 related: [agent/launcher, agent/stats, agent/requests]
 ---
 
@@ -14,11 +14,11 @@ Nobody is there to answer a run's questions, so its agent runs in its own auto m
 judges risky. In a sandbox nothing asks; the sandbox is the gate. A call to an MCP tool asks you whatever the mode
 ([MCP calls](agent/asks#mcp)), and the run waits for your answer.
 
-## The Jobs page {#page}
+## The Jobs section {#page}
 
-`:Jobs` or `⌘⇧J`, or **Jobs** in the sidebar or on the start view: the jobs on the left, the selected
-one's prompt, schedule and runs on the right. **Stats** opens the Stats page filtered to `kind=job`. `esc` or
-**Close** closes it.
+A section of [Home](shell/home): `:Jobs` or `⌘⇧J`, or **Jobs** in Home's column. The jobs on the left, the selected
+one's prompt, schedule and runs on the right. **Stats** opens Home's Stats filtered to `kind=job`. `esc` goes back to
+the session behind Home.
 
 ## The list {#list}
 
@@ -33,7 +33,7 @@ their colours.
 
 ## New job {#new}
 
-`n` on the page, or **Save as job** in the launcher: a title (the prompt's first line when empty), the prompt, where it
+`n` in Jobs, or **Save as job** in the launcher: a title (the prompt's first line when empty), the prompt, where it
 runs, the agent with its model and effort, and its schedule. **Save** keeps it; **Save and
 run** (`⌘↵`) runs it too.
 
@@ -49,6 +49,12 @@ Newest first, filtered by status: **running**, **done** (the agent answered its 
 ask, or answered `**Blocked:**`, and the run's request waits in Requests with its question) or **stopped** (stopped before either). Each row has
 the repos it worked in, the agent's summary, its cost and how long it took. **Open** brings a live run's session to
 the front, **Resume** starts its agent again, **Delete** throws its workspace away: the worktrees go, the repos stay.
+
+## A run's session {#activity}
+
+A run is a session of its own: it lands with the agent console open in the drawer, since it runs by itself and its
+progress is the point. Its navigator leads with **Activity**, how it's going and its latest calls (◌ running, ✓ done,
+✕ failed), then its repos. Its strip's steps are Running → Done.
 
 ## Cost {#cost}
 

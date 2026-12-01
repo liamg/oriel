@@ -138,6 +138,11 @@ var icons = map[string]func(p *iconPen){
 		p.curve(8, 4, 10.5, 4, 13.5, 6.5, 13.5, 12)
 		p.line(8, 11.5, 11, 7)
 	},
+	"sessions": func(p *iconPen) {
+		p.poly(true, 1.5, 2.5, 5, 2.5, 5, 13.5, 1.5, 13.5)
+		p.poly(true, 6.25, 2.5, 9.75, 2.5, 9.75, 10, 6.25, 10)
+		p.poly(true, 11, 2.5, 14.5, 2.5, 14.5, 7, 11, 7)
+	},
 	"workspace": func(p *iconPen) {
 		p.poly(true, 8, 1.5, 14, 4.5, 14, 11.5, 8, 14.5, 2, 11.5, 2, 4.5)
 		p.poly(false, 2, 4.5, 8, 7.5, 14, 4.5)

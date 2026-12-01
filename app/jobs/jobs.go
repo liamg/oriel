@@ -4,6 +4,7 @@
 package jobs
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -65,7 +66,6 @@ type Jobs struct {
 	clock clock.Clock
 	loc   *time.Location
 
-	open      bool
 	selKey    string // the selected job's name
 	runFilter int    // into runFilters
 	filter    string // the job list's filter
@@ -131,7 +131,7 @@ func (x *Jobs) Manifest() plugin.Manifest { return plugin.Manifest{ID: "jobs"} }
 
 func (x *Jobs) Activate(_ context.Context, h plugin.Host) error {
 	x.h = h
-	x.Add(h.Contribute(registry.KindEntry{SessionKind: registry.Kind{KindSpec: hostapi.JobKind}}))
+	x.Add(h.Contribute(registry.KindEntry{SessionKind: registry.Kind{KindSpec: hostapi.JobKind, StepsFunc: jobSteps}}))
 	if x.loc == nil {
 		x.loc = time.Local
 	}
@@ -160,15 +160,12 @@ func (x *Jobs) Activate(_ context.Context, h plugin.Host) error {
 	}
 	x.Add(h.Keymap(registry.Keymap{Mode: JobFormKeyMode, Keys: "<D-CR>", Command: "jobs.form.save", Args: registry.Args{"run": true},
 		Desc: "Save and run"}))
-	x.Add(h.Contribute(kit.PagePlace("jobs", "Jobs", "jobs.open", &x.open)))
-	x.Add(h.Contribute(uireg.RailEntry{Name: "jobs", Icon: "jobs", Title: "Jobs", Command: "jobs.open", Scope: uireg.ScopeGlobalEntry, Order: 30,
-		Note: func(string) string { return x.figure() }, Active: func(string) bool { return x.open }}))
-	x.Add(h.Contribute(uireg.StartEntry{Name: "jobs", Icon: "jobs", Title: "Jobs", Desc: "Saved prompts, their runs and schedules", Command: "jobs.open",
-		Order: 80, Link: true, Note: x.count}))
-	x.Add(h.View(kit.OverlayPrefix+"jobs", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "jobs", Fn: x.page} })))
+	x.Add(h.Contribute(uireg.HomeSection{Name: jobsSection, Title: "Jobs", Icon: "jobs", Order: 40, KeyMode: JobsKeyMode, Command: "jobs.open",
+		Note: func() string { return cmp.Or(x.figure(), x.count()) }, Build: func(c *ui.Ctx, _ uireg.ViewCtx) { x.page(c) }}))
 	x.Add(h.View(kit.ConsoleSide+"10-job", uireg.ViewFunc(func(vc uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "job", Fn: func(c *ui.Ctx) { x.consoleSide(c, core.SessionID(vc.Instance)) }}
 	})))
+	x.Add(h.Contribute(x.activitySection()))
 	x.Add(h.View(kit.OverlayPrefix+"job-form", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "jobform", Fn: x.dialog} })))
 	return nil
 }
@@ -210,9 +207,16 @@ func (x *Jobs) commands() []registry.Command {
 	}
 }
 
+// jobsSection is the Jobs section's name in Home.
+const jobsSection = "jobs"
+
+// pageOpen says Home shows the Jobs section.
+func (x *Jobs) pageOpen() bool { return kit.HomeShows(x.h, jobsSection) }
+
 func (x *Jobs) openPage(job string) error {
-	x.open, x.err, x.confirm = true, "", ""
+	x.err, x.confirm = "", ""
 	x.refresh()
+	defer func() { _ = kit.OpenHome(x.h, jobsSection) }()
 	if job != "" {
 		for _, r := range x.rows() {
 			if r.job.Name == job || r.job.Title == job {
@@ -513,3 +517,14 @@ func scheduleFrom(v any) (hostapi.Schedule, error) {
 }
 
 func (x *Jobs) now() time.Time { return clock.Or(x.clock).Now() }
+
+// jobSteps are a job run's lifecycle: Running, then Done.
+func jobSteps(se core.SessionState) []registry.Step {
+	const help = "agent/jobs#runs"
+	run := registry.Step{Label: "Running", Command: "agent.console.toggle", State: registry.StepCurrent, Help: help}
+	done := registry.Step{Label: "Done", Command: "agent.console.toggle", State: registry.StepAhead, Help: help}
+	if r := hostapi.RunOf(se); r.Status != "" && r.Status != hostapi.RunRunning {
+		run.State, done.State = registry.StepDone, registry.StepCurrent
+	}
+	return []registry.Step{run, done}
+}

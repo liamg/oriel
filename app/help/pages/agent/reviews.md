@@ -1,21 +1,25 @@
 ---
 id: agent/reviews
-covers: [Reviews, reviews.open, reviews.refresh, reviews.start, reviews.browse, reviews.filter, reviews.scope.set, app.overlay.reviews, review.pr.fetch, review.pr.recheck, review.pr.include, review.pr.submit, review.pr.pick, review.pr.severity.set, review.pr.edit, review.pr.rework, review.pr.rework.accept, review.pr.rework.discard, review.pr.summary.ask, review.pr.next, review.pr.item.reveal, review.pr.preview, review.severity_badges, review.auto_rereview, diff.right.40-review]
+covers: [Reviews, reviews.open, reviews.refresh, reviews.start, reviews.browse, reviews.filter, reviews.scope.set, review.pr.fetch, review.pr.recheck, review.pr.include, review.pr.submit, review.pr.pick, review.pr.severity.set, review.pr.edit, review.pr.rework, review.pr.rework.accept, review.pr.rework.discard, review.pr.summary.ask, review.pr.next, review.pr.item.reveal, review.pr.preview, review.severity_badges, review.auto_rereview, review.brief.open, review.send.open, review.reading.start, review.brief.toggle, diff.top.10-brief, diff.header.10-reading]
 related: [agent/launcher, plugins/secrets, files/ai-review]
 ---
 
 # Reviews
 
-The pull requests waiting on your review, from GitHub and any code host a plugin adds (a review source). `:Reviews`,
-`⌘⇧V` or the sidebar's **Reviews** opens the page; `:Reviews github` lists one source's. The sidebar's violet pill
-is how many are waiting on you.
+The pull requests waiting on your review, from GitHub and any code host a plugin adds (a review source). Reviews is
+a section of [Home](shell/home): `:Reviews`, `⌘⇧V` or Home's **Reviews** opens it; `:Reviews github` lists one
+source's. The violet pill beside it in Home's column is how many are waiting on you.
 
-## The page {#page}
+## On Home › Now {#home}
+
+Now lists the oldest asks waiting on you, each with **Review** to start it; a click on one opens it here.
+
+## The section {#page}
 
 The header counts what's waiting on you and what's in progress, and says when the sources were last asked. They're
 asked every five minutes while Oriel is open (`reviews.poll`), when the page opens if it's been two minutes (the last
-list shows meanwhile), and on **Refresh** (`r`). **all / to me / my teams** (`t`) narrows the list to asks of you or of a team you're on. `esc` or
-`✕` closes the page.
+list shows meanwhile), and on **Refresh** (`r`). **all / to me / my teams** (`t`) narrows the list to asks of you or of a team you're on. `esc` goes
+back to the session behind Home.
 
 ## The list {#list}
 
@@ -83,37 +87,64 @@ the change reaches to the session itself, before its reviewers start, and a revi
 it. One that isn't registered, it names in its verdict for you to clone or register. As it starts it reacts 👀 to the PR, where the code host takes reactions, so its author sees
 it's being read, and takes it back once you send your review (`review.start_reaction` picks another emoji, or none). Ship and Git aren't offered: there's nothing of yours to commit or ship.
 
-The session opens on the **Explorer**, set to Changed, which compares with the branch the PR merges into, so it lists
-only the PR's files; the PR's **diff** is in front, to read from the top, and its **Review** tab behind it. The agent's
-review request is in **Requests** like any other. The sidebar's **Review** entry (the pull request icon, in place of
-Raise PR's checklist) opens the tab again, is lit while it's showing, and counts the comments still to triage. The
-tab's header has a badge of where the PR stands: **Merged** (purple) or **Closed** (red) over anything a reviewer said,
-then **Changes requested** (amber), **Approved** (green), **Draft** or **Open**; from Approved on, the tab's boxes
-are bordered in that colour too. The tab's top line says where the agent and the second opinion are;
-when the agent answers its request and stops, a **Review done** notice says how many comments it has for you to triage.
-Its answer, **the agent's verdict** (approve, request changes or comment, and why), shows above your review;
-**Reply…** opens the request's thread to answer it.
+A review reads in three steps, along the strip: **Brief**, **Read** (with the files read of all) and **Send**. A click
+on a step goes to it, and `⌘⏎` takes the review a step on from what's in front: from the Brief into the diff, from
+the diff to Send, and from Send it posts (the strip's last button is the same step).
 
-### The Review column {#column}
+The session opens on its **Brief**, the review tab: the PR's title and who wants it merged, its description in its
+author's words, then **the agent's verdict** (approve, request changes or comment, and why) once it has one, with
+**Reply…** to answer it in the request's thread. Its side has the PR's checks, state, reviewers and activity. Its
+header has a badge of where the PR stands: **Merged** (purple) or **Closed** (red) over anything a reviewer said, then
+**Changes requested** (amber), **Approved** (green), **Draft** or **Open**. When the agent answers its request and
+stops, a **Review done** notice says how many comments it has for you to triage.
 
-The column at the diff's right lists the same comments as **Your review**, worst first, as they're made: each with
-its kind and severity, who found it (the agent unless it's tagged *you* or *second opinion*), its title and line.
-Click a comment to show its line in the diff; **Keep** and **Drop** decide it there. The head counts the comments and
-how many you've triaged, and the chips how many there are at each severity.
+The navigator has the review's **Brief** in a line, its **Files** in reading order (in place of Repos), its
+**Findings** (in place of Requests) and its **Conversation**: what others said on the PR, each thread a click from
+its own tab. Ship and Git aren't offered: there's nothing of yours to commit or ship.
 
-**Second opinion**, at the column's foot, asks another agent to read the PR (**Get a second opinion**,
-`review.ai.run`). It changes nothing, and its findings join the list, tagged *second opinion*, or fold into the
-agent's comment on the same lines. It comes from another signed-in provider than the session agent's
-(`review.ai.provider`), so it isn't the same model reading the same code twice; **Ask again** reads what changed
-since. Nothing starts it on its own ([Second opinion](files/ai-review)).
+### Reading it {#read}
+
+**Start reading** (`review.reading.start`, `⌘⏎` on the Brief) opens the PR's diff on the first file not read yet. The
+agent sets the order to read in as it reviews (its `reading_order` tool): the core of the change first, then its
+wiring, tests and docs last, each file with a few words on what it holds. Until it does, sources come first, then
+tests, then docs. Files lists them so, ✓ once read, each with its findings; the diff lists them in the same order.
+
+The PR's **brief** is pinned across the top of its diff: its title and who wants it; `gb` or a click unfolds its
+description in place (`review.brief.toggle`). The diff's header says how many files are read, and **Mark read &
+next** marks the file read. The diff's keys for reading:
+
+| Key | Does |
+|-----|------|
+| `]f` `[f` | the next file, or the one before (`diff.file.next`, `diff.file.prev`) |
+| `]t` `[t` | the next thread on the diff's lines (a finding), or the one before (`diff.thread.next`, `diff.thread.prev`) |
+| `R` | mark the file read and move to the next (`diff.file.review`) |
+| `r` | mark the hunk read |
+| `gb` | the brief |
+| `⌘⏎` | on to Send |
+
+A file is read once every one of its hunks is marked; one that changes since loses its mark.
+
+### Findings {#column}
+
+The navigator's **Findings** lists every comment the review can post, worst first, as they're made: each with its
+kind and severity, who found it (the agent unless it's tagged *you* or *second opinion*), its title and line. Click a
+comment to show its line in the diff; **Keep** and **Drop** decide it there. The head counts the comments and how
+many you've triaged, and the chips how many there are at each severity.
+
+**Second opinion**, at its foot, asks another agent to read the PR (**Get a second opinion**, `review.ai.run`). It
+changes nothing, and its findings join the list, tagged *second opinion*, or fold into the agent's comment on the
+same lines. It comes from another signed-in provider than the session agent's (`review.ai.provider`), so it isn't
+the same model reading the same code twice; **Ask again** reads what changed since. Nothing starts it on its own
+([Second opinion](files/ai-review)).
 
 ### Triage {#triage}
 
-**Your review** lists every comment the review can post, worst first: the agent's threads on lines, the second opinion's
-findings (one row, tagged *agent + second opinion*, where both found the same lines), and your own. Each is undecided
-until you keep or drop it; those rated medium or worse, and yours, go unless you drop them. The line above says how
-many you've triaged. **Jump to code** (or a row's `file:line`) shows it at its line in the diff; click the rest of the row to select it (again to show it), or use its ⋯ menu. The keys are
-along the bottom of the tab, and `F1` on a row opens this page; with a row selected:
+Send's **Kept** lists every comment the review can post, those that go first: the agent's threads on lines, the
+second opinion's findings (one row, tagged *agent + second opinion*, where both found the same lines), and your own.
+Each is undecided until you keep or drop it; those rated medium or worse, and yours, go unless you drop them, and
+what you drop is folded under **Dropped**. **Jump to code** (or a row's `file:line`) shows it at its line in the diff;
+click the rest of the row to select it (again to show it), or use its ⋯ menu. The keys are along the bottom of Send,
+and `F1` on a row opens this page; with a row selected:
 
 | Key | Does |
 |-----|------|
@@ -150,12 +181,18 @@ right-click menu.
 
 ### Sending it {#send}
 
-**Draft summary** has the agent write two or three sentences on what blocks merging, into the summary box, which you
-can edit. The verdict the kept comments call for is highlighted: **Request changes** for anything high or worse,
-**Comment** for anything at all, else **Approve**. Each opens a **preview** of exactly what's posted (the summary,
-then each comment at its line, as the author gets it); **Post** sends it (`review.pr.preview`, `review.pr.submit`),
-at the commit the review read, and resolves the review's request. A comment the host won't put on the diff goes in the summary instead. With
-`review.severity_badges` on (the default), each comment is headed with a badge of its kind and severity (security | critical).
+**Send** (`review.send.open`) is the review that goes. Its three verdict cards start on the one the kept comments
+call for: **Request changes** for anything high or worse, **Comment** for anything at all, else **Approve**; a click
+picks another (`review.pr.preview` picks one and shows Send). **Draft summary** (`S`) has the agent write two or
+three sentences on what blocks merging, into the summary box, which you can edit. **Before it posts** says how many
+files are read and findings triaged, whether the PR moved on since the commit the review read, and its checks; none
+of them stops it posting. Beside it all, **as the author will see it**: the summary, then each comment at its line,
+as the author gets it, live as you change them.
+
+**Post** (`⌘⏎`, `review.pr.submit`) sends it at the commit the review read, and resolves the review's request. Only an
+approval goes with no summary and nothing kept; a summary that says LGTM on anything else asks first (**Post
+anyway**). A comment the host won't put on the diff goes in the summary instead. With `review.severity_badges` on
+(the default), each comment is headed with a badge of its kind and severity (security | critical).
 
 ### After it's sent {#after}
 

@@ -243,12 +243,12 @@ func TestZoomableImageHover(t *testing.T) {
 	}
 }
 
-// Opened from a page, the lightbox takes the keys: Escape closes it and leaves the page up.
-func TestLightboxOverAPage(t *testing.T) {
+// Opened from a dialog, the lightbox takes the keys: Escape closes it and leaves the dialog up.
+func TestLightboxOverADialog(t *testing.T) {
 	open := true
 	var id ui.ID
 	h := newHarness(t, theme.Dark, lightboxWindow, func(c *ui.Ctx) {
-		Page(c, "page", &open, PageOpts{KeyMode: "page", Help: "test/page"}, func(c *ui.Ctx) {
+		Modal(c, "dialog", &open, ModalOpts{Title: "Charts", Help: "test/modal"}, func(c *ui.Ctx) {
 			id = Image(c, "a", gradient(300, 200), 120, ImageOpts{Label: "a chart", Help: "test/image", Zoom: true})
 		})
 	})
@@ -260,7 +260,7 @@ func TestLightboxOverAPage(t *testing.T) {
 		t.Fatal("Escape leaves the lightbox up")
 	}
 	if !open {
-		t.Fatal("Escape at the lightbox closed the page under it")
+		t.Fatal("Escape at the lightbox closed the dialog under it")
 	}
 }
 

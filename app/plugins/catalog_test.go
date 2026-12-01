@@ -120,7 +120,7 @@ capabilities = ["net:api.example.com"]
 	if !s.HasCommand("Hi") {
 		t.Fatalf("a locked plugin isn't loaded; notices: %v", s.Notices())
 	}
-	if _, ok := s.InboxCard("plugins", "acme/net"); ok {
+	if _, ok := s.NeedsItem("plugins", "acme/net"); ok {
 		t.Error("a locked plugin asks for consent")
 	}
 
@@ -137,7 +137,7 @@ capabilities = ["net:other.example.com"]
 	if s.HasCommand("Hi") {
 		t.Error("a plugin asking for more than its lock entry is loaded")
 	}
-	card, ok := s.InboxCard("plugins", "acme/net")
+	card, ok := s.NeedsItem("plugins", "acme/net")
 	if !ok {
 		t.Fatal("no card for the plugin waiting for consent")
 	}
@@ -165,7 +165,7 @@ func TestGitSourceIsUnverified(t *testing.T) {
 	s, settings, _, _ := catalogScene(t)
 	rig.WriteFile(t, settings, "[plugins]\n\"acme/net\" = { git = \""+repo+"\" }\n")
 	syncPlugins(s)
-	card, ok := s.InboxCard("plugins", "acme/net")
+	card, ok := s.NeedsItem("plugins", "acme/net")
 	if !ok {
 		t.Fatal("no consent card for a new plugin")
 	}

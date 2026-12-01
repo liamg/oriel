@@ -105,7 +105,6 @@ func (x *PRReview) submit(ctx registry.Ctx, a registry.Args) error {
 	if verdict != registry.VerdictApprove && r.Body == "" && len(r.Comments) == 0 {
 		return errors.New("say something: a summary, or a comment kept")
 	}
-	f.preview = ""
 	return plugin.RunSlow(ctx, x.h, plugin.Slow{ID: "review.pr.submit." + string(se.ID), Doing: prVerdictWord(verdict) + " " + kit.Label(se)},
 		func(ctx context.Context) (struct{}, error) {
 			return struct{}{}, registry.SubmitReview(ctx, src, reviewPR(se), r)

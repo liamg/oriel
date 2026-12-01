@@ -238,6 +238,17 @@ func (a *APIs) bind(vm *script.VM) {
 		})
 	}
 	{
+		x := Diff{a: a}
+		vm.Bind("diff", map[string]script.GoFunc{
+			"order": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return nil, x.Order(c.Table(0), c.Where())
+			},
+		})
+	}
+	{
 		x := Editor{a: a}
 		vm.Bind("editor", map[string]script.GoFunc{
 			"action": func(c *script.Args) ([]any, error) {
@@ -278,6 +289,17 @@ func (a *APIs) bind(vm *script.VM) {
 		})
 	}
 	{
+		x := Home{a: a}
+		vm.Bind("home", map[string]script.GoFunc{
+			"section": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return nil, x.Section(c.Table(0), c.Where())
+			},
+		})
+	}
+	{
 		x := HTTP{a: a}
 		vm.Bind("http", map[string]script.GoFunc{
 			"request": func(c *script.Args) ([]any, error) {
@@ -309,23 +331,6 @@ func (a *APIs) bind(vm *script.VM) {
 		})
 	}
 	{
-		x := Inbox{a: a}
-		vm.Bind("inbox", map[string]script.GoFunc{
-			"add": func(c *script.Args) ([]any, error) {
-				if err := a.check("ui"); err != nil {
-					return nil, err
-				}
-				return nil, x.Add(c.Table(0), c.Where())
-			},
-			"remove": func(c *script.Args) ([]any, error) {
-				if err := a.check("ui"); err != nil {
-					return nil, err
-				}
-				return nil, x.Remove(c.String(0))
-			},
-		})
-	}
-	{
 		x := Keymap{a: a}
 		vm.Bind("keymap", map[string]script.GoFunc{
 			"set": func(c *script.Args) ([]any, error) {
@@ -344,6 +349,17 @@ func (a *APIs) bind(vm *script.VM) {
 					return nil, err
 				}
 				return nil, x.Add(c.Table(0), c.Where())
+			},
+		})
+	}
+	{
+		x := Link{a: a}
+		vm.Bind("link", map[string]script.GoFunc{
+			"preview": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return nil, x.Preview(c.Table(0), c.Where())
 			},
 		})
 	}
@@ -370,6 +386,40 @@ func (a *APIs) bind(vm *script.VM) {
 		})
 	}
 	{
+		x := Navigator{a: a}
+		vm.Bind("navigator", map[string]script.GoFunc{
+			"section": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return nil, x.Section(c.Table(0), c.Where())
+			},
+			"tool": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return nil, x.Tool(c.Table(0), c.Where())
+			},
+		})
+	}
+	{
+		x := Needs{a: a}
+		vm.Bind("needs", map[string]script.GoFunc{
+			"add": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return nil, x.Add(c.Table(0), c.Where())
+			},
+			"remove": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return nil, x.Remove(c.String(0))
+			},
+		})
+	}
+	{
 		x := Overview{a: a}
 		vm.Bind("overview", map[string]script.GoFunc{
 			"add": func(c *script.Args) ([]any, error) {
@@ -392,32 +442,10 @@ func (a *APIs) bind(vm *script.VM) {
 		})
 	}
 	{
-		x := Place{a: a}
-		vm.Bind("place", map[string]script.GoFunc{
-			"add": func(c *script.Args) ([]any, error) {
-				if err := a.check("ui"); err != nil {
-					return nil, err
-				}
-				return nil, x.Add(c.Table(0), c.Where())
-			},
-		})
-	}
-	{
 		x := Process{a: a}
 		vm.Bind("process", map[string]script.GoFunc{
 			"spawn": func(c *script.Args) ([]any, error) {
 				return x.Spawn(c.String(0), c.Table(1))
-			},
-		})
-	}
-	{
-		x := Rail{a: a}
-		vm.Bind("rail", map[string]script.GoFunc{
-			"add": func(c *script.Args) ([]any, error) {
-				if err := a.check("ui"); err != nil {
-					return nil, err
-				}
-				return nil, x.Add(c.Table(0), c.Where())
 			},
 		})
 	}
@@ -449,6 +477,17 @@ func (a *APIs) bind(vm *script.VM) {
 					return nil, err
 				}
 				return x.Replace(c.String(0), c.String(1), c.String(2), c.String(3))
+			},
+		})
+	}
+	{
+		x := Repo{a: a}
+		vm.Bind("repo", map[string]script.GoFunc{
+			"line": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return nil, x.Line(c.Table(0), c.Where())
 			},
 		})
 	}

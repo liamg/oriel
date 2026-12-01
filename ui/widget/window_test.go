@@ -86,6 +86,34 @@ func TestWindowResizes(t *testing.T) {
 	}
 }
 
+// A window's corner over the scrollbar of what's under it resizes the window: the list under it doesn't scroll.
+func TestWindowGripOverAScrollbar(t *testing.T) {
+	st := &WindowState{}
+	var list ui.ID
+	h := newHarness(t, theme.Dark, small, func(c *ui.Ctx) {
+		list = c.Next("list")
+		c.Column("list", ui.Style{W: ui.Px(400), H: ui.Flex(1), ScrollY: true, Bars: ui.BarsAlways}, func(c *ui.Ctx) {
+			for i := range 80 {
+				c.Text(i, "a row of the list under the window", ui.TextStyle{})
+			}
+		})
+		Window(c, "w", st, WindowOpts{Title: "ORI", Default: render.Rect{Min: render.Point{X: 100, Y: 100}, Max: render.Point{X: 397, Y: 300}},
+			Min: render.Point{X: 200, Y: 120}, Help: "test/window"}, func(c *ui.Ctx) {})
+	})
+	h.frame()
+	h.frame()
+	if r := h.rect(list); r.Max.X != 400 {
+		t.Fatalf("the list is at %v", r)
+	}
+	h.drag(render.Point{X: 394, Y: 297}, render.Point{X: 494, Y: 337})
+	if st.Rect.Max.X != 497 || st.Rect.Max.Y != 340 {
+		t.Errorf("dragged by its corner over the scrollbar, the window is %v", st.Rect)
+	}
+	if s := h.u.Scroll(list); s.Y != 0 {
+		t.Errorf("the list under it scrolled to %v", s)
+	}
+}
+
 // Its minimise button reports a click, and the window reads as one dialog named by its title.
 func TestWindowMinimise(t *testing.T) {
 	st, res := &WindowState{}, WindowResult{}

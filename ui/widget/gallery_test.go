@@ -2,6 +2,7 @@ package widget
 
 import (
 	"testing"
+	"time"
 
 	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/render/raster"
@@ -43,6 +44,8 @@ func (g *gallery) build(c *ui.Ctx) {
 		g.input = c.Next("input")
 		Input(c, "input", &g.text, InputOpts{Label: "Ask", Placeholder: "Why did it jump 9% this morning?", Width: ui.Px(420), Help: "gallery/input"})
 		Tabs(c, "tabs", []string{"AGENT · CLAUDE", "TERMINAL", "PROBLEMS 1", "DEBUG", "TESTS"}, &g.tab, TabsOpts{Help: "gallery/tabs"})
+		StepTrack(c, "steps", []Step{{Label: "Brief", State: StepDone}, {Label: "Read", Count: "2/7", State: StepCurrent}, {Label: "Send"}},
+			StepTrackOpts{Help: "gallery/steps"})
 		c.Row("panes", ui.Style{Gap: 16, W: ui.Flex(1), H: ui.Px(200)}, func(c *ui.Ctx) {
 			c.Column("tree", ui.Style{W: ui.Px(250), H: ui.Flex(1), Fill: th.C(theme.BgSurface)}, func(c *ui.Ctx) {
 				Tree(c, "tree", []TreeItem{
@@ -59,7 +62,19 @@ func (g *gallery) build(c *ui.Ctx) {
 					}
 				}})
 			})
-			c.Column("list", ui.Style{W: ui.Px(250), H: ui.Flex(1), Fill: th.C(theme.BgSurface)}, func(c *ui.Ctx) {
+			c.Column("outline", ui.Style{W: ui.Px(190), H: ui.Flex(1), Fill: th.C(theme.BgSurface)}, func(c *ui.Ctx) {
+				line := func(text string) func(c *ui.Ctx) {
+					return func(c *ui.Ctx) {
+						c.Row("r", ui.Style{Pad: ui.PadXY(12, 6)}, func(c *ui.Ctx) { c.Text("t", text, ui.TextStyle{Color: th.C(theme.FgMuted)}) })
+					}
+				}
+				Outline(c, "outline", []OutlineSection{
+					{Key: "requests", Title: "Requests", Count: 1, Open: true, Body: line("Evict stale entries")},
+					{Key: "repos", Title: "Repos", Open: true, Grow: true, Body: line("search-api")},
+					{Key: "docs", Title: "Docs", Count: 3, Tone: th.C(theme.FgFaint)},
+				}, OutlineOpts{Help: "gallery/outline"})
+			})
+			c.Column("list", ui.Style{W: ui.Px(200), H: ui.Flex(1), Fill: th.C(theme.BgSurface)}, func(c *ui.Ctx) {
 				g.list = c.Next("list")
 				List(c, "list", 500, &g.sel, ListOpts{Help: "gallery/list"}, func(c *ui.Ctx, i int, selected bool) {
 					c.Row("r", ui.Style{Pad: ui.PadXY(10, 0), H: ui.Flex(1), Cross: ui.Center}, func(c *ui.Ctx) {
@@ -70,6 +85,22 @@ func (g *gallery) build(c *ui.Ctx) {
 			c.Column("menu", ui.Style{}, func(c *ui.Ctx) {
 				Menu(c, "menu", items, MenuOpts{Help: "gallery/menu"})
 			})
+		})
+		c.Row("pinned", ui.Style{W: ui.Px(620)}, func(c *ui.Ctx) {
+			brief := false
+			Pinned(c, "brief", &brief, PinnedOpts{Kicker: "PR #790", Line: "Rate-limit search with a token bucket", Note: "mk", Key: "gb", Help: "gallery/pinned"}, nil)
+		})
+		c.Row("linkcard", ui.Style{Pad: ui.Pad(12), Stroke: th.C(theme.Line), Border: 1, Radius: 8}, func(c *ui.Ctx) {
+			LinkPreviewCard(c, "card", "https://example.com/rate-limits", LinkPreview{Kicker: "example.com", Title: "Rate limits, explained",
+				Text: "How a token bucket keeps one key from starving the rest."}, 316)
+		})
+		c.Row("pills", ui.Style{Gap: 6}, func(c *ui.Ctx) {
+			Pill(c, "read", "7 of 7 files read", PillOpts{Mark: "✓", Tone: th.C(theme.OK), Help: "gallery/pill"})
+			Pill(c, "head", "the PR moved on since a1b2c3d", PillOpts{Mark: "!", Tone: th.C(theme.Warn), Help: "gallery/pill"})
+		})
+		c.Row("ticker", ui.Style{W: ui.Px(620)}, func(c *ui.Ctx) {
+			Ticker(c, "ticker", TickerOpts{Label: "Claude", Doing: "Add a fuzz test", Tool: "Bash", Call: "go test -fuzz=FuzzBucket", Since: c.Now().Add(-41 * time.Second),
+				Figures: []string{"ctx 31%", "$1.84"}, Action: "Activity", Key: "⌘⇧A", Help: "gallery/ticker"})
 		})
 		g.target = c.Box("target", ui.Style{W: ui.Px(120), H: ui.Px(24), Fill: th.C(theme.BgRaised), Radius: 4, Interactive: true, Help: "hud/usage#weekly-window"}, nil)
 		ContextMenu(c, "ctx", g.target, items[:2])

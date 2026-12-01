@@ -8,11 +8,11 @@ import (
 	"github.com/liamg/oriel/ui"
 )
 
-func TestSelectInAPage(t *testing.T) {
+func TestSelectInADialog(t *testing.T) {
 	value, open := "dark", true
 	var drop ui.ID
 	h := newHarness(t, theme.Dark, small, func(c *ui.Ctx) {
-		Page(c, "page", &open, PageOpts{KeyMode: "page", Help: "test/page"}, func(c *ui.Ctx) {
+		Modal(c, "dialog", &open, ModalOpts{Title: "Variant", Help: "test/modal"}, func(c *ui.Ctx) {
 			drop = ui.Child(c.Next("variant"), "drop")
 			if v, ok := Select(c, "variant", value, []string{"dark", "light", "system"}, SelectOpts{Label: "Variant", Help: "test/select"}); ok {
 				value = v
@@ -21,53 +21,10 @@ func TestSelectInAPage(t *testing.T) {
 	})
 	x, y := mid(h.rect(drop))
 	h.click(x, y)
-	// The menu's third row, under the button: it paints over the page, so the pointer finds it.
+	// The menu's third row, under the button: it paints over the dialog, so the pointer finds it.
 	h.click(x, h.rect(drop).Max.Y+4+12+4+30*2+15)
 	if value != "system" {
 		t.Fatalf("picking the third item: value %q, want system", value)
-	}
-}
-
-// A page covers the frame's page area, beside its side area and over what's above that; with neither, the window.
-func TestPageCoversThePageArea(t *testing.T) {
-	open, framed := true, true
-	var page, top ui.ID
-	h := newHarness(t, theme.Dark, small, func(c *ui.Ctx) {
-		c.Column("shell", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
-			body := func(c *ui.Ctx) {
-				c.Box("top", ui.Style{W: ui.Flex(1), H: ui.Px(30)}, nil)
-				c.Row("main", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
-					side := ui.Style{W: ui.Px(100), H: ui.Flex(1)}
-					if framed {
-						Area(c, AreaSide, "side", side, nil)
-					} else {
-						c.Box("side", side, nil)
-					}
-					page, top = c.Next("page"), c.Next(struct{ k any }{"page"})
-					Page(c, "page", &open, PageOpts{Help: "test/page"}, func(c *ui.Ctx) {})
-				})
-			}
-			if framed {
-				Area(c, AreaPage, "area", ui.Style{Dir: ui.Column, W: ui.Flex(1), H: ui.Flex(1)}, body)
-			} else {
-				c.Column("area", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, body)
-			}
-			c.Box("status", ui.Style{W: ui.Flex(1), H: ui.Px(20)}, nil)
-		})
-	})
-	h.frame()
-	h.frame()
-	if p, want := h.rect(page), (render.Rect{Min: render.Point{X: 100}, Max: render.Point{X: small.X, Y: small.Y - 20}}); p != want {
-		t.Errorf("page %v, want %v: beside the side area, from the top of the page area", p, want)
-	}
-	if r, want := h.rect(top), (render.Rect{Max: render.Point{X: 100, Y: 30}}); r != want {
-		t.Errorf("over the side area, the page covers %v, want %v", r, want)
-	}
-	framed = false
-	h.frame()
-	h.frame()
-	if p := h.rect(page); p != (render.Rect{Max: small}) {
-		t.Errorf("with no page area, page %v, want the window %v", p, small)
 	}
 }
 
@@ -103,7 +60,7 @@ func TestEscapeBubblesFromAToggle(t *testing.T) {
 	on, open := false, true
 	var tog ui.ID
 	h := newHarness(t, theme.Dark, small, func(c *ui.Ctx) {
-		Page(c, "page", &open, PageOpts{KeyMode: "page", Help: "test/page"}, func(c *ui.Ctx) {
+		Modal(c, "dialog", &open, ModalOpts{Title: "Toggle", Help: "test/modal"}, func(c *ui.Ctx) {
 			tog = c.Next("t")
 			if Toggle(c, "t", on, ToggleOpts{Label: "On", Help: "test/toggle"}) {
 				on = !on
@@ -116,12 +73,12 @@ func TestEscapeBubblesFromAToggle(t *testing.T) {
 	}
 	h.keys(" ")
 	if on || !open {
-		t.Fatalf("Space flips the toggle back and leaves the page open: on %v, open %v", on, open)
+		t.Fatalf("Space flips the toggle back and leaves the dialog open: on %v, open %v", on, open)
 	}
 	h.keys("Esc")
 	h.frame()
 	if open {
-		t.Error("Escape on a focused toggle didn't reach the page and close it")
+		t.Error("Escape on a focused toggle didn't reach the dialog and close it")
 	}
 }
 
@@ -136,8 +93,8 @@ func TestFocusFromUnderADialog(t *testing.T) {
 				c.Focus(front)
 			}
 		})
-		// A page built later, under the dialog, that takes focus whenever it doesn't have it.
-		c.Box("page", ui.Style{W: ui.Px(size.X), H: ui.Px(size.Y), Z: ui.LayerPage, Float: &ui.Float{Point: &render.Point{}}}, func(c *ui.Ctx) {
+		// A pane built later, under the dialog, that takes focus whenever it doesn't have it.
+		c.Box("page", ui.Style{W: ui.Px(size.X), H: ui.Px(size.Y), Z: ui.LayerPane, Float: &ui.Float{Point: &render.Point{}}}, func(c *ui.Ctx) {
 			behind = c.Next("p")
 			c.Box("p", ui.Style{W: ui.Px(100), H: ui.Px(20), Focusable: true, KeyMode: "page", Help: "test/focus"}, nil)
 			c.Focus(behind)
@@ -201,46 +158,5 @@ func TestScrimClosesOnEscapeFromAControl(t *testing.T) {
 	h.frame()
 	if open {
 		t.Error("Escape on a button in the dialog didn't close it")
-	}
-}
-
-// Opening Jobs, Stats, Usage or Settings closes whichever is up, through widget.Page: one page at a time, as a
-// general rule.
-func TestOnePageAtATime(t *testing.T) {
-	var a, b bool
-	built := 0
-	h := newHarness(t, theme.Dark, small, func(c *ui.Ctx) {
-		if b { // a page whose owner skips it while it's closed
-			Page(c, "b", &b, PageOpts{Help: "test/page"}, func(c *ui.Ctx) { built++ })
-		}
-		Page(c, "a", &a, PageOpts{Help: "test/page"}, func(c *ui.Ctx) {})
-	})
-	a = true
-	h.frame()
-	b = true
-	h.frame()
-	h.frame()
-	if a || !b {
-		t.Fatalf("opening b over a: a %v, b %v; want only b", a, b)
-	}
-	a = true
-	h.frame()
-	h.frame()
-	if !a || b {
-		t.Fatalf("opening a over b: a %v, b %v; want only a", a, b)
-	}
-	b = true
-	h.frame()
-	h.frame()
-	if a || !b {
-		t.Errorf("opening b again: a %v, b %v; want only b", a, b)
-	}
-	b, built = false, 0
-	h.frame()
-	b = true
-	h.frame()
-	h.frame()
-	if !b || built == 0 {
-		t.Errorf("b closed and opened again with nothing else up: open %v, built %d", b, built)
 	}
 }

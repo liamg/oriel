@@ -1,7 +1,6 @@
 package shell_test
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
@@ -19,11 +18,11 @@ import (
 	"github.com/liamg/oriel/ui"
 )
 
-// railShown says whether the rail is in the window: its toolbar is labelled Views.
-func railShown(s *apptest.Scene) bool { return s.Find("Views") != nil }
+// navigatorShown says whether the session's navigator is in the window, wide or folded to its strip.
+func navigatorShown(s *apptest.Scene) bool { return s.Find("Navigator") != nil }
 
-// Each start-screen button opens what it opens on Home, which has no slot for the rail.
-func TestHomeHasNoRail(t *testing.T) {
+// Each start-screen button opens what it opens on Home, which has no slot for the navigator.
+func TestHomeHasNoNavigator(t *testing.T) {
 	scene := func(t *testing.T) *apptest.Scene {
 		w, err := host.New(host.Options{Home: t.TempDir(), Providers: &agent.Providers{}, Exec: rig.NopExec{}, Load: rig.SteadyLoad, HTTP: isolate.Net(t)})
 		if err != nil {
@@ -35,7 +34,7 @@ func TestHomeHasNoRail(t *testing.T) {
 		return s
 	}
 	entries := uireg.StartEntries(scene(t).Registry())
-	if len(entries) < 10 {
+	if len(entries) < 4 {
 		t.Fatalf("only %d start entries", len(entries))
 	}
 	for _, e := range entries {
@@ -49,26 +48,32 @@ func TestHomeHasNoRail(t *testing.T) {
 			for range 4 {
 				s.Frame()
 			}
-			if railShown(s) {
-				t.Errorf("%s opened from the start view shows the rail", e.Title)
+			if navigatorShown(s) {
+				t.Errorf("%s opened from the start view shows the navigator", e.Title)
 			}
 		})
 	}
 }
 
-// A window on a directory is a workspace: it has the rail and the status line.
-func TestWorkspaceHasRail(t *testing.T) {
+// A window on a directory is a workspace: it has the navigator and the status line.
+func TestWorkspaceHasNavigator(t *testing.T) {
 	s := apptest.New(t, apptest.Options{WorkDir: t.TempDir()})
 	s.Frame()
 	s.Frame()
-	if !railShown(s) {
-		t.Error("no rail on a directory")
+	if !navigatorShown(s) {
+		t.Error("no navigator on a directory")
 	}
 	s.Run("settings.open", nil)
 	s.Frame()
 	s.Frame()
-	if !railShown(s) {
-		t.Error("a page over the workspace took the rail away")
+	if navigatorShown(s) {
+		t.Error("Home in front of the workspace has the session's navigator")
+	}
+	s.Run("home.close", nil)
+	s.Frame()
+	s.Frame()
+	if !navigatorShown(s) {
+		t.Error("putting Home away didn't bring the navigator back")
 	}
 }
 
@@ -76,7 +81,7 @@ func TestWorkspaceHasRail(t *testing.T) {
 func TestFrameFollowsSessions(t *testing.T) {
 	s := apptest.New(t, apptest.Options{})
 	s.Frame()
-	if railShown(s) || s.Find("Start") == nil {
+	if navigatorShown(s) || s.Find("Start") == nil {
 		t.Fatal("the window doesn't start on Home")
 	}
 	if err := s.Store().Apply(core.SessionSynced{Session: core.SessionState{ID: "w", Name: "w", Kind: core.KindWork}}); err != nil {
@@ -87,16 +92,16 @@ func TestFrameFollowsSessions(t *testing.T) {
 	}
 	s.Frame()
 	s.Frame()
-	if !railShown(s) {
-		t.Error("a running session has no rail")
+	if !navigatorShown(s) {
+		t.Error("a running session has no navigator")
 	}
 	if err := s.Store().Apply(core.SessionArchived{ID: "w", Archived: true}); err != nil {
 		t.Fatal(err)
 	}
 	s.Frame()
 	s.Frame()
-	if railShown(s) {
-		t.Error("the rail outlived the last session")
+	if navigatorShown(s) {
+		t.Error("the navigator outlived the last session")
 	}
 	if s.Find("Start") == nil {
 		t.Error("the window isn't back on Home")
@@ -136,8 +141,8 @@ func TestHomeShowsGlobalStatus(t *testing.T) {
 	s.Host().Notify(core.Notice{ID: "test.broke", Severity: core.SevError, Text: "it broke"})
 	s.Frame()
 	s.Frame()
-	if railShown(s) {
-		t.Fatal("Home has the rail")
+	if navigatorShown(s) {
+		t.Fatal("Home has the navigator")
 	}
 	text := s.Text()
 	for _, want := range []string{"update ready · restart", "EVERYWHERE"} {
@@ -164,11 +169,10 @@ func TestHomeShowsGlobalStatus(t *testing.T) {
 	}
 }
 
-// :Log and the inbox, docked views in a workspace, open on Home as pages, and close with the page's Close or Escape.
-func TestDockedViewsArePagesOnHome(t *testing.T) {
+// :Log, a docked view in a workspace, opens over Home in a floating window, and closes with the window's ✕ or Escape.
+func TestDockedViewsFloatOverHome(t *testing.T) {
 	for _, tt := range []struct{ command, id, page, close string }{
-		{"log.open", "log", "Log", "click"}, {"inbox.open", "inbox", "Inbox", "click"},
-		{"log.open", "log", "Log", "Escape"}, {"inbox.open", "inbox", "Inbox", "Escape"},
+		{"log.open", "log", "Log", "click"}, {"log.open", "log", "Log", "Escape"},
 	} {
 		t.Run(tt.id+" "+tt.close, func(t *testing.T) {
 			s := apptest.New(t, apptest.Options{})
@@ -176,20 +180,20 @@ func TestDockedViewsArePagesOnHome(t *testing.T) {
 			s.Run(tt.command, nil)
 			s.Frame()
 			s.Frame()
-			if s.Find(tt.page+" page") == nil || !s.Showing(tt.id) {
-				t.Fatalf("%s didn't open as a page on Home:\n%s", tt.command, s.Text())
+			if s.Find(tt.page+" window") == nil || !s.Showing(tt.id) {
+				t.Fatalf("%s didn't open in a window over Home:\n%s", tt.command, s.Text())
 			}
-			if railShown(s) {
-				t.Error("the page brought the rail")
+			if navigatorShown(s) {
+				t.Error("the window brought the navigator")
 			}
 			if tt.close == "Escape" {
 				s.Press("<Esc>") // as the window takes it: the view's keymaps, then what has focus
 			} else {
-				s.ClickTop("Close")
+				s.Click(apptest.Centre(s.Within(tt.page+" window", "Close").Bounds), 0)
 			}
 			s.Frame()
 			s.Frame()
-			if s.Find(tt.page+" page") != nil || s.Showing(tt.id) {
+			if s.Find(tt.page+" window") != nil || s.Showing(tt.id) {
 				t.Errorf("%s left %s open", tt.close, tt.id)
 			}
 			if s.Find("Start") == nil {
@@ -199,57 +203,34 @@ func TestDockedViewsArePagesOnHome(t *testing.T) {
 	}
 }
 
-// Every page covers the frame's title bar and main area, whoever builds it, beside the rail: the session tabs never sit
-// over a page as if it were theirs. On Home, with no rail, it covers the window down to the status line.
-func TestPagesCoverTheTitleBar(t *testing.T) {
-	under := apptest.MockupSize.Y - kit.StatusH
-	s := apptest.New(t, apptest.Options{WorkDir: t.TempDir()})
-	s.Frame()
-	// Performance and the theme editor load on their first command, so they aren't places yet.
-	places := []uireg.Place{{Name: "perf", Command: "perf.open"}, {Name: "theme", Command: "theme.edit"}}
-	for _, c := range s.Registry().Contributions("place") {
-		places = append(places, c.(uireg.Place))
-	}
-	if len(places) < 10 {
-		t.Fatalf("only %d places", len(places))
-	}
-	for _, p := range places {
-		t.Run(p.Name, func(t *testing.T) {
-			s := apptest.New(t, apptest.Options{WorkDir: t.TempDir()})
-			s.Frame()
-			s.Run(p.Command, p.Args)
-			for range 4 {
+// Nothing covers the title bar: each of Home's sections opens under it, beside Home's column, over a session as on
+// a window with none, and the session tabs and Home's tab stay in view.
+func TestHomeSectionsSitUnderTheTitleBar(t *testing.T) {
+	for _, dir := range []string{"", t.TempDir()} {
+		s := apptest.New(t, apptest.Options{WorkDir: dir})
+		s.Frame()
+		sections := uireg.HomeSections(s.Registry())
+		if len(sections) < 10 {
+			t.Fatalf("only %d sections", len(sections))
+		}
+		for _, sec := range sections {
+			s.Run("home.open", registry.Args{"section": sec.Name})
+			for range 3 {
 				s.Frame()
 			}
-			if !s.Shown(p.Name) {
-				t.Fatalf("%s didn't open %s", p.Command, p.Name)
+			if !s.Shown(sec.Name) {
+				t.Fatalf("home.open didn't show %s", sec.Name)
 			}
-			want := render.Rect{Min: render.Point{X: kit.RailW}, Max: render.Point{X: apptest.MockupSize.X, Y: under}}
-			if got := pageRects(s.Access()); !slices.Contains(got, want) {
-				t.Errorf("%s's page isn't over %v; dialogs at %v", p.Name, want, got)
+			body := s.Find(sec.Title + " section")
+			if body == nil {
+				t.Fatalf("no %s section drawn", sec.Name)
 			}
-		})
+			if body.Bounds.Min.Y < kit.TitleH || body.Bounds.Min.X < 200 {
+				t.Errorf("%s's section at %v is over the title bar or Home's column", sec.Name, body.Bounds)
+			}
+			if n := s.FindRole(render.RoleTab, "Home"); n == nil || !n.Selected {
+				t.Errorf("%s: Home's tab isn't in view and in front", sec.Name)
+			}
+		}
 	}
-	home := apptest.New(t, apptest.Options{})
-	home.Frame()
-	home.Run("settings.open", nil)
-	for range 4 {
-		home.Frame()
-	}
-	want := render.Rect{Max: render.Point{X: apptest.MockupSize.X, Y: under}}
-	if got := pageRects(home.Access()); !slices.Contains(got, want) {
-		t.Errorf("on Home, settings isn't over %v; dialogs at %v", want, got)
-	}
-}
-
-// pageRects is where every dialog in the tree lies.
-func pageRects(n *render.AccessNode) []render.Rect {
-	var out []render.Rect
-	if n.Role == render.RoleDialog {
-		out = append(out, n.Bounds)
-	}
-	for _, k := range n.Children {
-		out = append(out, pageRects(k)...)
-	}
-	return out
 }

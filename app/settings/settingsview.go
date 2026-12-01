@@ -24,8 +24,9 @@ import (
 	"github.com/liamg/oriel/ui/widget"
 )
 
+// build is the Settings section of Home: its own sections down the left, the one chosen at the right.
 func (s *Settings) build(c *ui.Ctx) {
-	if !s.open || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
 	th := c.Theme()
@@ -60,8 +61,7 @@ func (s *Settings) build(c *ui.Ctx) {
 			rows = append(rows, sp)
 		}
 	}
-	po := widget.PageOpts{KeyMode: "settings", Label: "Settings", Help: "shell/settings"}
-	widget.Page(c, "settings", &s.open, po, func(c *ui.Ctx) {
+	c.Column("settings", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 		s.header(c, th)
 		widget.Rule(c, "rule")
 		c.Row("main", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
@@ -87,6 +87,10 @@ func (s *Settings) build(c *ui.Ctx) {
 				}
 			})
 			widget.VRule(c, "d")
+			if isOwn && sec.Fill {
+				c.Column("own", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, sec.Build)
+				return
+			}
 			c.Column("rows", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Pad: ui.PadXY(28, 16), Gap: 4, ScrollY: true}, func(c *ui.Ctx) {
 				title := s.section
 				if s.query != "" {
@@ -204,7 +208,7 @@ func (s *Settings) row(c *ui.Ctx, th *theme.Resolved, sp registry.OptionSpec, at
 			srcTok, src = tSetModified, "✓ saved"
 			c.WakeAt(t.Add(settingsSavedFor))
 		}
-		c.Text("src", src, widget.MonoFont(10.5, th.C(srcTok)))
+		c.Box("src", ui.Style{Keep: true}, func(c *ui.Ctx) { c.Text("t", src, widget.MonoFont(10.5, th.C(srcTok))) }) // where it's set reads whole
 		fade := float32(0)
 		if disabled {
 			fade = .55
@@ -509,7 +513,6 @@ func (s *Settings) footer(c *ui.Ctx, th *theme.Resolved) {
 		if widget.Button(c, "all", "Reset all", widget.ButtonOpts{Ghost: true, Help: "shell/settings#reset"}) {
 			s.fail(s.resetWhere(func(registry.OptionSpec) bool { return true }, s.scope))
 		}
-		c.Text("keys", "esc close", widget.MonoFont(10.5, th.C(theme.FgFaint)))
 	})
 }
 

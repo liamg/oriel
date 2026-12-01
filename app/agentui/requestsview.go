@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/liamg/oriel/internal/words"
 	"github.com/liamg/oriel/registry/services"
 
 	"github.com/liamg/oriel/app/kit"
@@ -199,7 +200,7 @@ func (x *Requests) requestView(c *ui.Ctx, vc uireg.ViewCtx) {
 			}
 			st := x.state(se.ID)
 			t, has := x.selection(se, st)
-			x.requestHeader(c, se, t, has)
+			x.requestHeader(c, se, st, t, has)
 			widget.Rule(c, "rule")
 			c.Row("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 				width := float32(840)
@@ -221,8 +222,6 @@ func (x *Requests) requestView(c *ui.Ctx, vc uireg.ViewCtx) {
 						x.composer(c, se, st, has, width)
 					})
 				})
-				widget.VRule(c, "edge")
-				x.requestSide(c, se, st, t, has)
 			})
 		})
 }
@@ -258,28 +257,37 @@ func (x *Requests) conversation(c *ui.Ctx, se core.SessionState, st *requestsSta
 		})
 }
 
-func (x *Requests) requestHeader(c *ui.Ctx, se core.SessionState, t core.Thread, has bool) {
+// requestHeader is the request's name and state, then a line of where it is, when and by whom it was opened, what
+// it changed and what it spawned; Resolve at the right.
+func (x *Requests) requestHeader(c *ui.Ctx, se core.SessionState, st *requestsState, t core.Thread, has bool) {
 	th := c.Theme()
-	c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(52), Pad: ui.PadXY(24, 0), Gap: 10, Cross: ui.Center}, func(c *ui.Ctx) {
-		// The tab names the request, so the header shows only its state, and its name while it's being renamed.
-		word, tok := "draft", theme.FgFaint
-		if has {
-			word, tok = statusLabel(x.h, se, t)
-		}
-		c.Box("dot", ui.Style{W: ui.Px(8), H: ui.Px(8), Radius: 4, Fill: th.C(tok)}, nil)
-		if st := x.state(se.ID); st.rename.On && has {
-			if name, done := widget.RenameField(c, "name", &st.rename, widget.InputOpts{Label: "Request name", Width: ui.Px(420),
-				Help: "agent/requests#request"}); done && name != "" {
-				x.run("request.rename", registry.Args{"thread": string(t.ID), "name": name})
-			}
-		}
-		widget.Chip(c, "status", word, th.C(tok), "agent/requests#request")
-		c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+	c.Row("head", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(24, 10), Gap: 10, Cross: ui.Center}, func(c *ui.Ctx) {
+		c.Column("about", ui.Style{W: ui.Flex(1), Gap: 6}, func(c *ui.Ctx) {
+			c.Row("name", ui.Style{W: ui.Flex(1), Gap: 10, Cross: ui.Center}, func(c *ui.Ctx) {
+				word, tok := "draft", theme.FgFaint
+				if has {
+					word, tok = statusLabel(x.h, se, t)
+				}
+				c.Box("dot", ui.Style{W: ui.Px(8), H: ui.Px(8), Radius: 4, Fill: th.C(tok)}, nil)
+				switch {
+				case st.rename.On && has:
+					if name, done := widget.RenameField(c, "name", &st.rename, widget.InputOpts{Label: "Request name", Width: ui.Px(420),
+						Help: "agent/requests#request"}); done && name != "" {
+						x.run("request.rename", registry.Args{"thread": string(t.ID), "name": name})
+					}
+				case has:
+					c.Row("t", ui.Style{Clip: true}, func(c *ui.Ctx) {
+						c.Text("t", t.Heading(), ui.TextStyle{Font: typeset.FontSpec{Family: typeset.UI, Size: 14, Weight: typeset.SemiBold}, Color: th.C(theme.Fg)})
+					})
+				default:
+					c.Text("t", "New request", ui.TextStyle{Font: typeset.FontSpec{Family: typeset.UI, Size: 14, Weight: typeset.SemiBold}, Color: th.C(theme.Fg)})
+				}
+				widget.Chip(c, "status", word, th.C(tok), "agent/requests#request")
+			})
+			x.requestMeta(c, se, st, t, has)
+		})
 		if !has {
 			return
-		}
-		if widget.Button(c, "anchor", x.anchorLabel(se, t)+" ↗", widget.ButtonOpts{Disabled: t.Anchor == nil, Help: "agent/requests#request"}) {
-			x.run("request.anchor", nil)
 		}
 		if widget.Button(c, "diff", "View diff", widget.ButtonOpts{Disabled: !x.h.Available("diff.open", nil) || len(t.Touched) == 0,
 			Help: "agent/requests#request"}) {
@@ -291,6 +299,88 @@ func (x *Requests) requestHeader(c *ui.Ctx, se core.SessionState, t core.Thread,
 			}
 		} else if widget.Button(c, "reopen", "Reopen", widget.ButtonOpts{Help: "agent/requests#request"}) {
 			x.run("request.reopen", registry.Args{"thread": string(t.ID)})
+		}
+	})
+}
+
+// requestMeta is the header's second line: where the request is (a link to its line), opened when and by whom, the
+// files it changed, its tasks, and the requests it spawned or that sit on the same file.
+func (x *Requests) requestMeta(c *ui.Ctx, se core.SessionState, st *requestsState, t core.Thread, has bool) {
+	th := c.Theme()
+	text := widget.MonoFont(10.5, th.C(theme.FgFaint))
+	c.Row("meta", ui.Style{W: ui.Flex(1), Gap: 6, Cross: ui.Center, Clip: true}, func(c *ui.Ctx) {
+		sep := func(key string) { c.Text(key, "·", text) }
+		if !has {
+			about := "about the whole change"
+			if a := st.newAnchor; a != nil {
+				about = fmt.Sprintf("about %s:%d", filepath.Base(a.File), a.Line)
+			}
+			c.Text("about", about, text)
+			return
+		}
+		if t.Anchor != nil {
+			if widget.Link(c, "anchor", threadPlace(t), "agent/requests#request") {
+				x.run("request.anchor", nil)
+			}
+		} else {
+			c.Text("anchor", threadPlace(t), text)
+		}
+		sep("s1")
+		by := ""
+		if cm, ok := firstComment(t); ok && cm.Name != "" {
+			by = " · " + cm.Name
+		}
+		widget.AgoLine(c, "opened", widget.AgoLineOpts{Text: text}, widget.AgoPart{Text: "opened ", At: t.Created, Suffix: by})
+		if n := len(t.Touched); n > 0 {
+			added, removed := 0, 0
+			for _, f := range t.Touched {
+				added, removed = added+f.Added, removed+f.Removed
+			}
+			sep("s2")
+			if widget.Link(c, "changed", fmt.Sprintf("%s +%d −%d", words.Counted(n, "file"), added, removed), "agent/requests#request") &&
+				x.h.Available("diff.open", nil) {
+				x.run("diff.open", kit.DiffArgs(se, t.Touched[0].Project, t.Touched[0].Path, 0))
+			}
+		}
+		var tasks []core.Task
+		for _, k := range se.Tasks {
+			if k.Thread == t.ID {
+				tasks = append(tasks, k)
+			}
+		}
+		for i, k := range tasks {
+			if i == 0 {
+				sep("st")
+			}
+			c.Row(fmt.Sprint("task", i), ui.Style{Gap: 5, Cross: ui.Center, Role: ui.RoleText, Label: k.Subject + " " + string(k.Status)}, func(c *ui.Ctx) {
+				taskMark(c, "g", k.Status)
+				c.Text("s", k.Subject, text)
+			})
+		}
+		var spawned, related []core.Thread
+		for _, o := range se.Threads {
+			switch {
+			case o.ID == t.ID:
+			case o.Origin == string(t.ID):
+				spawned = append(spawned, o)
+			case t.Anchor != nil && o.Anchor != nil && o.Anchor.File == t.Anchor.File:
+				related = append(related, o)
+			}
+		}
+		for g, group := range [][]core.Thread{spawned, related} {
+			if len(group) == 0 {
+				continue
+			}
+			sep(fmt.Sprint("g", g))
+			c.Text(fmt.Sprint("w", g), []string{"spawned", "related"}[g], text)
+			for i, o := range group {
+				if i > 0 {
+					c.Text(fmt.Sprint("c", g, i), ",", text)
+				}
+				if widget.Link(c, fmt.Sprint("t", g, i), o.Heading(), "agent/requests#request") {
+					x.run("request.open", registry.Args{"thread": string(o.ID)})
+				}
+			}
 		}
 	})
 }
@@ -427,6 +517,9 @@ func (x *Requests) comment(c *ui.Ctx, se core.SessionState, t core.Thread, cm co
 				}
 			})
 			markdown.Text(c, x.h, "body", cm.Body, inner, widget.UIFont(13, th.C(theme.Fg)), markdown.ForThread(se, t))
+			if cm.Author == core.AuthorAgent {
+				x.turnLine(c, se, t, cm)
+			}
 			if sourced && src.Comment != nil {
 				src.Comment(c, string(se.ID), string(t.ID), cm.ID, inner)
 			}
@@ -546,102 +639,6 @@ func (x *Requests) composer(c *ui.Ctx, se core.SessionState, st *requestsState, 
 			}
 		})
 	})
-}
-
-// requestSide is the request's right column: where it is and who has it, what it changed, what it spawned, and the
-// requests about the same file.
-func (x *Requests) requestSide(c *ui.Ctx, se core.SessionState, st *requestsState, t core.Thread, has bool) {
-	th := c.Theme()
-	now := c.Now()
-	c.Column("side", ui.Style{W: ui.Px(300), H: ui.Flex(1), Fill: th.C(theme.BgSurface)}, func(c *ui.Ctx) {
-		c.Column("top", ui.Style{W: ui.Flex(1), H: ui.Flex(1), ScrollY: true, Clip: true}, func(c *ui.Ctx) {
-			fg := th.C(theme.Fg)
-			if !has {
-				widget.Section(c, "this", "This request", "", func(c *ui.Ctx) {
-					anchor := "whole change"
-					if a := st.newAnchor; a != nil {
-						anchor = fmt.Sprintf("%s:%d", filepath.Base(a.File), a.Line)
-					}
-					widget.Stat(c, "anchor", "anchor", anchor, fg)
-				})
-				return
-			}
-			widget.Section(c, "this", "This request", "", func(c *ui.Ctx) {
-				widget.Stat(c, "anchor", "anchor", threadPlace(t), fg)
-				by := ""
-				if cm, ok := firstComment(t); ok && cm.Name != "" {
-					by = " · " + cm.Name
-				}
-				widget.StatAgo(c, "opened", "opened", t.Created, by, fg)
-				word, tok := statusLabel(x.h, se, t)
-				if kit.GroupOf(t) == kit.GroupWorking && se.Agent.Working && !se.Agent.TurnStarted.IsZero() {
-					d := now.Sub(se.Agent.TurnStarted)
-					word = fmt.Sprintf("working · %d:%02d", int(d.Minutes()), int(d.Seconds())%60)
-				}
-				widget.Stat(c, "agent", "agent", word, th.C(tok))
-			})
-			if len(t.Touched) > 0 {
-				widget.Section(c, "changed", "Changed by this request", "", func(c *ui.Ctx) {
-					for i, f := range t.Touched {
-						c.Row(i, ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-							c.Text("m", "M", widget.MonoFont(11.5, th.C(theme.Warn)))
-							c.Text("p", relTo(se, f.Path), widget.MonoFont(11.5, th.C(theme.FgMuted)))
-							c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-							widget.DiffStat(c, "s", f.Added, f.Removed, widget.DiffStatOpts{})
-						})
-					}
-				})
-			}
-			var tasks []core.Task
-			for _, k := range se.Tasks {
-				if k.Thread == t.ID {
-					tasks = append(tasks, k)
-				}
-			}
-			var spawned, related []core.Thread
-			for _, o := range se.Threads {
-				switch {
-				case o.ID == t.ID:
-				case o.Origin == string(t.ID):
-					spawned = append(spawned, o)
-				case t.Anchor != nil && o.Anchor != nil && o.Anchor.File == t.Anchor.File:
-					related = append(related, o)
-				}
-			}
-			if len(tasks)+len(spawned) > 0 {
-				widget.Section(c, "spawned", "Spawned", "", func(c *ui.Ctx) {
-					for _, o := range spawned {
-						x.threadLink(c, se, o)
-					}
-					taskRail(c, "tasks", tasks)
-				})
-			}
-			if len(related) > 0 {
-				widget.Section(c, "related", "Related", "", func(c *ui.Ctx) {
-					for _, o := range related {
-						x.threadLink(c, se, o)
-					}
-				})
-			}
-		})
-		c.Column("keys", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(16, 12), Gap: 4}, func(c *ui.Ctx) {
-			c.Text("a", "j/k next request · ⏎ focus composer", widget.MonoFont(10, th.C(theme.FgGhost)))
-			c.Text("b", "o open anchor · R resolve", widget.MonoFont(10, th.C(theme.FgGhost)))
-		})
-	})
-}
-
-// threadLink is another request as a row that opens it.
-func (x *Requests) threadLink(c *ui.Ctx, se core.SessionState, t core.Thread) {
-	th := c.Theme()
-	_, tok := statusLabel(x.h, se, t)
-	if widget.Clickable(c, "t."+string(t.ID), ui.Style{Dir: ui.Row, W: ui.Flex(1), Gap: 8, Cross: ui.Center, Label: t.Heading(), Help: "agent/requests#request"},
-		func(c *ui.Ctx) {
-			c.Box("dot", ui.Style{W: ui.Px(6), H: ui.Px(6), Radius: 3, Fill: th.C(tok)}, nil)
-			c.Text("t", t.Heading(), widget.MonoFont(11.5, th.C(theme.FgMuted)))
-		}).Clicked {
-		x.run("request.open", registry.Args{"thread": string(t.ID)})
-	}
 }
 
 type summaryView struct{ x *Requests }

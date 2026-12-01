@@ -19,6 +19,14 @@ session's tab along the top isn't one of these, and stays.
 
 Drag the line between two panes to resize them. `⌃W =` evens them out.
 
+## Side by side or tabs {#companion}
+
+Some views come with a companion: a work session's changes beside its conversation, the code you open beside a plan's
+doc. With room (a main area about 1100px wide), the companion sits beside the view in a pane of its own, and what you
+open from there joins it; without, its views are tabs in the view's own pane. `⌘\` flips between the two, and the
+session keeps your choice whatever the window's size. `layout.companion` pins it for every session: `beside`, `tabs`,
+or `auto`.
+
 ## Drag and drop {#drag-and-drop}
 
 Drag a tab onto another pane's edge to split it, onto its middle or its tab strip to join its tabs, or onto a window

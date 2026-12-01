@@ -27,10 +27,11 @@ out struck through. Click a line, or move with `j` and `k` and press `c` or `⏎
 
 ## Docs
 
-Every doc at the workspace root, `PLAN.md` first, with how many of its threads need you (red), are being worked on
-(blue) or are open. Clicking one shows it, bringing the plan to the front from behind whatever tab was there. Below
-them: where the plan came from, and the repos it's about with their branch. A plan started from a ticket shows
-**Ticket ENG-2231**, which opens the ticket in a tab of its own (`ticket.open`); otherwise, the prompt it started with.
+The first section of the plan's [navigator](shell/navigator): every doc at the workspace root, `PLAN.md` first, with
+how many of its threads need you (red), are being worked on (blue) or are open. Clicking one shows it, bringing the
+plan to the front from behind whatever tab was there. Below them, where the plan came from: a plan started from a
+ticket shows **Ticket ENG-2231**, which opens the ticket in a tab of its own (`ticket.open`); otherwise, the prompt it
+started with. The repos it's about are the navigator's Repos, read-only until Start work.
 
 ## Threads
 
@@ -41,8 +42,8 @@ off without holding up Start work. A closed thread folds to one line: click it t
 
 ## Readiness
 
-How many threads still hold up Start work. Start work unlocks when every thread is resolved or deferred; the
-plan's own thread, where the prompt was, and side questions don't count.
+How many threads still hold up Start work, beside it in the strip ("3 open"). Start work unlocks when every thread is
+resolved or deferred; the plan's own thread, where the prompt was, and side questions don't count.
 
 ## Start work
 

@@ -272,7 +272,7 @@ func pageOpenedAfterACard(t *testing.T, trap bool) {
 		paintOps(u, render.Point{X: 400, Y: 300}, func(c *Ctx) {
 			c.Box("field", Style{W: Px(100), H: Px(20), Focusable: true}, nil)
 			if page {
-				p := c.Column("page", Style{W: Px(300), H: Px(200), Z: LayerPage, Trap: trap, Focusable: true, Float: &Float{Point: &render.Point{}}}, func(c *Ctx) {
+				p := c.Column("page", Style{W: Px(300), H: Px(200), Z: LayerPane, Trap: trap, Focusable: true, Float: &Float{Point: &render.Point{}}}, func(c *Ctx) {
 					pageField = c.Box("filter", Style{W: Px(100), H: Px(20), Focusable: true, DefaultFocus: true}, nil)
 				})
 				if into {
@@ -294,5 +294,51 @@ func pageOpenedAfterACard(t *testing.T, trap bool) {
 	frame(false)
 	if u.Focused() != pageField {
 		t.Errorf("trap %v: focus %v after the page opened, want its field %v", trap, u.Focused(), pageField)
+	}
+}
+
+// A node marked FocusOnOpen that's there already takes focus again when its Reopened rises: what it shows was asked
+// for again. Until then, focus moved off it stays moved.
+func TestAReopenedNodeTakesFocusAgain(t *testing.T) {
+	u := newUI()
+	var field, section, list ID
+	reopened := 0
+	frame := func() {
+		paintOps(u, render.Point{X: 400, Y: 300}, func(c *Ctx) {
+			field = c.Box("field", Style{W: Px(100), H: Px(20), Focusable: true}, nil)
+			section = c.Column("section", Style{W: Px(200), H: Px(100), FocusOnOpen: reopened > 0, Reopened: reopened}, func(c *Ctx) {
+				list = c.Box("list", Style{W: Px(180), H: Px(80), Focusable: true, DefaultFocus: true}, nil)
+			})
+		})
+	}
+	click := func(id ID) {
+		r := u.byID[id].rect()
+		p := render.Point{X: r.Min.X + 5, Y: r.Min.Y + 5}
+		u.Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: p})
+		u.Pointer(render.PointerEvent{Kind: render.PointerPress, Pos: p, Buttons: render.ButtonPrimary})
+		u.Pointer(render.PointerEvent{Kind: render.PointerRelease, Pos: p, Buttons: render.ButtonPrimary})
+		frame()
+	}
+	frame()
+	click(field)
+	frame()
+	if u.Focused() != field {
+		t.Fatalf("focus %v, want the clicked field %v", u.Focused(), field)
+	}
+	reopened = 1
+	frame()
+	frame()
+	if u.Focused() != list {
+		t.Fatalf("focus %v, want the reopened section's default target %v", u.Focused(), list)
+	}
+	click(field)
+	frame()
+	if u.Focused() != field {
+		t.Fatalf("focus %v went back to the section unasked", u.Focused())
+	}
+	reopened = 2
+	frame()
+	if u.Focused() != list || !u.within(u.Focused(), section) {
+		t.Errorf("focus %v, want the section's list again once it's reopened", u.Focused())
 	}
 }

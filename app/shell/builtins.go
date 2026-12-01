@@ -20,7 +20,7 @@ func (sh *shell) parts() Parts {
 	sh.layout = &layoutPlugin{sh: sh}
 	cfg := sh.cfg
 	return Parts{Config: cfg, DirState: sh.dirState, WorkDir: func() string { return sh.cfg.WorkDir }, Clipboard: desktopClipboard{&sh.desktop}, Pictures: sh.reads.Pictures, Tools: sh.tools,
-		UI: &uiOptions{}, Frames: &frames{}, Layout: sh.layout,
+		UI: &uiOptions{}, Frames: &frames{sh: sh}, Layout: sh.layout,
 		Start:      &start{sh: sh},
 		StatusLine: &statusLine{},
 		Nav:        &navPlugin{sh: sh}, Notices: &notices{sh: sh},

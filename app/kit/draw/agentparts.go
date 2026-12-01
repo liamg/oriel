@@ -20,7 +20,7 @@ var (
 	TToolFailed = theme.Declare("agent.tool.failed", "error")
 )
 
-// CountPill is a small round count: a tab's cards waiting, the inbox's.
+// CountPill is a small round count: a tab's items waiting on you.
 func CountPill(c *ui.Ctx, key any, n int, fill render.Color) {
 	th := c.Theme()
 	c.Box(key, ui.Style{H: ui.Px(15), Pad: ui.PadXY(5, 0), Radius: 7.5, Fill: fill, Cross: ui.Center, Role: ui.RoleText,

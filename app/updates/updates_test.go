@@ -50,7 +50,7 @@ func TestUpdateCardUpdatesAndRestarts(t *testing.T) {
 		t.Fatalf("this copy is %q", b)
 	}
 	s.Until("the Updating page, step by step", func() bool {
-		return s.Has("UPDATING ORIEL", "1.0.0  →  2.0.0", "Found Oriel 2.0.0 on the stable channel: you have 1.0.0",
+		return s.Has("Updating Oriel", "1.0.0  →  2.0.0", "Found Oriel 2.0.0 on the stable channel: you have 1.0.0",
 			"Downloading oriel-", "Verified oriel-", "Extracting oriel-", "Checking the new version starts: oriel version says 2.0.0",
 			"Swapping in the new oriel; the old one is kept for a rollback", "Oriel 2.0.0 is installed", "Restarting into Oriel 2.0.0")
 	})
@@ -71,7 +71,7 @@ func TestAutomaticUpdateAtStart(t *testing.T) {
 		t.Fatalf("this copy is %q", b)
 	}
 	s.Until("the Updating page", func() bool {
-		return s.Has("UPDATING ORIEL", "Oriel 2.0.0 is installed", "Restarting into Oriel 2.0.0")
+		return s.Has("Updating Oriel", "Oriel 2.0.0 is installed", "Restarting into Oriel 2.0.0")
 	})
 }
 
@@ -292,7 +292,7 @@ func TestANewerReleaseReplacesTheOneWaitingAndTheRestartShowsItsPage(t *testing.
 	s.ClickText("update ready · restart")
 	s.Until("the restart", func() bool { return s.Relaunching() })
 	s.Until("the Updating page", func() bool {
-		return s.Has("UPDATING ORIEL", "1.0.0  →  1.2.0", "Oriel 1.2.0 is installed", "Restarting into Oriel 1.2.0")
+		return s.Has("Updating Oriel", "1.0.0  →  1.2.0", "Oriel 1.2.0 is installed", "Restarting into Oriel 1.2.0")
 	})
 }
 

@@ -29,18 +29,40 @@ func asked(r *apptest.Window, n int) []core.Ask {
 	return se.Snapshot().Asks
 }
 
-// noQuestionOverTheWindow waits for the inbox to count the question, then says it isn't drawn: no dialog or card
-// stacked over the window.
+// noQuestionOverTheWindow waits for the queue to count the question, then says it isn't drawn: no dialog or card
+// over the window.
 func noQuestionOverTheWindow(t *testing.T, r *apptest.Window, qs ...string) {
 	t.Helper()
-	count := fmt.Sprintf("Inbox: %d waiting", len(qs))
-	r.WaitAccess("the inbox counting the questions", func(r *apptest.Window) bool { return r.Access(count) != nil })
+	count := fmt.Sprintf("%d need you", len(qs))
+	if len(qs) == 1 {
+		count = "1 needs you"
+	}
+	r.WaitAccess("the queue counting the questions", func(r *apptest.Window) bool { return r.Access(count) != nil })
 	f := r.Latest("the window settled", func(headless.Frame) bool { return true })
 	for _, q := range qs {
-		if strings.Contains(f.Text(), q) || strings.Contains(f.Text(), "W · QUESTION") {
+		if strings.Contains(f.Text(), "W · QUESTION") || outsideItsThread(r, q) {
 			t.Errorf("the question %q shows over the window:\n%s", q, f.Text())
 		}
 	}
+}
+
+// outsideItsThread says text q is drawn outside a thread: Requests' conversation, or a thread's card between the lines.
+func outsideItsThread(r *apptest.Window, q string) bool {
+	var find func(n *render.AccessNode, in bool) bool
+	find = func(n *render.AccessNode, in bool) bool {
+		in = in || n.Name == "Conversation" || strings.HasPrefix(n.Name, "Thread")
+		if !in && strings.Contains(n.Name, q) {
+			return true
+		}
+		for _, k := range n.Children {
+			if find(k, in) {
+				return true
+			}
+		}
+		return false
+	}
+	tr := r.Win.Access()
+	return tr != nil && find(tr, false)
 }
 
 // inThread says whether control label is drawn inside the node named within: a thread's card between the lines
@@ -91,7 +113,7 @@ func TestAQuestionIsAnsweredInItsThread(t *testing.T) {
 	}
 	noQuestionOverTheWindow(t, r, "Which rounding?")
 
-	r.Run("inbox.open", nil)
+	r.Run("needs.open", nil)
 	r.WaitText("Fake asks: Which rounding?")
 	r.ClickText("Fake asks: Which rounding?")
 	r.WaitFrame("the thread in Requests with its question", func(s string) bool {
@@ -238,7 +260,7 @@ func TestAWithdrawnQuestionLeavesItsThread(t *testing.T) {
 	}
 	asked(r, 0)
 	r.WaitGone("away from zero")
-	r.WaitAccess("the inbox with nothing waiting", func(r *apptest.Window) bool { return r.Access("Inbox") != nil })
+	r.WaitAccess("the queue with nothing waiting", func(r *apptest.Window) bool { return r.Access("nothing needs you") != nil })
 }
 
 // Claude's own question tool names no thread: its question lands in the thread the agent is on, drawn between the
@@ -319,10 +341,10 @@ func TestAQuestionInASessionBehind(t *testing.T) {
 	if strings.Contains(s.FullText(), "How many retries?") || strings.Contains(s.FullText(), "· QUESTION") {
 		t.Errorf("the question shows over the window:\n%s", s.FullText())
 	}
-	if n := s.Count("1 waiting on you"); n != 2 { // the session's tab, and the inbox in the title bar
-		t.Errorf("%d counts of the question, want its tab's and the inbox's", n)
+	if s.Find("1 waiting on you") == nil || s.Find("1 needs you") == nil { // the session's tab, and the pill
+		t.Error("the question isn't counted on its tab and the pill")
 	}
-	s.Run("inbox.open", nil)
+	s.Run("needs.open", nil)
 	s.Frame()
 	s.ClickText("Claude asks: How many retries?")
 	s.Frame()
@@ -363,13 +385,22 @@ func TestAQuestionShowsInItsThreadInTheDiff(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.WaitFrame("the question in its thread between the diff's lines", func(s string) bool {
-		return apptest.HasAll(s, "@@ -5,8 +5,12 @@", "Negative ties?", "Toward zero or away?", "toward zero")
+		return apptest.HasAll(s, "@@ -5,8 +5,12", "Negative ties?", "Toward zero or away?", "toward zero") // the header, cut to fit beside the conversation
 	})
 	pickInThread(t, r, "Thread Negative ties?", "toward zero")
 	if out := apptest.Recv(t, "the ask tool's answer", got); !strings.Contains(out, "Toward zero or away? → toward zero") {
 		t.Errorf("the agent was answered %q", out)
 	}
-	r.WaitGone("Toward zero or away?")
+	answered(t, r, "toward zero")
+}
+
+// answered waits for a question's option to be a button no more: the card goes, its record staying in its thread.
+func answered(t *testing.T, r *apptest.Window, option string) {
+	t.Helper()
+	r.WaitAccess("the question answered", func(r *apptest.Window) bool {
+		n := r.Access(option)
+		return n == nil || len(n.Actions) == 0
+	})
 }
 
 // An answered question stays in its thread: the agent's question, then your answer, each marked as such, so the

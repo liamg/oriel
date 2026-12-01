@@ -166,6 +166,9 @@ func (w WindowProjects) Colour(th *theme.Resolved, name string) render.Color {
 
 // Showing says whether a view with id is on screen for project ("" for the window's own).
 func Showing(h plugin.Host, id, project string) bool {
+	if uireg.EdgeShown(h, id, project) {
+		return true
+	}
 	for _, v := range h.Layout().Visible() {
 		if v.ID == id && v.Project == project {
 			return true

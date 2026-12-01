@@ -9,10 +9,12 @@ import (
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/ui/layout"
 )
 
-// A restart restores the layout, open buffers and cursor positions: the docks, the files open in it at their cursors, and the terminals, on the same directory.
+// A restart restores the layout, open buffers and cursor positions: the navigator's tool, the files open at their
+// cursors, and the terminals, on the same directory.
 func TestLayoutComesBackAfterARestart(t *testing.T) {
 	state, dir := t.TempDir(), t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte("package a\n"), 0o644); err != nil {
@@ -28,7 +30,7 @@ func TestLayoutComesBackAfterARestart(t *testing.T) {
 			t.Fatalf("%s: %v", id, err)
 		}
 	}
-	run("view.toggle", registry.Args{"id": kit.ExplorerView, "place": "dock", "edge": "left"})
+	run("view.toggle", registry.Args{"id": kit.SearchView, "place": "dock", "edge": "left"})
 	run("term.open", registry.Args{"cmd": []string{"sh", "-c", "echo restored-term; exec cat"}})
 	r.WaitText("restored-term")
 	run("editor.open", registry.Args{"path": filepath.Join(dir, "a.go")})
@@ -38,12 +40,11 @@ func TestLayoutComesBackAfterARestart(t *testing.T) {
 	r.Stop()
 
 	r2 := apptest.NewWindow(t, apptest.WindowOpts{State: state, WorkDir: dir})
-	r2.WaitFrame("the layout back", func(s string) bool { return apptest.HasAll(s, "EXPLORER", "a.go", "b.go", "3:6", "restored-term") })
+	r2.WaitFrame("the layout back", func(s string) bool { return apptest.HasAll(s, "a.go", "b.go", "3:6", "restored-term") })
 	var all []layout.ViewRef
-	var left bool
+	var search bool
 	if err := r2.Do(func() error {
-		root := r2.Host.Layout()
-		all, left = root.All(), root.Docks[layout.Left].Open
+		all, search = r2.Host.Layout().All(), uireg.EdgeShown(r2.Host, kit.SearchView, "")
 		return nil
 	}); err != nil {
 		t.Fatal(err)
@@ -52,7 +53,7 @@ func TestLayoutComesBackAfterARestart(t *testing.T) {
 	for _, v := range all {
 		ids[v.ID]++
 	}
-	if ids[kit.EditorView] != 2 || ids[kit.TerminalView] != 1 || ids[kit.ExplorerView] != 1 || !left {
-		t.Errorf("restored %v, left dock open %v", all, left)
+	if ids[kit.EditorView] != 2 || ids[kit.TerminalView] != 1 || !search {
+		t.Errorf("restored %v, the navigator's Search %v", all, search)
 	}
 }

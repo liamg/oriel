@@ -215,18 +215,9 @@ func ReviewersBox(c *ui.Ctx, reviewers []registry.PRReviewer, o ReviewersBoxOpts
 			return
 		}
 		for _, r := range reviewers {
-			word, tone := "waiting", th.C(theme.FgMuted)
-			switch r.State {
-			case registry.ReviewApproved:
-				word, tone = "approved", th.C(theme.OK)
-			case registry.ReviewStale:
-				word, tone = "re-review", th.C(TReviewStale)
-			case registry.ReviewChanges:
-				word, tone = "changes", th.C(theme.Error)
-			case registry.ReviewCommented:
-				word = "commented"
-			case registry.ReviewReRequested:
-				word, tone = "re-requested", th.C(theme.Accent)
+			word, tone := ReviewerWord(th, r.State)
+			if r.Behind && Reviewed(r.State) && !slices.Contains(o.Asked, r.Login) {
+				word, tone = word+" · changed since", th.C(TReviewStale)
 			}
 			c.Row(r.Login, ui.Style{W: ui.Flex(1), H: ui.Px(22), Gap: 8, Cross: ui.Center, Role: ui.RoleText, Label: r.Login + " " + word}, func(c *ui.Ctx) {
 				ReviewerAvatar(c, r.Login)
@@ -241,6 +232,24 @@ func ReviewersBox(c *ui.Ctx, reviewers []registry.PRReviewer, o ReviewersBoxOpts
 			})
 		}
 	}, nil)
+}
+
+// ReviewerWord is where a reviewer stands, in a word and its colour: approved, re-review, changes, commented,
+// re-requested, or waiting.
+func ReviewerWord(th *theme.Resolved, s registry.ReviewState) (string, theme.Color) {
+	switch s {
+	case registry.ReviewApproved:
+		return "approved", th.C(theme.OK)
+	case registry.ReviewStale:
+		return "re-review", th.C(TReviewStale)
+	case registry.ReviewChanges:
+		return "changes", th.C(theme.Error)
+	case registry.ReviewCommented:
+		return "commented", th.C(theme.FgMuted)
+	case registry.ReviewReRequested:
+		return "re-requested", th.C(theme.Accent)
+	}
+	return "waiting", th.C(theme.FgMuted)
 }
 
 // MergeReviewers lists each reviewer once, where they first come: one who's asked and has also reviewed (asked again

@@ -26,12 +26,12 @@ func TestShipPageSnapshot(t *testing.T) {
 		"Push + raise PR", "NEEDS YOU", "Uncommitted", "3 files · +41 -6", "DRAFTED BY CODEX", "Behind main", "4 commits · no conflicts predicted",
 		"Rebase", "Unpushed", "a41c9e2", "Pull request", "not raised · draft ready", "TEMPLATE FILLED", "platform-team", "jkowalski",
 		"pairs with web-dashboard", "CI RUNNING", "clean", "Up to date with main", "rebased 6m ago", "Pushed", "3 commits",
-		"#812 · feat(search): back off on 429 using Retry-After", "DRAFT", "CHECKS · 5 OF 7", "1m 42s", "running 3m", "queued",
-		"none yet", "depends on search-api PR (not raised)", "Ready for review", "Open on GitHub ↗",
+		"#812 · feat(search): back off on 429", "DRAFT", "CHECKS · 5 OF 7", "1m 42s", "running 3m", "queued",
+		"none yet", "depends on search-api PR (not raised)", "Ready for review", "Open on GitHub",
 		"BEFORE THIS SHIPS", "Plan approved", "All threads resolved", "9", "Tests ran this session", "go test 2m ago",
 		"1 · search-api → #—", "2 · web-dashboard → #812", "TICKET")
 	s.Lint("the Ship page")
-	parts := uireg.ProjectStateParts(s.Registry(), "web-dashboard", "")
+	parts := uireg.RepoLineParts(s.Registry(), "web-dashboard", "")
 	if got := []string{parts[0].Text, parts[1].Text}; strings.Join(got, " ") != "#812 CI running" {
 		t.Errorf("web-dashboard's header line: %+v", parts)
 	}
@@ -43,7 +43,7 @@ func TestRaisePRSnapshot(t *testing.T) {
 	s.Run("ship.open", nil)
 	s.SettleGit()
 	s.Run("view.close", registry.Args{"id": prui.ShipView})
-	s.Run("project.panel.toggle", registry.Args{"name": "pull-request"})
+	s.Run("navigator.tool.open", registry.Args{"name": "pull-request"})
 	s.Run("ship.pr.open", registry.Args{"project": "search-api"})
 	s.Golden("ship-raise-pr")
 	s.WantFrame("DRAFTING", "2 commits", "rethink/search-endpoint → main", "BRANCH", "Committed", "3 files left", "4 behind main", "2 to push",
@@ -100,7 +100,7 @@ func TestPRPanelSnapshots(t *testing.T) {
 			s.SettleGit()
 			s.Run("view.close", registry.Args{"id": prui.ShipView})
 			s.Run("project.open", registry.Args{"project": tc.project})
-			s.Run("project.panel.toggle", registry.Args{"name": "pull-request"})
+			s.Run("navigator.tool.open", registry.Args{"name": "pull-request"})
 			s.Golden("ship-pr-panel-" + tc.name)
 			s.WantFrame(tc.want...)
 			s.Lint("the Pull request panel")

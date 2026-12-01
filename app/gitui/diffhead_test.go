@@ -63,6 +63,9 @@ func TestUncommittedsDiffListsAStagedAndEditedFileOnce(t *testing.T) {
 	stats := 0
 	var walk func(n *render.AccessNode)
 	walk = func(n *render.AccessNode) {
+		if n.Name == "Navigator" { // the Explorer's row for it counts it too
+			return
+		}
 		if n.Name == "+"+f[0]+" -"+f[1] {
 			stats++
 		}

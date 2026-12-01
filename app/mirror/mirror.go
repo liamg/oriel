@@ -80,7 +80,7 @@ type prRead struct {
 	host    registry.CodeHost
 	repo    registry.CodeRepo
 	pr      registry.PR
-	reviews map[string]registry.ReviewState // reviewer → registry.ReviewChanges, ReviewApproved, ReviewStale, ReviewCommented
+	reviews map[string]registry.PRReviewer // reviewer → their latest verdict, and whether the PR has changed since
 }
 
 // prCached is a branch's PR as its code host last answered, and when.
@@ -511,18 +511,25 @@ func (x *Mirror) reviewed(ctx context.Context, hs registry.HostSite, link string
 
 // verdicts are each reviewer's latest among a PR's review threads and its conversation's reviewers: approved or
 // changes over commented.
-func verdicts(ts []registry.ReviewThread) map[string]registry.ReviewState {
-	out := map[string]registry.ReviewState{}
-	add := func(who string, state registry.ReviewState) {
-		if who == "" || state == "" || state == registry.ReviewCommented && out[who] != "" {
+func verdicts(ts []registry.ReviewThread) map[string]registry.PRReviewer {
+	out := map[string]registry.PRReviewer{}
+	add := func(r registry.PRReviewer) {
+		if r.Login == "" {
 			return
 		}
-		out[who] = state
+		was := out[r.Login]
+		r.Behind = r.Behind || was.Behind
+		if r.State == "" || r.State == registry.ReviewCommented && was.State != "" {
+			r.State = was.State
+		}
+		if r.State != "" {
+			out[r.Login] = r
+		}
 	}
 	for _, t := range ts {
-		add(t.Reviewer, t.State)
+		add(registry.PRReviewer{Login: t.Reviewer, State: t.State})
 		for _, r := range t.Reviewers {
-			add(r.Login, r.State)
+			add(r)
 		}
 	}
 	return out
@@ -787,7 +794,7 @@ func (x *Mirror) comment(c *ui.Ctx, session, thread, comment string, width float
 // reviews is the PRReviewsService from what the last sync of each session's PRs found.
 type reviews struct{ x *Mirror }
 
-func (r reviews) Reviews(id core.SessionID, url string) map[string]registry.ReviewState {
+func (r reviews) Reviews(id core.SessionID, url string) map[string]registry.PRReviewer {
 	m, ok := r.x.read(id)
 	if !ok {
 		return nil
@@ -809,8 +816,8 @@ func (x *Mirror) statusSegment(c *ui.Ctx) {
 	}
 	counts := map[registry.ReviewState]int{}
 	for _, p := range m.prs {
-		for _, s := range p.reviews {
-			counts[s]++
+		for _, r := range p.reviews {
+			counts[r.State]++
 		}
 	}
 	var parts []string

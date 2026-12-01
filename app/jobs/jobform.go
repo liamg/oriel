@@ -180,7 +180,8 @@ func (x *Jobs) submit(run bool) {
 				return
 			}
 			x.closeForm()
-			x.open, x.selKey = true, jobKey(saved)
+			x.selKey = jobKey(saved)
+			_ = kit.OpenHome(x.h, jobsSection)
 		})
 		x.h.Redraw()
 	})

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/registry/services"
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
 )
@@ -61,15 +62,25 @@ func (s *Scene) place(name string) (uireg.Place, bool) {
 	return uireg.Place{}, false
 }
 
-// Shown says whether the place named name is showing.
+// Shown says whether the place named name is showing, or Home shows its section by that name.
 func (s *Scene) Shown(name string) bool {
+	if services.HomeShowing(s.Registry()) == name {
+		return true
+	}
 	p, ok := s.place(name)
 	return ok && p.Shown()
 }
 
-// Close puts the place named name away, as going elsewhere would.
+// Close puts the place named name away, as going elsewhere would; Home's section by that name gives way to Now.
 func (s *Scene) Close(name string) {
 	s.T.Helper()
+	if _, ok := uireg.HomeSectionNamed(s.Registry(), name); ok {
+		if services.HomeShowing(s.Registry()) == name {
+			s.Run("home.open", registry.Args{"section": "now"})
+		}
+		s.Frame()
+		return
+	}
 	p, ok := s.place(name)
 	if !ok {
 		s.T.Fatalf("no place %s", name)
@@ -78,8 +89,21 @@ func (s *Scene) Close(name string) {
 	s.Frame()
 }
 
+// HomeSection is the row of Home's section titled title in Home's column, failing the test without one.
+func (s *Scene) HomeSection(title string) *render.AccessNode {
+	s.T.Helper()
+	if n := s.Within("Home sections", title); n != nil && n.Role == render.RoleListItem {
+		return n
+	}
+	s.T.Fatalf("no section %q in Home's column:\n%s", title, s.Text())
+	return nil
+}
+
 // Showing says whether a view with id is in the layout, visible.
 func (s *Scene) Showing(id string) bool {
+	if uireg.EdgeShown(s.Registry(), id, "") {
+		return true // the navigator shows it
+	}
 	for _, v := range s.Host().Layout().Visible() {
 		if v.ID == id {
 			return true

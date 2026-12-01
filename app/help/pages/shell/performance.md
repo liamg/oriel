@@ -1,12 +1,12 @@
 ---
 id: shell/performance
-covers: [perf.open, perf.close, app.overlay.perf]
+covers: [perf.open]
 related: [shell/hud, agent/stats]
 ---
 
 # Performance
 
-**Performance ↗** on the HUD's machine panel, or `perf.open`, opens the Performance page: what Oriel is costing, and what it has started. It
+**Performance ↗** on the HUD's machine panel, or `perf.open`, opens Home's Performance section: what Oriel is costing, and what it has started. It
 samples every 2 seconds while it's up, and nothing while it's closed. Escape or **Close** puts it away.
 
 ## Oriel {#oriel}

@@ -73,9 +73,9 @@ func TestAPartReachesANewSessionsAgent(t *testing.T) {
 	}
 }
 
-// A list page's rows hand up the keys they don't use: Escape after ↓ closes the page.
+// A list's rows hand up the keys they don't use: Escape after ↓ goes back from Home to the session behind it.
 func TestEscapeLeavesAListPage(t *testing.T) {
-	s, _ := apptest.HostScene(t)
+	s, _ := apptest.HostScene(t, func(cfg *apptest.Config) { cfg.WorkDir = t.TempDir() })
 	s.Run("prompts.open", nil)
 	s.Frame()
 	s.Frame()
@@ -87,9 +87,12 @@ func TestEscapeLeavesAListPage(t *testing.T) {
 	if apptest.PluginOf[*settings.Prompts](s, "prompts").Selected() == was {
 		t.Fatalf("↓ on the list didn't move from %q", was)
 	}
+	if !s.Shown("settings") {
+		t.Fatal("Prompts isn't in Home's Settings")
+	}
 	s.Type("Esc")
 	s.Frame()
-	if s.Shown("prompts") {
-		t.Error("Escape after ↓ left the Prompts page up")
+	if s.Shown("settings") || s.Store().State().Home {
+		t.Error("Escape after ↓ left Home up")
 	}
 }

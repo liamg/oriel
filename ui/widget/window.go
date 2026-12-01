@@ -55,10 +55,12 @@ type WindowOpts struct {
 	Default render.Rect     // where it opens first
 	Min     render.Point    // the smallest it's resized to; 240×160 if zero
 	Z       int             // its layer; ui.LayerWindow if zero
-	// Minimise and Close show those buttons.
+	// Minimise and Close show those buttons; with Close, Escape that nothing in it takes closes it too.
 	Minimise, Close bool
 	Label, Help     string
 	KeyMode         string // its keys, Escape among them, while focus is in it
+	// FocusOnOpen takes the keys into it the frame it first shows (its DefaultFocus target, else itself).
+	FocusOnOpen bool
 }
 
 type WindowResult struct {
@@ -94,7 +96,7 @@ func Window(c *ui.Ctx, key any, st *WindowState, o WindowOpts, body func(c *ui.C
 	at := rect.Min
 	edge, glow := col(c, tWindowEdge), col(c, tWindowGlow)
 	c.Column(key, ui.Style{W: ui.Px(rect.Dx()), H: ui.Px(rect.Dy()), Fill: col(c, tWindowBg), Stroke: edge, Border: 1, Radius: 10,
-		Clip: true, Z: o.Z, Float: &ui.Float{Point: &at}, Interactive: true, NoHover: true, Focusable: true, KeyMode: o.KeyMode, Selectable: true,
+		Clip: true, Z: o.Z, Float: &ui.Float{Point: &at}, Interactive: true, NoHover: true, Focusable: true, FocusOnOpen: o.FocusOnOpen, KeyMode: o.KeyMode, Selectable: true,
 		Role: ui.RoleDialog, Label: cmp.Or(o.Label, o.Title), Help: o.Help,
 		Enter: &ui.Transition{Shift: render.Point{Y: 16}, Fade: true}, Exit: &ui.Transition{Shift: render.Point{Y: 16}, Fade: true}},
 		func(c *ui.Ctx) {
@@ -136,6 +138,9 @@ func Window(c *ui.Ctx, key any, st *WindowState, o WindowOpts, body func(c *ui.C
 			}
 			c.Box("rule", ui.Style{W: ui.Flex(1), H: ui.Px(1), Fill: col(c, theme.Line)}, nil)
 			c.Column("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Clip: true}, body)
+			if o.Close && hasKey(c.Interaction(id).Keys, "Esc") {
+				res.Closed = true // Escape nothing in it took
+			}
 			w, h := rect.Dx(), rect.Dy()
 			grips := []struct {
 				part     windowPart

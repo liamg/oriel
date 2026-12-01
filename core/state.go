@@ -10,11 +10,13 @@ import (
 //
 // Apply never changes a slice nested in it in place: it builds a new one, so a copy of the state can share them.
 type State struct {
-	Seq           uint64          `json:"seq"` // events applied
-	Sessions      []SessionState  `json:"sessions"`
-	Focus         SessionID       `json:"focus,omitempty"` // the session in front
-	Tabs          []SessionID     `json:"tabs,omitempty"`  // the sessions open in the window, in the order they opened
-	Notifications []Notification  `json:"notifications"`   // oldest first
+	Seq      uint64         `json:"seq"` // events applied
+	Sessions []SessionState `json:"sessions"`
+	Focus    SessionID      `json:"focus,omitempty"` // the session in front
+	// Home says Home is in front of the session in front: the window's place for what no session owns.
+	Home          bool            `json:"home,omitempty"`
+	Tabs          []SessionID     `json:"tabs,omitempty"` // the sessions open in the window, in the order they opened
+	Notifications []Notification  `json:"notifications"`  // oldest first
 	Machine       MachineState    `json:"machine,omitzero"`
 	Usage         []ProviderUsage `json:"usage,omitempty"`         // each provider's plan windows
 	UsageFailures []UsageFailure  `json:"usageFailures,omitempty"` // the providers whose last read of them failed

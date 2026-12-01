@@ -199,10 +199,22 @@ func TestDiffExplainRunsExplainUnit(t *testing.T) {
 	}
 }
 
+// diffAlone has a session's diff open as wide as the main area, not as the companion beside its conversation: its
+// lines, and the clicks on them, where these tests expect them.
+func diffAlone(t *testing.T, r *apptest.Window) {
+	t.Helper()
+	if err := r.Do(func() error {
+		return r.Host.Options().Set("layout.companion", registry.LayerUser, registry.At{}, "tabs")
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // In a session, a hunk marked reviewed is a session event the host keeps (core.HunksReviewed), keyed by the
 // change itself, so it's still reviewed after another hunk of the file is edited.
 func TestDiffReviewedLastsInTheSession(t *testing.T) {
 	r, _, _ := apptest.AgentWindow(t)
+	diffAlone(t, r)
 	dir := r.ProjectDir(r.Session)
 	path := filepath.Join(dir, "round.go")
 	if err := os.WriteFile(path, []byte(rig.RoundBase), 0o644); err != nil {
@@ -245,6 +257,7 @@ func TestDiffReviewedLastsInTheSession(t *testing.T) {
 // there.
 func TestDiffCommentOpensAThreadBetweenTheLines(t *testing.T) {
 	r, a, _ := apptest.AgentWindow(t)
+	diffAlone(t, r)
 	dir := r.ProjectDir(r.Session)
 	path := filepath.Join(dir, "round.go")
 	if err := os.WriteFile(path, []byte(rig.RoundBase), 0o644); err != nil {
@@ -263,7 +276,7 @@ func TestDiffCommentOpensAThreadBetweenTheLines(t *testing.T) {
 	}
 	// Against main, not the whole file as new before main is read: a click as the diff is made again lands on the row
 	// in its place after.
-	r.WaitFrame("the diff against main", func(s string) bool { return strings.Contains(s, "@@ -5,8 +5,12 @@") })
+	r.WaitFrame("the diff against main", func(s string) bool { return strings.Contains(s, "@@ -5,8 +5,12") }) // its header, cut to fit beside the conversation
 	r.WaitGit()
 	r.ClickText("Truncate")
 	r.WaitAccess("the line selected", func(r *apptest.Window) bool {
@@ -304,7 +317,7 @@ func TestAClickOnADiffLineOpensAThread(t *testing.T) {
 	}
 	// Against main, not the whole file as new before main is read: a click as the diff is made again lands on the row
 	// in its place after.
-	r.WaitFrame("the diff against main", func(s string) bool { return strings.Contains(s, "@@ -5,8 +5,12 @@") })
+	r.WaitFrame("the diff against main", func(s string) bool { return strings.Contains(s, "@@ -5,8 +5,12") }) // its header, cut to fit beside the conversation
 	r.WaitGit()
 	r.Hover("Truncate", "Truncate")
 	r.Idle()
@@ -325,6 +338,7 @@ func TestAClickOnADiffLineOpensAThread(t *testing.T) {
 // GitHub's line numbers do, keeping what's been written.
 func TestAShiftClickWidensADiffThread(t *testing.T) {
 	r, a, _ := apptest.AgentWindow(t)
+	diffAlone(t, r)
 	dir := r.ProjectDir(r.Session)
 	path := filepath.Join(dir, "round.go")
 	if err := os.WriteFile(path, []byte(rig.RoundBase), 0o644); err != nil {
@@ -341,7 +355,7 @@ func TestAShiftClickWidensADiffThread(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	r.WaitFrame("the diff against main", func(s string) bool { return strings.Contains(s, "@@ -5,8 +5,12 @@") })
+	r.WaitFrame("the diff against main", func(s string) bool { return strings.Contains(s, "@@ -5,8 +5,12") }) // its header, cut to fit beside the conversation
 	r.WaitGit()
 	r.ClickText("Truncate")
 	r.WaitFrame("a thread on line 8", func(s string) bool { return apptest.HasAll(s, "New thread", "· L8") })
@@ -381,7 +395,7 @@ func TestAThreadOnARemovedLineStaysOnIt(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	r.WaitFrame("the diff against main", func(s string) bool { return strings.Contains(s, "@@ -5,8 +5,12 @@") })
+	r.WaitFrame("the diff against main", func(s string) bool { return strings.Contains(s, "@@ -5,8 +5,12") }) // its header, cut to fit beside the conversation
 	r.WaitGit()
 	r.ClickText("unified")
 	r.WaitAccess("unified", func(r *apptest.Window) bool { return r.Access("\treturn r.Shift(-p)") != nil })

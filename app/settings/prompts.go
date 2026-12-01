@@ -42,7 +42,6 @@ type Prompts struct {
 	sending   sync.Mutex // one send to the session host at a time, each of the prompts as they are then
 	busy      work.Busy  // the sends
 
-	open   bool
 	sel    string
 	drafts map[string]string // what's in the box, by prompt, while it differs from the prompt
 	focus  bool
@@ -72,32 +71,20 @@ func (x *Prompts) Activate(_ context.Context, h plugin.Host) error {
 		}
 		return registry.Verdict{}, nil
 	}))
-	x.Add(h.Contribute(kit.PagePlace("prompts", "Prompts", "prompts.open", &x.open)))
-	x.Add(h.Contribute(uireg.SettingsSection{Name: "prompts", Build: x.section}))
-	x.Add(h.View(kit.OverlayPrefix+"prompts", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "prompts", Fn: x.page} })))
+	x.Add(h.Contribute(uireg.SettingsSection{Name: promptsSection, Build: x.page, Fill: true}))
 	x.changed() // the session host has the user's prompts from the start
 	return nil
 }
 
-// section is the settings page's way to the Prompts page.
-func (x *Prompts) section(c *ui.Ctx) {
-	widget.Wrap(c, "about", "The coding style, and what each kind of session tells its agent.", 700, widget.UIFont(12.5, c.Theme().C(theme.FgFaint)))
-	c.Row("open", ui.Style{Pad: ui.Insets{T: 8}}, func(c *ui.Ctx) {
-		if widget.Button(c, "open", "Open Prompts", widget.ButtonOpts{Primary: true, Help: "agent/prompts"}) {
-			_ = x.openPage("")
-		}
-	})
-}
-
 func (x *Prompts) commands() []registry.Command {
 	return []registry.Command{
-		{ID: "prompts.open", Grant: registry.Open, Title: "Open the Prompts page, at a prompt by {id}: style.code, pack.work, part.drafts…", Ex: []string{"Prompts"}, ExArg: "id",
+		{ID: "prompts.open", Grant: registry.Open, Title: "Open Settings on Prompts, at a prompt by {id}: style.code, pack.work, part.drafts…", Ex: []string{"Prompts"}, ExArg: "id",
 			Args: []registry.Arg{registry.StringArg("id")}, Run: func(_ registry.Ctx, a registry.Args) error { return x.openPage(a.String("id")) }},
 		{ID: "prompts.set", Grant: string(plugin.CapAgentPrompt), Title: "Save your version of a prompt: {id}, {text}; empty text or the default goes back to the default",
 			Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("text")}, Run: func(_ registry.Ctx, a registry.Args) error { return x.set(x.target(a), a.String("text")) }},
 		{ID: "prompts.reset", Grant: string(plugin.CapAgentPrompt), Title: "Put a prompt back to its default: {id}, the selected one by default",
 			Args: []registry.Arg{registry.StringArg("id")}, Run: func(_ registry.Ctx, a registry.Args) error { return x.set(x.target(a), "") }},
-		{ID: "prompts.save", Grant: string(plugin.CapAgentPrompt), Title: "Save the Prompts page's text for the selected prompt", Available: func(registry.Args) bool { return x.open },
+		{ID: "prompts.save", Grant: string(plugin.CapAgentPrompt), Title: "Save the text in Settings › Prompts for the selected prompt", Available: func(registry.Args) bool { return kit.HomeShows(x.h, SettingsSection) },
 			Args: []registry.Arg{registry.StringArg("id")}, Run: func(_ registry.Ctx, a registry.Args) error {
 				id := x.target(a)
 				d, ok := x.drafts[id]
@@ -134,8 +121,11 @@ func (x *Prompts) isPromptFile(path string) bool {
 	return false
 }
 
+// promptsSection is Prompts' section in Settings.
+const promptsSection = "prompts"
+
 func (x *Prompts) openPage(id string) error {
-	x.open, x.err, x.saved = true, "", ""
+	x.err, x.saved = "", ""
 	x.o = x.store().Load()
 	if id != "" {
 		if _, ok := prompts.Lookup(id, kit.Prompts(x.h)...); !ok {
@@ -143,7 +133,7 @@ func (x *Prompts) openPage(id string) error {
 		}
 		x.sel, x.focus = id, true
 	}
-	return nil
+	return x.h.Run(context.Background(), "settings.open", registry.Args{"section": promptsSection})
 }
 
 // target is the prompt {id}, or the one selected.
@@ -202,19 +192,19 @@ func (x *Prompts) edit(ctx registry.Ctx, id string) error {
 			return err
 		}
 	}
-	x.open = false
 	return x.h.Run(ctx, "editor.open", registry.Args{"path": path})
 }
 
 // The page.
 
+// page is Settings › Prompts: the prompts down the left, the one selected at the right.
 func (x *Prompts) page(c *ui.Ctx) {
-	if !x.open || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
 	o := x.o
 	defs := prompts.Defs(kit.Prompts(x.h)...)
-	widget.Page(c, "prompts", &x.open, widget.PageOpts{KeyMode: PromptsKeyMode, Label: "Prompts page", Help: promptsHelp + "#page"},
+	c.Column("prompts", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Role: ui.RoleRegion, Label: "Prompts", Help: promptsHelp + "#page"},
 		func(c *ui.Ctx) {
 			th := c.Theme()
 			x.header(c, o)
@@ -240,9 +230,6 @@ func (x *Prompts) header(c *ui.Ctx, o prompts.Overrides) {
 		c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 		if x.err != "" {
 			c.Text("err", x.err, widget.MonoFont(11, th.C(theme.Error)))
-		}
-		if widget.Button(c, "close", "Close", widget.ButtonOpts{Key: "esc", Help: promptsHelp + "#page"}) {
-			x.open = false
 		}
 	})
 	widget.Rule(c, "rule")

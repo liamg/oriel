@@ -35,10 +35,16 @@ var (
 	tShipCI       = prui.TPRRunning
 )
 
+// shipPage is the Ship page: it takes the main area's whole width.
+type shipPage struct{ x *Ship }
+
+func (p shipPage) Wide() {}
+func (p shipPage) Build(uireg.ViewCtx) ui.Node {
+	return &ui.Func{Key: "ship", Fn: func(c *ui.Ctx) { p.x.page(c) }}
+}
+
 func (x *Ship) views() {
-	x.Add(x.h.View(prui.ShipView, uireg.ViewFunc(func(v uireg.ViewCtx) ui.Node {
-		return &ui.Func{Key: "ship", Fn: func(c *ui.Ctx) { x.page(c) }}
-	})))
+	x.Add(x.h.View(prui.ShipView, shipPage{x}))
 	x.Add(x.h.View(prui.PullRequestView, uireg.ViewFunc(func(v uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "pull-request", Fn: func(c *ui.Ctx) { x.checklist(c, v.Project) }}
 	})))

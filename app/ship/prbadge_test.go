@@ -37,7 +37,8 @@ func TestARaisedPRsBadgeSaysWhereItStands(t *testing.T) {
 }
 
 // An approval that no longer stands, given before your latest push or by a reviewer you've asked again since, isn't
-// counted as one: the badge says Needs re-review, not Approved, and the Reviews box says re-review for that reviewer.
+// counted as one: the badge says Needs re-review, not Approved, and the Reviews box says re-review for that reviewer,
+// changed since while they're yet to be asked again.
 func TestAnApprovalBeforeTheLatestPushNeedsReReview(t *testing.T) {
 	s, _, hub, se, pr := raisedScene(t)
 	hub.AddCommit("acme/search-api", pr.Number, "c1")
@@ -45,15 +46,15 @@ func TestAnApprovalBeforeTheLatestPushNeedsReReview(t *testing.T) {
 	s.Run("ship.refresh", nil)
 	s.Run("review.threads.sync", registry.Args{"id": string(se.ID)})
 	s.Run("project.open", registry.Args{"project": "search-api"})
-	s.Run("project.panel.toggle", registry.Args{"name": "pull-request"}) // its Reviews box
-	s.Run("ship.pr.open", registry.Args{"project": "search-api"})        // its badge
+	s.Run("navigator.tool.open", registry.Args{"name": "pull-request"}) // its Reviews box
+	s.Run("ship.pr.open", registry.Args{"project": "search-api"})       // its badge
 	s.Until("approved at the head", func() bool { return s.Find("Pull request: Approved") != nil && s.Find("priya-k approved") != nil })
 
 	hub.AddCommit("acme/search-api", pr.Number, "c2")
 	s.Run("ship.refresh", nil)
 	s.Run("review.threads.sync", registry.Args{"id": string(se.ID)})
 	s.Until("the approval of c1 needing re-review once c2 is pushed", func() bool {
-		return s.Find("Pull request: Needs re-review") != nil && s.Find("priya-k re-review") != nil
+		return s.Find("Pull request: Needs re-review") != nil && s.Find("priya-k re-review · changed since") != nil
 	})
 	if s.Find("Pull request: Approved") != nil || s.Find("Pull request approved") != nil {
 		t.Error("an approval of an older commit still shows as approved")

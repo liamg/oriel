@@ -134,10 +134,15 @@ func After(h plugin.Host, id core.SessionID, then []Call) {
 	h.Do(func() { RunCalls(h, then) })
 }
 
-// FrontSession brings session id to the front: its kind's opening commands (session.opens.run), then then, run once the window
+// FrontSession brings session id to the front: its kind's layout (session.layout.apply), then then, run once the window
 // is on it.
 func FrontSession(h plugin.Host, id core.SessionID, then []Call) error {
-	After(h, id, append([]Call{{Command: "session.opens.run", Args: registry.Args{"id": string(id)}}}, then...))
+	After(h, id, append([]Call{{Command: "session.layout.apply", Args: registry.Args{"id": string(id)}}}, then...))
+	if h.State().Home {
+		if err := h.Apply(core.HomeFocused{}); err != nil {
+			return err
+		}
+	}
 	return h.Apply(core.SessionFocused{ID: id})
 }
 

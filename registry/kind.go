@@ -29,13 +29,50 @@ type SessionKind interface {
 	Gates() []string
 	// Chips are what the session's kind says of it, beside its agent's: a review's PR.
 	Chips(se core.SessionState) []Chip
+	// Actions are what can be done to the session from its strip: its primary action last, marked Primary.
+	Actions(se core.SessionState) []SessionAction
+	// Steps are its lifecycle, in its strip: done, the current one, and those ahead; each goes where it's done.
+	Steps(se core.SessionState) []Step
 }
+
+// Step is a step of a kind's lifecycle in a session's strip, as Build → Ship → Merged: Command, with Args, goes to it.
+type Step struct {
+	Label   string
+	Count   string    // a figure after it: "2/7"
+	State   StepState // StepDone, StepCurrent or StepAhead
+	Command string
+	Args    Args
+	Off     string // why it can't be gone to now; "" while it can
+	Help    string
+}
+
+// StepState is where a session's lifecycle is at a step.
+type StepState string
+
+const (
+	StepDone    StepState = "done"
+	StepCurrent StepState = "current"
+	StepAhead   StepState = "ahead"
+)
 
 // Chip is a short label on a session's card: "#4410", and the URL it stands for.
 type Chip struct {
 	Text string
 	Help string
 	Link string
+}
+
+// SessionAction is something a session's strip offers: a command, and whether it's the session's next step.
+type SessionAction struct {
+	Label   string
+	Command string
+	Args    Args
+	Primary bool   // the session's next step, drawn big at the strip's right; one at most
+	Off     string // why it can't be done now ("3 threads open"); "" while it can
+	Note    string // beside it: "3 open"
+	// NoteTone is the theme token the note and a dot before it are drawn in: "status.needs-you". "" is a plain note.
+	NoteTone string
+	Help     string
 }
 
 // Kind is a SessionKind from its spec, with what it does beyond that as functions; nil ones do nothing.
@@ -45,6 +82,8 @@ type Kind struct {
 	LabelFunc   func(se core.SessionState) string
 	PrepareFunc func(ctx Ctx, spec *core.SessionSpec) error
 	ChipsFunc   func(se core.SessionState) []Chip
+	ActionsFunc func(se core.SessionState) []SessionAction
+	StepsFunc   func(se core.SessionState) []Step
 }
 
 func (k Kind) Spec() KindSpec  { return k.KindSpec }
@@ -69,6 +108,29 @@ func (k Kind) Chips(se core.SessionState) []Chip {
 		return nil
 	}
 	return k.ChipsFunc(se)
+}
+
+func (k Kind) Actions(se core.SessionState) []SessionAction {
+	if k.ActionsFunc == nil {
+		return nil
+	}
+	return k.ActionsFunc(se)
+}
+
+func (k Kind) Steps(se core.SessionState) []Step {
+	if k.StepsFunc == nil {
+		return nil
+	}
+	return k.StepsFunc(se)
+}
+
+// Steps are se's kind's lifecycle steps; none for a kind with none, or one that panics.
+func Steps(r Contributions, se core.SessionState) []Step {
+	var out []Step
+	if sk, ok := KindOf(r, se.Kind); ok {
+		IgnorePanic(func() { out = sk.Steps(se) })
+	}
+	return out
 }
 
 // KindEntry is a session kind as a contribution: registering one with the same kind shadows it until disposed.
@@ -139,6 +201,49 @@ func Chips(r Contributions, se core.SessionState) []Chip {
 	}
 	for _, cc := range ContributionsOf[CardChips](r) {
 		IgnorePanic(func() { out = append(out, cc.Chips(se)...) })
+	}
+	return out
+}
+
+// SessionActions are actions a plugin adds to every session's strip, before its kind's.
+type SessionActions struct {
+	Name    string
+	Actions func(se core.SessionState) []SessionAction
+	Source  string
+}
+
+func (SessionActions) ContributionKind() string   { return "session.actions" }
+func (a SessionActions) ContributionName() string { return a.Name }
+
+// Actions are se's strip actions: each SessionActions contribution's, then its kind's, the primary one last. A
+// contribution's Primary is dropped when its kind has one.
+func Actions(r Contributions, se core.SessionState) []SessionAction {
+	var out, kind []SessionAction
+	for _, sa := range ContributionsOf[SessionActions](r) {
+		IgnorePanic(func() { out = append(out, sa.Actions(se)...) })
+	}
+	if sk, ok := KindOf(r, se.Kind); ok {
+		IgnorePanic(func() { kind = sk.Actions(se) })
+	}
+	if slices.ContainsFunc(kind, func(a SessionAction) bool { return a.Primary }) {
+		for i := range out {
+			out[i].Primary = false
+		}
+	}
+	out = append(out, kind...)
+	slices.SortStableFunc(out, func(a, b SessionAction) int {
+		switch {
+		case a.Primary == b.Primary:
+			return 0
+		case a.Primary:
+			return 1
+		}
+		return -1
+	})
+	if n := len(out); n > 1 {
+		for i := range out[:n-1] {
+			out[i].Primary = false
+		}
 	}
 	return out
 }

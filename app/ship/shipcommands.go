@@ -174,15 +174,24 @@ func (x *Ship) branchCommands() []registry.Command {
 					return x.markReady(ctx, se, s)
 				})
 			})},
-		{ID: "ship.review.ask", Grant: string(plugin.CapGit), Title: "Ask a reviewer who has reviewed a project's open PR to review it again: {project}, {login}", Available: inFront,
-			Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("login"), registry.StringArg("project")}, Run: run(func(_ registry.Ctx, se core.SessionState, p string, a registry.Args) error {
+		{ID: "ship.review.ask", Grant: string(plugin.CapGit), Title: "Ask a reviewer who has reviewed a project's open PR to review it again: {project}, {login}; {all} asks each whose review it has changed since",
+			Available: inFront,
+			Args:      []registry.Arg{registry.BoolArg("all"), registry.StringArg("id"), registry.StringArg("login"), registry.StringArg("project")},
+			Run: run(func(_ registry.Ctx, se core.SessionState, p string, a registry.Args) error {
 				s, _ := x.ship(se.ID, p)
-				who := strings.TrimSpace(a.String("login"))
-				if who == "" {
+				who := []string{strings.TrimSpace(a.String("login"))}
+				if a.Bool("all") {
+					who = x.staleReviewers(se.ID, s)
+				}
+				if len(who) == 0 || who[0] == "" {
 					return errors.New("no reviewer to ask")
 				}
-				return x.step(se.ID, p, "Re-requesting review", func(ctx context.Context, _ hostapi.ShipCalls) error {
-					return x.rerequest(ctx, se, s, who)
+				return x.step(se.ID, p, rerequestStep, func(ctx context.Context, _ hostapi.ShipCalls) error {
+					var errs []error
+					for _, w := range who {
+						errs = append(errs, x.rerequest(ctx, se, s, w))
+					}
+					return errors.Join(errs...)
 				})
 			})},
 		{ID: "ship.pr.open", Grant: registry.Open, Title: "Open a project's PR tab: Raise PR, or the raised PR's overview; {edit} true for its form, false back to the overview: {project}",

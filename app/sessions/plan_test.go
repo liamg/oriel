@@ -47,6 +47,15 @@ func planSession(t *testing.T) (*apptest.Window, *agenttest.FakeSession, *rig.Ho
 	return w, a, lw
 }
 
+// waitReady waits for the plan to be ready: Start work lit in the strip.
+func waitReady(w *apptest.Window) {
+	w.T.Helper()
+	w.WaitAccess("Start work enabled", func(w *apptest.Window) bool {
+		n := w.Access("Start work ⌘↵")
+		return n != nil && !n.Disabled
+	})
+}
+
 func planNow(t *testing.T, w *apptest.Window) core.SessionState {
 	t.Helper()
 	se, ok := w.Store.Session(apptest.Named(w.Store.State(), "rounding"))
@@ -62,7 +71,7 @@ func planNow(t *testing.T, w *apptest.Window) core.SessionState {
 // worktree and sets the agent to work.
 func TestPlanFlowWorksEndToEnd(t *testing.T) {
 	w, a, lw := planSession(t)
-	w.WaitFrame("the plan view, waiting for its docs", func(s string) bool { return apptest.HasAll(s, "PLAN DOCS", "READINESS") })
+	w.WaitFrame("the plan view, waiting for its docs", func(s string) bool { return apptest.HasAll(s, "DOCS", "SOURCE") })
 
 	// The agent drafts the plan and says it's ready.
 	se := planNow(t, w)
@@ -79,7 +88,7 @@ func TestPlanFlowWorksEndToEnd(t *testing.T) {
 		return apptest.HasAll(s, "PLAN.md", "Round invoice lines half-to-even", "Approach", "Round each line in minor units, ties to even.", "•") &&
 			!strings.Contains(s, "## Approach")
 	})
-	w.WaitText("Ready: every")
+	waitReady(w)
 
 	// The keys move through the doc's blocks and open a thread on one; Escape drops it.
 	w.TypeKeys("jjjjjc")
@@ -100,12 +109,11 @@ func TestPlanFlowWorksEndToEnd(t *testing.T) {
 		}
 	}
 	w.WaitText("1 open")
-	w.WaitText("Start work unlocks when")
 	w.WaitAccess("Start work disabled with a thread open", func(w *apptest.Window) bool {
-		n := w.Access("Start work")
+		n := w.Access("Start work ⌘↵") // the strip's
 		return n != nil && n.Disabled
 	})
-	w.Click(apptest.Centre(w.Access("Start work").Bounds)) // clicked anyway, as it is
+	w.Click(apptest.Centre(w.Access("Start work ⌘↵").Bounds)) // clicked anyway, as it is
 	w.Drain()
 	if fs := w.Win.Frames(); strings.Contains(fs[len(fs)-1].Text(), "START WORK") || !planNow(t, w).Planning() {
 		t.Fatal("Start work ran with a thread open")
@@ -126,11 +134,7 @@ func TestPlanFlowWorksEndToEnd(t *testing.T) {
 	})
 	w.ClickText("defer")
 	// Ready now, not as it was before the comment: WaitText finds any frame since the window opened.
-	w.WaitAccess("Start work enabled", func(w *apptest.Window) bool {
-		n := w.Access("Start work")
-		return n != nil && !n.Disabled
-	})
-	w.Latest("ready", func(f headless.Frame) bool { return strings.Contains(f.Text(), "Ready: every") })
+	waitReady(w)
 
 	// Start work: the dialog, then the worktree, a fresh agent told where, and the window on the worktree.
 	w.ClickText("Start work")
@@ -179,7 +183,7 @@ func TestStartWorkDialog(t *testing.T) {
 	a.Emit(agent.TurnStart{})
 	rig.Answered(t, w.Store, a)
 	a.Emit(agent.TurnEnd{})
-	w.WaitText("Ready: every")
+	waitReady(w)
 
 	for _, close := range []func(){
 		func() { w.TypeKeys("<Esc>") },
@@ -229,7 +233,7 @@ func TestStartWorkModelsOptional(t *testing.T) {
 	w, a, lw := planSession(t)
 	a.Emit(agent.TurnStart{})
 	a.Emit(agent.TurnEnd{})
-	w.WaitText("Ready: every")
+	waitReady(w)
 	lw.Fake.Hold = make(chan struct{})
 	w.ClickText("Start work")
 	w.WaitText("Reading models…")
@@ -244,7 +248,7 @@ func TestStartWorkModelsOptional(t *testing.T) {
 // composer.
 func TestAResolvedLineTakesANewThreadInTheWindow(t *testing.T) {
 	w, a, _ := planSession(t)
-	w.WaitFrame("the plan view, waiting for its docs", func(s string) bool { return apptest.HasAll(s, "PLAN DOCS", "READINESS") })
+	w.WaitFrame("the plan view, waiting for its docs", func(s string) bool { return apptest.HasAll(s, "DOCS", "SOURCE") })
 	se := planNow(t, w)
 	doc := filepath.Join(se.Dir, "PLAN.md")
 	a.Emit(agent.TurnStart{})
@@ -294,7 +298,7 @@ func TestStartWorkOpensItsRequest(t *testing.T) {
 	a.Emit(agent.TurnStart{})
 	rig.Answered(t, w.Store, a)
 	a.Emit(agent.TurnEnd{})
-	w.WaitText("Ready: every")
+	waitReady(w)
 
 	w.ClickText("Start work")
 	w.WaitText("START WORK")

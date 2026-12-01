@@ -20,7 +20,6 @@ import (
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/plugin/hosttest"
 	"github.com/liamg/oriel/registry"
-	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/script"
 )
 
@@ -384,9 +383,6 @@ func TestLinearDormantUntilKeyed(t *testing.T) {
 
 	s.Run("settings.open", registry.Args{"query": "secrets"})
 	s.Frame()
-	if n := s.Count("Linear tickets"); n != 0 {
-		t.Fatalf("%d Linear entries in the rail before the key", n)
-	}
 	for _, want := range []string{"LINEAR_TOKEN", "liamg/linear", "Your Linear API key, sent only to api.linear.app", "sent only to api.linear.app"} {
 		if !strings.Contains(s.Text(), want) {
 			t.Errorf("Settings › Secrets lacks %q:\n%s", want, s.Text())
@@ -408,17 +404,8 @@ func TestLinearDormantUntilKeyed(t *testing.T) {
 	s.Type("Esc")
 	s.Frame()
 	if s.StartCard("Linear tickets") == nil {
-		t.Errorf("no Linear entry on the start view once keyed:\n%s", s.Text())
+		t.Errorf("no Linear entry on Home › Now once keyed:\n%s", s.Text())
 	}
-	// The rail is a workspace's: a session running brings it, with the entry.
-	if err := s.Store().Apply(core.SessionSynced{Session: core.SessionState{ID: "w", Name: "w", Kind: core.KindWork}}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Store().Apply(core.SessionFocused{ID: "w"}); err != nil {
-		t.Fatal(err)
-	}
-	s.Frame()
-	railEntry(s, t, "Linear tickets")
 
 	s.Run("settings.open", registry.Args{"query": "secrets"})
 	s.Frame()
@@ -430,9 +417,6 @@ func TestLinearDormantUntilKeyed(t *testing.T) {
 	if _, ok := secrets.Secret("LINEAR_TOKEN"); ok {
 		t.Fatal("the secret outlived Clear")
 	}
-	if n := s.Count("Linear tickets"); n != 0 {
-		t.Errorf("%d Linear entries in the rail once cleared", n)
-	}
 	s.Type("Esc")
 	s.Frame()
 	if n := s.Count("Linear tickets"); n != 0 {
@@ -440,7 +424,7 @@ func TestLinearDormantUntilKeyed(t *testing.T) {
 	}
 }
 
-// PLAN (tickets page): the rail's Linear entry opens the page on Linear's tickets, in crit's order with their state,
+// PLAN (tickets page): Home › Now's Linear entry opens Tickets on Linear's, in crit's order with their state,
 // priority, project, PR and blocked; selecting one asks Linear for the rest of it.
 func TestLinearTicketsPage(t *testing.T) {
 	l := lineartest.New(t)
@@ -448,8 +432,10 @@ func TestLinearTicketsPage(t *testing.T) {
 	if err := secrets.SetSecret("LINEAR_TOKEN", lineartest.Key); err != nil {
 		t.Fatal(err)
 	}
+	s.Run("home.open", registry.Args{"section": "now"})
 	s.Frame()
-	s.Click(apptest.Centre(railEntry(s, t, "Linear tickets").Bounds), 0)
+	s.Frame()
+	s.Click(apptest.Centre(s.StartCard("Linear tickets").Bounds), 0)
 	s.Until("the tickets", func() bool { return strings.Contains(s.Text(), "ENG-2252") })
 	text := strings.ReplaceAll(s.Text(), "\n", " ")
 	order := []string{"ENG-2231", "ENG-2240", "ENG-2219", "ENG-2252"}
@@ -480,24 +466,4 @@ func TestLinearTicketsPage(t *testing.T) {
 	}
 	s.Lint("the tickets page")
 	s.Golden("tickets-page")
-}
-
-// railEntry is the rail's entry labelled label: the narrow sidebar's icon.
-func railEntry(s *apptest.Scene, t *testing.T, label string) *render.AccessNode {
-	t.Helper()
-	var found *render.AccessNode
-	var find func(n *render.AccessNode)
-	find = func(n *render.AccessNode) {
-		if n.Name == label && found == nil && n.Bounds.Max.X > 0 && n.Bounds.Min.X < 80 {
-			found = n
-		}
-		for _, k := range n.Children {
-			find(k)
-		}
-	}
-	find(s.UI().AccessTree())
-	if found == nil {
-		t.Fatalf("no rail entry %q:\n%s", label, s.Text())
-	}
-	return found
 }

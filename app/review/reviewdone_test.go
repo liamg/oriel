@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/liamg/oriel/app/apptest"
-	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/core"
 	gh "github.com/liamg/oriel/integ/github"
 	"github.com/liamg/oriel/registry"
@@ -18,12 +18,10 @@ func TestClosingAnApprovedReviewDeletesIt(t *testing.T) {
 	for a.Spec.Pack.Name != "review" {
 		a = lw.Fake.WaitStarted(t)
 	}
-	s.Until("the PR's diff", func() bool { return s.Showing(kit.DiffView) })
-	s.Run("ship.pr.open", nil)
-	s.Until("the review tab", func() bool { return s.Has("YOUR REVIEW") })
+	s.Until("the Brief", func() bool { return s.Showing(prui.PRView) && s.Has("Start reading") })
 	s.Run("review.pr.preview", registry.Args{"id": string(id), "verdict": "approve"})
-	s.Until("the approval's preview", func() bool { return s.Has("Post: Approved") })
-	s.ClickText("Post: Approved")
+	s.Until("Send, on an approval", func() bool { return s.Has("Post: Approve") })
+	s.ClickText("Post: Approve")
 	s.Until("the approval on GitHub", func() bool {
 		rs := hub.Reviews("acme/api", pr.Number)
 		return len(rs) == 1 && rs[0].State == gh.ReviewApproved
@@ -99,10 +97,10 @@ func TestApprovedReviewIsQuiet(t *testing.T) {
 	sess, _ := s.Store().State().Session(id)
 	a.Call(t, "reply", map[string]any{"thread": string(sess.Snapshot().Threads[0].ID), "body": "Looks fine bar the cost."})
 	s.Run("ship.pr.open", nil)
-	s.Until("the review tab", func() bool { return s.Has("YOUR REVIEW") })
+	s.Until("the Brief", func() bool { return s.Has("Start reading") })
 	s.Run("review.pr.preview", registry.Args{"id": string(id), "verdict": "approve"})
-	s.Until("the approval's preview", func() bool { return s.Has("Post: Approved") })
-	s.ClickText("Post: Approved")
+	s.Until("Send, on an approval", func() bool { return s.Has("Post: Approve") })
+	s.ClickText("Post: Approve")
 	s.Until("the approval on GitHub", func() bool {
 		rs := hub.Reviews("acme/api", pr.Number)
 		return len(rs) == 1 && rs[0].State == gh.ReviewApproved

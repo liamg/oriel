@@ -118,6 +118,8 @@ func TestStatsQueriesListTheMachinesLogsOnce(t *testing.T) {
 	settle(s, x)
 	week := hoststats.Query{From: rig.StatsNow.Truncate(24*time.Hour).AddDate(0, 0, -6), To: rig.StatsNow.Truncate(24*time.Hour).AddDate(0, 0, 1),
 		Offset: x.Offset(), Split: true}
+	x.Report(week) // asked once
+	settle(s, x)
 	before := r.Claude.Discovers()
 	for range 3 {
 		x.RefreshReports()

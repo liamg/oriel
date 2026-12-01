@@ -48,7 +48,6 @@ type start struct {
 	sel int
 	// hovered is the row under the pointer last frame, or -1; the pointer moving onto a row selects it.
 	hovered, hovering int
-	w                 float32 // the view's width last frame
 	dirs              startDirs
 }
 
@@ -90,12 +89,6 @@ func (s *start) recentDirs(h plugin.Host) []startDir {
 	return out
 }
 
-// The start view's widths: both columns at full size, as 39-start, down to startNarrow, where they become tabs.
-const (
-	startWide   = 1070
-	startNarrow = 760
-)
-
 func (s *start) Manifest() plugin.Manifest { return plugin.Manifest{ID: "start"} }
 
 func (s *start) Activate(_ context.Context, h plugin.Host) error {
@@ -107,7 +100,6 @@ func (s *start) Activate(_ context.Context, h plugin.Host) error {
 			Command: "session.resume", Order: 20},
 		{Name: "directory.open", Icon: "folder", Title: "Open Directory", Desc: "Open a directory as it is: no worktree, no new branch",
 			Command: "directory.open", Order: 30},
-		{Name: "settings", Icon: "settings", Title: "Settings", Desc: "Theme, keys, editor and everything else", Command: "settings.open", Order: 40},
 	} {
 		s.Add(h.Contribute(e))
 	}
@@ -166,8 +158,10 @@ func (s *start) Activate(_ context.Context, h plugin.Host) error {
 	s.Add(h.Picker(dirs))
 	s.Add(walks)
 	s.Add(h.View(StartView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
-		return &ui.Func{Key: "start", Fn: func(c *ui.Ctx) { s.build(c, h) }}
+		return &ui.Func{Key: "start", Fn: func(c *ui.Ctx) { s.now(c, h, false) }}
 	})))
+	s.Add(h.Contribute(uireg.HomeSection{Name: homeNow, Title: "Now", Icon: "mission", Order: 0, KeyMode: EmptyKeyMode,
+		Build: func(c *ui.Ctx, _ uireg.ViewCtx) { s.now(c, h, true) }}))
 	s.Add(h.View(OpeningView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "opening", Fn: func(c *ui.Ctx) { s.opening(c, h) }}
 	})))
@@ -194,7 +188,8 @@ func (s *start) opening(c *ui.Ctx, h plugin.Host) {
 
 // keeps says whether a key from beyond the start view works while it shows: only its own entries' and links'.
 func (s *start) keeps(h plugin.Host, k registry.Keymap) bool {
-	return slices.ContainsFunc(uireg.StartEntries(h), func(e uireg.StartEntry) bool { return e.Command == k.Command })
+	return k.Mode == HomeKeyMode || slices.ContainsFunc(uireg.StartEntries(h), func(e uireg.StartEntry) bool { return e.Command == k.Command }) ||
+		slices.ContainsFunc(uireg.HomeSections(h), func(e uireg.HomeSection) bool { return e.Command != "" && e.Command == k.Command })
 }
 
 // openDir reopens the window on dir, found off the loop. A caller that waits is told once the directory's session is
@@ -325,144 +320,6 @@ func (s *start) rows(h plugin.Host) (actions, recent []startRow) {
 	return actions, recent
 }
 
-func (s *start) build(c *ui.Ctx, h plugin.Host) {
-	actions, recent := s.rows(h)
-	if s.sel < 0 {
-		s.sel = slices.IndexFunc(actions, func(r startRow) bool { return r.ok })
-	}
-	s.sel = min(max(s.sel, 0), max(len(actions)+len(recent)-1, 0))
-	id := c.Next("start")
-	w, main := c.Size().X, ui.Center
-	if r, ok := c.Rect(id); ok {
-		w = r.Dx()
-		if in, ok := c.Rect(ui.Child(id, "content")); ok && in.Dy() > r.Dy() {
-			main = ui.Start // too tall for the window: it scrolls from the top
-		}
-	}
-	if w != s.w {
-		s.w = w
-		c.WakeAt(c.Now()) // laid out at the new width next frame
-	}
-	narrow := w < startNarrow
-	pad, gap := float32(32), float32(90)
-	if w < startWide+2*pad {
-		gap = 48
-	}
-	if narrow {
-		pad = 16
-	}
-	s.hovering = -1
-	c.Column("start", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Main: main, Cross: ui.Center, Pad: ui.PadXY(pad, 0), ScrollY: true, Help: "shell/start",
-		Role: ui.RoleRegion, Label: "Start"}, func(c *ui.Ctx) {
-		s.content(c, h, actions, recent, narrow, gap)
-	})
-	s.hovered = s.hovering
-}
-
-func (s *start) content(c *ui.Ctx, h plugin.Host, actions, recent []startRow, narrow bool, gap float32) {
-	th := c.Theme()
-	c.Column("content", ui.Style{W: ui.Flex(1), Cross: ui.Center, Pad: ui.Insets{T: 24, B: 24}}, func(c *ui.Ctx) {
-		width := ui.Flex(1).Clamp(0, startWide)
-		if narrow {
-			width = ui.Flex(1).Clamp(0, 520)
-		}
-		if len(recent) > 0 {
-			c.Row("hello", ui.Style{W: width, Cross: ui.Center, Gap: 16, Pad: ui.Insets{B: 26}}, func(c *ui.Ctx) {
-				c.Paint("logo", ui.Px(44), ui.Px(44), func(f render.Frame, r render.Rect) { icons.Logo(f, r, th) })
-				c.Text("word", "ORIEL", ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Display, Weight: typeset.Bold, Size: 26, Tracking: .32},
-					Color: th.C(icons.TWordmark)})
-				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-				c.Text("version", s.sh.cfg.Version, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 11}, Color: th.C(theme.FgFaint)})
-			})
-		}
-		actionsCol := func(c *ui.Ctx, st ui.Style) {
-			c.Column("actions", st, func(c *ui.Ctx) {
-				if !narrow {
-					widget.Caption(c, "cap", "Start")
-				}
-				links := slices.IndexFunc(actions, func(r startRow) bool { return r.link })
-				if links < 0 {
-					links = len(actions)
-				}
-				for i, r := range actions[:links] {
-					if s.action(c, h, i, r) && r.ok {
-						s.sel = i
-						r.run()
-					}
-				}
-				s.links(c, links, actions[links:])
-			})
-		}
-		recentCol := func(c *ui.Ctx, st ui.Style) {
-			c.Column("recent", st, func(c *ui.Ctx) {
-				if !narrow {
-					c.Row("head", ui.Style{W: ui.Flex(1), Pad: ui.Insets{B: 10}}, func(c *ui.Ctx) {
-						widget.Caption(c, "cap", "Recent")
-						c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-						c.Text("keys", "↵ open · ⌫ forget", ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10}, Color: th.C(theme.FgFaint)})
-					})
-				}
-				group := ""
-				for i, r := range recent {
-					n := len(actions) + i
-					g := "Directories"
-					if r.session != nil {
-						g = "Sessions"
-					}
-					if g != group {
-						group = g
-						c.Box("group"+g, ui.Style{Pad: ui.Insets{L: 12, T: 6, B: 6}}, func(c *ui.Ctx) { widget.Caption(c, "cap", g) })
-					}
-					if r.session != nil {
-						if s.recentSession(c, n, r) {
-							s.sel = n
-							r.run()
-						}
-						continue
-					}
-					if s.recent(c, n, r) {
-						s.sel = n
-						r.run()
-					}
-				}
-			})
-		}
-		switch {
-		case narrow && len(recent) > 0:
-			c.Column("tabbed", ui.Style{W: width, Gap: 14}, func(c *ui.Ctx) {
-				tab := 0
-				if s.sel >= len(actions) {
-					tab = 1
-				}
-				if widget.Tabs(c, "tabs", []string{"START", "RECENT"}, &tab, widget.TabsOpts{Help: "shell/start"}) {
-					s.sel = len(actions)
-					if tab == 0 {
-						s.sel = max(slices.IndexFunc(actions, func(r startRow) bool { return r.ok }), 0)
-					}
-				}
-				if tab == 0 {
-					actionsCol(c, ui.Style{W: ui.Flex(1), Gap: 10})
-				} else {
-					recentCol(c, ui.Style{W: ui.Flex(1), Gap: 2})
-				}
-			})
-		case narrow:
-			actionsCol(c, ui.Style{W: width, Gap: 10})
-		default:
-			c.Row("cols", ui.Style{W: width, Gap: gap}, func(c *ui.Ctx) {
-				actionsCol(c, ui.Style{W: ui.Flex(52).Clamp(300, 520), Gap: 10})
-				if len(recent) > 0 {
-					recentCol(c, ui.Style{W: ui.Flex(46).Clamp(260, 460), Gap: 2})
-					return
-				}
-				c.Column("recent", ui.Style{W: ui.Flex(46).Clamp(260, 460), H: ui.Px(330), Main: ui.Center, Cross: ui.Center}, func(c *ui.Ctx) {
-					c.Paint("logo", ui.Px(300), ui.Px(300), func(f render.Frame, r render.Rect) { icons.Logo(f, r, th) })
-				})
-			})
-		}
-	})
-}
-
 // hover notes that row n is under the pointer, and selects it when the pointer has just moved onto it.
 func (s *start) hover(c *ui.Ctx, n int, in ui.Interaction) {
 	if !in.Hovered {
@@ -478,83 +335,6 @@ func (s *start) hover(c *ui.Ctx, n int, in ui.Interaction) {
 func (s *start) all(h plugin.Host) []startRow {
 	actions, recent := s.rows(h)
 	return append(actions, recent...)
-}
-
-// action is one action's card; it says whether it was clicked.
-func (s *start) action(c *ui.Ctx, h plugin.Host, i int, r startRow) bool {
-	th := c.Theme()
-	e := r.entry
-	on := i == s.sel
-	fill, line := th.C(tStartCard), th.C(tStartCardLine)
-	if on && r.ok {
-		fill, line = th.C(tStartCardOn), th.C(tStartLineOn)
-	}
-	fade := float32(0)
-	if !r.ok {
-		fade = .58
-	}
-	in := widget.Clickable(c, e.Name, ui.Style{Dir: ui.Row, W: ui.Flex(1), Pad: ui.PadXY(16, 14), Gap: 16, Cross: ui.Center, Fill: fill, Stroke: line,
-		Border: 1, Radius: 10, Disabled: !r.ok, NoHover: true, Fade: fade, Label: e.Title, Selected: on, Help: "shell/start"}, func(c *ui.Ctx) {
-		col := th.C(theme.Accent)
-		if !r.ok {
-			col = th.C(theme.FgFaint)
-		}
-		c.Box("icon", ui.Style{W: ui.Px(38), H: ui.Px(38), Radius: 9, Fill: th.C(tStartIconBg), Main: ui.Center, Cross: ui.Center}, func(c *ui.Ctx) {
-			icon(c, "glyph", e.Icon, 18, col)
-		})
-		c.Column("text", ui.Style{W: ui.Flex(1), Gap: 3, Clip: true}, func(c *ui.Ctx) {
-			c.Row("title", ui.Style{Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-				c.Text("t", e.Title, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.UI, Size: 14, Weight: typeset.SemiBold}, Color: th.C(theme.Fg)})
-				if note := entryNote(e); note != "" && r.ok {
-					c.Text("n", note, widget.MonoFont(10, th.C(theme.FgFaint)))
-				}
-				if !r.ok {
-					c.Box("soon", ui.Style{Pad: ui.PadXY(6, 1), Radius: 8, Stroke: th.C(theme.LineStrong), Border: 1}, func(c *ui.Ctx) {
-						c.Text("t", "SOON", ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 9, Weight: typeset.SemiBold, Tracking: .1},
-							Color: th.C(theme.FgFaint)})
-					})
-				}
-			})
-			c.Text("desc", e.Desc, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.UI, Size: 12}, Color: th.C(theme.FgFaint)})
-		})
-		if k := kit.BoundKey(h, e.Command, e.Args); k != "" {
-			widget.Keycap(c, "key", k)
-		}
-	})
-	s.hover(c, i, in)
-	return in.Clicked
-}
-
-// links are the link entries under the actions, rows from..., each a page with its figure.
-func (s *start) links(c *ui.Ctx, from int, links []startRow) {
-	if len(links) == 0 {
-		return
-	}
-	th := c.Theme()
-	c.Row("links", ui.Style{W: ui.Flex(1), Gap: 8, Pad: ui.Insets{T: 2}, Wrap: true}, func(c *ui.Ctx) {
-		for i, r := range links {
-			e, n := r.entry, from+i
-			note := entryNote(e)
-			fill, line := th.C(tStartCard), th.C(tStartCardLine)
-			if n == s.sel {
-				fill, line = th.C(tStartCardOn), th.C(tStartLineOn)
-			}
-			in := widget.Clickable(c, e.Name, ui.Style{Dir: ui.Row, H: ui.Px(26), Pad: ui.PadXY(10, 0), Gap: 7, Cross: ui.Center, Radius: 13,
-				Fill: fill, Stroke: line, Border: 1, NoHover: true, Label: e.Title, Tooltip: e.Desc, Selected: n == s.sel, Help: "shell/start#links"},
-				func(c *ui.Ctx) {
-					icon(c, "icon", e.Icon, 12, th.C(theme.Accent))
-					c.Text("t", e.Title, widget.UIFont(12, th.C(theme.Fg)))
-					if note != "" {
-						c.Text("n", note, widget.MonoFont(10, th.C(theme.FgFaint)))
-					}
-				})
-			s.hover(c, n, in)
-			if in.Clicked {
-				s.sel = n
-				r.run()
-			}
-		}
-	})
 }
 
 // entryNote is an entry's figure, or "".

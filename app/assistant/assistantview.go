@@ -528,7 +528,7 @@ func (x *Assistant) lastRead(log []conversation.Entry) map[string]time.Time {
 	return out
 }
 
-// confirmBody is a confirmation's facts and its block, in the drawer's card and the inbox's.
+// confirmBody is a confirmation's facts and its block, in the drawer's card and the queue's.
 func confirmBody(c *ui.Ctx, x *Assistant, cf registry.Confirmation) {
 	th := c.Theme()
 	if len(cf.Rows) > 0 {

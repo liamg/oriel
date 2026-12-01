@@ -228,10 +228,14 @@ func TestSessionTabsAgainstTheMockup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := image.Rect(0, 0, 1180, kit.TitleH-1)
+	// Home's tab, first, is new since the mockup: the rest is compared with it taken out.
+	home := s.NodeRole(render.RoleTab, "Home").Bounds
+	hx0, hx1 := int(home.Min.X), int(home.Max.X)
+	r := image.Rect(0, 0, 1180-(hx1-hx0), kit.TitleH-1)
 	want, got := image.NewRGBA(r), image.NewRGBA(r)
 	draw.Draw(want, r, mock, image.Point{}, draw.Src)
-	draw.Draw(got, r, img, image.Point{}, draw.Src)
+	draw.Draw(got, image.Rect(0, 0, hx0, r.Max.Y), img, image.Point{}, draw.Src)
+	draw.Draw(got, image.Rect(hx0, 0, r.Max.X, r.Max.Y), img, image.Point{X: hx1}, draw.Src)
 	d, side := snapshot.Compare(want, got, 0.1)
 	t.Logf("titlebar against 01-ide: %s", d)
 	if d.Mean > 0.036 || d.Off > 0.092 {

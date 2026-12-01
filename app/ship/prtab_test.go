@@ -109,7 +109,7 @@ func TestPRTabLandsOnTheOverview(t *testing.T) {
 	s.Run("ship.pr.open", registry.Args{"project": "search-api", "edit": false})
 	s.Frame()
 	s.WantFrame("Copy link")
-	s.Run("project.panel.toggle", registry.Args{"name": "pull-request"})
+	s.Run("navigator.tool.open", registry.Args{"name": "pull-request"})
 	s.Frame()
 	s.WantFrame("View PR")
 }
@@ -166,6 +166,8 @@ func TestPROverviewSnapshot(t *testing.T) {
 		"Edit PR", "CHECKS · 5 OF 7", "running 3m", "queued", "DESCRIPTION", "What", "Retry-After", "REVIEW · 2 THREADS",
 		"src/search/backoff.ts:42", "@MCHEN", "CHANGES REQUESTED", "Cap the wait", "conversation", "jkowalski", "Looks good once the cap's in.",
 		"BEFORE THIS SHIPS")
+	s.Run("navigator.section.toggle", registry.Args{"name": "requests"}) // the session's every request is listed there
+	s.Frame()
 	if strings.Contains(s.Text(), "Not this PR's.") {
 		t.Error("another PR's thread is on the overview")
 	}

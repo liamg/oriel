@@ -519,6 +519,21 @@ func Settled[T comparable](w *Window, what string, find func(headless.Frame) (T,
 // first: what shows on hover goes when the thing under the pointer slides away, as a list still settling moves it.
 func (w *Window) Hover(text, until string) {
 	w.T.Helper()
+	w.hoverUntil(text, fmt.Sprintf("%q", until), func() bool {
+		fs := w.Win.Frames()
+		return len(fs) > 0 && strings.Contains(fs[len(fs)-1].Text(), until)
+	})
+}
+
+// HoverAccess moves the pointer onto the first run of text, following it as it moves, until the control named label
+// is on screen: what shows under the pointer, as a comment's actions do.
+func (w *Window) HoverAccess(text, label string) {
+	w.T.Helper()
+	w.hoverUntil(text, fmt.Sprintf("the control %q", label), func() bool { return w.Access(label) != nil })
+}
+
+func (w *Window) hoverUntil(text, what string, shown func() bool) {
+	w.T.Helper()
 	deadline := time.Now().Add(Timeout)
 	var at render.Point
 	for {
@@ -526,11 +541,11 @@ func (w *Window) Hover(text, until string) {
 			at = p
 			w.Win.Send(render.PointerEvent{Kind: render.PointerMove, Pos: at})
 		}
-		if fs := w.Win.Frames(); len(fs) > 0 && strings.Contains(fs[len(fs)-1].Text(), until) {
+		if shown() {
 			return
 		}
 		if time.Now().After(deadline) {
-			w.T.Fatalf("hovering %q never showed %q%s", text, until, rig.Stuck())
+			w.T.Fatalf("hovering %q never showed %s%s", text, what, rig.Stuck())
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
@@ -745,6 +760,12 @@ func ReviewWindow(t *testing.T) (*Window, *agenttest.FakeSession, *agenttest.Fak
 	r, a, _ := AgentWindowOn(t, lw)
 	if err := r.Do(func() error {
 		return r.Host.Options().Set("review.ai.provider", registry.LayerUser, registry.At{}, "codex")
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// The diff as wide as the main area, its second opinion's column open beside it.
+	if err := r.Do(func() error {
+		return r.Host.Options().Set("layout.companion", registry.LayerUser, registry.At{}, "tabs")
 	}); err != nil {
 		t.Fatal(err)
 	}

@@ -92,15 +92,19 @@ func (x *Tests) Manifest() plugin.Manifest {
 	return plugin.Manifest{ID: "tests", Lazy: lz}
 }
 
-// TestsEntries are the tests' from the start: the rail entry, without its counts until they load, and its key.
+// TestsEntries are the tests' from the start: the navigator's tool, without its count until they load, and its key.
 func TestsEntries() *kit.Entries {
-	return &kit.Entries{ID: "tests-entries", Contribs: []registry.Contribution{testsRail(nil)},
-		Keymaps: []registry.Keymap{{Mode: "global", Keys: "<D-T>", Command: "project.panel.toggle", Args: registry.Args{"name": "tests"}, Desc: "Tests"}}}
+	return &kit.Entries{ID: "tests-entries", Contribs: []registry.Contribution{testsTool(nil)},
+		Keymaps: []registry.Keymap{{Mode: "global", Keys: "<D-T>", Command: "view.toggle", Args: kit.ViewArgs(TestsView, "Tests", 0), Desc: "Tests"}}}
 }
 
-func testsRail(note func(string) string) uireg.RailEntry {
-	return uireg.RailEntry{Name: "tests", Icon: "tests", Title: "Tests", Command: "view.toggle", Args: kit.ViewArgs(TestsView, "Tests", 0),
-		Scope: uireg.ScopeProjectEntry, Order: 50, Note: note}
+// testsTool is the navigator's Tests tool, with how many failed last.
+func testsTool(failed func() int) uireg.NavTool {
+	t := uireg.NavTool{Name: "tests", Title: "Tests", Icon: "tests", Order: 20, View: TestsView, Can: core.OwnsChanges}
+	if failed != nil {
+		t.Count = func(core.SessionID) (int, string) { return failed(), "error" }
+	}
+	return t
 }
 
 func (x *Tests) Activate(_ context.Context, h plugin.Host) error {
@@ -164,7 +168,7 @@ func (x *Tests) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.Contribute(a))
 	}
 	x.Add(h.View(TestsView, testsView{x}))
-	x.Add(h.Contribute(testsRail(func(string) string { return x.counts() })))
+	x.Add(h.Contribute(testsTool(x.failed)))
 	x.scan()
 	for _, d := range x.evidence() {
 		x.Add(d)
@@ -780,4 +784,14 @@ func (x *Tests) statusSegment(c *ui.Ctx) {
 		}
 		c.Text("p", fmt.Sprintf("%d ✓", passed), draw.StatusText(c, tTestPassed))
 	})
+}
+
+// failed is how many tests failed in the last run.
+func (x *Tests) failed() int {
+	runs := x.history.Runs()
+	if len(runs) == 0 {
+		return 0
+	}
+	_, failed, _ := runs[len(runs)-1].Counts()
+	return failed
 }

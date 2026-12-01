@@ -29,7 +29,7 @@ func TestHarness(t *testing.T) {
 		t.Errorf("loaded %q", p.ID)
 	}
 
-	a.Run("inbox.open", nil)
+	a.Run("needs.open", nil) // its indicator is at the queue's foot
 	a.UntilText("hello · 0", "14:07:21")
 	a.SetNow(now.Add(time.Minute))
 	a.UntilText("14:08:21")
@@ -42,6 +42,8 @@ func TestHarness(t *testing.T) {
 	}
 	a.ClickText("More")
 	a.UntilText("hi · 2")
+
+	a.Run("needs.open", nil) // the queue closes, its foot with it
 
 	// A title-bar indicator with on_click is a button.
 	if n := a.Find("HELLO"); n == nil || n.Role != "button" {
@@ -65,6 +67,7 @@ func TestHarness(t *testing.T) {
 	a.ClickText("priya@x.io")
 	a.UntilText("picked priya@x.io")
 	a.Run("hud.toggle", nil)
+	a.Run("needs.open", nil)
 	a.UntilText("hey · 2")
 
 	out, err := a.CallTool("assistant", a.Tool("assistant", "greet"), map[string]any{"who": "tom"})

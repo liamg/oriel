@@ -175,6 +175,15 @@ func (s *Server) AddPR(repo string, p gh.PR) gh.PR {
 	return p
 }
 
+// EditPR changes a pull request as its author would on GitHub: its title, description or branches.
+func (s *Server) EditPR(repo string, number int, edit func(p *gh.PR)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, p := s.findNum(repo, number); p != nil {
+		edit(p)
+	}
+}
+
 // Merge merges a pull request, as someone on GitHub would.
 func (s *Server) Merge(repo string, number int) {
 	s.mu.Lock()

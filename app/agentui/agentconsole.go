@@ -1,5 +1,5 @@
 // Package agentui is the agent's side of the window: the agent console, its prompt cards and asks, comment threads,
-// the inbox, the requests page and a session's permissions.
+// the queue of what needs you, the requests page and a session's permissions.
 package agentui
 
 import (
@@ -27,6 +27,7 @@ import (
 	"github.com/liamg/oriel/render/typeset"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
+	"github.com/liamg/oriel/ui/layout"
 	"github.com/liamg/oriel/ui/widget"
 )
 
@@ -114,16 +115,9 @@ func (x *Console) Activate(_ context.Context, h plugin.Host) error {
 	for _, k := range x.keymaps() {
 		x.Add(h.Keymap(k))
 	}
-	if sessionkit.HasSessions(x.h) {
-		// The rail offers the console where there are agents.
-		x.Add(h.Contribute(uireg.RailEntry{Name: "agent", Icon: "agent", Title: "Agent console", Command: "agent.console.toggle", Order: 70,
-			Active: func(string) bool { return x.shown() }, Badge: func() int {
-				se, _ := x.front()
-				return len(slices.DeleteFunc(slices.Clone(se.Asks), core.Ask.InThread))
-			}}))
-	}
 	x.Add(h.View(AgentConsoleView, consoleView{x}))
-	x.Add(h.Contribute(uireg.InboxSource{Name: "asks", Cards: x.askCards}))
+	x.Add(h.Contribute(uireg.NeedsSource{Name: "asks", Items: x.askItems}))
+	x.Add(h.Contribute(uireg.TabPeek{Name: "activity", Order: 20, Draw: x.activityPeek, Card: true}))
 	x.Add(h.Contribute(uireg.ThreadFoot{Name: "question", Draw: x.questionFoot}))
 	return nil
 }
@@ -139,9 +133,13 @@ func (x *Console) commands() []registry.Command {
 	}
 	inFront := func(registry.Args) bool { return h.State().Focus != "" }
 	return []registry.Command{
-		{ID: "agent.console.toggle", Grant: registry.Open, Title: "Show the agent console of the session in front, or hide it", Args: registry.NoArgs, Run: func(ctx registry.Ctx, _ registry.Args) error {
-			return h.Run(ctx, "view.toggle", open)
-		}},
+		{ID: "agent.console.toggle", Grant: registry.Open, Title: "Show the agent console of the session in front, or hide it: in the drawer, shrunk to its ticker",
+			Args: registry.NoArgs, Run: func(ctx registry.Ctx, _ registry.Args) error {
+				if kit.Showing(h, AgentConsoleView, "") && x.inDrawer() {
+					return h.Run(ctx, "layout.dock.fold", registry.Args{"edge": "bottom", "folded": true})
+				}
+				return h.Run(ctx, "view.toggle", open)
+			}},
 		{ID: "agent.queue.remove", Grant: string(plugin.CapAgentPrompt), Title: "Take a message out of {id}'s queue before the agent gets it: the one at {index}, still {text}",
 			Args: []registry.Arg{registry.StringArg("id"), registry.IntArg("index"), registry.StringArg("text")}, Run: func(_ registry.Ctx, a registry.Args) error {
 				c, err := x.client()
@@ -277,8 +275,26 @@ func (v consoleView) Title(string) string {
 	return "Agent"
 }
 func (v consoleView) EdgeToEdge() {}
+
+// Shrunk is the console shrunk into the drawer: its ticker.
+func (v consoleView) Shrunk(string) uireg.Shrunk {
+	return uireg.Shrunk{Icon: "agent", Line: v.x.ticker}
+}
+
 func (v consoleView) Build(vc uireg.ViewCtx) ui.Node {
 	return &ui.Func{Key: "console", Fn: func(c *ui.Ctx) { v.x.build(c, vc) }}
+}
+
+// inDrawer says the console is in the bottom dock, the drawer.
+func (x *Console) inDrawer() bool {
+	l := x.h.Layout()
+	for _, v := range l.All() {
+		if v.ID == AgentConsoleView {
+			w := l.Find(v)
+			return w != nil && w.Placement == layout.Docked && w.Edge == layout.Bottom
+		}
+	}
+	return false
 }
 
 func (x *Console) front() (core.SessionState, bool) {
@@ -525,6 +541,7 @@ func (x *Console) build(c *ui.Ctx, vc uireg.ViewCtx) {
 			st := x.state(se.ID)
 			x.header(c, se)
 			widget.Rule(c, "rule")
+			body := c.Next("body")
 			c.Row("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 				width := float32(820)
 				if r, ok := c.Rect(c.Next("left")); ok {
@@ -536,11 +553,17 @@ func (x *Console) build(c *ui.Ctx, vc uireg.ViewCtx) {
 					widget.Rule(c, "rule")
 					x.composer(c, se, st)
 				})
-				widget.VRule(c, "edge")
-				x.side(c, se)
+				// Too narrow for both, the turns keep the room: the stats are in the session's strip and its peek.
+				if r, ok := c.Rect(body); !ok || r.Dx() >= consoleSideMin {
+					widget.VRule(c, "edge")
+					x.side(c, se)
+				}
 			})
 		})
 }
+
+// consoleSideMin is how wide the console is that shows its side column of stats beside its turns.
+const consoleSideMin = 760
 
 // consoleStatus is the header's chip: what the agent is doing, in the status's colour.
 func consoleStatus(se core.SessionState) (string, theme.TokenID) {
@@ -660,7 +683,7 @@ func (x *Console) transcript(c *ui.Ctx, se core.SessionState, st *consoleState, 
 				c.Text("empty", "Nothing yet: the agent's turns show here as they happen.", widget.UIFont(12.5, th.C(theme.FgGhost)))
 			}
 		case blockAsk:
-			c.Box(b.key, ui.Style{W: ui.Px(width)}, func(c *ui.Ctx) { x.askCard(c, "card", se, se.Asks[b.at], uireg.CardPlace{}, st.sel == b.key) })
+			c.Box(b.key, ui.Style{W: ui.Px(width)}, func(c *ui.Ctx) { x.askCard(c, "card", se, se.Asks[b.at], uireg.ItemPlace{}, st.sel == b.key) })
 		case blockItem:
 			x.item(c, b.key, se, se.Transcript[b.at], st, width)
 		case blockBackground:

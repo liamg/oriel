@@ -242,7 +242,7 @@ func TestNextPRAfterMergingIntoMainHereWaitsForMainToBePushed(t *testing.T) {
 	s.Run("ship.refresh", nil)
 	shipSettle(s, t, "main unpushed", func() bool { sh, _ := x.ShipOf(se.ID, "search-api"); return sh.BaseAhead == 1 })
 	s.Run("project.open", registry.Args{"project": "search-api"})
-	s.Run("project.panel.toggle", registry.Args{"name": "pull-request"})
+	s.Run("navigator.tool.open", registry.Args{"name": "pull-request"})
 	s.Frame()
 	s.WantFrame("main pushed", "1 to push")
 	err := s.Registry().Run(context.Background(), "ship.raise", registry.Args{"project": "search-api", "title": "feat: y"})

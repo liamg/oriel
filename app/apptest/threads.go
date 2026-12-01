@@ -6,10 +6,11 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/registry"
 )
 
 // ThreadsScene is a session, "notes", on o.WorkDir with open threads anchored in it: each {file, line, text, body}.
-// Its clock is at 14:30.
+// Its clock is at 14:30, and the navigator's Requests are folded away.
 func ThreadsScene(t *testing.T, o Options, threads ...[4]string) *Scene {
 	t.Helper()
 	s := New(t, o)
@@ -27,6 +28,7 @@ func ThreadsScene(t *testing.T, o Options, threads ...[4]string) *Scene {
 			Comments: []core.Comment{{ID: fmt.Sprint("c", i), Author: core.AuthorYou, Name: "Liam", Body: th[3], Time: s.Now().Add(-time.Minute), Delivered: true}}})
 	}
 	s.Apply(core.SessionSynced{Session: se}, core.SessionFocused{ID: se.ID})
+	s.Run("navigator.section.toggle", registry.Args{"name": "requests"}) // so a thread on screen is the margin's
 	return s
 }
 

@@ -9,7 +9,7 @@ related: [shell/omnibox, errors]
 Each session has a tab across the top, its name over a line of its state and its key. The session in front is the
 window under the tabs: its tab is cut from the same surface and runs into it, while the others sit on the band
 above (a step lighter than a dark window, darker than a light one), so the session tabs never look like the file
-tabs inside it. More tabs than fit scroll sideways.
+tabs inside it. More tabs than fit shrink, then fold into the overflow ([Many sessions](#many)).
 
 A tab's mark is its status, by shape as well as colour: a red `!` needs you, a
 violet `?` wants permission, a cyan spinner is working, a blue `◌` is waiting on CI, a pink `…` is with a reviewer, a
@@ -18,7 +18,7 @@ in that session you haven't seen yet.
 
 A tab behind with a permission waiting calls for you: it pulses in the permission's colour a few times as each one
 comes, then stays lit until you go to it, when the permission comes up at once
-([Prompts](shell/inbox#prompts)). With reduced motion (`ui.reduced_motion`) it's lit without pulsing.
+([Prompts](shell/needs#prompts)). With reduced motion (`ui.reduced_motion`) it's lit without pulsing.
 
 - Click a tab, or press `⌘1` to `⌘9`, to bring that session to the front.
 - Drag a tab onto another to move it to its place (`session.tab.move`); `⌘1` to `⌘9` follow the order.
@@ -26,6 +26,18 @@ comes, then stays lit until you go to it, when the permission comes up at once
   the session: its agent stops and it's archived, asking first when something would be lost
   ([Ending a session](#end)).
 - Right-click a tab for **Rename…** (edit the name in the tab; ⏎ keeps it, Escape drops it), **Close tab** and **End session…**.
+
+## Many sessions {#many}
+
+Nothing caps how many sessions run. While every tab fits, each shows in full. When they don't, each shrinks to its
+mark and a short name (the whole name in its tooltip), and the ones that still don't fit fold into a **`+13 ▾`** chip
+after them. The session in front, and any that needs you, keep their place on the strip: one that starts needing you
+comes out of the overflow, and the chip shows a dot while one inside it waits on you.
+
+The chip's menu lists the folded sessions by status (**Needs you**, **Working**, **CI**, **In review**, **Quiet**), each
+with its kind, what it's on and its key. Type to filter them by name, kind or status; a click, or `⏎` on the first,
+brings one to the front, onto the strip. `⌘J` still walks the queue, whether a session has a place on the strip or
+sits in the overflow, and **Home › Sessions** shows every session as a board ([All sessions](shell/home#all-sessions)).
 
 ## New session {#new}
 

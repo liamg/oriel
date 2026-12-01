@@ -34,7 +34,7 @@ func (b imageBackend) Rebuild(context.Context, string, sandbox.Config) error {
 	return os.WriteFile(b.log, []byte("#1 [internal] load build definition\n#5 DONE 2.1s\n"), 0o600)
 }
 
-// The Workspace page shows where the agent works and where it finds each directory, browses the scratchpad, shows
+// The Workspace tab shows where the agent works and where it finds each directory, browses the scratchpad, shows
 // the image's Dockerfile and rebuilds it into the build log, and holds the Permissions.
 func TestWorkspacePage(t *testing.T) {
 	b := imageBackend{log: filepath.Join(t.TempDir(), "build.log")}

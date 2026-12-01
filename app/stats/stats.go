@@ -90,7 +90,6 @@ type Stats struct {
 	Clock clock.Clock    // the system's if nil
 	Loc   *time.Location // where days start; time.Local if nil
 
-	open    bool       // the Stats page
 	picking bool       // its custom range's date picker is open
 	q       statsQuery // what it shows
 	back    []statsQuery
@@ -99,9 +98,8 @@ type Stats struct {
 	// hovering is the one under it this frame.
 	hovering int
 
-	usageOpen bool
-	acct      string         // the Usage page's account, provider and identity (accountKey); "" for the session in front's
-	burnWin   map[string]int // the Usage page's window picked for "burned the window", by account
+	acct    string         // the Usage page's account, provider and identity (accountKey); "" for the session in front's
+	burnWin map[string]int // the Usage page's window picked for "burned the window", by account
 
 	mu       sync.Mutex
 	frameNow time.Time              // now, as the last frame that asked for a read saw it: the time reads off the loop go by
@@ -146,7 +144,6 @@ func (x *Stats) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.Contribute(c))
 	}
 	x.Add(h.Subscribe(core.Filter{}, x.seen))
-	x.Add(h.Picker(pagesSource(h)))
 	x.Add(h.Framed(x.framed))
 	x.Add(registry.DisposeFunc(x.subs.Close))
 	return nil
@@ -171,7 +168,6 @@ func (p *Page) Activate(_ context.Context, h plugin.Host) error {
 	for _, k := range x.pageKeymaps() {
 		p.Add(h.Keymap(k))
 	}
-	p.Add(h.View(kit.OverlayPrefix+"stats", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "stats", Fn: x.page} })))
 	return nil
 }
 
@@ -245,16 +241,15 @@ func (x *Stats) pageCommands() []registry.Command {
 		{ID: "stats.custom_range.set", Grant: registry.Open, Title: "Set the Stats page's custom range {range} (2026-09-01..2026-09-30), or pick it in the date picker",
 			Args: []registry.Arg{registry.StringArg("range")}, Run: func(_ registry.Ctx, a registry.Args) error {
 				if a.String("range") == "" {
-					x.open, x.usageOpen, x.picking = true, false, true
-					return nil
+					x.picking = true
+					return kit.OpenHome(x.h, statsSection)
 				}
 				r, err := widget.ParseDateRange(a.String("range"), x.Loc)
 				if err != nil {
 					return err
 				}
-				x.open, x.usageOpen = true, false
 				x.custom(r)
-				return nil
+				return kit.OpenHome(x.h, statsSection)
 			}},
 		{ID: "stats.move", Grant: registry.Open, Title: "Move the Stats page's selection {by} rows", Args: []registry.Arg{registry.IntArg("by")}, Run: func(_ registry.Ctx, a registry.Args) error {
 			x.sel = max(x.sel+a.Int("by"), 0)
@@ -314,7 +309,6 @@ func (x *Stats) views() map[string]uireg.View {
 	}
 	return map[string]uireg.View{
 		StatsSessionView:            sessionStatsView{x},
-		kit.OverlayPrefix + "usage": fn("usage", x.usagePage),
 		kit.TitleRight + "40-usage": uireg.GlobalView{View: fn("usage", x.indicators)},
 	}
 }
@@ -326,20 +320,17 @@ func (x *Stats) contributions() []registry.Contribution {
 	}
 	return []registry.Contribution{
 		registry.Service{Name: services.StatsService, Impl: x, Source: "stats"},
-		kit.PagePlace("stats", "Stats", "stats.open", &x.open), // a place in the history before the page loads
-		kit.PagePlace("usage", "Usage", "usage.open", &x.usageOpen),
-		uireg.RailEntry{Name: "stats", Icon: "stats", Title: "Stats", Command: "stats.open", Scope: uireg.ScopeGlobalEntry, Order: 10,
-			Note: func(string) string { return x.figure("today") }},
-		uireg.RailEntry{Name: "usage", Icon: "usage", Title: "Usage", Command: "usage.open", Scope: uireg.ScopeGlobalEntry, Order: 20,
-			Note: func(string) string { return x.usageFigure() }},
-		uireg.StartEntry{Name: "stats", Icon: "stats", Title: "Stats", Desc: "What the agents cost and did", Command: "stats.open", Order: 60, Link: true,
-			Note: func() string { return x.figure("week") }},
-		uireg.StartEntry{Name: "usage", Icon: "usage", Title: "Usage", Desc: "Each provider's plan windows", Command: "usage.open", Order: 70, Link: true,
-			Note: x.usageFigure},
+		// Stats' keys come with its page's plugin, loaded by stats.open: its row runs that.
+		uireg.HomeSection{Name: statsSection, Title: "Stats", Icon: "stats", Order: 60, KeyMode: StatsKeyMode, Command: "stats.open",
+			Note: func() string { return x.figure("today") }, Build: func(c *ui.Ctx, _ uireg.ViewCtx) { x.page(c) }},
+		uireg.HomeSection{Name: usageSection, Title: "Usage", Icon: "usage", Order: 70, KeyMode: UsageKeyMode, Command: "usage.open",
+			Note: x.usageFigure, Build: func(c *ui.Ctx, _ uireg.ViewCtx) { x.usagePage(c) }},
 		uireg.Indicator{Name: "usage", Slot: uireg.SlotHUD, Order: 10, Title: "Plan usage", Help: kit.HUDHelp + "#usage",
 			Note: x.usageNote, Build: panel("usage", x.usagePanel)},
 		uireg.Indicator{Name: "today", Slot: uireg.SlotHUD, Order: 40, Title: "Today", Help: kit.HUDHelp + "#today",
 			Note: func() string { return "since 00:00" }, Build: panel("today", x.todayPanel)},
+		uireg.Indicator{Name: "now.today", Slot: uireg.SlotNowSide, Order: 30, Title: "Today", Help: kit.HUDHelp + "#today",
+			Note: func() string { return "since 00:00" }, Build: panel("now.today", x.todayPanel)},
 	}
 }
 
@@ -407,19 +398,21 @@ func (x *Stats) openPage(a registry.Args) error {
 		}
 	}
 	x.q, x.back, x.sel, x.hover = q, nil, 0, -1
-	x.open, x.usageOpen = true, false
-	return nil
+	return kit.OpenHome(x.h, statsSection)
 }
+
+// Stats' and Usage's sections in Home.
+const (
+	statsSection = "stats"
+	usageSection = "usage"
+)
 
 // custom makes the page's range r's days.
 func (x *Stats) custom(r widget.DateRange) {
 	x.q.rng, x.q.from, x.q.to, x.sel = len(statsRanges)-1, r.From, r.To.AddDate(0, 0, 1), 0
 }
 
-func (x *Stats) openUsage() error {
-	x.usageOpen, x.open = true, false
-	return nil
-}
+func (x *Stats) openUsage() error { return kit.OpenHome(x.h, usageSection) }
 
 func (x *Stats) regroup(by string) error {
 	if !slices.ContainsFunc(statsGroups, func(g statsGroup) bool { return g.key == by }) {
@@ -772,7 +765,6 @@ func (x *Stats) openSession(ctx registry.Ctx, id core.SessionID) error {
 		}
 		title = cmp.Or(g.Label, string(id))
 	}
-	x.open, x.usageOpen = false, false
 	return x.h.Run(ctx, "view.open", registry.Args{"id": StatsSessionView, "instance": string(id), "place": "tab", "title": "Stats · " + title})
 }
 
@@ -811,34 +803,6 @@ func csvField(s string) string {
 		return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
 	}
 	return s
-}
-
-// pagesSource is the omnibox's pages: every global sidebar entry, with its figure and key.
-func pagesSource(h plugin.Host) uireg.PickerSource {
-	return uireg.PickerSource{ID: "pages", Title: "Pages", Order: 15,
-		Items: func(registry.Ctx, string) []uireg.PickerItem {
-			var out []uireg.PickerItem
-			for _, e := range uireg.GlobalEntries(h) {
-				if !h.Available(e.Command, e.Args) {
-					continue
-				}
-				note := ""
-				if e.Note != nil {
-					registry.IgnorePanic(func() { note = e.Note("") })
-				}
-				out = append(out, uireg.PickerItem{ID: e.Name, Label: e.Title, Detail: note, Icon: "▸", Key: kit.BoundKey(h, e.Command, e.Args),
-					Data: e})
-			}
-			return out
-		},
-		Run: func(ctx registry.Ctx, it uireg.PickerItem) error {
-			e, ok := uireg.PickerData[uireg.RailEntry](it)
-			if !ok {
-				return uireg.ForeignItem(it)
-			}
-			return h.Run(ctx, e.Command, e.Args)
-		},
-	}
 }
 
 // accountKey is an account's plan as the Usage page keys it.

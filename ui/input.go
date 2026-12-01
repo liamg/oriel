@@ -277,8 +277,8 @@ func (u *UI) applyFocus(a focusAsk, lost bool) bool {
 	return true
 }
 
-// justOpened is the FocusOnOpen node built this frame and not the last, on the highest layer; the opened set is kept
-// for restoreFocus.
+// justOpened is the FocusOnOpen node built this frame and not the last, or reopened since it, on the highest layer;
+// the opened set is kept for restoreFocus.
 func (u *UI) justOpened(prev map[ID]*elem) *elem {
 	var best *elem
 	var opened map[ID]bool // nil, as nearly every frame has none
@@ -290,7 +290,7 @@ func (u *UI) justOpened(prev map[ID]*elem) *elem {
 			opened = map[ID]bool{}
 		}
 		opened[id] = true
-		if _, was := prev[id]; !was && (best == nil || e.layer() > best.layer()) {
+		if p, was := prev[id]; (!was || e.style.Reopened > p.style.Reopened) && (best == nil || e.layer() > best.layer()) {
 			best = e
 		}
 	}

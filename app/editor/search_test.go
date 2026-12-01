@@ -12,7 +12,7 @@ import (
 	"github.com/liamg/oriel/registry"
 )
 
-// Project search: the rail's Search opens the panel, a PCRE2 query streams its matches grouped by file, and
+// Project search: the navigator's Search opens the panel, a PCRE2 query streams its matches grouped by file, and
 // generated files are left out unless the query starts "@all ".
 func TestProjectSearch(t *testing.T) {
 	s, _ := searchScene(t)
@@ -20,7 +20,7 @@ func TestProjectSearch(t *testing.T) {
 	s.ClickOn("Search")
 	s.Frame()
 	if !s.Showing(kit.SearchView) {
-		t.Fatal("the rail's Search didn't open the search panel")
+		t.Fatal("the navigator's Search didn't open the search panel")
 	}
 	s.TypeInto("Find", `(?<=return )Round\(`)
 	text := waitSearch(s, t, "2 in 2 files")

@@ -23,6 +23,7 @@ import (
 	"github.com/liamg/oriel/integ/linear/lineartest"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/script"
 )
 
@@ -131,10 +132,10 @@ func TestTicketTrackersSideBySide(t *testing.T) {
 
 	s.Run("omnibox.open", registry.Args{"query": "!"})
 	s.Until("both trackers' tickets", func() bool {
-		text := s.Text()
+		text := s.TextIn("Search everything")
 		return strings.Contains(text, "OPS-12") && strings.Contains(text, "ENG-2219")
 	})
-	text := strings.ReplaceAll(s.Text(), "\n", "")
+	text := strings.ReplaceAll(s.TextIn("Search everything"), "\n", "")
 	order := []string{"OPS-7 Rotate the staging certificates", "ENG-2231 Search API returns stale results after a reindex",
 		"ENG-2219 Round minor units half-even, per currency", "OPS-12 Alert on queue depth"}
 	at := -1
@@ -449,7 +450,7 @@ func TestTicketDoneAskedOnMerge(t *testing.T) {
 	if slices.Contains(jiraCalls(jira), "done OPS-12") {
 		t.Fatalf("moved to done without asking: %v", jiraCalls(jira))
 	}
-	s.Run("inbox.open", nil)
+	openQuestion(s, "MARK OPS-12 DONE IN JIRA?")
 	s.Until("its card", func() bool { return s.Has("MARK OPS-12 DONE IN JIRA?", "Mark done", "Not yet") })
 	s.ClickOn("Not yet")
 	settled()
@@ -578,7 +579,8 @@ func TestLinearDoneOnMerge(t *testing.T) {
 	s.ShipSettle("the PR in review", func() bool { return strings.Contains(s.FullText(), "ENG-2231 moved to In Review in Linear") })
 	hub.Merge("acme/search-api", prs["search-api"].Number)
 	s.Run("ship.refresh", nil)
-	s.Run("inbox.open", nil)
+	s.ShipSettle("the question in the queue", func() bool { return s.Find("1 needs you") != nil || s.Find("2 need you") != nil })
+	openQuestion(s, "MARK ENG-2231 DONE IN LINEAR?")
 	s.ShipSettle("the question", func() bool { return s.Has("MARK ENG-2231 DONE IN LINEAR?", "Mark done") })
 	s.ClickOn("Mark done")
 	s.ShipSettle("the ticket done", func() bool {
@@ -610,7 +612,7 @@ func TestTicketsPagePlanAndContinue(t *testing.T) {
 	s.Run("tickets.open", registry.Args{"tracker": "linear"})
 	s.Until("the tickets", func() bool { return strings.Contains(s.Text(), "ENG-2231") })
 	s.ClickText("Search API returns stale results after a reindex")
-	s.Click(apptest.Centre(s.Within("Linear tickets page", "Plan").Bounds), 0)
+	s.Click(apptest.Centre(s.Within("Linear tickets", "Plan").Bounds), 0)
 	s.Frame()
 	s.Until("the card", func() bool { return strings.Contains(s.Text(), "linked PR #4398") })
 	s.WantFrame("NEW SESSION", "from ticket", "ENG-2231", "Start Plan")
@@ -631,7 +633,7 @@ func TestTicketsPagePlanAndContinue(t *testing.T) {
 	label := "Continue · " + se.Name()
 	s.Until("Continue", func() bool { return strings.Contains(s.Text(), label) })
 	s.ClickText("Search API returns stale results after a reindex")
-	s.Click(apptest.Centre(s.Within("Linear tickets page", label).Bounds), 0)
+	s.Click(apptest.Centre(s.Within("Linear tickets", label).Bounds), 0)
 	s.Frame()
 	s.UntilState("the ticket's session in front", func(st core.State) bool { return st.Focus == se.ID() && st.Focus != other.ID })
 	if n := len(s.Store().State().Sessions); n != sessions {
@@ -642,42 +644,21 @@ func TestTicketsPagePlanAndContinue(t *testing.T) {
 	}
 }
 
-// AGENTS.md → "Any closable surface gets both an Escape path and a visible close": the tickets page closes with
-// Escape and its ✕, opened alone, over Settings and over the omnibox.
-func TestTicketsPageCloses(t *testing.T) {
+// Tickets is a section of Home: tickets.open brings Home to the front on it, and it never covers the title bar.
+func TestTicketsIsAHomeSection(t *testing.T) {
 	s, _, _, _ := ticketScene(t)
-	for _, over := range []string{"", "Settings", "omnibox"} {
-		for _, how := range []string{"Esc", "✕"} {
-			switch over {
-			case "Settings":
-				s.Run("settings.open", nil)
-			case "omnibox":
-				s.Run("omnibox.open", nil)
-			}
-			s.Frame()
-			s.Run("tickets.open", nil)
-			s.Until("the page", func() bool { return strings.Contains(s.Text(), "OPS-7") })
-			close := func() {
-				if how == "Esc" {
-					s.Type("Esc")
-				} else {
-					s.Click(apptest.Centre(s.Within("Tickets page", "✕").Bounds), 0)
-				}
-				s.Frame()
-			}
-			close()
-			if over == "omnibox" {
-				// The omnibox is over the page: it goes first, then the page.
-				if s.OmniboxOpen() || !s.Shown("tickets") {
-					t.Errorf("%s over the omnibox: omnibox open %v, page open %v", how, s.OmniboxOpen(), s.Shown("tickets"))
-				}
-				close()
-			}
-			if s.Shown("tickets") {
-				t.Errorf("opened over %q, %s didn't close it", over, how)
-				s.Close("tickets")
-			}
-		}
+	s.Run("tickets.open", nil)
+	s.Until("the section", func() bool { return strings.Contains(s.Text(), "OPS-7") })
+	if n := s.FindRole(render.RoleTab, "Home"); n == nil || !n.Selected {
+		t.Error("Home's tab isn't in front with Tickets showing")
+	}
+	if n := s.FindRole(render.RoleListItem, "Tickets"); n == nil || !n.Selected {
+		t.Error("Tickets isn't the section chosen in Home's column")
+	}
+	s.Run("home.open", registry.Args{"section": "now"})
+	s.Frame()
+	if s.Shown("tickets") || s.Find("Tickets section") != nil {
+		t.Error("another section left Tickets showing")
 	}
 }
 
@@ -718,4 +699,19 @@ func TestTicketsPageEveryTracker(t *testing.T) {
 	if !strings.Contains(text, "JIRA TICKETS") || strings.Contains(text, "ENG-2231") || !strings.Contains(text, "OPS-7") {
 		t.Errorf("Jira's alone:\n%s", text)
 	}
+}
+
+// openQuestion opens the queue and selects its items in turn until the one whose card says kicker is open.
+func openQuestion(s *apptest.Scene, kicker string) {
+	s.T.Helper()
+	s.Run("needs.open", nil)
+	s.Frame()
+	for range 6 {
+		s.Run("needs.select.next", nil)
+		s.Frame()
+		if s.Has(kicker) {
+			return
+		}
+	}
+	s.T.Fatalf("no %q in the queue:\n%s", kicker, s.FullText())
 }

@@ -22,6 +22,8 @@ type ButtonOpts struct {
 	BusyLabel string // the label while Busy: "Starting"; the "…" is added
 	// Tone is a primary button's colour in place of the accent: a GitHub action's violet.
 	Tone color.NRGBA
+	// Big is 32px tall with larger text: a place's one next step, as Start work is in its strip.
+	Big bool
 }
 
 // Button is a 26px push button (base.css .btn). It returns true on the frame it's clicked, or pressed with
@@ -65,12 +67,16 @@ func Button(c *ui.Ctx, key any, label string, o ButtonOpts) bool {
 	if o.Primary {
 		weight = typeset.SemiBold
 	}
-	c.Row(key, ui.Style{W: w, H: ui.Px(26), Pad: ui.PadXY(10, 0), Gap: 6, Cross: ui.Center, Fill: bg, EaseFill: true, Stroke: border, Border: 1, Radius: 6,
+	height, padX, size := float32(26), float32(10), float32(12)
+	if o.Big {
+		height, padX, size = 32, 16, 13
+	}
+	c.Row(key, ui.Style{W: w, H: ui.Px(height), Pad: ui.PadXY(padX, 0), Gap: 6, Cross: ui.Center, Fill: bg, EaseFill: true, Stroke: border, Border: 1, Radius: 6,
 		Focusable: true, Disabled: o.Disabled, NoHover: true, Sink: true, Cursor: render.CursorPointer, Help: o.Help, KeyMode: "button", Role: ui.RoleButton, Tooltip: why(o)}, func(c *ui.Ctx) {
 		if o.Busy {
 			c.Box("busy", ui.Style{Enter: fadeIn, Exit: fadeIn}, func(c *ui.Ctx) { Spinner(c, "busy", SpinnerOpts{Size: 11, Tone: fg, Name: label}) })
 		}
-		c.Text(nil, label, uiText(c, 12, weight, fg))
+		c.Text(nil, label, uiText(c, size, weight, fg))
 		if o.Key != "" && !o.Busy {
 			c.Box("cap", ui.Style{Enter: fadeIn, Exit: fadeIn}, func(c *ui.Ctx) { keyCap(c, o.Key, fg) })
 		}

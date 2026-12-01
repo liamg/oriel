@@ -66,7 +66,6 @@ func (x *Tickets) Manifest() plugin.Manifest { return plugin.Manifest{ID: "ticke
 func (x *Tickets) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(registry.Busy{Name: "tickets", Busy: x.work.Busy}))
 	x.h, x.lists, x.details = h, map[string]*ticketList{}, map[string]*ticketDetail{}
-	x.Add(h.Contribute(kit.PagePlace("tickets", "Tickets", "tickets.open", &x.page.open)))
 	x.Add(h.Picker(x.source()))
 	for _, c := range x.commands() {
 		x.Add(h.Command(c))
@@ -81,7 +80,21 @@ func (x *Tickets) Activate(_ context.Context, h plugin.Host) error {
 		k.Mode = TicketsKeyMode
 		x.Add(h.Keymap(k))
 	}
-	x.Add(h.View(kit.OverlayPrefix+"tickets", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "tickets", Fn: x.pageView} })))
+	x.Add(h.Contribute(uireg.HomeSection{Name: ticketsSection, Title: "Tickets", Icon: "doc", Order: 20, KeyMode: TicketsKeyMode, Command: "tickets.open",
+		Note: func() string {
+			n := 0
+			for _, r := range x.rows() {
+				if r.ticket != nil {
+					n++
+				}
+			}
+			if n == 0 {
+				return ""
+			}
+			return fmt.Sprint(n)
+		},
+		Build: func(c *ui.Ctx, _ uireg.ViewCtx) { x.pageView(c) }}))
+	x.Add(h.Contribute(x.nowTickets()))
 	x.Add(h.View(kit.TicketView, ticketTab{x}))
 	x.Add(registry.On(h, registry.Hook{Kind: registry.Observe, Label: "the ticket's tracker moves it into progress"}, func(_ registry.Ctx, ev *sessionkit.SessionStart) (registry.Verdict, error) {
 		x.started(*ev)
@@ -104,7 +117,7 @@ func (x *Tickets) Activate(_ context.Context, h plugin.Host) error {
 
 func (x *Tickets) commands() []registry.Command {
 	has := func(registry.Args) bool { return x.any() }
-	open := func(registry.Args) bool { return x.page.open }
+	open := func(registry.Args) bool { return x.pageOpen() }
 	out := []registry.Command{
 		{ID: "tickets.open", Grant: registry.Open, Title: "Open the tickets page: every tracker's tickets, or one {tracker}'s", Ex: []string{"Tickets"}, ExArg: "tracker", Args: []registry.Arg{registry.StringArg("tracker")}, Run: func(_ registry.Ctx, a registry.Args) error {
 			return x.openPage(a.String("tracker"))

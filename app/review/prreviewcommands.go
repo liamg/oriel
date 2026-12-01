@@ -14,7 +14,7 @@ import (
 
 // commands triage, reword, sum up and post a review session's comments.
 func (x *PRReview) commands() []registry.Command {
-	return slices.Concat(x.fetchCommands(), x.triageCommands(), x.reworkCommands(), x.moveCommands(), x.postCommands())
+	return slices.Concat(x.fetchCommands(), x.triageCommands(), x.reworkCommands(), x.moveCommands(), x.postCommands(), x.stepCommands(), x.briefCommands())
 }
 
 // inReview is whether the session is reviewing a pull request.
@@ -149,8 +149,8 @@ func (x *PRReview) moveCommands() []registry.Command {
 // postCommands preview and submit the review.
 func (x *PRReview) postCommands() []registry.Command {
 	return []registry.Command{
-		{ID: "review.pr.preview", Grant: registry.Open, Title: "Preview the review as it would be posted with {verdict}: approve, changes or comment; '' closes it", Available: x.inReview,
-			Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("verdict")}, Run: func(_ registry.Ctx, a registry.Args) error {
+		{ID: "review.pr.preview", Grant: registry.Open, Title: "Show the review on Send as it would be posted with {verdict}: approve, changes or comment; what's kept calls for if none",
+			Available: x.inReview, Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("verdict")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 				se, err := x.session(a)
 				if err != nil {
 					return err
@@ -159,9 +159,12 @@ func (x *PRReview) postCommands() []registry.Command {
 				if v != "" && prVerdictWord(v) == "" {
 					return fmt.Errorf("a review is approve, changes or comment, not %q", v)
 				}
-				f := x.form(se.ID)
-				f.preview, f.focused = v, false
-				return nil
+				if v != "" {
+					f := x.form(se.ID)
+					f.verdict, f.verdictFrom = v, suggestedVerdict(x.items(se))
+				}
+				x.tabSteps[se.ID] = stepSend
+				return x.h.Run(ctx, "ship.pr.open", nil)
 			}},
 		{ID: "review.pr.submit", Grant: string(plugin.CapGit), Title: "Submit your review of session {id}'s pull request: {verdict} approve, changes or comment, with {body} or the summary, and the comments kept",
 			Available: x.inReview, Args: []registry.Arg{registry.StringArg("body"), registry.StringArg("id"), registry.StringArg("verdict")}, Run: x.submit},

@@ -167,7 +167,7 @@ func answers(rule string) []decisionOption {
 }
 
 // promptCard is an ask that holds the agent, up in the middle of the window as a prompt.
-func (x *Console) promptCard(c *ui.Ctx, key string, se core.SessionState, a core.Ask, p uireg.CardPlace) {
+func (x *Console) promptCard(c *ui.Ctx, key string, se core.SessionState, a core.Ask, p uireg.ItemPlace) {
 	th := c.Theme()
 	st := x.state(se.ID)
 	d := x.decide(th, se, a)

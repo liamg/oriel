@@ -17,14 +17,16 @@ const (
 	// TitleBarView is the bar across the top: the logo, the session tabs, and segments named title-bar.right.* (the
 	// usage and bus indicators) at its right.
 	TitleBarView = "app.title-bar"
+	// StripView is the session strip under the title bar: the session in front's kind, name, facts and next step.
+	StripView = "app.strip"
 	// The status line's segments are views named for their side and place: status-line.left.00-mode,
 	// status-line.right.90-position. Any plugin adds one by registering a view so named; they sit in name order. A
 	// segment with nothing to show builds no node, and takes no room.
 	StatusLeft  = "status-line.left."
 	StatusRight = "status-line.right."
-	// RailView is the project sidebar down the window's left edge: each project's header and, under the
-	// open one, its panels; then the session's entries. Wide, or narrow as an icon strip.
-	RailView = "app.rail"
+	// NavigatorView is the navigator down a session's left edge: its tools, then its sections (requests, repos and
+	// their files, a plan's docs). Wide, or folded to an icon strip.
+	NavigatorView = "app.navigator"
 	// EditorView is the editor pane's view id; each window is an instance of it, named by the window's id.
 	EditorView = "editor"
 	// OverviewView is the project overview, which the window shows with a directory or session open but no view in it.
@@ -44,6 +46,8 @@ const (
 	// PermissionsView is what the session in front's sandboxed agent may do: the asks waiting on you, each gateway
 	// tool and network rule in force with where it comes from, and every connection it made or tried.
 	PermissionsView = "agent-permissions"
+	// WorkspaceView is where the session's agent works: its sandbox, image and what it may do, as a tab in the session.
+	WorkspaceView = "workspace"
 	// ExplorerView is the Explorer: the work tree in three scopes, Changed, Uncommitted and All.
 	ExplorerView = "explorer"
 	// DiffView is a repo's branch diff: one instance per work tree.
@@ -61,7 +65,7 @@ const (
 // ViewSlots are the slots a view fills by its id: the slot's name, a dot, then the view's own name
 // (status-line.left.00-mode, app.overlay.omnibox). Any other view id is a name alone. Names are kebab-case.
 var ViewSlots = []string{"app", "app.overlay", "status-line.left", "status-line.right", "title-bar.right", "agent-console.side",
-	"diff.header", "diff.side", "diff.right"}
+	"diff.top", "diff.header", "diff.side", "diff.right"}
 
 // DiffHeader is the prefix of the views a diff's header shows at its right.
 const DiffHeader = "diff.header."
@@ -76,9 +80,10 @@ func WindowNow(h plugin.Host) time.Time {
 	return h.Clock().Now()
 }
 
-// The diff's view prefixes: DiffSide views beside the changed files (authorship), DiffRight views in a column at the
-// right (a second opinion's findings, a review session's comments).
+// The diff's view prefixes: DiffTop views pinned across its top (a review's brief), DiffSide views beside the changed
+// files (authorship), DiffRight views in a column at the right (a second opinion's findings).
 const (
+	DiffTop   = "diff.top."
 	DiffSide  = "diff.side."
 	DiffRight = "diff.right."
 )

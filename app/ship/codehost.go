@@ -379,6 +379,9 @@ func (x *Ship) markReady(ctx context.Context, se core.SessionState, s shipRead) 
 	return registry.RecoverAsError(func() error { return h.Ready(ctx, s.codeRepo(se.ID), *pr) })
 }
 
+// rerequestStep is the step of asking reviewers again.
+const rerequestStep = "Re-requesting review"
+
 // rerequest asks a reviewer of a project's open PR to review it again.
 func (x *Ship) rerequest(ctx context.Context, se core.SessionState, s shipRead, who string) error {
 	h, err := hosted(s, s.CodeHost != nil && s.CodeHost.Rerequest != nil)

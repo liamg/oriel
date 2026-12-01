@@ -44,8 +44,8 @@ func editorScene(t *testing.T) *apptest.Scene {
 		t.Fatal(err)
 	}
 	s := apptest.New(t, apptest.Options{WorkDir: dir, Size: render.Point{X: float32(editorColumn.Dx()), Y: float32(editorColumn.Dy())}})
-	s.Registry().View(kit.TitleBarView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return ui.ColumnNode() })) // the column starts under it
-	s.Registry().View(kit.RailView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return ui.ColumnNode() }))     // and right of the rail
+	s.Registry().View(kit.TitleBarView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return ui.ColumnNode() }))  // the column starts under it
+	s.Registry().View(kit.NavigatorView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return ui.ColumnNode() })) // and right of the navigator
 	s.Run("editor.open", registry.Args{"path": "internal/pricing/round.go"})
 	s.Frame()
 	s.Frame()

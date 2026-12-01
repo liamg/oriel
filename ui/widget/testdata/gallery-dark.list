@@ -27,95 +27,167 @@ text "TERMINAL" @146,124.6 #ece6d8 JetBrains Mono 10
 text "PROBLEMS 1" @218,124.6 #7c7566 JetBrains Mono 10
 text "DEBUG" @304,124.6 #7c7566 JetBrains Mono 10
 text "TESTS" @355,124.6 #7c7566 JetBrains Mono 10
-rect 20,152 250x200 fill #0c0c0b
-clip 20,152 250x200 r 0
-  rect 20,152 250x22 fill #1f1c0f
-  rect 20,152 2x22 fill #ffd23f
+text "✓" @27,165.85976 #7c7566 JetBrains Mono 10
+text "Brief" @38,166.625 #7c7566 Inter 12
+text "→" @75.71875,165.85976 #4f4a40 JetBrains Mono 10
+rect 85.71875,152 66.296875x20.519531 fill #252010 radius 5
+text "Read" @92.71875,166.625 #ffd23f Inter 12
+text "2/7" @127.015625,165.85976 #ffd23f JetBrains Mono 10
+text "→" @156.01562,165.85976 #4f4a40 JetBrains Mono 10
+text "Send" @173.01562,166.625 #4f4a40 Inter 12
+rect 20,188.51953 250x200 fill #0c0c0b
+clip 20,188.51953 250x200 r 0
+  rect 20,188.51953 250x22 fill #1f1c0f
+  rect 20,188.51953 2x22 fill #ffd23f
   path 3 segments stroke 1.3 #ece6d8
-  rect 46,158 10x10 fill #5cd2ffd9 radius 2
-  clip 62,155.43774 192x15.124512 r 0
-    text "internal" @62,167.54712 #ece6d8 Inter 12.5
+  rect 46,194.51953 10x10 fill #5cd2ffd9 radius 2
+  clip 62,191.95728 192x15.124512 r 0
+    text "internal" @62,204.06665 #ece6d8 Inter 12.5
   pop
-  rect 32,180 10x10 fill #ffcf5cd9 radius 2
-  clip 48,177.43774 121.03125x15.124512 r 0
-    text "PLAN.md" @48,189.54712 #b3ab99 Inter 12.5
+  rect 32,216.51953 10x10 fill #ffcf5cd9 radius 2
+  clip 48,213.95728 121.03125x15.124512 r 0
+    text "PLAN.md" @48,226.06665 #b3ab99 Inter 12.5
   pop
-  text "+31" @175.03125,188.78001 #4fe0a0 JetBrains Mono 10.5
-  text "-9" @200.8125,188.78001 #ff5f6d JetBrains Mono 10.5
-  rect 220,183 28x4 fill #332f2780 radius 2
-  clip 220,183 28x4 r 2
-    rect 220,183 8.679993x4 fill #4fe0a0
-    rect 228.68,183 2.5200043x4 fill #ff5f6d
+  text "+31" @175.03125,225.29955 #4fe0a0 JetBrains Mono 10.5
+  text "-9" @200.8125,225.29955 #ff5f6d JetBrains Mono 10.5
+  rect 220,219.51953 28x4 fill #332f2780 radius 2
+  clip 220,219.51953 28x4 r 2
+    rect 220,219.51953 8.679993x4 fill #4fe0a0
+    rect 228.68,219.51953 2.5200043x4 fill #ff5f6d
   pop
-  text "A" @254,188.59999 #4fe0a0 JetBrains Mono 10
-  text "●" @32,210.23999 #ff9b45 JetBrains Mono 9
-  clip 43.40625,199.43774 125.625x15.124512 r 0
-    text "money.go" @43.40625,211.54712 #b3ab99 Inter 12.5
-    text "← amoun…" @110.6875,210.78001 #7c7566 JetBrains Mono 10.5
+  text "A" @254,225.11952 #4fe0a0 JetBrains Mono 10
+  text "●" @32,246.75952 #ff9b45 JetBrains Mono 9
+  clip 43.40625,235.95728 125.625x15.124512 r 0
+    text "money.go" @43.40625,248.06665 #b3ab99 Inter 12.5
+    text "← amoun…" @110.6875,247.29955 #7c7566 JetBrains Mono 10.5
   pop
-  text "+31" @175.03125,210.78001 #4fe0a0 JetBrains Mono 10.5
-  text "-9" @200.8125,210.78001 #ff5f6d JetBrains Mono 10.5
-  rect 220,205 28x4 fill #332f2780 radius 2
-  clip 220,205 28x4 r 2
-    rect 220,205 8.679993x4 fill #4fe0a0
-    rect 228.68,205 2.5200043x4 fill #ff5f6d
+  text "+31" @175.03125,247.29955 #4fe0a0 JetBrains Mono 10.5
+  text "-9" @200.8125,247.29955 #ff5f6d JetBrains Mono 10.5
+  rect 220,241.51953 28x4 fill #332f2780 radius 2
+  clip 220,241.51953 28x4 r 2
+    rect 220,241.51953 8.679993x4 fill #4fe0a0
+    rect 228.68,241.51953 2.5200043x4 fill #ff5f6d
   pop
-  text "R" @254,210.59999 #b98aff JetBrains Mono 10
-  clip 32,221.43774 137.03125x15.124512 r 0
-    text "legacy.go" @32,233.54712 #ff5f6d Inter 12.5
+  text "R" @254,247.11952 #b98aff JetBrains Mono 10
+  clip 32,257.95728 137.03125x15.124512 r 0
+    text "legacy.go" @32,270.06665 #ff5f6d Inter 12.5
   pop
-  text "+31" @175.03125,232.78001 #4fe0a0 JetBrains Mono 10.5
-  text "-9" @200.8125,232.78001 #ff5f6d JetBrains Mono 10.5
-  rect 220,227 28x4 fill #332f2780 radius 2
-  clip 220,227 28x4 r 2
-    rect 220,227 8.679993x4 fill #4fe0a0
-    rect 228.68,227 2.5200043x4 fill #ff5f6d
+  text "+31" @175.03125,269.29953 #4fe0a0 JetBrains Mono 10.5
+  text "-9" @200.8125,269.29953 #ff5f6d JetBrains Mono 10.5
+  rect 220,263.51953 28x4 fill #332f2780 radius 2
+  clip 220,263.51953 28x4 r 2
+    rect 220,263.51953 8.679993x4 fill #4fe0a0
+    rect 228.68,263.51953 2.5200043x4 fill #ff5f6d
   pop
-  text "D" @254,232.59999 #ff5f6d JetBrains Mono 10
+  text "D" @254,269.11954 #ff5f6d JetBrains Mono 10
 pop
-rect 286,152 250x200 fill #0c0c0b
-clip 286,152 250x200 r 0
-  rect 286,218 250x22 fill #1f1c0f
-  rect 286,218 2x22 fill #ffd23f
-  text "Negative values round the wrong …" @298,167.54712 #b3ab99 Inter 12.5
-  text "Negative values round the wrong …" @298,189.54712 #b3ab99 Inter 12.5
-  text "Negative values round the wrong …" @298,211.54712 #b3ab99 Inter 12.5
-  text "Negative values round the wrong …" @298,233.54712 #b3ab99 Inter 12.5
-  text "Negative values round the wrong …" @298,255.54712 #b3ab99 Inter 12.5
-  text "Negative values round the wrong …" @298,277.54712 #b3ab99 Inter 12.5
-  text "Negative values round the wrong …" @298,299.54712 #b3ab99 Inter 12.5
-  text "Negative values round the wrong …" @298,321.54712 #b3ab99 Inter 12.5
-  text "Negative values round the wrong …" @298,343.54712 #b3ab99 Inter 12.5
-  text "Negative values round the wrong …" @298,365.54712 #b3ab99 Inter 12.5
+rect 286,188.51953 190x200 fill #0c0c0b
+text "⌄" @296,207.24854 #7c7566 Inter 13
+text "REQUESTS" @312,205.93953 #b3ab99 JetBrains Mono 9.5
+rect 452.59375,195.51953 13.40625x14 fill #ff9b45 radius 7
+text "1" @456.59375,205.75952 #141006 JetBrains Mono 9
+text "Evict stale entries" @298,234.6289 #b3ab99 Inter 12.5
+rect 286,243.64404 190x1 fill #24221d
+clip 286,244.64404 190x113.87549 r 0
+  text "⌄" @296,263.37305 #7c7566 Inter 13
+  text "REPOS" @312,262.06403 #b3ab99 JetBrains Mono 9.5
+  clip 286,272.64404 190x85.87549 r 0
+    text "search-api" @298,290.75342 #b3ab99 Inter 12.5
+  pop
 pop
-rect 552,152 250x137 fill #121210 radius 6 stroke 1 #332f27
-rect 552,156 250x30 fill #191815
-text "Open usage details" @564,175.54712 #ece6d8 Inter 12.5
-text "Copy value" @564,205.54712 #ece6d8 Inter 12.5
-rect 774,193.4 16x15.199997 fill #121210 radius 4 stroke 1 #332f27
-text "y" @779,204.59999 #7c7566 JetBrains Mono 10
-rect 552,220 250x1 fill #24221d
-text "Hide this indicator" @564,244.54712 #4f4a40 Inter 12.5
-text "Move to statusline…" @564,274.54712 #ece6d8 Inter 12.5
-rect 20,368 120x24 fill #121210 radius 4
+rect 286,358.51953 190x1 fill #24221d
+text "›" @296,378.24854 #7c7566 Inter 13
+text "DOCS" @312,376.93954 #b3ab99 JetBrains Mono 9.5
+rect 452.59375,366.51953 13.40625x14 fill #7c7566 radius 7
+text "3" @456.59375,376.75952 #141006 JetBrains Mono 9
+rect 286,387.51953 190x1 fill #24221d
+rect 492,188.51953 200x200 fill #0c0c0b
+clip 492,188.51953 200x200 r 0
+  rect 492,254.51953 200x22 fill #1f1c0f
+  rect 492,254.51953 2x22 fill #ffd23f
+  text "Negative values round the …" @504,204.06665 #b3ab99 Inter 12.5
+  text "Negative values round the …" @504,226.06665 #b3ab99 Inter 12.5
+  text "Negative values round the …" @504,248.06665 #b3ab99 Inter 12.5
+  text "Negative values round the …" @504,270.06665 #b3ab99 Inter 12.5
+  text "Negative values round the …" @504,292.06665 #b3ab99 Inter 12.5
+  text "Negative values round the …" @504,314.06665 #b3ab99 Inter 12.5
+  text "Negative values round the …" @504,336.06665 #b3ab99 Inter 12.5
+  text "Negative values round the …" @504,358.06665 #b3ab99 Inter 12.5
+  text "Negative values round the …" @504,380.06665 #b3ab99 Inter 12.5
+  text "Negative values round the …" @504,402.06665 #b3ab99 Inter 12.5
+pop
+rect 708,188.51953 250x137 fill #121210 radius 6 stroke 1 #332f27
+rect 708,192.51953 250x30 fill #191815
+text "Open usage details" @720,212.06665 #ece6d8 Inter 12.5
+text "Copy value" @720,242.06665 #ece6d8 Inter 12.5
+rect 930,229.91953 16x15.199997 fill #121210 radius 4 stroke 1 #332f27
+text "y" @935,241.11952 #7c7566 JetBrains Mono 10
+rect 708,256.51953 250x1 fill #24221d
+text "Hide this indicator" @720,281.06665 #4f4a40 Inter 12.5
+text "Move to statusline…" @720,311.06665 #ece6d8 Inter 12.5
+rect 20,404.51953 620x33 fill #0c0c0b
+clip 20,404.51953 620x32 r 0
+  text "▸" @34,424.15723 #7c7566 Inter 10
+  text "PR #790" @48,423.93954 #7c7566 JetBrains Mono 9.5
+  text "Rate-limit search with a token bucket" @104.65001,425.06665 #ece6d8 Inter 12.5
+  text "mk" @343.4469,424.29953 #7c7566 JetBrains Mono 10.5
+  rect 598.8125,411.25952 27.1875x18.519989 fill #121210 radius 4 stroke 1 #332f27
+  text "gb" @605.8125,424.47952 #b3ab99 JetBrains Mono 11
+pop
+rect 20,436.51953 620x1 fill #24221d
+rect 20,453.51953 340x114.508545 radius 8 stroke 1 #24221d
+clip 32,465.51953 316x12.540009 r 0
+  text "EXAMPLE.COM" @32,475.20953 #7c7566 JetBrains Mono 9.5
+pop
+clip 32,484.05954 316x15.729492 r 0
+  text "Rate limits, explained" @32,496.6533 #ece6d8 Inter 13
+pop
+clip 32,505.78903 316x14.519562 r 0
+  text "How a token bucket keeps one key from starving the" @32,517.41406 #b3ab99 Inter 12
+pop
+clip 32,522.3086 316x14.519531 r 0
+  text "rest." @32,533.9336 #b3ab99 Inter 12
+pop
+clip 32,542.82806 316x13.200012 r 0
+  text "https://example.com/rate-limits" @32,553.0281 #4f4a40 JetBrains Mono 10
+pop
+rect 20,584.0281 120.5x22.519531 radius 12 stroke 1 #24221d
+text "✓" @30,599.0679 #4fe0a0 JetBrains Mono 10.5
+text "7 of 7 files read" @42.59375,599.6531 #b3ab99 Inter 12
+rect 146.5,584.0281 214.04688x22.519531 radius 12 stroke 1 #24221d
+text "!" @156.5,599.0679 #ff9b45 JetBrains Mono 10.5
+text "the PR moved on since a1b2c3d" @169.09375,599.6531 #b3ab99 Inter 12
+rect 20,622.5476 620x28 fill #0c0c0b
+clip 20,622.5476 620x28 r 0
+  rect 32,633.0476 7x7 fill #7c7566 radius 3.5
+  text "Claude" @47,640.91284 #ece6d8 Inter 12
+  text "on" @95.328125,640.73096 #7c7566 Inter 11.5
+  text "Add a fuzz test" @117.625,640.73096 #b3ab99 Inter 11.5
+  text "·" @211.40625,640.50757 #7c7566 JetBrains Mono 11
+  text "Bash" @226,640.50757 #7c7566 JetBrains Mono 11
+  text "go test -f…" @260.375,640.50757 #ffd23f JetBrains Mono 11
+  text "·" @342.17188,640.50757 #7c7566 JetBrains Mono 11
+  text "41s" @356.76562,640.50757 #b3ab99 JetBrains Mono 11
+  text "·" @384.54688,640.50757 #7c7566 JetBrains Mono 11
+  text "ctx 31%" @399.14062,640.50757 #7c7566 JetBrains Mono 11
+  text "·" @453.29688,640.50757 #7c7566 JetBrains Mono 11
+  text "$1.84" @467.89062,640.50757 #7c7566 JetBrains Mono 11
+  rect 516.8594,625.2876 111.140625x22.52002 radius 5 stroke 1 #24221d
+  text "Activity" @524.8594,640.73096 #b3ab99 Inter 11.5
+  rect 574.21875,627.2876 33.78125x18.52002 fill #121210 radius 4 stroke 1 #332f27
+  text "⌘⇧A" @581.21875,640.50757 #b3ab99 JetBrains Mono 11
+  text "▴" @614,640.1853 #7c7566 Inter 10
+pop
+rect 20,622.5476 620x28 stroke 1 #24221d
+rect 20,666.5476 120x24 fill #121210 radius 4
 rect 146,134 56x2 fill #ffd23f
-clip 20,152 250x200 r 0
-  clip 32,221.43774 137.03125x15.124512 r 0
-    rect 32,229 60.25x1 fill #ff5f6d
+clip 20,188.51953 250x200 r 0
+  clip 32,257.95728 137.03125x15.124512 r 0
+    rect 32,265.51953 60.25x1 fill #ff5f6d
   pop
 pop
 rect 564.5775,50 220x39.12451 fill #121210 radius 8 stroke 1 #332f27
 text "A popover under its anchor." @576.5775,74.109375 #ece6d8 Inter 12.5
-rect 80,380 250x107 fill #121210 radius 6 stroke 1 #332f27
-rect 80,384 250x30 fill #191815
-text "Open usage details" @92,403.54712 #ece6d8 Inter 12.5
-text "Copy value" @92,433.54712 #ece6d8 Inter 12.5
-rect 302,421.4 16x15.200012 fill #121210 radius 4 stroke 1 #332f27
-text "y" @307,432.6 #7c7566 JetBrains Mono 10
-rect 80,448 250x1 fill #24221d
-text "? Help" @92,472.54712 #ece6d8 Inter 12.5
-rect 302,460.4 16x15.200012 fill #121210 radius 4 stroke 1 #332f27
-text "K" @307,471.6 #7c7566 JetBrains Mono 10
 rect 644,510.03098 340x52.984528 fill #121210 radius 8
 clip 644,510.03098 340x52.984528 r 8
   rect 644,510.03098 2x52.984528 fill #4cc9f0

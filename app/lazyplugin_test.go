@@ -73,7 +73,7 @@ func lazySceneAsking(t *testing.T, lazy, permissions, init string) (*apptest.Sce
 	rig.WriteFile(t, settings, "[ui]\ntheme = \"oriel\"\n\n[plugins]\n\"acme/hi\" = { path = \""+dir+"\" }\n")
 	syncPlugins(s, t)
 	if permissions != "" {
-		card, ok := s.InboxCard("plugins", "acme/hi")
+		card, ok := s.NeedsItem("plugins", "acme/hi")
 		if !ok || len(card.Actions) == 0 {
 			t.Fatalf("no consent card for acme/hi; notices: %v", noticeTexts(s.Store().State().Notifications))
 		}
@@ -151,6 +151,7 @@ func TestLazyPluginLoadsOnItsEvent(t *testing.T) {
 func TestLazyPluginLoadsOnItsKey(t *testing.T) {
 	s, file := lazySceneAsking(t, `{ keys = ["<leader>H"] }`, "keymap = { why = \"its key\" }", `oriel.keymap.set({"n"}, "<leader>H", function() oriel.notify("key") end)`)
 	s.OpenFile(file)
+	s.Frame() // drawn in its window over Home, the editor takes the keys
 	pressKeys(s, t, " H")
 	if !hiLoaded(s) || noticed(s, "key") != 1 {
 		t.Errorf("loaded %v, the key ran; notices: %v", hiLoaded(s), noticeTexts(s.Store().State().Notifications))

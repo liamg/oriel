@@ -20,6 +20,8 @@ func TestReviewColumnListsTheAgentsComments(t *testing.T) {
 	for a.Spec.Pack.Name != "review" {
 		a = lw.Fake.WaitStarted(t)
 	}
+	s.Until("the review tab", func() bool { return s.Has("Start reading") })
+	s.ClickText("Start reading")
 	s.Until("the column on the PR's diff, waiting on the agent", func() bool {
 		return s.Has("Take() int", "The agent is reviewing the PR", "SECOND OPINION", "Get a second opinion")
 	})

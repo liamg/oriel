@@ -17,21 +17,20 @@ import (
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/render"
-	"github.com/liamg/oriel/render/raster"
-	"github.com/liamg/oriel/render/snapshot"
 	"github.com/liamg/oriel/theme"
 )
 
-// With nothing open the window shows the start view: the actions with their keys, and the logo for recents.
-func TestStartViewAtLaunch(t *testing.T) {
+// With nothing open the window shows Home › Now: its head's actions with their keys, beside Home's sections.
+func TestNowAtLaunch(t *testing.T) {
 	r := apptest.NewWindow(t, apptest.WindowOpts{State: t.TempDir()})
-	r.WaitFrame("the start view", func(s string) bool {
-		return apptest.HasAll(s, "New Session", "Quick Session", "Resume a Session", "Open Directory", "Settings", "⌘N", "⇧⌘N", "⌘O", "⇧⌘O", "⌘,")
+	r.WaitFrame("Home › Now", func(s string) bool {
+		return apptest.HasAll(s, "HOME", "Now", "Settings", "New Session", "Quick Session", "Resume a Session", "Open Directory", "⌘N", "⇧⌘N", "⌘O",
+			"⇧⌘O")
 	})
 }
 
-// An entry runs its command on Enter; one whose command isn't registered doesn't, and a plugin adds its own.
-func TestStartViewEntries(t *testing.T) {
+// A head entry runs its command on Enter; one whose command isn't registered doesn't, and a plugin adds its own.
+func TestNowEntries(t *testing.T) {
 	ran := make(chan string, 4)
 	r := apptest.NewWindow(t, apptest.WindowOpts{State: t.TempDir(), Setup: func(h plugin.Host) {
 		h.Command(registry.Command{ID: "test.hello", Run: func(registry.Ctx, registry.Args) error { ran <- "hello"; return nil }})
@@ -42,9 +41,9 @@ func TestStartViewEntries(t *testing.T) {
 	if got := apptest.Recv(t, "Enter to run the selected entry", ran); got != "hello" {
 		t.Fatalf("ran %q", got)
 	}
-	r.TypeKeys("j<CR>")     // New Session: no session host, so it does nothing
-	r.TypeKeys("jjjjj<CR>") // past Quick Session, Resume, Reviews and Open Directory
-	r.WaitText("SETTINGS")  // the settings page's heading
+	r.TypeKeys("j<CR>")   // New Session: no session host, so it does nothing
+	r.TypeKeys("jjj<CR>") // past Quick Session and Resume to Open Directory
+	r.WaitText("DIRECTORIES")
 }
 
 // Open Directory on a path reopens the window on it, and remembers it for the next launch's recents.
@@ -68,33 +67,32 @@ func TestOpenDirectory(t *testing.T) {
 
 	r2 := apptest.NewWindow(t, apptest.WindowOpts{State: state})
 	r2.WaitFrame("proj in the recents", func(s string) bool {
-		return apptest.HasAll(s, "proj", "DIRECTORIES")
+		return apptest.HasAll(s, "PICK UP WHERE YOU LEFT OFF", "proj", "DIRECTORIES")
 	})
 }
 
-// Home has no session layout, so a docked view opened there leaves the start view in place, with no rail.
-func TestStartViewStaysOnHome(t *testing.T) {
+// Home has no session layout, so a docked view opened there floats over Now, with no navigator.
+func TestNowStaysOnHome(t *testing.T) {
 	s := apptest.New(t, apptest.Options{})
 	s.Frame()
 	s.Run("view.open", registry.Args{"id": "problems"})
 	s.Frame()
 	s.Frame()
-	if s.Find("Start") == nil || s.Find("Views") != nil {
+	if s.Find("Start") == nil || s.Find("Navigator") != nil {
 		t.Errorf("a docked view opened on Home changed it:\n%s", s.Text())
 	}
 }
 
-// The start view against 39-start and 39b-start-empty, in both variants.
-func TestStartViewSnapshots(t *testing.T) {
+// Home › Now with no session open, with and without recents, in both variants.
+func TestNowSnapshots(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
 		recents bool
 		variant theme.Variant
-		mockup  string
 	}{
-		{"start-empty", false, theme.Dark, "39b-start-empty"},
-		{"start-recents", true, theme.Dark, "39-start"},
-		{"start-light", true, theme.Light, ""},
+		{"start-empty", false, theme.Dark},
+		{"start-recents", true, theme.Dark},
+		{"start-light", true, theme.Light},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			s := apptest.New(t, apptest.Options{Config: stateDir(t)})
@@ -110,19 +108,6 @@ func TestStartViewSnapshots(t *testing.T) {
 			s.Frame()
 			s.Frame()
 			s.Golden(tt.name)
-			if tt.mockup == "" {
-				return
-			}
-			img := raster.Render(s.List(), s.Size(), 1, s.UI().Theme().C(theme.BgBase))
-			mock, err := snapshot.ReadPNG("../../testdata/mockups/" + tt.mockup + ".png")
-			if err != nil {
-				t.Fatal(err)
-			}
-			d, _ := snapshot.Compare(mock, img, 0.1)
-			t.Logf("%s against %s: %s", tt.name, tt.mockup, d)
-			if d.Mean > 0.05 {
-				t.Errorf("%s is %s off %s", tt.name, d, tt.mockup)
-			}
 		})
 	}
 }
@@ -203,70 +188,39 @@ func addRecents(s *apptest.Scene) {
 	s.SettleReads()
 }
 
-// The start view fits the window: the columns shrink, and when both won't fit, Start and Recent become tabs.
-func TestStartViewFits(t *testing.T) {
-	for _, tt := range []struct {
-		width float32
-		tabs  bool
-	}{{1400, false}, {1000, false}, {640, true}, {420, true}} {
-		s := apptest.New(t, apptest.Options{Size: render.Point{X: tt.width, Y: 700}, Config: stateDir(t)})
+// Now fits the window: the head's actions wrap inside it, and its panels go under each other when they won't fit
+// side by side; the recents are listed at every width.
+func TestNowFits(t *testing.T) {
+	for _, width := range []float32{1400, 1000, 640, 420} {
+		s := apptest.New(t, apptest.Options{Size: render.Point{X: width, Y: 700}, Config: stateDir(t)})
 		addRecents(s)
 		s.Frame()
 		s.Frame()
 		s.Frame()
-		for _, l := range []string{"Open Directory", "Settings"} {
-			if b := s.StartCard(l).Bounds; b.Min.X < 0 || b.Max.X > tt.width {
-				t.Errorf("at %v wide, %s is at %v", tt.width, l, b)
+		for _, l := range []string{"Open Directory", "Resume a Session", "oriel"} {
+			if b := s.StartCard(l).Bounds; b.Min.X < 0 || b.Max.X > width {
+				t.Errorf("at %v wide, %s is at %v", width, l, b)
 			}
-		}
-		text := s.Text()
-		if got := strings.Contains(text, "notes"); got == tt.tabs {
-			t.Errorf("at %v wide, the recents show: %v\n%s", tt.width, got, text)
-		}
-		if !tt.tabs {
-			continue
-		}
-		// j moves through the cards and the links to the first recent.
-		for range 20 {
-			s.Run("start.next", nil)
-			s.Frame()
-			s.Frame()
-			if text = s.Text(); strings.Contains(text, "notes") {
-				break
-			}
-		}
-		if !strings.Contains(text, "notes") || strings.Contains(text, "Open Directory") {
-			t.Errorf("at %v wide, selecting a recent didn't switch to its tab:\n%s", tt.width, text)
-		}
-		if b := s.StartCard("oriel").Bounds; b.Max.X > tt.width {
-			t.Errorf("at %v wide, the recent oriel is at %v", tt.width, b)
-		}
-		s.Click(apptest.Centre(s.Node("START").Bounds), 0)
-		if text := s.Text(); !strings.Contains(text, "Open Directory") {
-			t.Errorf("at %v wide, clicking the Start tab didn't show the actions:\n%s", tt.width, text)
 		}
 	}
 }
 
-// The pointer moving onto a card selects it, as the keys do; the keys still move off it.
-func TestStartViewHover(t *testing.T) {
+// The pointer moving onto an action selects it, as the keys do; the keys still move off it.
+func TestNowHover(t *testing.T) {
 	s := apptest.New(t, apptest.Options{})
 	s.Frame()
 	s.Frame()
-	if !s.StartCard("Reviews").Selected {
-		t.Fatal("Reviews, the first available card, isn't selected at first")
-	}
-	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: apptest.Centre(s.StartCard("Settings").Bounds)})
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: apptest.Centre(s.StartCard("Open Directory").Bounds)})
 	s.Frame()
 	s.Frame()
-	if !s.StartCard("Settings").Selected || s.StartCard("Open Directory").Selected {
-		t.Fatal("hovering Settings didn't select it")
+	if !s.StartCard("Open Directory").Selected {
+		t.Fatal("hovering Open Directory didn't select it")
 	}
 	s.Run("start.prev", nil)
 	s.Frame()
 	s.Frame()
-	if !s.StartCard("Open Directory").Selected || s.StartCard("Settings").Selected {
-		t.Error("k didn't move the selection off the hovered card")
+	if s.StartCard("Open Directory").Selected {
+		t.Error("k didn't move the selection off the hovered action")
 	}
 }
 
@@ -284,7 +238,7 @@ func TestStartViewHoverLink(t *testing.T) {
 	if !s.StartCard("Another page").Selected {
 		t.Error("hovering a link didn't select it")
 	}
-	for _, other := range []string{"Open Directory", "Settings", "Plugin page"} {
+	for _, other := range []string{"Open Directory", "Plugin page"} {
 		if s.StartCard(other).Selected {
 			t.Errorf("%s stays selected with the pointer on a link", other)
 		}
@@ -359,7 +313,7 @@ func TestStartViewForgetOnHover(t *testing.T) {
 	}
 }
 
-// The start view keeps to its own keys. Its entries' and links' keys work (⌘, Settings); the rest don't
+// Home with no directory keeps to its own keys. Its entries' and sections' keys work (⌘, Settings); the rest don't
 // (a global key such as ⌘K, an editor key such as ␣␣), as they've nothing to act on yet. With a directory open they
 // all work again.
 func TestStartViewKeepsToItsOwnKeys(t *testing.T) {
@@ -387,9 +341,9 @@ func TestStartViewKeepsToItsOwnKeys(t *testing.T) {
 	apptest.Recv(t, "a global key to run with a directory open", ran)
 }
 
-// However many links plugins add under the actions, every one shows whole: the strip wraps onto more
-// lines inside the Start column rather than running past it.
-func TestStartLinksWrap(t *testing.T) {
+// However many links plugins add to Now's head, every one shows whole: the head wraps onto more lines inside the
+// window rather than running past it.
+func TestNowLinksWrap(t *testing.T) {
 	for _, width := range []float32{1400, 1000, 640} {
 		s := apptest.New(t, apptest.Options{Size: render.Point{X: width, Y: 900}, Config: stateDir(t)})
 		addRecents(s)
@@ -403,12 +357,11 @@ func TestStartLinksWrap(t *testing.T) {
 		s.Frame()
 		s.Frame()
 		s.Frame()
-		col := s.StartCard("Settings").Bounds
 		rows := map[float32]bool{}
 		for _, title := range titles {
 			b := s.Node(title).Bounds
-			if b.Min.X < col.Min.X-1 || b.Max.X > col.Max.X+1 {
-				t.Errorf("at %v wide, %q is at %v, outside the column %v", width, title, b, col)
+			if b.Min.X < 0 || b.Max.X > width+1 {
+				t.Errorf("at %v wide, %q is at %v, outside the window", width, title, b)
 			}
 			rows[b.Min.Y] = true
 		}

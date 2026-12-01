@@ -18,6 +18,8 @@ import (
 func TestReviewDiffWrapsAndScrollsAcross(t *testing.T) {
 	long := "start " + strings.Repeat("middle ", 60) + "finish"
 	s, _, _, _, _, _ := prReviewSceneOf(t, false, "package ratelimit\n\nfunc Take() int { return 1 }\n\n// "+long+"\n")
+	s.Until("the review tab", func() bool { return s.Has("Start reading") })
+	s.ClickText("Start reading")
 	s.Until("the PR's diff", func() bool { return s.Showing(kit.DiffView) && strings.Contains(s.Text(), "start") })
 	s.Quiet()
 	rows := func() int {

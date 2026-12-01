@@ -48,7 +48,7 @@ type APIs struct {
 	pending map[string]pendingOption     // options set before anything registered them
 	touched map[optKey]optPrev           // options the config set, and what they held before
 	shown   map[string]any               // oriel.hud.set's nodes, by indicator
-	inbox   *luaInbox                    // oriel.inbox's cards
+	needs   *luaNeeds                    // oriel.needs's items
 	waiting map[int]chan error           // awaited calls not answered yet, failed by an error in a later callback
 	loading *luaLoads                    // oriel.load's handles
 	part    func(from, to int, id ui.ID) // the presenter block being drawn's PresentDraw.Part, while it's drawn
@@ -79,7 +79,7 @@ func InstallPlugin(vm *script.VM, h plugin.Host, p plugin.Caller) *APIs {
 func (a *APIs) Dispose() {
 	a.mu.Lock()
 	owned := a.owned
-	a.owned, a.inbox, a.keyed = nil, nil, nil
+	a.owned, a.needs, a.keyed = nil, nil, nil
 	procs, wasm := a.procs, a.wasm
 	a.procs, a.wasm = nil, nil
 	a.mu.Unlock()

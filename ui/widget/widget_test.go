@@ -253,6 +253,25 @@ func TestContextMenu(t *testing.T) {
 	}
 }
 
+// A menu opened near the window's bottom right corner moves up and left to stay whole.
+func TestContextMenuStaysInTheWindow(t *testing.T) {
+	var target, box ui.ID
+	h := newHarness(t, theme.Dark, small, func(c *ui.Ctx) {
+		c.Box("pad", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, nil)
+		target = c.Box("corner", ui.Style{W: ui.Px(80), H: ui.Px(20), Interactive: true}, nil)
+		box = c.Next("ctx")
+		ContextMenu(c, "ctx", target, items)
+	})
+	r := h.rect(target)
+	h.rightClick(r.Max.X-2, r.Max.Y-2)
+	h.frame()
+	h.frame()
+	m := h.rect(box)
+	if m.Dy() == 0 || m.Min.X < 0 || m.Min.Y < 0 || m.Max.X > small.X || m.Max.Y > small.Y {
+		t.Errorf("the menu is at %v, out of the %v window", m, small)
+	}
+}
+
 // keys0 runs a frame with no keys.
 func (h *harness) keys0() { h.frame() }
 

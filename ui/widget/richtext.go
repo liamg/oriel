@@ -276,18 +276,23 @@ func (r *richLine) flush(c *ui.Ctx) {
 	r.run.Reset()
 }
 
-// link draws a link's words, underlined; a click opens it.
+// link draws a link's words, underlined; a click opens it, and resting the pointer on it shows where it leads.
 func (r *richLine) link(c *ui.Ctx, s string, st ui.TextStyle) {
 	id := c.Next(r.n)
 	in := c.Interaction(id)
 	passOn(c, id, in.Keys, activates)
 	url := r.cur.Link
-	c.Box(r.n, ui.Style{Focusable: true, Cursor: render.CursorPointer, KeyMode: "button", Role: ui.RoleLink, Label: s, Tooltip: url}, func(c *ui.Ctx) {
+	tip := url
+	if ps, ok := ui.Service[LinkPreviews](c); ok && ps != nil {
+		tip = "" // its card says where it leads
+	}
+	c.Box(r.n, ui.Style{Focusable: true, Cursor: render.CursorPointer, KeyMode: "button", Role: ui.RoleLink, Label: s, Tooltip: tip}, func(c *ui.Ctx) {
 		r.text(c, "t", s, st)
 		underline := st
 		underline.Color = alpha(st.Color, .7)
 		strike(c, s, underline, .95)
 	})
+	linkCard(c, r.n, id, url)
 	if in.Clicked || pressedKey(in.Keys) {
 		if l, ok := ui.Service[Links](c); ok {
 			l.OpenLink(url)

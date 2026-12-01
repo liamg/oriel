@@ -41,7 +41,7 @@ func explorerOf(s *apptest.Scene) *gitui.Explorer {
 func TestExplorerScopes(t *testing.T) {
 	s, _ := explorerScene(t)
 	if !s.Registry().Available("view.toggle", registry.Args{"id": kit.ExplorerView}) {
-		t.Fatal("the rail's Explorer entry is still dimmed")
+		t.Fatal("the Explorer can't be shown")
 	}
 	s.Press("<M-3>")
 	s.Frame()
@@ -49,7 +49,8 @@ func TestExplorerScopes(t *testing.T) {
 		t.Fatal("⌥3 didn't open the Explorer")
 	}
 	all := s.Text()
-	for _, want := range []string{"CHANGED 6", "UNCOMMITTED 3", "ALL 8", "rethink/rounding",
+	// The Repos heading switches Changed and All, with their counts; the repo's line counts what's uncommitted.
+	for _, want := range []string{"CHANGED 6", "ALL 8", "3 changed", "rethink/rounding",
 		"money.go", "← amount.go", "legacy_round.go", "currency.go", "round_test.go", "scratch.sql", "vendor", "ignored"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("All lacks %q:\n%s", want, all)
@@ -560,18 +561,18 @@ func TestExplorerComesBackAsLeftAfterARestart(t *testing.T) {
 	state, repo := t.TempDir(), explorerRepo(t)
 	flat := func(s string) bool { return strings.Contains(s, "tree") && !strings.Contains(s, "\nbilling\n") }
 	r := apptest.NewWindow(t, apptest.WindowOpts{State: state, WorkDir: repo.Dir})
-	r.Run("view.toggle", registry.Args{"id": kit.ExplorerView, "place": "dock", "edge": "left"})
-	r.WaitText("CHG 6")
-	r.ClickText("CHG 6")
+	r.Run("view.open", registry.Args{"id": kit.ExplorerView, "place": "dock", "edge": "left"})
+	r.WaitText("CHANGED 6")
+	r.ClickText("CHANGED 6")
 	r.WaitText("tree")
 	r.ClickText("flat")
 	r.WaitFrame("Changed, flat", flat)
-	r.ClickText("UNC 3")
+	r.TypeKeys("<M-2>")
 	r.WaitText("s stage · u unstage")
 	r.Stop()
 
 	r2 := apptest.NewWindow(t, apptest.WindowOpts{State: state, WorkDir: repo.Dir})
 	r2.WaitText("s stage · u unstage")
-	r2.ClickText("CHG 6")
+	r2.ClickText("CHG 6") // with Uncommitted on, the heading's switch is short
 	r2.WaitFrame("Changed, flat", flat)
 }

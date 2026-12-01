@@ -338,11 +338,12 @@ func providerMark(c *ui.Ctx, provider string) {
 	})
 }
 
+// usagePage is the Usage section of Home.
 func (x *Stats) usagePage(c *ui.Ctx) {
-	if !x.usageOpen || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
-	widget.Page(c, "usage", &x.usageOpen, widget.PageOpts{KeyMode: UsageKeyMode, Label: "Usage", Help: "agent/usage"},
+	c.Column("usage", ui.Style{W: ui.Flex(1), H: ui.Flex(1)},
 		func(c *ui.Ctx) {
 			th := c.Theme()
 			st := x.h.State()
@@ -367,9 +368,6 @@ func (x *Stats) usagePage(c *ui.Ctx) {
 				}
 				if widget.Button(c, "stats", "Stats", widget.ButtonOpts{Help: "agent/stats#page"}) {
 					x.run("stats.open", nil)
-				}
-				if widget.Button(c, "close", "Close", widget.ButtonOpts{Key: "esc", Help: "agent/usage"}) {
-					x.usageOpen = false
 				}
 			})
 			widget.Rule(c, "rule")

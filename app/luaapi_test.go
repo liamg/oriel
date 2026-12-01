@@ -273,17 +273,19 @@ func TestLuaShipGateThatThrowsFails(t *testing.T) {
 	}
 }
 
-// A per-frame callback that throws (a rail entry's badge) counts nothing and is reported, as a view's is.
-func TestLuaBadgeThatThrowsIsReported(t *testing.T) {
-	s := apptest.LuaScene(t, `oriel.rail.add{ name = "todo", icon = "◆", title = "Todo", command = "settings.open", badge = function() error("no count") end }`)
+// A per-frame callback that throws (a navigator section's count) counts nothing and is reported, as a view's is.
+func TestLuaCountThatThrowsIsReported(t *testing.T) {
+	s := apptest.LuaScene(t, `oriel.navigator.section{ name = "todo", icon = "◆", title = "Todo", view = "problems", count = function() error("no count") end }`)
 	var failed []registry.Failure
 	s.Registry().OnFailure(func(f registry.Failure) { failed = append(failed, f) })
-	for _, e := range registry.ContributionsOf[uireg.RailEntry](s.Registry()) {
-		if e.Name == "todo" && e.Badge() != 0 {
-			t.Error("a broken badge counted something")
+	for _, e := range registry.ContributionsOf[uireg.NavSection](s.Registry()) {
+		if e.Name == "todo" {
+			if n, _ := e.Count("w"); n != 0 {
+				t.Error("a broken count counted something")
+			}
 		}
 	}
-	if len(failed) != 1 || failed[0].Kind != "rail.entry" || failed[0].ID != "todo" || !strings.Contains(failed[0].Err.Error(), "no count") {
+	if len(failed) != 1 || failed[0].Kind != "nav.section" || failed[0].ID != "todo" || !strings.Contains(failed[0].Err.Error(), "no count") {
 		t.Errorf("failures: %+v", failed)
 	}
 }

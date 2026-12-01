@@ -157,13 +157,21 @@ func TestEveryFixHasAnExplainTwin(t *testing.T) {
 			if twin.Disabled {
 				t.Fatalf("%q is off with an explainer to ask", twin.Name)
 			}
+			requests := func() int {
+				st := s.Store().State()
+				if se, ok := st.Session(st.Focus); ok {
+					return len(se.Snapshot().Threads)
+				}
+				return 0
+			}
+			before := requests()
 			s.Click(apptest.Centre(twin.Bounds), 0)
 			s.ExplainSettle()
 			asked := f.Asked()
 			if len(asked) != 1 || asked[0].Kind != e.kind || asked[0].Subject == "" || asked[0].Context == "" {
 				t.Fatalf("the twin asked %+v", asked)
 			}
-			if s.Showing(kit.RequestsView) {
+			if requests() != before {
 				t.Error("explaining opened a request")
 			}
 		})

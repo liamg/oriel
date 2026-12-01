@@ -74,6 +74,7 @@ type Requests struct {
 	focusReply core.ThreadID                    // a thread whose reply field takes focus
 	unfolded   map[core.ThreadID]bool           // closed threads opened to read in a presentation's margin
 	expanded   map[core.ThreadID]bool           // long threads showing all their comments
+	turns      map[string]bool                  // the agent's replies whose turn's work is unfolded, by comment
 
 	hostFiles hostFiles // request.file.*: attaching a file on this machine, and saving one attached
 
@@ -136,14 +137,19 @@ func (x *Requests) Activate(_ context.Context, h plugin.Host) error {
 	x.shown, x.bubbles, x.lineNow = map[string]threadsShown{}, map[string]map[int]core.ThreadID{}, map[core.ThreadID]int{}
 	x.unfolded = map[core.ThreadID]bool{}
 	x.expanded = map[core.ThreadID]bool{}
+	x.turns = map[string]bool{}
 	x.hostFiles = hostFiles{x: x}
 	for _, c := range append(append(x.commands(), x.proposalCommand()), x.hostFiles.commands()...) {
 		x.Add(h.Command(c))
 	}
 	x.Add(h.Picker(x.hostFiles.attachSource()))
 	x.Add(h.Picker(x.hostFiles.saveSource()))
+	x.Add(h.Contribute(uireg.NavSection{Name: "requests", Title: "Requests", Icon: "requests", Order: 10, View: kit.RequestsView, Grow: true,
+		When: func(se core.SessionState) bool { return se.ID != "" }, Count: x.waiting}))
 	x.Add(registry.DisposeFunc(x.hostFiles.chooser.Stop))
+	x.Add(h.Contribute(registry.Service{Name: services.RequestsService, Impl: requestsInFront{x}}))
 	x.Add(h.Contribute(uireg.ThreadFoot{Name: "proposal", Draw: x.proposalFoot}))
+	x.Add(h.Contribute(uireg.NeedsSource{Name: "requests", Items: x.replyItems}))
 	x.Add(h.View(kit.OverlayPrefix+"comment-markdown", x.mdViewer()))
 	x.Add(h.Contribute(registry.MenuItem{Name: "request.rename", Label: "Rename…", Group: "pane", Order: 80,
 		When: registry.MenuWhen{View: kit.RequestView, Help: panes.HelpTab}, Command: "request.rename"}))
@@ -328,6 +334,21 @@ func (x *Requests) front() (core.SessionState, bool) {
 		return se.Snapshot(), true
 	}
 	return core.SessionState{}, false
+}
+
+// requestsInFront is the requests service: the request the request view shows, while it's showing.
+type requestsInFront struct{ x *Requests }
+
+func (r requestsInFront) InFront(session core.SessionID) (core.ThreadID, bool) {
+	x := r.x
+	if session != x.h.State().Focus || !kit.Showing(x.h, kit.RequestView, "") {
+		return "", false
+	}
+	st := x.state(session)
+	if st.writing || st.sel == "" {
+		return "", false
+	}
+	return st.sel, true
 }
 
 // state is a session's requests state, the one in front's for "".
@@ -702,7 +723,22 @@ func avatar(c *ui.Ctx, key any, cm core.Comment) {
 	})
 }
 
-// requestsArgs are view.toggle's args for the Requests panel, as the rail and its key run it.
+// waiting is how many of a session's requests wait on you: in Needs you, or with an ask of the agent's in them.
+func (x *Requests) waiting(id core.SessionID) (int, string) {
+	ref, ok := x.h.Session(id)
+	if !ok {
+		return 0, ""
+	}
+	se, n := ref.Snapshot(), 0
+	for _, t := range se.Threads {
+		if kit.GroupOf(t) == kit.GroupNeedsYou || slices.ContainsFunc(se.Asks, func(a core.Ask) bool { return a.InThread() && a.Thread == t.ID }) {
+			n++
+		}
+	}
+	return n, "status.needs_you"
+}
+
+// requestsArgs are view.toggle's args for the Requests section, as its key runs it.
 func requestsArgs() registry.Args {
 	return kit.SidebarArgs("view.toggle", registry.Args{"id": kit.RequestsView, "place": "dock", "edge": "left", "title": "Requests"})
 }
@@ -803,4 +839,23 @@ func lastQueued(t core.Thread) string {
 		}
 	}
 	return ""
+}
+
+// replyItems are the requests the agent has answered, from every session, waiting on you to read its reply: each is
+// answered in its request. A question asked in a thread is its ask's item, not one of these.
+func (x *Requests) replyItems() []uireg.NeedsItem {
+	var out []uireg.NeedsItem
+	for _, se := range x.h.State().Sessions {
+		for _, t := range se.Threads {
+			if kit.GroupOf(t) != kit.GroupNeedsYou || slices.ContainsFunc(se.Asks, func(a core.Ask) bool { return a.InThread() && a.Thread == t.ID }) {
+				continue
+			}
+			id, tid := se.ID, t.ID
+			out = append(out, uireg.NeedsItem{ID: string(se.ID) + "/" + string(t.ID), Type: "reply", Group: uireg.GroupAgents, Mine: true,
+				Session: string(se.ID), Icon: "requests", Tone: theme.StatusNeedsYou.Name(), Title: t.Heading(),
+				Sub: kit.JoinParts(services.ProviderTitle(x.h, se.Agent.Provider)+" answered", threadPlace(t), kit.Label(se)), Created: t.Updated,
+				Go: func() { openThread(x.h, id, tid) }})
+		}
+	}
+	return out
 }

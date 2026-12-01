@@ -211,7 +211,7 @@ func PromptCard(c *ui.Ctx, key any, o PromptCardOpts) PromptCardResult {
 			if o.Count != "" {
 				c.Text("count", strings.ToUpper(o.Count), monoText(10.5, typeset.Medium, col(c, tPromptMuted), .1))
 			}
-			if o.Dismiss && IconButton(c, "dismiss", "✕", IconButtonOpts{Label: "Dismiss", Tooltip: "Dismiss (Esc): it waits on in the inbox", Help: o.Help,
+			if o.Dismiss && IconButton(c, "dismiss", "✕", IconButtonOpts{Label: "Dismiss", Tooltip: "Dismiss (Esc): it waits on in the queue of what needs you", Help: o.Help,
 				Size: 22}) {
 				res.Dismissed = true
 			}

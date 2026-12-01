@@ -18,11 +18,12 @@ import (
 	"github.com/liamg/oriel/app/help"
 	"github.com/liamg/oriel/app/jobs"
 	"github.com/liamg/oriel/app/lang"
+	"github.com/liamg/oriel/app/linkpreview"
 	"github.com/liamg/oriel/app/luaconfig"
+	"github.com/liamg/oriel/app/navigator"
 	"github.com/liamg/oriel/app/omnibox"
 	"github.com/liamg/oriel/app/overview"
 	"github.com/liamg/oriel/app/plugins"
-	"github.com/liamg/oriel/app/rail"
 	"github.com/liamg/oriel/app/repos"
 	"github.com/liamg/oriel/app/review"
 	appsessions "github.com/liamg/oriel/app/sessions"
@@ -51,8 +52,8 @@ func (cfg Config) builtins(p shell.Parts) []plugin.Plugin {
 	// The agent providers come before the plugins and config that may register their own under the same name.
 	out = append(out, cfg.Agents...)
 	return append(out, &editor.Languages{Dir: filepath.Join(c.ConfigDir, "languages")}, &themes.Themes{Dir: filepath.Join(c.ConfigDir, "themes")}, p.Layout, gits,
-		&rail.Rail{DirState: p.DirState}, &gitui.Explorer{Git: gits}, p.Start, &overview.Overview{WorkDir: p.WorkDir}, &omnibox.Introspect{ConfigDir: c.ConfigDir}, p.StatusLine, &appsessions.SessionTabs{}, &settings.About{Version: c.Version},
-		&stats.HUD{}, &agentui.Inbox{}, &omnibox.Omnibox{}, &omnibox.Picker{}, &keys.WhichKey{}, &plugins.Consent{}, &help.View{ConfigDir: c.ConfigDir}, p.Nav, &keys.Menus{},
+		&navigator.Navigator{DirState: p.DirState}, &gitui.Explorer{Git: gits}, p.Start, &overview.Overview{WorkDir: p.WorkDir}, &omnibox.Introspect{ConfigDir: c.ConfigDir}, p.StatusLine, &appsessions.SessionTabs{}, &appsessions.Strip{}, &appsessions.StartBox{}, &settings.About{Version: c.Version},
+		&stats.HUD{}, &agentui.Needs{}, &omnibox.Omnibox{}, &omnibox.Picker{}, &keys.WhichKey{}, &plugins.Consent{}, &help.View{ConfigDir: c.ConfigDir}, p.Nav, &keys.Menus{},
 		p.Notices, &lang.Problems{ConfigDir: c.ConfigDir}, &settings.ThemeEditor{Dir: filepath.Join(c.ConfigDir, "themes")},
 		&explain.Presenter{}, ed, &editor.Markdown{Pictures: p.Pictures}, &editor.Images{}, p.Desktop, &editor.GitSigns{Editor: ed},
 		&editor.Search{Editor: ed, Tools: p.Tools}, &lang.LSP{Version: c.Version, Logger: c.Logs.Logger, Servers: cfg.LanguageServers,
@@ -67,6 +68,7 @@ func (cfg Config) builtins(p shell.Parts) []plugin.Plugin {
 		&updates.Update{Updates: cfg.Updates, StateDir: c.StateDir}, &settings.Prompts{ConfigDir: c.ConfigDir}, dictation.NewVoiceEntries(dictate), dictate,
 		&assistant.Assistant{ConfigDir: c.ConfigDir, StateDir: c.StateDir}, &spelling.Spelling{}, &tickets.Tickets{}, &review.Reviews{}, &github.Host{Client: cfg.GitHubClient},
 		&appsessions.Launcher{}, &agentui.Requests{}, &appsessions.Plan{}, &gitui.Diff{}, &ship.Ship{ConfigDir: c.ConfigDir}, &review.PRReview{},
+		&linkpreview.LinkPreview{}, &appsessions.SessionsBoard{},
 		&appsessions.End{}, &ship.AIReview{ConfigDir: c.ConfigDir}, &ship.Verify{ConfigDir: c.ConfigDir}, &mirror.Mirror{}, &settings.Secrets{},
 		&luaconfig.Lua{Dir: c.ConfigDir}, &plugins.Catalog{GitHub: cfg.GitHub, ConfigDir: c.ConfigDir,
 			DataDir: cmp.Or(cfg.DataDir, DefaultDataDir()), StateDir: c.StateDir, CacheDir: c.CacheDir, Bundled: cfg.Bundled, Self: cfg.Self},
