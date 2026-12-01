@@ -239,7 +239,8 @@ func fileCheck(d *diffFile, marks map[string]bool) (widget.CheckState, int) {
 	return widget.CheckMixed, n
 }
 
-// body is the files, each with its header and, open, its hunks.
+// body is the files' rows as one list that builds only the rows in view: each file's header and, open, its hunks'
+// headers and lines and the hidden lines shown around them.
 func (x *Diff) body(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, gs *gitx.State, root ui.ID) {
 	th := c.Theme()
 	bodyID := c.Next("files")
@@ -253,7 +254,6 @@ func (x *Diff) body(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, gs *gitx.State, 
 	maps.Copy(st.before, st.hunks)
 	st.order, st.lines, st.ids, st.hunks = nil, map[diffSel]int{}, map[diffSel]ui.ID{}, map[string][]diffHunk{}
 	layout := x.layout()
-	var reveal []ui.ID
 	if len(st.files) == 0 {
 		base := "its base"
 		if gs.Base != "" {
@@ -264,12 +264,18 @@ func (x *Diff) body(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, gs *gitx.State, 
 		})
 	}
 	st.panLines(c)
-	at := st.revealItem(c, bodyID)
+	l := st.list(layout)
+	at := st.revealItem(c, bodyID, l)
+	var reveal []ui.ID
+	decor := map[string]map[int][]uireg.Decoration{}
 	c.Items("files", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Clip: true, Focusable: true, DefaultFocus: true, KeyMode: DiffKeyMode, Role: ui.RoleList, Label: "Changes",
-		Help: "files/diff#hunks", KeepScroll: diffScroll{st, "files"}}, len(st.files), ui.ItemsOpts{Estimate: 35, Key: func(i int) any { return st.files[i].Path }, Reveal: at},
-		func(c *ui.Ctx, i int) { reveal = append(reveal, x.fileSection(c, st, st.files[i], layout)...) })
+		Help: "files/diff#hunks", KeepScroll: diffScroll{st, "files"}}, l.n, ui.ItemsOpts{Estimate: diffLineH, Key: l.key, Reveal: at},
+		func(c *ui.Ctx, i int) {
+			f, r := l.at(i)
+			reveal = append(reveal, x.row(c, st, st.files[f], l.files[f], r, layout, decor)...)
+		})
 	if st.reveal {
-		st.revealSel(c, bodyID, at)
+		st.revealSel(c, bodyID, l, at)
 	}
 	for _, id := range reveal {
 		c.ScrollIntoView(bodyID, id)
@@ -282,22 +288,30 @@ type diffScroll struct {
 	part string
 }
 
-// revealItem is the file the list is to scroll to the top of the view, -1 for none: the selected one while it's
-// to be shown and isn't built, or while it's shown whole, until it's at the top.
-func (st *diffState) revealItem(c *ui.Ctx, bodyID ui.ID) int {
-	_, laid := c.Rect(ui.Child(bodyID, st.sel.file))
-	if !st.reveal || laid && !st.whole() {
+// revealItem is the row the list is to scroll to the top of the view, -1 for none: the selection's while it's to be
+// shown and isn't built.
+func (st *diffState) revealItem(c *ui.Ctx, bodyID ui.ID, l *diffList) int {
+	f := slices.Index(l.paths, st.sel.file)
+	if !st.reveal || f < 0 {
 		return -1
 	}
-	return slices.IndexFunc(st.files, func(f gitx.FileState) bool { return f.Path == st.sel.file })
+	i := l.start[f]
+	if !st.whole() {
+		i += l.files[f].rowFor(st.sel)
+	}
+	if _, laid := c.Rect(l.id(bodyID, i)); laid {
+		return -1
+	}
+	return i
 }
 
 // whole says the selection to be shown is a file, not a hunk or a line of it.
 func (st *diffState) whole() bool { return st.sel.hunk < 0 && st.sel.line < 0 && st.goLine <= 0 }
 
 // revealSel scrolls the list to the selection once it's laid out: a line diff.open went to the middle of the view, a
-// step the least it takes; a file stays at the top of the view until its diff is made and it's settled there.
-func (st *diffState) revealSel(c *ui.Ctx, bodyID ui.ID, at int) {
+// hunk as much of it as fits, a line the least it takes; a file stays at the top of the view until its diff is made
+// and it's settled there.
+func (st *diffState) revealSel(c *ui.Ctx, bodyID ui.ID, l *diffList, at int) {
 	id, ok := st.ids[st.sel]
 	if !ok {
 		id, ok = st.ids[diffSel{file: st.sel.file, hunk: st.sel.hunk, line: -1}]
@@ -314,9 +328,17 @@ func (st *diffState) revealSel(c *ui.Ctx, bodyID ui.ID, at int) {
 	}
 	switch {
 	case ok && laid && st.whole():
-		st.reveal = making || arrived || !st.atTop(c, bodyID) && st.tries < revealFrames
+		top := st.atTop(c, bodyID, l, id)
+		if !top {
+			c.ScrollBy(bodyID, render.Point{Y: st.offTop(c, bodyID, id)})
+		}
+		st.reveal = making || arrived || !top && st.tries < revealFrames
 	case ok && laid && st.centre:
 		c.CentreInView(bodyID, id)
+		st.reveal = false
+	case ok && laid && st.sel.line < 0:
+		f := slices.Index(l.paths, st.sel.file)
+		c.ScrollRangeIntoView(bodyID, id, l.id(bodyID, l.start[f]+l.files[f].lastOfHunk(st.sel.hunk)))
 		st.reveal = false
 	case ok && laid:
 		c.ScrollIntoView(bodyID, id)
@@ -335,185 +357,199 @@ func (st *diffState) revealSel(c *ui.Ctx, bodyID ui.ID, at int) {
 	}
 }
 
-// atTop says the selected file is where the list's Reveal leaves it: all of it in view, or its top at the view's.
-func (st *diffState) atTop(c *ui.Ctx, bodyID ui.ID) bool {
+// offTop is how far the selected file's header, head, is below the top of the list's view.
+func (st *diffState) offTop(c *ui.Ctx, bodyID, head ui.ID) float32 {
+	br, _ := c.Rect(bodyID)
+	hr, _ := c.Rect(head)
+	return hr.Min.Y - br.Min.Y
+}
+
+// atTop says the selected file, whose header is head, is where a reveal leaves it: all of it in view, or its top at
+// the view's.
+func (st *diffState) atTop(c *ui.Ctx, bodyID ui.ID, l *diffList, head ui.ID) bool {
 	br, ok := c.Rect(bodyID)
-	fr, ok2 := c.Rect(ui.Child(bodyID, st.sel.file))
-	if !ok || !ok2 {
+	hr, ok2 := c.Rect(head)
+	f := slices.Index(l.paths, st.sel.file)
+	if !ok || !ok2 || f < 0 {
 		return false
 	}
-	return fr.Min.Y >= br.Min.Y-0.5 && (fr.Max.Y <= br.Max.Y+0.5 || fr.Min.Y <= br.Min.Y+0.5)
+	if hr.Min.Y >= br.Min.Y-0.5 && hr.Min.Y <= br.Min.Y+0.5 {
+		return true
+	}
+	last, ok := c.Rect(l.id(bodyID, l.start[f]+len(l.files[f].rows)-1))
+	return ok && hr.Min.Y >= br.Min.Y-0.5 && last.Max.Y <= br.Max.Y+0.5
 }
 
-// fileSection is a file's header (its path, size and how much is reviewed; a click shows or folds it) and, open,
-// its hunks. It returns the decorations that asked to be brought into view.
-func (x *Diff) fileSection(c *ui.Ctx, st *diffState, f gitx.FileState, layout string) (reveal []ui.ID) {
-	th := c.Theme()
-	open := st.isOpen(f.Path)
-	d := st.drawn[f.Path]
-	c.Column(f.Path, ui.Style{W: ui.Flex(1), Role: ui.RoleGroup, Label: f.Path}, func(c *ui.Ctx) {
-		st.ids[diffSel{file: f.Path, hunk: -1, line: -1}] = c.Next("head")
-		c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(34), Pad: ui.Insets{R: 14}, Gap: 10, Cross: ui.Center, Fill: th.C(tDiffFileHead)}, func(c *ui.Ctx) {
-			if widget.Clickable(c, "toggle", ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Insets{L: 14}, Gap: 10, Cross: ui.Center,
-				Label: f.Path, Help: "files/diff#files"}, func(c *ui.Ctx) {
-				c.Box("mark", ui.Style{W: ui.Px(9), H: ui.Px(9), Radius: 2, Fill: th.C(tDiffFileMark)}, nil)
-				c.Text("p", f.Path, widget.MonoFont(12, th.C(theme.Fg)))
-				if f.Old != "" {
-					c.Text("old", "← "+f.Old, widget.MonoFont(11, th.C(theme.FgFaint)))
-				}
-				widget.DiffStat(c, "stat", f.Add, f.Del, widget.DiffStatOpts{Binary: f.Binary})
-				if check, n := fileCheck(d, st.marks[f.Path]); check == widget.CheckOn {
-					widget.Chip(c, "rv", "reviewed", th.C(tDiffReviewed), "files/diff#review")
-				} else if d != nil && len(d.hunks) > 0 {
-					c.Text("rv", fmt.Sprintf("%d/%d hunks reviewed", n, len(d.hunks)), widget.MonoFont(10, th.C(theme.FgGhost)))
-				}
-				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-				if !open {
-					c.Text("x", "⌄ expand", widget.MonoFont(11, th.C(theme.FgFaint)))
-				}
-			}).Clicked {
-				st.open[f.Path] = !open
-				st.sel = diffSel{file: f.Path, hunk: -1, line: -1}
+// row builds one of the list's rows of file f.
+func (x *Diff) row(c *ui.Ctx, st *diffState, f gitx.FileState, fr *fileRows, r diffRow, layout string,
+	decor map[string]map[int][]uireg.Decoration) (reveal []ui.ID) {
+	switch r.kind {
+	case rowHead:
+		x.fileHead(c, st, f, fr.d, fr.open, layout)
+	case rowBody:
+		x.fileBody(c, st, f.Path, fr.d)
+	case rowHunk:
+		x.hunkHead(c, st, f.Path, r.hunk, fr.d.hunks[r.hunk])
+	case rowLine:
+		dec := x.decorOf(c, st, f.Path, fr.d, decor)
+		h, at := fr.d.hunks[r.hunk], diffSel{file: f.Path, hunk: r.hunk, line: -1}
+		if fr.pairs == nil {
+			x.unifiedRow(c, st, at, r.line, h)
+			if l := h.Lines[r.line]; l.New > 0 {
+				reveal = lineBlocks(c, dec, "new", l.New, false)
+			} else if l.Op == '-' {
+				reveal = lineBlocks(c, dec, "old", l.Old, true)
 			}
-			if open && (d == nil || d.images == nil) {
-				if widget.ToggleChip(c, "wrap", "wrap", x.wrap, widget.ToggleChipOpts{Label: "Wrap long lines", Help: "files/diff#wrap",
-					Tooltip: "Wrap long lines, or scroll across them (editor.wrap)"}) != x.wrap {
-					kit.RunOrNotify(x.h, "gitui", "diff.wrap.toggle", registry.Args{"wrap": !x.wrap})
-				}
-				x.resolvedChip(c)
-				active := 0
-				if layout == "unified" {
-					active = 1
-				}
-				if widget.Segmented(c, "layout", []string{"split", "unified"}, &active, widget.SegmentedOpts{Label: "Layout", Help: "files/diff#layout"}) {
-					kit.RunOrNotify(x.h, "gitui", "diff.layout.toggle", registry.Args{"layout": []string{"split", "unified"}[active]})
-				}
-			}
-		})
-		widget.Rule(c, "rule")
-		if !open {
-			return
+			return reveal
 		}
-		if d != nil && d.binary && d.images != nil {
-			x.imageDiff(c, st, f.Path, d.images)
-			return
+		p := fr.pairs[r.hunk][r.line]
+		x.splitRow(c, st, at, r.line, p, h)
+		if p[1] >= 0 {
+			reveal = lineBlocks(c, dec, "new", h.Lines[p[1]].New, false)
 		}
-		if d == nil {
-			if st.waiting == nil {
-				st.waiting = map[string]time.Time{}
-			}
-			if _, ok := st.waiting[f.Path]; !ok {
-				st.waiting[f.Path] = c.Now()
-			}
-			c.Row("wait", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(62, 10)}, func(c *ui.Ctx) {
-				widget.Async(c, "diff", widget.LoadState{Phase: widget.Pending, Since: st.waiting[f.Path]}, widget.AsyncOpts{
-					Label: "Reading the diff", Help: "files/diff#hunks"}, nil)
-			})
-			return
+		if p[0] >= 0 && h.Lines[p[0]].Op == '-' {
+			reveal = append(reveal, lineBlocks(c, dec, "old", h.Lines[p[0]].Old, true)...)
 		}
-		delete(st.waiting, f.Path)
-		note := ""
-		switch {
-		case d.err != nil:
-			note = d.err.Error()
-		case d.binary:
-			note = "A binary file: no lines to show."
-		case len(d.hunks) == 0:
-			note = "No changes."
-		}
-		if note != "" {
-			c.Row("note", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(62, 10)}, func(c *ui.Ctx) { c.Text("t", note, widget.UIFont(12, th.C(theme.FgFaint))) })
-			return
-		}
-		if f.Path == st.sel.file {
-			st.sel = st.sel.remap(st.before[f.Path], d.hunks)
-		}
-		st.hunks[f.Path] = d.hunks
-		buf := x.newBuffer(st, f.Path, d)
-		snap := buf.Snapshot()
-		decor := x.h.Decorate(uireg.DecorationCtx{Window: DiffView + ":" + st.root, Presenter: diffPresenter, Now: c.Now(), Name: f.Path,
-			Path: filepath.Join(st.root, filepath.FromSlash(f.Path)), Buffer: buf, Snap: snap, Top: 0, Bottom: snap.Lines(), FileBytes: snap.Bytes,
-			Wake: c.WakeAt, Removed: true})
-		gaps := hiddenGaps(d)
-		fc := st.context(f.Path, d.hunks)
-		for i, h := range d.hunks {
-			reveal = append(reveal, x.gapRows(c, st, f.Path, d, fc, gaps[i], layout, decor)...)
-			reveal = append(reveal, x.hunk(c, st, f.Path, i, h, layout, decor)...)
-		}
-		reveal = append(reveal, x.gapRows(c, st, f.Path, d, fc, gaps[len(d.hunks)], layout, decor)...)
-	})
+	case rowContext:
+		k := r.line
+		l := gitx.DiffLine{Op: ' ', Text: fr.d.lines[k-1], New: k, Old: k + fr.gaps[r.gap].delta}
+		x.contextRow(c, st, f.Path, l, x.hiddenLine(fr.d, f.Path, k, r.lo, r.hi), layout)
+		reveal = lineBlocks(c, x.decorOf(c, st, f.Path, fr.d, decor), "new", k, false)
+	case rowExpander:
+		x.expander(c, fr.fc, fr.gaps[r.gap], r.lo, r.hi)
+	}
 	return reveal
 }
 
-// hunk is a hunk's header (explain, its @@ line and function, the reviewed box) and its lines, split or unified,
-// with the decorations of each new line's under it.
-func (x *Diff) hunk(c *ui.Ctx, st *diffState, file string, i int, h diffHunk, layout string, decor map[int][]uireg.Decoration) (reveal []ui.ID) {
+// decorOf is file's decorations by line, asked of the registry once a frame for a file with a line in view.
+func (x *Diff) decorOf(c *ui.Ctx, st *diffState, file string, d *diffFile, memo map[string]map[int][]uireg.Decoration) map[int][]uireg.Decoration {
+	if m, ok := memo[file]; ok {
+		return m
+	}
+	buf := x.newBuffer(st, file, d)
+	snap := buf.Snapshot()
+	m := x.h.Decorate(uireg.DecorationCtx{Window: DiffView + ":" + st.root, Presenter: diffPresenter, Now: c.Now(), Name: file,
+		Path: filepath.Join(st.root, filepath.FromSlash(file)), Buffer: buf, Snap: snap, Top: 0, Bottom: snap.Lines(), FileBytes: snap.Bytes,
+		Wake: c.WakeAt, Removed: true})
+	memo[file] = m
+	return m
+}
+
+// fileHead is a file's header (its path, size and how much is reviewed; a click shows or folds it).
+func (x *Diff) fileHead(c *ui.Ctx, st *diffState, f gitx.FileState, d *diffFile, open bool, layout string) {
+	th := c.Theme()
+	st.ids[diffSel{file: f.Path, hunk: -1, line: -1}] = c.Next("head")
+	c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(34), Pad: ui.Insets{R: 14}, Gap: 10, Cross: ui.Center, Fill: th.C(tDiffFileHead), Role: ui.RoleGroup,
+		Label: f.Path}, func(c *ui.Ctx) {
+		if widget.Clickable(c, "toggle", ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Insets{L: 14}, Gap: 10, Cross: ui.Center,
+			Label: f.Path, Help: "files/diff#files"}, func(c *ui.Ctx) {
+			c.Box("mark", ui.Style{W: ui.Px(9), H: ui.Px(9), Radius: 2, Fill: th.C(tDiffFileMark)}, nil)
+			c.Text("p", f.Path, widget.MonoFont(12, th.C(theme.Fg)))
+			if f.Old != "" {
+				c.Text("old", "← "+f.Old, widget.MonoFont(11, th.C(theme.FgFaint)))
+			}
+			widget.DiffStat(c, "stat", f.Add, f.Del, widget.DiffStatOpts{Binary: f.Binary})
+			if check, n := fileCheck(d, st.marks[f.Path]); check == widget.CheckOn {
+				widget.Chip(c, "rv", "reviewed", th.C(tDiffReviewed), "files/diff#review")
+			} else if d != nil && len(d.hunks) > 0 {
+				c.Text("rv", fmt.Sprintf("%d/%d hunks reviewed", n, len(d.hunks)), widget.MonoFont(10, th.C(theme.FgGhost)))
+			}
+			c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+			if !open {
+				c.Text("x", "⌄ expand", widget.MonoFont(11, th.C(theme.FgFaint)))
+			}
+		}).Clicked {
+			st.open[f.Path] = !open
+			st.sel = diffSel{file: f.Path, hunk: -1, line: -1}
+		}
+		if open && (d == nil || d.images == nil) {
+			if widget.ToggleChip(c, "wrap", "wrap", x.wrap, widget.ToggleChipOpts{Label: "Wrap long lines", Help: "files/diff#wrap",
+				Tooltip: "Wrap long lines, or scroll across them (editor.wrap)"}) != x.wrap {
+				kit.RunOrNotify(x.h, "gitui", "diff.wrap.toggle", registry.Args{"wrap": !x.wrap})
+			}
+			x.resolvedChip(c)
+			active := 0
+			if layout == "unified" {
+				active = 1
+			}
+			if widget.Segmented(c, "layout", []string{"split", "unified"}, &active, widget.SegmentedOpts{Label: "Layout", Help: "files/diff#layout"}) {
+				kit.RunOrNotify(x.h, "gitui", "diff.layout.toggle", registry.Args{"layout": []string{"split", "unified"}[active]})
+			}
+		}
+	})
+	widget.Rule(c, "rule")
+}
+
+// fileBody is what stands for an open file's lines while it has none to show: its images, the wait for its diff, or
+// why there are none.
+func (x *Diff) fileBody(c *ui.Ctx, st *diffState, file string, d *diffFile) {
+	th := c.Theme()
+	if d != nil && d.binary && d.images != nil {
+		x.imageDiff(c, st, file, d.images)
+		return
+	}
+	if d == nil {
+		if st.waiting == nil {
+			st.waiting = map[string]time.Time{}
+		}
+		if _, ok := st.waiting[file]; !ok {
+			st.waiting[file] = c.Now()
+		}
+		c.Row("wait", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(62, 10)}, func(c *ui.Ctx) {
+			widget.Async(c, "diff", widget.LoadState{Phase: widget.Pending, Since: st.waiting[file]}, widget.AsyncOpts{
+				Label: "Reading the diff", Help: "files/diff#hunks"}, nil)
+		})
+		return
+	}
+	note := "No changes."
+	switch {
+	case d.err != nil:
+		note = d.err.Error()
+	case d.binary:
+		note = "A binary file: no lines to show."
+	}
+	c.Row("note", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(62, 10)}, func(c *ui.Ctx) { c.Text("t", note, widget.UIFont(12, th.C(theme.FgFaint))) })
+}
+
+// hunkHead is a hunk's header: explain, its @@ line and function, the reviewed box.
+func (x *Diff) hunkHead(c *ui.Ctx, st *diffState, file string, i int, h diffHunk) {
 	th := c.Theme()
 	at := diffSel{file: file, hunk: i, line: -1}
-	st.order = append(st.order, at)
-	st.lines[at] = len(h.Lines)
 	selHunk := st.sel.file == file && st.sel.hunk == i
 	done := reviewed(h, st.marks[file])
-	st.ids[at] = c.Next(i)
-	c.Column(i, ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) {
-		fill := th.C(tDiffHunkBg)
-		if selHunk && st.sel.line < 0 {
-			fill = th.C(tDiffSelected)
+	st.ids[at] = c.Next("head")
+	fill := th.C(tDiffHunkBg)
+	if selHunk && st.sel.line < 0 {
+		fill = th.C(tDiffSelected)
+	}
+	c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(26), Pad: ui.PadXY(14, 0), Gap: 10, Cross: ui.Center, Fill: fill}, func(c *ui.Ctx) {
+		q := th.C(tDiffExplain)
+		if widget.Clickable(c, "explain", ui.Style{W: ui.Px(18), H: ui.Px(18), Radius: 9, Stroke: q, Border: 1, Main: ui.Center, Cross: ui.Center,
+			Disabled: !x.h.Available(ExplainUnit, nil), Label: "Explain", Tooltip: "Explain this code (?)", Help: "files/diff#explain"}, func(c *ui.Ctx) {
+			c.Text("t", "?", ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10, Weight: typeset.Bold}, Color: q})
+		}).Clicked {
+			st.sel = at
+			if err := x.explain(st, nil); err != nil {
+				x.h.Log().Warn("diff", "err", err)
+			}
 		}
-		c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(26), Pad: ui.PadXY(14, 0), Gap: 10, Cross: ui.Center, Fill: fill}, func(c *ui.Ctx) {
-			q := th.C(tDiffExplain)
-			if widget.Clickable(c, "explain", ui.Style{W: ui.Px(18), H: ui.Px(18), Radius: 9, Stroke: q, Border: 1, Main: ui.Center, Cross: ui.Center,
-				Disabled: !x.h.Available(ExplainUnit, nil), Label: "Explain", Tooltip: "Explain this code (?)", Help: "files/diff#explain"}, func(c *ui.Ctx) {
-				c.Text("t", "?", ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10, Weight: typeset.Bold}, Color: q})
-			}).Clicked {
-				st.sel = at
-				if err := x.explain(st, nil); err != nil {
-					x.h.Log().Warn("diff", "err", err)
-				}
-			}
-			if widget.Clickable(c, "at", ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Flex(1), Cross: ui.Center, Role: ui.RoleListItem, Selected: selHunk,
-				Label: h.Header(), Help: "files/diff#hunks"}, func(c *ui.Ctx) {
-				c.Text("t", strings.TrimSpace(h.Header()+" "+h.fn), widget.MonoFont(11, th.C(theme.FgFaint)))
-			}).Clicked {
-				st.sel, st.focus = at, true
-			}
-			state, label := widget.CheckOff, "Mark reviewed"
-			if done {
-				state, label = widget.CheckOn, "Reviewed"
-			}
-			if widget.Check(c, "reviewed", state, widget.CheckOpts{Text: label, Help: "files/diff#review"}) {
-				st.sel = at
-				if err := x.reviewHunk(st, at); err != nil {
-					x.h.Log().Warn("diff", "err", err)
-				}
-			}
-		})
-		blocks := func(key any, line int) { reveal = append(reveal, lineBlocks(c, decor, key, line, false)...) }
-		oldBlocks := func(key any, line int) {
-			reveal = append(reveal, lineBlocks(c, decor, fmt.Sprint("old.", key), line, true)...)
+		if widget.Clickable(c, "at", ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Flex(1), Cross: ui.Center, Role: ui.RoleListItem, Selected: selHunk,
+			Label: h.Header(), Help: "files/diff#hunks"}, func(c *ui.Ctx) {
+			c.Text("t", strings.TrimSpace(h.Header()+" "+h.fn), widget.MonoFont(11, th.C(theme.FgFaint)))
+		}).Clicked {
+			st.sel, st.focus = at, true
 		}
-		if layout == "unified" {
-			for k, l := range h.Lines {
-				x.unifiedRow(c, st, at, k, h)
-				if l.New > 0 {
-					blocks(k, l.New)
-				} else if l.Op == '-' {
-					oldBlocks(k, l.Old)
-				}
-			}
-			return
+		state, label := widget.CheckOff, "Mark reviewed"
+		if done {
+			state, label = widget.CheckOn, "Reviewed"
 		}
-		for r, p := range splitPairs(h.Lines) {
-			x.splitRow(c, st, at, r, p, h)
-			if p[1] >= 0 {
-				blocks(r, h.Lines[p[1]].New)
-			}
-			if p[0] >= 0 && h.Lines[p[0]].Op == '-' {
-				oldBlocks(r, h.Lines[p[0]].Old)
+		if widget.Check(c, "reviewed", state, widget.CheckOpts{Text: label, Help: "files/diff#review"}) {
+			st.sel = at
+			if err := x.reviewHunk(st, at); err != nil {
+				x.h.Log().Warn("diff", "err", err)
 			}
 		}
 	})
-	return reveal
 }
 
 // lineBlocks draws the Block decorations of line (from 1) under it, the old file's line when old, and returns those
@@ -604,7 +640,7 @@ func (x *Diff) unifiedRow(c *ui.Ctx, st *diffState, at diffSel, k int, h diffHun
 				c.Text("t", string(l.Op), ui.TextStyle{Font: diffCodeFont, Color: edge})
 			}
 		})
-		diffCode(c, h.spans[k], h.marks[k], word, x.codeFit(st, at.file))
+		diffCode(c, h.code[k], word, x.codeFit(st, at.file))
 	})
 	x.lineClicked(st, me, in)
 }
@@ -689,7 +725,7 @@ func (x *Diff) splitRow(c *ui.Ctx, st *diffState, at diffSel, r int, p [2]int, h
 				n = l.Old
 			}
 			lineNo(c, "n", n)
-			diffCode(c, h.spans[i], h.marks[i], word, x.codeFit(st, at.file))
+			diffCode(c, h.code[i], word, x.codeFit(st, at.file))
 		})
 	}
 	label := ""

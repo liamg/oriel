@@ -9,7 +9,6 @@ import (
 	"github.com/liamg/oriel/gitx"
 	"github.com/liamg/oriel/internal/words"
 	"github.com/liamg/oriel/registry"
-	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
@@ -73,6 +72,7 @@ func hunkLast(h gitx.DiffHunk) (newLine, oldLine int) {
 type fileContext struct {
 	sig  string // the hunks it's for: another diff of the file starts over
 	gaps map[int][2]int
+	ver  int // counts what's shown changing, so the rows are made again
 }
 
 // context is file's hidden lines shown, started over when its hunks aren't those it was for.
@@ -104,6 +104,7 @@ func (fc *fileContext) show(g hiddenGap, dir string, n int) {
 		s[0] = g.size()
 	}
 	fc.gaps[g.i] = s
+	fc.ver++
 }
 
 // moreContext is diff.context.expand: {path}'s gap {gap} (0 above the first hunk) {dir} up, down or all, by {lines};
@@ -145,38 +146,6 @@ func (x *Diff) moreContext(st *diffState, a registry.Args) error {
 	return nil
 }
 
-// gapRows are a gap's lines that show, with an expander between them while any are hidden.
-func (x *Diff) gapRows(c *ui.Ctx, st *diffState, file string, d *diffFile, fc *fileContext, g hiddenGap, layout string,
-	decor map[int][]uireg.Decoration) (reveal []ui.ID) {
-	n := g.size()
-	if n <= 0 {
-		return nil
-	}
-	s := fc.gaps[g.i]
-	down, up := min(s[0], n), min(s[1], n)
-	lines := func(from, to int) {
-		if from > to {
-			return
-		}
-		spans := x.hiddenSpans(d, file, from, to)
-		for k := from; k <= to; k++ {
-			l := gitx.DiffLine{Op: ' ', Text: d.lines[k-1], New: k, Old: k + g.delta}
-			x.contextRow(c, st, file, l, spans[k-from], layout)
-			reveal = append(reveal, lineBlocks(c, decor, "c"+lineKey(l), k, false)...)
-		}
-	}
-	c.Column(fmt.Sprint("gap", g.i), ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) {
-		if down+up >= n {
-			lines(g.top, g.bottom)
-			return
-		}
-		lines(g.top, g.top+down-1)
-		x.expander(c, fc, g, g.top+down, g.bottom-up)
-		lines(g.bottom-up+1, g.bottom)
-	})
-	return reveal
-}
-
 // expander is the row standing for a gap's hidden lines lo to hi: its buttons show them, contextStep at a time from
 // the hunk above (↓) or below (↑), or all at once (↕) when that's no more.
 func (x *Diff) expander(c *ui.Ctx, fc *fileContext, g hiddenGap, lo, hi int) {
@@ -215,7 +184,7 @@ func (x *Diff) expander(c *ui.Ctx, fc *fileContext, g hiddenGap, lo, hi int) {
 }
 
 // contextRow is a line the diff hid, shown: the same on both sides, numbered on each.
-func (x *Diff) contextRow(c *ui.Ctx, st *diffState, file string, l gitx.DiffLine, spans []kit.Span, layout string) {
+func (x *Diff) contextRow(c *ui.Ctx, st *diffState, file string, l gitx.DiffLine, code []codePiece, layout string) {
 	h0, cross := x.rowFit()
 	fit := x.codeFit(st, file)
 	c.Row("c"+lineKey(l), ui.Style{W: ui.Flex(1), H: h0, Cross: cross, Role: ui.RoleListItem, Label: strings.TrimRight(l.Text, "\r\n")},
@@ -225,7 +194,7 @@ func (x *Diff) contextRow(c *ui.Ctx, st *diffState, file string, l gitx.DiffLine
 				lineNo(c, "o", l.Old)
 				lineNo(c, "n", l.New)
 				c.Box("sign", ui.Style{W: ui.Px(16), H: ui.Px(diffLineH)}, nil)
-				diffCode(c, spans, nil, render.Color{}, fit)
+				diffCode(c, code, render.Color{}, fit)
 				return
 			}
 			for _, side := range []struct {
@@ -238,7 +207,7 @@ func (x *Diff) contextRow(c *ui.Ctx, st *diffState, file string, l gitx.DiffLine
 				c.Row(side.key, ui.Style{W: ui.Flex(1), H: ui.Flex(1), Cross: cross, Clip: true}, func(c *ui.Ctx) {
 					c.Box("edge", ui.Style{W: ui.Px(2), H: ui.Flex(1)}, nil)
 					lineNo(c, "n", side.n)
-					diffCode(c, spans, nil, render.Color{}, fit)
+					diffCode(c, code, render.Color{}, fit)
 				})
 			}
 		})
@@ -247,28 +216,19 @@ func (x *Diff) contextRow(c *ui.Ctx, st *diffState, file string, l gitx.DiffLine
 // hiddenSpans are a file's highlights of lines it shows only when asked, new lines from 1, made off the loop.
 type hiddenSpans struct {
 	mu    sync.Mutex
-	spans map[int][]kit.Span
+	lines map[int][]codePiece
 	asked map[[2]int]bool
 }
 
-// hiddenSpans are new lines from to to of d by highlight: plain text until they're highlighted off the loop.
-func (x *Diff) hiddenSpans(d *diffFile, file string, from, to int) [][]kit.Span {
-	out := make([][]kit.Span, to-from+1)
+// hiddenLine is new line k of d, shown in the run from to to: plain text until the run is highlighted off the loop.
+func (x *Diff) hiddenLine(d *diffFile, file string, k, from, to int) []codePiece {
 	hs := d.hidden
 	hs.mu.Lock()
-	missing := false
-	for k := from; k <= to; k++ {
-		if s, ok := hs.spans[k]; ok {
-			out[k-from] = s
-			continue
-		}
-		missing = true
-		out[k-from] = []kit.Span{{Text: strings.TrimRight(d.lines[k-1], "\r\n")}}
-	}
-	ask := missing && d.styled && !hs.asked[[2]int{from, to}]
+	got, ok := hs.lines[k]
+	ask := !ok && d.styled && !hs.asked[[2]int{from, to}]
 	if ask {
 		if hs.asked == nil {
-			hs.asked, hs.spans = map[[2]int]bool{}, map[int][]kit.Span{}
+			hs.asked, hs.lines = map[[2]int]bool{}, map[int][]codePiece{}
 		}
 		hs.asked[[2]int{from, to}] = true
 	}
@@ -278,15 +238,27 @@ func (x *Diff) hiddenSpans(d *diffFile, file string, from, to int) [][]kit.Span 
 			hl := highlightRanges(x.h, file, d.newText, d.lines, [][2]int{{from - 1, to}})
 			hs.mu.Lock()
 			for k := from; k <= to; k++ {
+				spans := []kit.Span{{Text: strings.TrimRight(d.lines[k-1], "\r\n")}}
 				if hl != nil && hl[k-1] != nil {
-					hs.spans[k] = hl[k-1]
-				} else {
-					hs.spans[k] = out[k-from]
+					spans = hl[k-1]
 				}
+				hs.lines[k] = codePieces(spans, nil)
 			}
 			hs.mu.Unlock()
 			x.h.Redraw()
 		})
 	}
-	return out
+	if ok {
+		return got
+	}
+	plain := codePieces([]kit.Span{{Text: strings.TrimRight(d.lines[k-1], "\r\n")}}, nil)
+	if !d.styled {
+		hs.mu.Lock()
+		if hs.lines == nil {
+			hs.lines = map[int][]codePiece{}
+		}
+		hs.lines[k] = plain // never highlighted: kept as it is
+		hs.mu.Unlock()
+	}
+	return plain
 }
