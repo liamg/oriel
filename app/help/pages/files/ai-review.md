@@ -1,21 +1,24 @@
 ---
 id: files/ai-review
 covers: [diff.right.50-ai-review]
-related: [files/diff, agent/requests]
+related: [files/diff, agent/requests, agent/reviews]
 ---
 
-# AI review
+# Second opinion
 
-A review of the session's change by a short-lived agent, on the session agent's provider and model unless you pick
-another. The reviewer reads the change and the code around it and changes nothing; whatever else it asks to do
-is refused. Its findings show in the column at the diff's right, worst first.
+A review of the session's change by a second, short-lived agent: not the session's own agent, and by default on
+another signed-in provider, so the change isn't read twice by the model that wrote it. The reviewer reads the change
+and the code around it and changes nothing; whatever else it asks to do is refused. Its findings show in the column
+at the diff's right, worst first. In a PR review the diff's column is the review's own instead, listing the agent's
+comments with the second opinion's ([The Review column](agent/reviews#column)).
+
 
 ## Reviewer {#reviewer}
 
-The header names the reviewer and the commit the change was read from. **Review changes** runs a review
-(`review.ai.run`); once there's been one, **Re-review changes** reads only what changed since, committed or not, and
-tells the reviewer what it found before. The foot names the reviewer. `review.ai.provider` and `review.ai.model` pick
-it yourself.
+The header names the reviewer and the commit the change was read from. **Get a second opinion** asks for one
+(`review.ai.run`); once there's been one, **Ask again** reads only what changed since, committed or not, and tells the
+reviewer what it found before. The foot names the reviewer: another signed-in provider than the session agent's, at
+its default model, else the session agent itself. `review.ai.provider` and `review.ai.model` pick it yourself.
 
 ## Severity {#severity}
 
@@ -36,7 +39,7 @@ the session hasn't got offers **Add project** instead.
 ## Dismiss {#dismiss}
 
 **Dismiss** sets a finding aside; "n dismissed" shows them again, with **Restore**. A dismissed finding doesn't hold
-up the AI review check before the change ships.
+up the second opinion's check before the change ships.
 
 ## Prompt {#prompt}
 

@@ -99,36 +99,53 @@ func TestAIReviewRunsOnThePickedProvider(t *testing.T) {
 	}
 }
 
-// By default the reviewer is the session's own agent, on its model, even with another provider installed; a
-// request's model wins.
-func TestAIReviewRunsOnTheSessionAgent(t *testing.T) {
+// By default the reviewer is a second opinion: another signed-in provider, at its default model. A request that names
+// a model alone stays on the session agent's provider, whose model it is; with no other provider signed in, the
+// session's own agent reviews, on its model.
+func TestAIReviewIsASecondOpinion(t *testing.T) {
 	codex := &agenttest.Fake{Name: "codex", Started: make(chan *agenttest.FakeSession, 4), Offers: []agent.Model{{ID: "gpt-5", Default: true}}}
 	r := newRig(t, codex)
 	r.fake.Offers = []agent.Model{{ID: "m1", Default: true}, {ID: "m2"}}
 	id, _ := r.changed()
+	ended := func(n int) core.AIReview {
+		se := r.eventually(id, "the review to end", func(se core.SessionState) bool {
+			l, _ := se.LastAIReview()
+			return len(se.AIReviews) == n && !l.Running
+		})
+		l, _ := se.LastAIReview()
+		return l
+	}
 	if _, err := r.w.reviews.AIReview(context.Background(), hostapi.AIReviewReq{Session: id}); err != nil {
 		t.Fatal(err)
 	}
-	rv := reviewer(t, r.fake)
-	if rv.Spec.Model != "m1" {
-		t.Errorf("the reviewer runs on %q, want m1", rv.Spec.Model)
+	rv := reviewer(t, codex)
+	if rv.Spec.Model != "gpt-5" {
+		t.Errorf("the second opinion runs on %q, want gpt-5", rv.Spec.Model)
 	}
 	rv.Emit(agent.TurnEnd{})
-	se := r.eventually(id, "the review to end", func(se core.SessionState) bool { l, _ := se.LastAIReview(); return !l.Running })
-	if l, _ := se.LastAIReview(); l.Provider != "fake" || l.Model != "m1" {
+	if l := ended(1); l.Provider != "codex" || l.Model != "gpt-5" {
 		t.Errorf("the review: %+v", l)
 	}
+
 	if _, err := r.w.reviews.AIReview(context.Background(), hostapi.AIReviewReq{Session: id, Model: "m2", Full: true}); err != nil {
 		t.Fatal(err)
 	}
-	rv = reviewer(t, r.fake)
-	rv.Emit(agent.TurnEnd{})
-	se = r.eventually(id, "the second review to end", func(se core.SessionState) bool {
-		l, _ := se.LastAIReview()
-		return len(se.AIReviews) == 2 && !l.Running
-	})
-	if l, _ := se.LastAIReview(); l.Provider != "fake" || l.Model != "m2" {
+	reviewer(t, r.fake).Emit(agent.TurnEnd{})
+	if l := ended(2); l.Provider != "fake" || l.Model != "m2" {
 		t.Errorf("with a model asked for: %+v", l)
+	}
+
+	codex.SignIn(false)
+	if _, err := r.w.reviews.AIReview(context.Background(), hostapi.AIReviewReq{Session: id, Full: true}); err != nil {
+		t.Fatal(err)
+	}
+	rv = reviewer(t, r.fake)
+	if rv.Spec.Model != "m1" {
+		t.Errorf("with no other provider, the reviewer runs on %q, want m1", rv.Spec.Model)
+	}
+	rv.Emit(agent.TurnEnd{})
+	if l := ended(3); l.Provider != "fake" || l.Model != "m1" {
+		t.Errorf("with no other provider: %+v", l)
 	}
 }
 

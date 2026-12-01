@@ -475,7 +475,7 @@ func (x *Assistant) confirmReview(_ registry.Ctx, p registry.Args) (registry.Con
 	repo, num, _ := strings.Cut(key, "#")
 	c := registry.Confirmation{Title: "Start a review", Lead: "The assistant wants to start a review of this pull request:",
 		Rows: []registry.ConfirmRow{{Key: "repository", Value: repo}, {Key: "number", Value: "#" + num}, {Key: "link", Value: url, URL: url}},
-		Note: "A review session checks out its head read-only, and an AI review starts as it opens.", Line: "start a review of " + key}
+		Note: "A review session checks out its head read-only, and its agent starts reviewing as it opens.", Line: "start a review of " + key}
 	if s, ok := x.reviewOf(url); ok {
 		c.Title, c.Lead = "Open the review", "This pull request has a session already ("+kit.Label(s)+"): the assistant wants to open it."
 		c.Note, c.Line = "", "open the review of "+key
@@ -498,7 +498,7 @@ func (x *Assistant) toolReview(ctx registry.Ctx, p registry.Args) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return x.started(id, "started a review of "+key, "review · AI review starting"), nil
+	return x.started(id, "started a review of "+key, "review · the agent reviewing"), nil
 }
 
 // jobLine is a saved job as the assistant reads it.

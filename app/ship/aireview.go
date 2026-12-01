@@ -29,7 +29,8 @@ import (
 	"github.com/liamg/oriel/ui/widget"
 )
 
-// AIReviewView is the AI review's column at the diff's right: the findings of a review agent.
+// AIReviewView is the second opinion's column at the diff's right, in a session whose change is its own: the findings
+// of another agent that reads the change and changes nothing. A review session lists its comments in its own column.
 const AIReviewView = kit.DiffRight + "50-ai-review"
 
 var (
@@ -39,7 +40,7 @@ var (
 	tFindReviewer = theme.Declare("review.reviewer", "cyan")
 )
 
-// AIReview is the cross-model AI review: its commands, options and the diff's column.
+// AIReview is the second opinion, a cross-model review of a session's change: its commands, options and the diff's column.
 // Reviews run on the session host (hostapi.Host.AIReview); findings are session state.
 type AIReview struct {
 	kit.Disposer
@@ -59,10 +60,10 @@ func (x *AIReview) Activate(_ context.Context, h plugin.Host) error {
 	x.h = h
 	x.Add(h.Option(registry.OptionSpec{Name: "review.ai.provider", Type: registry.String, Choices: kit.ProviderChoices(h), Default: "auto",
 		Scopes: registry.ScopeUser,
-		Help:   "The provider AI reviews run on, by name; auto, the session agent's."}))
+		Help:   "The provider a second opinion comes from, by name; auto, another signed-in provider than the session agent's, else its own."}))
 	x.Add(h.Option(registry.OptionSpec{Name: "review.ai.model", Type: registry.String, Default: "default", Choices: func() []string { return []string{"default"} },
-		Scopes: registry.ScopeUser, Help: "The model AI reviews run on: default, the session agent's (or the picked provider's default); or a model's name."}))
-	x.Add(h.Contribute(registry.ShipGate{Name: "ai-review", Title: "AI review", Order: 60, Check: x.shipGate}))
+		Scopes: registry.ScopeUser, Help: "The model a second opinion runs on: default, its provider's (the session agent's own, on its provider); or a model's name, on the session agent's provider unless one is picked."}))
+	x.Add(h.Contribute(registry.ShipGate{Name: "ai-review", Title: "Second opinion", Order: 60, Check: x.shipGate}))
 	for _, c := range x.commands() {
 		x.Add(h.Command(c))
 	}
@@ -89,18 +90,18 @@ func (x *AIReview) commands() []registry.Command {
 		}
 	}
 	return []registry.Command{
-		{ID: "review.ai.run", Grant: string(plugin.CapAgentPrompt), Title: "AI review the change of session {id} (the one in front by default): what changed since the last review, or all of it with {full}",
+		{ID: "review.ai.run", Grant: string(plugin.CapAgentPrompt), Title: "Get a second opinion on the change of session {id} (the one in front by default): another agent reads what changed since the last one, or all of it with {full}",
 			Available: has, Args: []registry.Arg{registry.BoolArg("full"), registry.StringArg("id")}, Run: func(_ registry.Ctx, a registry.Args) error { return x.run(a) }},
-		{ID: "review.ai.thread.new", Grant: string(plugin.CapAgentPrompt), Title: "Turn the AI review's {finding} into a thread on its line, for the session's agent to answer", Available: has,
+		{ID: "review.ai.thread.new", Grant: string(plugin.CapAgentPrompt), Title: "Turn the second opinion's {finding} into a thread on its line, for the session's agent to answer", Available: has,
 			Args: []registry.Arg{registry.StringArg("finding"), registry.StringArg("id")}, Run: finding(func(ctx context.Context, se core.SessionState, f core.Finding, _ registry.Args) error {
 				return x.thread(ctx, se, f, false)
 			})},
-		{ID: "review.ai.fix", Grant: string(plugin.CapAgentPrompt), Title: "Ask the session's agent to fix the AI review's {finding}, in a thread on its line", Available: has,
+		{ID: "review.ai.fix", Grant: string(plugin.CapAgentPrompt), Title: "Ask the session's agent to fix the second opinion's {finding}, in a thread on its line", Available: has,
 			When: core.OwnsChanges,
 			Args: []registry.Arg{registry.StringArg("finding"), registry.StringArg("id")}, Run: finding(func(ctx context.Context, se core.SessionState, f core.Finding, _ registry.Args) error {
 				return x.thread(ctx, se, f, true)
 			})},
-		{ID: "review.ai.dismiss", Grant: registry.Open, Title: "Dismiss the AI review's {finding}, or bring it back with {dismissed} false", Available: has,
+		{ID: "review.ai.dismiss", Grant: registry.Open, Title: "Dismiss the second opinion's {finding}, or bring it back with {dismissed} false", Available: has,
 			Args: []registry.Arg{registry.AnyArg("dismissed"), registry.StringArg("finding"), registry.StringArg("id")}, Run: finding(func(_ context.Context, se core.SessionState, f core.Finding, a registry.Args) error {
 				f.Dismissed = true
 				if v, ok := a["dismissed"].(bool); ok {
@@ -108,21 +109,21 @@ func (x *AIReview) commands() []registry.Command {
 				}
 				return x.setFinding(se, f)
 			})},
-		{ID: "review.ai.project.add", Grant: string(plugin.CapSessionControl), Title: "Add the repo the AI review's {finding} is about to the session", Available: has,
+		{ID: "review.ai.project.add", Grant: string(plugin.CapSessionControl), Title: "Add the repo the second opinion's {finding} is about to the session", Available: has,
 			Args: []registry.Arg{registry.StringArg("finding"), registry.StringArg("id")}, Run: finding(func(ctx context.Context, se core.SessionState, f core.Finding, _ registry.Args) error {
 				if f.Repo == "" {
 					return errors.New("the finding names no other repo")
 				}
 				return x.h.Run(ctx, "session.repo.add", registry.Args{"id": string(se.ID), "repo": f.Repo})
 			})},
-		{ID: "review.ai.open", Grant: registry.Open, Title: "Show the AI review's {finding} at its line in the diff",
+		{ID: "review.ai.open", Grant: registry.Open, Title: "Show the second opinion's {finding} at its line in the diff",
 			Args: []registry.Arg{registry.StringArg("finding"), registry.StringArg("id")}, Run: finding(func(ctx context.Context, se core.SessionState, f core.Finding, _ registry.Args) error {
 				if f.File == "" {
 					return errors.New("the finding names no file")
 				}
 				return x.h.Run(ctx, "diff.open", kit.DiffArgs(se, f.Project, f.File, f.Line))
 			})},
-		{ID: "review.ai.filter", Grant: registry.Open, Title: "Show only the AI review's findings of {severity}, or all of them again",
+		{ID: "review.ai.filter", Grant: registry.Open, Title: "Show only the second opinion's findings of {severity}, or all of them again",
 			Args: []registry.Arg{registry.StringArg("severity")}, Run: func(_ registry.Ctx, a registry.Args) error {
 				s := a.String("severity")
 				if s == x.filter {
@@ -131,9 +132,9 @@ func (x *AIReview) commands() []registry.Command {
 				x.filter = s
 				return nil
 			}},
-		{ID: "review.ai.dismissed.toggle", Grant: registry.Open, Title: "Show or hide the AI review's dismissed findings",
+		{ID: "review.ai.dismissed.toggle", Grant: registry.Open, Title: "Show or hide the second opinion's dismissed findings",
 			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { x.dismissed = !x.dismissed; return nil }},
-		{ID: "review.ai.prompt.edit", Grant: registry.Open, Title: "Edit the AI review's prompt: your agents/ai-review.md, made from the built-in one the first time",
+		{ID: "review.ai.prompt.edit", Grant: registry.Open, Title: "Edit the second opinion's prompt: your agents/ai-review.md, made from the built-in one the first time",
 			Args: registry.NoArgs, Run: func(ctx registry.Ctx, _ registry.Args) error {
 				path := x.promptPath()
 				if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
@@ -163,8 +164,8 @@ func (v aiReviewView) Build(vc uireg.ViewCtx) ui.Node {
 }
 
 func (v aiReviewView) Shown(root string) bool {
-	_, _, ok := kit.SessionAt(v.x.h.State(), root)
-	return ok
+	se, _, ok := kit.SessionAt(v.x.h.State(), root)
+	return ok && registry.Can(v.x.h, se.Kind, core.OwnsChanges)
 }
 
 // promptPath is the user's own AI review prompt, which overrides the built-in pack.
@@ -219,7 +220,7 @@ func (x *AIReview) run(a registry.Args) error {
 		x.h.Do(func() { delete(x.asked, se.ID) })
 		x.h.Redraw()
 		if err != nil {
-			x.h.Notify(core.Notice{ID: "review.ai", Severity: core.SevError, Text: "AI review: " + err.Error()})
+			x.h.Notify(core.Notice{ID: "review.ai", Severity: core.SevError, Text: "Second opinion: " + err.Error()})
 		}
 	})
 	return nil
@@ -243,9 +244,9 @@ func (x *AIReview) thread(ctx context.Context, se core.SessionState, f core.Find
 	if f.Thread != "" {
 		return x.h.Run(ctx, "request.open", registry.Args{"thread": string(f.Thread)})
 	}
-	who := "An AI review"
+	who := "A second opinion"
 	if r, ok := reviewOf(se, f); ok {
-		who = "An AI review by " + reviewerLabel(r)
+		who = "A second opinion from " + reviewerLabel(r)
 	}
 	kind := f.Severity
 	if f.Category != "" {
@@ -313,9 +314,9 @@ func (x *AIReview) view(c *ui.Ctx, root string, width float32) {
 	th := c.Theme()
 	se, _, inSession := kit.SessionAt(x.h.State(), root)
 	last, reviewed := se.LastAIReview()
-	c.Column("ai-review", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Role: ui.RoleRegion, Label: "AI review", Help: findHelp}, func(c *ui.Ctx) {
+	c.Column("ai-review", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Role: ui.RoleRegion, Label: "Second opinion", Help: findHelp}, func(c *ui.Ctx) {
 		c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(32), Pad: ui.PadXY(12, 0), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-			c.Text("k", "AI REVIEW", widget.KickerFont(th.C(theme.FgFaint)))
+			c.Text("k", "SECOND OPINION", widget.KickerFont(th.C(theme.FgFaint)))
 			if reviewed {
 				widget.Chip(c, "who", reviewerLabel(last), th.C(tFindReviewer), findHelp+"#reviewer")
 			}
@@ -370,11 +371,11 @@ func (x *AIReview) view(c *ui.Ctx, root string, width float32) {
 			note := ""
 			switch {
 			case !inSession:
-				note = "AI review runs in a session: this repo isn't one's."
+				note = "A second opinion is on a session's change: this repo isn't one's."
 			case reviewed && last.Running:
 				note = services.ProviderTitle(x.h, last.Provider) + " is reviewing the change…"
 			case !reviewed:
-				note = "No AI review yet. Review changes asks an agent to read this change."
+				note = "No second opinion yet. Get one asks another agent to read this change; it changes nothing."
 			case last.Error != "":
 				note = "The review failed: " + last.Error
 			case len(se.Findings) == 0:
@@ -394,16 +395,16 @@ func (x *AIReview) view(c *ui.Ctx, root string, width float32) {
 			c.Row("who", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 				c.Text("k", "REVIEWER", widget.KickerFont(th.C(theme.FgFaint)))
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-				what := "the session's agent"
+				what := "another agent, if one's signed in"
 				if v, ok := registry.Option[string](x.h.Options(), "review.ai.provider", registry.At{}); ok && v != "auto" {
 					what = services.ProviderTitle(x.h, v)
 				}
 				c.Text("what", what, widget.MonoFont(10, th.C(theme.FgGhost)))
 			})
 			c.Row("acts", ui.Style{Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-				label := "Review changes"
+				label := "Get a second opinion"
 				if reviewed {
-					label = "Re-review changes"
+					label = "Ask again"
 				}
 				args := registry.Args{"id": string(se.ID)}
 				if widget.Button(c, "run", label, widget.ButtonOpts{Help: findHelp + "#reviewer", Busy: last.Running || x.asked[se.ID], BusyLabel: "Reviewing",
@@ -499,7 +500,7 @@ func (x *AIReview) card(c *ui.Ctx, se core.SessionState, f core.Finding, width f
 	})
 }
 
-// shipGate is the AI review as a "before this ships" gate: up to you until one runs, then met once every high and
+// shipGate is the second opinion as a "before this ships" gate: up to you until one runs, then met once every high and
 // critical finding is dealt with.
 func (x *AIReview) shipGate(id string) registry.Gate {
 	se, ok := x.h.Session(core.SessionID(id))

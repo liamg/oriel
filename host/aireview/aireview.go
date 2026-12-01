@@ -63,7 +63,8 @@ func (x *Reviews) Settle(se core.SessionState) {
 	}
 }
 
-// AIReview reviews a session's change on the session agent's provider and model unless the request picks one. The
+// AIReview gets a second opinion on a session's change: from another provider than the session agent's unless the
+// request picks one (reviewer). The
 // reviewer is a short-lived session of the provider on the ai-review pack, which reads but changes nothing, and reports each finding
 // with its finding tool. It runs in the background; its findings are session events as they come.
 func (x *Reviews) AIReview(ctx context.Context, r hostapi.AIReviewReq) (_ string, err error) {
@@ -182,8 +183,10 @@ func changeOf(ctx context.Context, se core.SessionState, rv *core.AIReview, last
 	return change.String(), nil
 }
 
-// reviewer is the provider and model that review a session's change: the request's, else the session agent's.
-// A session with no agent is reviewed by the first signed-in provider at its default model.
+// reviewer is the provider and model that review a session's change: the request's; else, for a second opinion,
+// another signed-in provider at its default model; else the session agent's. A request that names a model alone
+// stays on the session agent's provider, whose model it is. A session with no agent is reviewed by the first
+// signed-in provider at its default model.
 func (x *Reviews) reviewer(ctx context.Context, se core.SessionState, r hostapi.AIReviewReq) (agent.Provider, string, error) {
 	if r.Provider != "" {
 		p, ok := x.deps.Providers.Get(r.Provider)
@@ -192,13 +195,16 @@ func (x *Reviews) reviewer(ctx context.Context, se core.SessionState, r hostapi.
 		}
 		return p, cmp.Or(r.Model, hostcore.DefaultModel(ctx, p)), nil
 	}
-	if p, ok := x.deps.Providers.Get(se.Agent.Provider); ok {
-		return p, cmp.Or(r.Model, x.authorModel(ctx, se)), nil
-	}
-	for _, p := range x.deps.Providers.List() {
-		if !x.deps.SignedOut(p.ID()) && hostcore.SignedIn(ctx, p) {
-			return p, cmp.Or(r.Model, hostcore.DefaultModel(ctx, p)), nil
+	own, hasOwn := x.deps.Providers.Get(se.Agent.Provider)
+	if r.Model == "" || !hasOwn {
+		for _, p := range x.deps.Providers.List() {
+			if p.ID() != se.Agent.Provider && !x.deps.SignedOut(p.ID()) && hostcore.SignedIn(ctx, p) {
+				return p, cmp.Or(r.Model, hostcore.DefaultModel(ctx, p)), nil
+			}
 		}
+	}
+	if hasOwn {
+		return own, cmp.Or(r.Model, x.authorModel(ctx, se)), nil
 	}
 	return nil, "", errors.New("no agent provider is installed and signed in to review with")
 }

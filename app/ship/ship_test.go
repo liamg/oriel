@@ -37,7 +37,7 @@ func TestShipFlow(t *testing.T) {
 		f := s.Text()
 		return strings.Contains(f, "SHIP") && strings.Contains(f, "search-api") && strings.Contains(f, "web-dashboard") && strings.Contains(f, "BEFORE THIS SHIPS")
 	})
-	s.WantFrame("ENG-2231", "Plan approved", "All threads resolved", "1 open", "Tests ran this session", "AI review", "optional", "MERGE ORDER", "TICKET")
+	s.WantFrame("ENG-2231", "Plan approved", "All threads resolved", "1 open", "Tests ran this session", "Second opinion", "optional", "MERGE ORDER", "TICKET")
 
 	// Uncommitted: the agent's draft fills the commit box; a file left out stays uncommitted.
 	writeFiles(t, apiDir, map[string]string{

@@ -50,7 +50,7 @@ func above(f headless.Frame, a, b string) bool {
 func TestAIReviewColumn(t *testing.T) {
 	r, _, codex, _ := apptest.ReviewWindow(t)
 	base := strings.TrimSpace(rig.Git(t, r.ProjectDir(r.Session), "rev-parse", "--short", "HEAD"))
-	r.ClickText("Review changes")
+	r.ClickText("Get a second opinion")
 	rv := waitReviewer(t, codex)
 	if !strings.Contains(rv.Spec.Prompt, "+\tt := scaled.Truncate(0)") {
 		t.Errorf("the reviewer wasn't given the change:\n%s", rv.Spec.Prompt)
@@ -71,7 +71,7 @@ func TestAIReviewColumn(t *testing.T) {
 	f := r.Latest("the findings", func(f headless.Frame) bool {
 		return apptest.HasAll(f.Text(), "CODEX · GPT-5", "since "+base, "1 HIGH", "2 MED", "1 LOW", "HIGH", "CORRECTNESS",
 			"Historic invoices re-rounded", "regenerate", "billing/invoice.go:118", "Regenerate()", "No test for BHD (3 dp) ties", "round_test.go:31",
-			"Exported signature change", "Add project", "→ Thread", "Fix", "Dismiss", "Re-review changes")
+			"Exported signature change", "Add project", "→ Thread", "Fix", "Dismiss", "Ask again")
 	})
 	if !above(f, "Historic invoices re-rounded", "No test for BHD (3 dp) ties") ||
 		!above(f, "Exported signature change", "Magic number 2 for default precision") {
@@ -85,7 +85,7 @@ func TestAIReviewColumn(t *testing.T) {
 // The severity chips filter the cards, Dismiss sets one aside behind "n dismissed", and Restore brings it back.
 func TestAIReviewFilterAndDismiss(t *testing.T) {
 	r, _, codex, _ := apptest.ReviewWindow(t)
-	r.ClickText("Review changes")
+	r.ClickText("Get a second opinion")
 	rv := waitReviewer(t, codex)
 	rv.Call(t, "finding", map[string]any{"severity": "high", "title": "Historic invoices re-rounded", "file": "round.go", "line": 8})
 	rv.Call(t, "finding", map[string]any{"severity": "low", "title": "Magic number 2", "file": "round.go", "line": 9})
@@ -122,7 +122,7 @@ func TestAIReviewFilterAndDismiss(t *testing.T) {
 // to fix one; the card then links to its thread. A finding's place selects its line in the diff.
 func TestAIReviewFindingToThreadAndFix(t *testing.T) {
 	r, a, codex, _ := apptest.ReviewWindow(t)
-	r.ClickText("Review changes")
+	r.ClickText("Get a second opinion")
 	rv := waitReviewer(t, codex)
 	rv.Call(t, "finding", map[string]any{"severity": "high", "category": "correctness", "title": "Negative ties round the wrong way",
 		"file": "round.go", "line": 8, "body": "Truncate goes toward zero."})
@@ -136,7 +136,7 @@ func TestAIReviewFindingToThreadAndFix(t *testing.T) {
 	})
 	r.ClickText("→ Thread")
 	in := a.WaitSent(t)
-	for _, want := range []string{"round.go:8", "An AI review by codex · gpt-5 found (high, correctness): **Negative ties round the wrong way**",
+	for _, want := range []string{"round.go:8", "A second opinion from codex · gpt-5 found (high, correctness): **Negative ties round the wrong way**",
 		"Truncate goes toward zero.", "Is it right?"} {
 		if !strings.Contains(in.Text, want) {
 			t.Errorf("the agent got no %q:\n%s", want, in.Text)
@@ -177,7 +177,7 @@ func TestAIReviewAddProject(t *testing.T) {
 	if _, err := lw.W.AddRepoPath(context.Background(), other); err != nil {
 		t.Fatal(err)
 	}
-	r.ClickText("Review changes")
+	r.ClickText("Get a second opinion")
 	rv := waitReviewer(t, codex)
 	rv.Call(t, "finding", map[string]any{"severity": "medium", "category": "api", "title": "Exported signature change", "file": "round.go",
 		"line": 12, "repo": "billing-ui"})
@@ -191,13 +191,13 @@ func TestAIReviewAddProject(t *testing.T) {
 }
 
 // Prompt… opens the reviewer's instructions as a file of the user's, made from the built-in pack, and the next
-// review runs on what was saved; Re-review changes reads only what changed since the last review.
+// review runs on what was saved; Ask again reads only what changed since the last review.
 func TestAIReviewPromptAndReReview(t *testing.T) {
 	r, _, codex, _ := apptest.ReviewWindow(t)
-	r.ClickText("Review changes")
+	r.ClickText("Get a second opinion")
 	rv := waitReviewer(t, codex)
 	rv.Emit(agent.TurnEnd{})
-	r.WaitFrame("the review done", func(s string) bool { return apptest.HasAll(s, "No findings.", "Re-review changes") })
+	r.WaitFrame("the review done", func(s string) bool { return apptest.HasAll(s, "No findings.", "Ask again") })
 	r.ClickText("Prompt…")
 	r.WaitText("# AI review")
 	var path string
@@ -293,13 +293,13 @@ func hasRepo(se core.SessionState, repo string) bool {
 	})
 }
 
-// Review changes is busy from the click: a second click doesn't ask for a second review.
+// Get a second opinion is busy from the click: a second click doesn't ask for a second review.
 func TestAIReviewButtonBusyFromTheClick(t *testing.T) {
 	r, _, codex, _ := apptest.ReviewWindow(t)
 	var at render.Point
-	r.Latest("Review changes", func(f headless.Frame) bool {
+	r.Latest("Get a second opinion", func(f headless.Frame) bool {
 		for _, op := range f.Ops {
-			if op.Kind == render.OpGlyphs && op.Run.Text == "Review changes" {
+			if op.Kind == render.OpGlyphs && op.Run.Text == "Get a second opinion" {
 				at = render.Point{X: op.At.X + op.Run.Advance/2, Y: op.At.Y - op.Run.Ascent/2}
 				return true
 			}

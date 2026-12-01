@@ -764,8 +764,8 @@ func ReviewWindow(t *testing.T) (*Window, *agenttest.FakeSession, *agenttest.Fak
 	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir}) }); err != nil {
 		t.Fatal(err)
 	}
-	r.WaitFrame("the diff with the AI review column", func(s string) bool {
-		return HasAll(s, "func roundHalfEven", "AI REVIEW", "No AI review yet.", "REVIEWER", "Codex", "Review changes", "Prompt…")
+	r.WaitFrame("the diff with the second opinion's column", func(s string) bool {
+		return HasAll(s, "func roundHalfEven", "SECOND OPINION", "No second opinion yet.", "REVIEWER", "Codex", "Get a second opinion", "Prompt…")
 	})
 	return r, a, codex, lw
 }

@@ -77,7 +77,7 @@ func WindowNow(h plugin.Host) time.Time {
 }
 
 // The diff's view prefixes: DiffSide views beside the changed files (authorship), DiffRight views in a column at the
-// right (an AI review's findings).
+// right (a second opinion's findings, a review session's comments).
 const (
 	DiffSide  = "diff.side."
 	DiffRight = "diff.right."

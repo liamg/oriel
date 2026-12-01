@@ -18,7 +18,7 @@ right. `esc` or **Close** closes it.
 ## The list {#list}
 
 **Style** (the coding style), **Explain** (the explain request and the walkthrough format), **Verify** (the
-quiz's questions and its grading), **Drafts** (asking for a commit message or pull request again), **Session packs** (one per kind of session, and the AI review's), **Pack parts**
+quiz's questions and its grading), **Drafts** (asking for a commit message or pull request again), **Session packs** (one per kind of session, and the second opinion's), **Pack parts**
 (the sections packs pull in with an `<!-- include: name -->` line). `j`/`k` move. A prompt you changed says
 **yours**.
 
