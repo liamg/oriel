@@ -121,6 +121,7 @@ func (x *PRReview) Activate(_ context.Context, h plugin.Host) error {
 	x.fetching, x.saved = map[core.SessionID]bool{}, map[core.SessionID]int{}
 	x.drafts, x.asking, x.heard = map[core.SessionID]*core.ReviewDraft{}, map[core.SessionID]bool{}, map[core.SessionID]int{}
 	x.contributeKind()
+	x.Add(h.Contribute(x.pullRequestTool()))
 	for _, o := range x.options() {
 		x.Add(h.Option(o))
 	}

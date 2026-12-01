@@ -67,7 +67,8 @@ A session whose agent runs on your machine has its directories only: no sandbox,
 Beside its provider's own, a session's agent has Oriel's tools, as `mcp__oriel__…`: `reply`, `thread`,
 `comment` and `ask` (a question in a thread, which waits for your answer) for threads, `task_add`, `task_update` and `tasks` for the Tasks rail, `projects` to list the session's
 projects, `repos` and `add_project` to bring another repo in, `commit_draft` and `pr_draft` for the Ship page's
-drafts, and `test_run` to run tests as evidence. Plugins add more (language servers' lookups, a tracker's tickets).
+drafts, and `test_run` to run tests as evidence. `ticket` reads a ticket from your trackers by its key and
+`pull_request` a pull request from your code hosts by its URL. Plugins add more (language servers' lookups).
 
 In a session with branches of its own, `rename_branch` renames a project's branch and `new_branch` starts a fresh one
 off the default branch, so the agent never creates or switches branches with git: Oriel pushes only the session's
