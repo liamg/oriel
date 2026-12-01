@@ -125,6 +125,7 @@ type diffState struct {
 	pan     []diffPan                  // sideways scrolls asked for, for the next frame
 	ctx     map[string]*fileContext    // each file's hidden lines shown
 	rows    map[string]*fileRows       // each file's rows, as last made
+	last    *diffList                  // the files' rows as one list, as last made
 	codeW   float32                    // the width a line's code had last frame
 }
 

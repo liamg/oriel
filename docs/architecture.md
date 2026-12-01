@@ -284,6 +284,8 @@ agent that loses its sign-in is started once again on the host's, handed over af
     `ScrollWith`; a chip that must stay whole is `Keep`. A view's scrolling list that should come back where it was
     after a tab in front of it names a `KeepScroll` key of its own (the diff's lists do): a node's state otherwise
     goes in the first frame it isn't built.
+  - A long list is `Ctx.Items`, which builds only the items in view. One whose items change seldom names a `Rev` that
+    changes with them (the diff's rows do), so a frame costs the items in view, not every item.
   - Text selects and copies by default: a drag, a double click (a word) or a triple click (a node's text), then the
     platform's copy key. A selection stays in the nearest `Selectable` box, else the nearest that scrolls or floats,
     else the window. Controls, menus and popovers never select, and `NoSelect` opts a box out. A box that takes focus or

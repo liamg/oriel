@@ -1,6 +1,7 @@
 package gitui
 
 import (
+	"maps"
 	"sort"
 
 	"github.com/liamg/oriel/gitx"
@@ -217,12 +218,27 @@ func (l *diffList) key(i int) any {
 // id is the id item i's column has in the list body.
 func (l *diffList) id(body ui.ID, i int) ui.ID { return ui.Child(body, l.key(i)) }
 
-// list is the diff's files' rows for layout, with st.order, st.lines and st.hunks made from what the files hold, not
-// from what was built: the hunks' order holds whether or not they're in view.
+// list is the diff's files' rows for layout: the last frame's while no file's rows changed, so the list keeps its
+// keys and heights (ItemsOpts.Rev). Made again, it makes st.order, st.lines and st.hunks from what the files hold,
+// not from what was built: the hunks' order holds whether or not they're in view.
 func (st *diffState) list(layout string) *diffList {
+	rows := make([]*fileRows, len(st.files))
+	same := st.last != nil && len(st.last.files) == len(st.files)
+	for i, f := range st.files {
+		rows[i] = st.rowsOf(f, layout)
+		same = same && st.last.files[i] == rows[i] && st.last.paths[i] == f.Path
+	}
+	if same {
+		return st.last
+	}
+	if st.before == nil {
+		st.before = map[string][]diffHunk{}
+	}
+	maps.Copy(st.before, st.hunks)
+	st.order, st.lines, st.hunks = nil, map[diffSel]int{}, map[string][]diffHunk{}
 	l := &diffList{}
-	for _, f := range st.files {
-		fr := st.rowsOf(f, layout)
+	for i, f := range st.files {
+		fr := rows[i]
 		l.files, l.paths, l.start = append(l.files, fr), append(l.paths, f.Path), append(l.start, l.n)
 		l.n += len(fr.rows)
 		if fr.d != nil {
@@ -241,5 +257,6 @@ func (st *diffState) list(layout string) *diffList {
 			st.lines[at] = len(h.Lines)
 		}
 	}
+	st.last = l
 	return l
 }

@@ -2,7 +2,6 @@ package gitui
 
 import (
 	"fmt"
-	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -248,11 +247,10 @@ func (x *Diff) body(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, gs *gitx.State, 
 		c.RequestFocus(bodyID)
 		st.focus = false
 	}
-	if st.before == nil {
-		st.before = map[string][]diffHunk{}
+	clear(st.ids)
+	if st.ids == nil {
+		st.ids = map[diffSel]ui.ID{}
 	}
-	maps.Copy(st.before, st.hunks)
-	st.order, st.lines, st.ids, st.hunks = nil, map[diffSel]int{}, map[diffSel]ui.ID{}, map[string][]diffHunk{}
 	layout := x.layout()
 	if len(st.files) == 0 {
 		base := "its base"
@@ -269,7 +267,7 @@ func (x *Diff) body(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, gs *gitx.State, 
 	var reveal []ui.ID
 	decor := map[string]map[int][]uireg.Decoration{}
 	c.Items("files", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Clip: true, Focusable: true, DefaultFocus: true, KeyMode: DiffKeyMode, Role: ui.RoleList, Label: "Changes",
-		Help: "files/diff#hunks", KeepScroll: diffScroll{st, "files"}}, l.n, ui.ItemsOpts{Estimate: diffLineH, Key: l.key, Reveal: at},
+		Help: "files/diff#hunks", KeepScroll: diffScroll{st, "files"}}, l.n, ui.ItemsOpts{Estimate: diffLineH, Key: l.key, Reveal: at, Rev: l},
 		func(c *ui.Ctx, i int) {
 			f, r := l.at(i)
 			reveal = append(reveal, x.row(c, st, st.files[f], l.files[f], r, layout, decor)...)

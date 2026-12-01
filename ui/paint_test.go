@@ -269,3 +269,46 @@ func TestItemsEndLetsGoWhenScrolled(t *testing.T) {
 		t.Errorf("built %v at 400", built)
 	}
 }
+
+// Items with a Rev that holds keeps its items' keys and heights between frames: a frame asks for none of the keys
+// again, yet lays out the items in view where they were, and scrolls to one by its height as built.
+func TestItemsWithARevDoesNoWorkPerItem(t *testing.T) {
+	u := newUI()
+	size := render.Point{X: 200, Y: 300}
+	id := childID(0, "items")
+	const n = 100_000
+	keys, rev, reveal := 0, any(1), -1
+	var built []int
+	build := func(c *Ctx) {
+		c.Items("items", Style{W: Flex(1), H: Px(100)}, n, ItemsOpts{Estimate: 15, Reveal: reveal, Rev: rev,
+			Key: func(i int) any { keys++; return i }}, func(c *Ctx, i int) {
+			built = append(built, i)
+			c.Box("b", Style{W: Flex(1), H: Px(float32(i%3+1) * 10)}, nil)
+		})
+	}
+	for range 3 {
+		u.Layout(size, build)
+	}
+	keys, built = 0, nil
+	u.Layout(size, build)
+	if keys > 50 {
+		t.Errorf("a frame with the same Rev asked for %d keys of %d items", keys, n)
+	}
+	if want := []int{0, 1, 2, 3, 4, 5}; !slices.Equal(built, want) {
+		t.Errorf("built %v, want %v", built, want)
+	}
+	reveal = 9_000
+	u.Layout(size, build)
+	reveal = -1
+	u.Layout(size, build)
+	r, ok := u.Rect(childID(id, 9_000))
+	box, _ := u.Rect(id)
+	if !ok || r.Min.Y < box.Min.Y || r.Max.Y > box.Max.Y {
+		t.Errorf("item 9000 at %v (laid %v), the column at %v", r, ok, box)
+	}
+	rev, keys = 2, 0
+	u.Layout(size, build)
+	if keys < n {
+		t.Errorf("a new Rev asked for %d keys; want every item's again", keys)
+	}
+}
