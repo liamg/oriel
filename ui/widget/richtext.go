@@ -15,9 +15,10 @@ var (
 	tStrikeFg   = theme.Declare("text.strike.fg", "mix(red, fg.faint, 35%)")
 )
 
-// Span is a run of a Rich paragraph: plain, bold, inline code, or struck through (text an edit took out).
+// Span is a run of a Rich paragraph: plain, bold, inline code, struck through (text an edit took out), or a link.
 type Span struct {
 	Text   string
+	Link   string // the address a click opens (Links), drawn in the link colour, underlined
 	Code   bool
 	Bold   bool
 	Italic bool
@@ -85,6 +86,9 @@ func richMeasure(c *ui.Ctx, spans []Span, base ui.TextStyle, o RichOpts) richLay
 		}
 		if s.Strike {
 			st.Color = struck.Color
+		}
+		if s.Link != "" && !s.Code {
+			st.Color = col(c, tLink)
 		}
 		return st
 	}
@@ -258,7 +262,9 @@ func (r *richLine) flush(c *ui.Ctx) {
 		return
 	}
 	st, s := r.l.style(r.cur), r.run.String()
-	if r.cur.Strike {
+	if r.cur.Link != "" {
+		r.link(c, s, st)
+	} else if r.cur.Strike {
 		c.Box(r.n, ui.Style{}, func(c *ui.Ctx) {
 			r.text(c, "t", s, st)
 			strike(c, s, st, .55)
@@ -268,6 +274,30 @@ func (r *richLine) flush(c *ui.Ctx) {
 	}
 	r.n++
 	r.run.Reset()
+}
+
+// link draws a link's words, underlined; a click opens it.
+func (r *richLine) link(c *ui.Ctx, s string, st ui.TextStyle) {
+	id := c.Next(r.n)
+	in := c.Interaction(id)
+	passOn(c, id, in.Keys, activates)
+	url := r.cur.Link
+	c.Box(r.n, ui.Style{Focusable: true, Cursor: render.CursorPointer, KeyMode: "button", Role: ui.RoleLink, Label: s, Tooltip: url}, func(c *ui.Ctx) {
+		r.text(c, "t", s, st)
+		underline := st
+		underline.Color = alpha(st.Color, .7)
+		strike(c, s, underline, .95)
+	})
+	if in.Clicked || pressedKey(in.Keys) {
+		if l, ok := ui.Service[Links](c); ok {
+			l.OpenLink(url)
+		}
+	}
+}
+
+// Links opens the addresses of links in text (a Rich Span's Link): the window's browser, as the app provides it.
+type Links interface {
+	OpenLink(url string)
 }
 
 // code draws a code span on its tint, or its tone's.

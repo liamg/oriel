@@ -36,6 +36,7 @@ import (
 	"github.com/liamg/oriel/search"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
+	"github.com/liamg/oriel/ui/widget"
 )
 
 // The views the window is made of. Each is an ordinary view: override one to replace that part of the screen.
@@ -434,6 +435,7 @@ func (sh *shell) provide(u *ui.UI) {
 	ui.Provide[registry.Registry](u, sh.cfg.Registry)
 	ui.Provide(u, sh.reads)
 	ui.Provide(u, sh.reads.Pictures)
+	ui.Provide[widget.Links](u, links{sh})
 	sh.widgets.apply(u)
 }
 
