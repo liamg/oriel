@@ -121,6 +121,7 @@ type requestsState struct {
 	awaiting  string // a new request's body, sent, to select once its thread arrives
 	list      widget.Scroll
 	convo     widget.Scroll
+	blocks    convoBlocks // the selected request's conversation, laid out
 	focusList bool
 	inline    *inlineNew
 	rename    widget.Rename // the selected request's name, being edited in its header
