@@ -280,7 +280,8 @@ agent that loses its sign-in is started once again on the host's, handed over af
   - Nothing floating assumes the frame's sizes: the frame lays out its regions as `widget.Area`s (top, side, main,
     bottom), and the HUD's drawer or a window asks `widget.AreaRect` where one is.
   - Focus has one owner, the toolkit. A view marks its default target and moves focus on purpose with
-    `Ctx.RequestFocus`.
+    `Ctx.RequestFocus`. What holds focus and is left out of a frame gives it to its container's default, and takes it
+    back if it's built again the next frame, before any key or click.
   - Text never runs out of its box: a row too narrow cuts its text with "…". Strips of tabs scroll sideways
     (`widget.Strip`); tables scroll (`ScrollX`); rows that scroll across together, as a diff's lines do, name one
     `ScrollWith`; a chip that must stay whole is `Keep`. A view's scrolling list that should come back where it was

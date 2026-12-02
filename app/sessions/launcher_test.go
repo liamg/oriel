@@ -244,6 +244,7 @@ func TestFilesOutsideTheSessionOpenReadOnly(t *testing.T) {
 			return strings.HasSuffix(n.Text, "other.go is read-only, so it can't be changed: outside the session")
 		})
 	})
+	r.Drain()
 	if f := r.Latest("the refusals settled", func(headless.Frame) bool { return true }); strings.Contains(f.Text(), "hello") ||
 		!strings.Contains(f.Text(), "package") {
 		t.Errorf("a read-only file took the edit:\n%s", f.Text())

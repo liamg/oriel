@@ -114,6 +114,10 @@ func (l *loop) serve(ctx context.Context, p *running, dirty <-chan struct{}) err
 	}
 	var t turn
 	t.pace.Ask()
+	// Input read and not yet handled; asked on the loop, as what waits for the app to settle asks.
+	defer l.reg.Contribute(registry.Busy{Name: "input", Source: "builtin:window", Busy: func() bool {
+		return len(t.after) > 0 || t.held != nil || l.keys.Queued() || len(w.Events()) > 0
+	}}).Dispose()
 	var acts <-chan render.AccessAction
 	t.accessible, _ = w.(render.Accessible)
 	if t.accessible != nil {

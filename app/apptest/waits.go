@@ -2,6 +2,7 @@ package apptest
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -64,18 +65,22 @@ func (w *Window) Drain() {
 	w.Idle()
 }
 
-// Taken waits for the events sent to the window to be taken and handled: none left to read, then two frames built,
-// as a key read while a frame is owed goes in once it's drawn. It's for a click or a key or two; a key typed behind
-// several kept ones can wait longer, so a test of what keys did waits for that. It doesn't wait for work they started.
+// Taken waits for the events sent to the window to be taken and handled: none left to read, none kept for a frame
+// (the loop's "input" busy), then a frame built after them. It doesn't wait for work they started.
 func (w *Window) Taken() {
 	w.T.Helper()
 	Poll(w.T, "the window to take what was sent", func() bool { return w.Win.Pending() == 0 })
-	for range 2 {
-		_, built := w.look()
-		Recv(w.T, "a frame after what was sent", built)
-	}
-	if err := w.Do(func() error { return nil }); err != nil {
-		w.T.Fatal(err)
+	deadline := time.After(Timeout)
+	for {
+		busy, built := w.look()
+		select {
+		case <-built:
+		case <-deadline:
+			w.T.Fatal("the window never handled what was sent")
+		}
+		if !slices.Contains(busy, "input") {
+			return
+		}
 	}
 }
 

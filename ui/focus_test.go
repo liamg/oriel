@@ -342,3 +342,39 @@ func TestAReopenedNodeTakesFocusAgain(t *testing.T) {
 		t.Errorf("focus %v, want the section's list again once it's reopened", u.Focused())
 	}
 }
+
+// What had focus and is left out of one frame, then built again the next before any input, takes focus back from the
+// default it fell to; gone longer, or with a click between, it doesn't.
+func TestFocusComesBackToWhatReturns(t *testing.T) {
+	s := newFocusScene()
+	s.click(s.first)
+	s.firstGone = true
+	s.frame()
+	if f := s.u.Focused(); f != s.second {
+		t.Fatalf("focus = %v while the first is gone, want the default %v", f, s.second)
+	}
+	s.firstGone = false
+	s.frame()
+	if f := s.u.Focused(); f != s.first {
+		t.Errorf("focus = %v once the first is back, want it %v", f, s.first)
+	}
+
+	s.firstGone = true
+	s.frame()
+	s.frame()
+	s.firstGone = false
+	s.frame()
+	if f := s.u.Focused(); f != s.second {
+		t.Errorf("focus = %v once the first is back two frames on, want it kept %v", f, s.second)
+	}
+
+	s.click(s.first)
+	s.firstGone = true
+	s.frame()
+	s.click(s.second)
+	s.firstGone = false
+	s.frame()
+	if f := s.u.Focused(); f != s.second {
+		t.Errorf("focus = %v after a click on the second, want it kept %v", f, s.second)
+	}
+}

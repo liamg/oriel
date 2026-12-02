@@ -143,6 +143,7 @@ type input struct {
 	trail    []ID                     // what held focus before, latest last: focus goes back there when an overlay closes
 	settled  ID                       // focus as the last frame left it
 	blurred  ID                       // what Ctx.Blur took focus from, this frame
+	vanished vanished                 // what lost focus by going, until input or focus moves on
 	bar      *barDrag                 // a scrollbar thumb being dragged
 	held     render.Mods              // the modifier keys down
 	heldAt   time.Time                // when the set held last changed
@@ -199,14 +200,27 @@ func (u *UI) settleFocus(prev map[ID]*elem) {
 	} else {
 		moved = request() || ask()
 	}
+	if v := in.vanished; v.id != 0 && !moved && !lost && in.focus == v.to && in.touched == v.touched && u.alive(v.id) {
+		in.focus = v.id
+	}
+	in.vanished = vanished{}
 	switch {
 	case !moved && lost:
+		gone := in.focus
 		u.restoreFocus()
+		in.vanished = vanished{id: gone, to: in.focus, touched: in.touched}
 	case !moved && in.focus == 0 && in.blurred != 0:
 		in.focus = u.containerDefault(in.blurred)
 	}
 	in.blurred = 0
 	u.noteFocus()
+}
+
+// vanished is what had focus and went without the user moving it, and where focus went in its place: one that's built
+// again the next frame, before any input (a card left out of one frame as the lines under it moved), takes focus back.
+type vanished struct {
+	id, to  ID
+	touched int
 }
 
 // containerDefault is where focus goes when from gives it up: the default target of the nearest container of it, but
