@@ -12,10 +12,10 @@ editor's lines and its request here are the same thread: reply in either.
 
 ## List
 
-Every request of the session in front, but those on a plan doc's lines while it plans (they're in the doc's margin),
-grouped by what it waits on: **Working** (the agent has it), **Needs you** (the
+Every request of the session in front, grouped by what it waits on: **Working** (the agent has it), **Needs you** (the
 agent answered: it never resolves a request, you do), **Open** (queued behind the turn, or a btw), **Resolved**. `j` and `k` move, `⏎` writes to the selected
-one, `o` opens its anchor in the editor and `R` resolves it.
+one, `o` opens its anchor in the editor and `R` resolves it. While a plan is being planned, its
+Docs section takes this list's place: a doc's threads are in its margin.
 
 A review comment mirrored from a pull request is badged with it (**PR #57**, **MR !12** on GitLab), and in a session
 on more than one repo every request on a repo is badged with its name, so one repo's comments can be told from

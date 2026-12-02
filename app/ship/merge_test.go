@@ -4,14 +4,11 @@ import (
 	"context"
 	"fmt"
 	"github.com/liamg/oriel/agent"
-	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/apptest/rig"
-	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/host/hostapi"
@@ -251,19 +248,6 @@ func TestNextPRAfterMergingIntoMainHereWaitsForMainToBePushed(t *testing.T) {
 	}
 	if sh, _ := x.ShipOf(se.ID, "search-api"); strings.Contains(git(t, dir, "ls-remote", "origin"), "refs/heads/"+sh.Branch+"\n") {
 		t.Error("the refused raise pushed the branch")
-	}
-}
-
-// Mission control: a session's card names the PR it raised, a chip linking to it, beside its kind's chips.
-func TestRaisedPRIsACardChip(t *testing.T) {
-	s, _, _, se, pr := raisedScene(t)
-	want := registry.Chip{Text: "#" + strconv.Itoa(pr.Number), Help: kit.TabsHelp, Link: pr.URL}
-	if chips := registry.Chips(s.Registry(), se); !slices.Contains(chips, want) {
-		t.Errorf("the card's chips %+v lack %+v", chips, want)
-	}
-	other := core.SessionState{ID: "nope", Kind: core.KindWork}
-	if chips := registry.Chips(s.Registry(), other); len(chips) != 0 {
-		t.Errorf("a session that raised nothing has chips %+v", chips)
 	}
 }
 

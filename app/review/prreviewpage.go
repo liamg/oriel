@@ -206,6 +206,12 @@ func (x *PRReview) briefFoot(c *ui.Ctx, se core.SessionState) {
 	if act.Command == "review.send.open" {
 		note = "Every file is read: Submit review has the verdict, the summary and the comments that go."
 	}
+	if sent, ok := postedHere(se); ok {
+		note = "Your review went in: " + verdictLabel(sent.Verdict) + ". New commits will show here."
+		if sent.Commit != "" {
+			note = "Your review went in at " + kit.ShortSHA(sent.Commit) + ": " + verdictLabel(sent.Verdict) + ". New commits will show here."
+		}
+	}
 	key := ""
 	if x.inFront(se) == stepBrief {
 		key = kit.BoundKey(x.h, "session.primary.run", nil)

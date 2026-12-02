@@ -51,7 +51,17 @@ func (x *Ship) views() {
 	x.Add(x.h.View(prui.GitView, uireg.ViewFunc(func(v uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "git", Fn: func(c *ui.Ctx) { x.gitPanel(c, v.Project) }}
 	})))
+	x.Add(x.h.View(prui.PRsView, prsView{x}))
 	x.Add(x.h.View(prui.PRView, prView{x}))
+	// The navigator's tools: Git and Pull requests in its head once there's work to ship (not while planning), a
+	// project's checklist opened from its node.
+	working := func(se core.SessionState) bool { return !se.Planning() }
+	x.Add(x.h.Contribute(uireg.NavTool{Name: "git", Title: "Git", Icon: "git", Order: 40, View: prui.GitView, Can: core.OwnsChanges, When: working,
+		Count: x.gitCount}))
+	x.Add(x.h.Contribute(uireg.NavTool{Name: "pull-requests", Title: "Pull requests", Icon: "pullrequest", Order: 50, View: prui.PRsView, Can: core.Ships,
+		When: working, Count: x.prsCount}))
+	x.Add(x.h.Contribute(uireg.NavTool{Name: "pull-request", Title: "Pull request", Icon: "pullrequest", Order: 55, View: prui.PullRequestView, Hidden: true,
+		Can: core.Ships}))
 }
 
 func (x *Ship) run(id string, a registry.Args) {
@@ -465,6 +475,9 @@ func cantPushWhy(s shipRead) string {
 		return detached
 	case s.Pushed && len(s.Unpushed) == 0:
 		return upToDate
+	case mergedWithWork(s):
+		w := s.words()
+		return fmt.Sprintf("%s%d is merged: Raise %s… takes these commits to a fresh branch from %s", w.Sigil, s.PR.Number, w.Short, cmp.Or(s.Base, "its base"))
 	}
 	return ""
 }

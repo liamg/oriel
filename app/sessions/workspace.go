@@ -80,6 +80,7 @@ func (x *Workspace) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.Command(c))
 	}
 	x.Add(h.View(kit.WorkspaceView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "workspace", Fn: x.page} })))
+	x.Add(h.Contribute(uireg.NavTool{Name: "workspace", Title: "Workspace", Icon: "workspace", Order: 60, Command: "workspace.open"}))
 	return nil
 }
 

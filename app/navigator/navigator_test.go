@@ -37,14 +37,15 @@ func headings(s *apptest.Scene) []string {
 }
 
 // A session's navigator is its sections under its tools: a work session's Requests then Repos, and its tools Search,
-// Tests and Debug; a plan's Docs comes first; a review has Search alone of the tools.
+// Tests, Debug, Git, Pull requests and Workspace; a plan's Docs comes first; a review has Search and Workspace alone of
+// the tools.
 func TestTheNavigatorIsTheSessionsSectionsAndTools(t *testing.T) {
 	s := apptest.SessionScene(t, core.KindWork, apptest.SidebarProjects(t), wide)
 	s.Frame()
 	if got := headings(s); strings.Join(got, " ") != "Requests Repos" {
 		t.Errorf("a work session's sections are %q", got)
 	}
-	for _, tool := range []string{"Outline", "Search", "Tests", "Debug"} {
+	for _, tool := range []string{"Outline", "Search", "Tests", "Debug", "Git", "Pull requests", "Workspace"} {
 		if s.Within("Tools", tool) == nil {
 			t.Errorf("no %s in the navigator's head", tool)
 		}
@@ -61,7 +62,7 @@ func TestTheNavigatorIsTheSessionsSectionsAndTools(t *testing.T) {
 	}
 	review := core.SessionState{Kind: core.KindReview, ID: "r"}
 	for _, tool := range uireg.NavTools(s.Registry(), review) {
-		if tool.Name != "search" {
+		if tool.Name != "search" && tool.Name != "workspace" {
 			t.Errorf("%s is a tool in a review", tool.Name)
 		}
 	}
@@ -202,13 +203,15 @@ func TestOriInTheTitleBar(t *testing.T) {
 	}
 }
 
-// A plugin adds to the navigator as the built-ins do: a section, a tool, and a part of each repo's state line.
+// A plugin adds to the navigator as the built-ins do: a section, a tool showing a view, a tool running a command, and a
+// part of each repo's state line.
 func TestPluginsAddToTheNavigator(t *testing.T) {
 	ps := apptest.SidebarProjects(t)
 	s := apptest.SessionScene(t, core.KindWork, ps, wide)
 	s.WriteConfig(map[string]string{"init.lua": `
 oriel.navigator.section{ name = "saves", title = "Saves", icon = "◆", order = 15, build = function() return oriel.ui.text("a save of mine") end }
 oriel.navigator.tool{ name = "board", title = "Board", icon = "◆", view = "problems" }
+oriel.navigator.tool{ name = "deploys", title = "Deploys", icon = "◆", command = "view.open", args = { id = "problems", place = "tab", title = "Deploys" } }
 oriel.repo.line{ name = "deploys", parts = function(project) return { { text = "deployed", style = "ok", dot = true } } end }
 `})
 	s.ReloadLua()
@@ -219,6 +222,16 @@ oriel.repo.line{ name = "deploys", parts = function(project) return { { text = "
 	}
 	if s.Within("Tools", "Board") == nil {
 		t.Error("the plugin's tool isn't in the head")
+	}
+	deploys := s.Within("Tools", "Deploys")
+	if deploys == nil {
+		t.Fatal("the plugin's command tool isn't in the head")
+	}
+	s.Click(apptest.Centre(deploys.Bounds), 0)
+	s.Frame()
+	tabbed := slices.ContainsFunc(s.Host().Layout().All(), func(v layout.ViewRef) bool { return v.ID == "problems" })
+	if !tabbed || !s.Has("⌕ search requests…") {
+		t.Errorf("the command tool didn't open its tab, leaving the outline in the column:\n%s", s.Host().Layout().Dump())
 	}
 	if !s.Has("deployed") {
 		t.Error("the plugin's part isn't on the repos' state lines")

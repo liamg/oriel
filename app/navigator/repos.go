@@ -2,6 +2,7 @@ package navigator
 
 import (
 	"fmt"
+	"runtime"
 	"strings"
 
 	"github.com/liamg/oriel/app/kit"
@@ -61,7 +62,7 @@ func (x *Navigator) repoNode(c *ui.Ctx, w kit.WindowProjects, p core.Project, i 
 	}
 	c.Row("node", ui.Style{W: ui.Flex(1), Fill: fill, Cross: ui.Center}, func(c *ui.Ctx) {
 		if widget.Clickable(c, "repo", ui.Style{Dir: ui.Column, W: ui.Flex(1), Pad: ui.Insets{L: 10, R: 4, T: 5, B: 5}, Gap: 2, Label: p.Name,
-			Selected: open, Help: navHelp + "#repos"}, func(c *ui.Ctx) {
+			Tooltip: whereIs(p), Selected: open, Help: navHelp + "#repos"}, func(c *ui.Ctx) {
 			c.Row("l1", ui.Style{W: ui.Flex(1), Gap: 6, Cross: ui.Center}, func(c *ui.Ctx) {
 				twisty, name := "▸", th.C(tRepoFolded)
 				if open {
@@ -94,7 +95,12 @@ func (x *Navigator) repoNode(c *ui.Ctx, w kit.WindowProjects, p core.Project, i 
 		}).Clicked {
 			x.clickRepo(w, p, open)
 		}
-		x.repoMenu(c, p)
+		next, ok := uireg.RepoNext(x.h, p.Name, p.Dir)
+		if ok && !p.ReadOnly && widget.Button(c, "next", next.Label, widget.ButtonOpts{Ghost: true, Disabled: !x.h.Available(next.Command, next.Args),
+			Help: navHelp + "#repos"}) {
+			kit.RunOrNotify(x.h, "navigator", next.Command, next.Args)
+		}
+		x.repoMenu(c, p, next, ok && !p.ReadOnly)
 	})
 }
 
@@ -110,19 +116,41 @@ func (x *Navigator) clickRepo(w kit.WindowProjects, p core.Project, open bool) {
 	kit.RunOrNotify(x.h, "navigator", "project.open", registry.Args{"project": p.Name})
 }
 
-// repoMenu is a repo's ⋯: its own tools, its Git and pull request, search in it, a terminal there.
-func (x *Navigator) repoMenu(c *ui.Ctx, p core.Project) {
+// whereIs is where a repo is on this machine: its directory, and the checkout it's a worktree of.
+func whereIs(p core.Project) string {
+	s := kit.TildePath(p.Dir)
+	if p.Repo != "" && p.Repo != p.Dir {
+		s += " · worktree of " + kit.TildePath(p.Repo)
+	}
+	return s
+}
+
+// repoMenu is a repo's ⋯: its next step, its own tools, its Git and pull request, search in it, a terminal there; then
+// where it is: its path copied or shown in the file manager, and the session's Workspace.
+func (x *Navigator) repoMenu(c *ui.Ctx, p core.Project, next uireg.RepoStep, hasNext bool) {
 	type item struct {
 		label, command string
 		args           registry.Args
 	}
-	items := []item{
+	reveal := "Reveal in file manager"
+	if runtime.GOOS == "darwin" {
+		reveal = "Reveal in Finder"
+	}
+	var items []item
+	if hasNext {
+		items = append(items, item{next.Label, next.Command, next.Args})
+	}
+	items = append(items, []item{
 		{"Uncommitted", "explorer.scope.set", registry.Args{"scope": "uncommitted", "project": p.Name}},
 		{"Git", "navigator.tool.open", registry.Args{"name": "git", "project": p.Name}},
 		{"Pull request", "navigator.tool.open", registry.Args{"name": "pull-request", "project": p.Name}},
 		{"Search in " + p.Name, "navigator.tool.open", registry.Args{"name": "search", "project": p.Name}},
 		{"Terminal here", "term.open", registry.Args{"dir": p.Dir}},
-	}
+		{},
+		{"Copy path", "explorer.path.copy", registry.Args{"path": p.Dir}},
+		{reveal, "system.reveal", registry.Args{"path": p.Dir}},
+		{"Workspace", "workspace.open", nil},
+	}...)
 	var shown []item
 	var menu []widget.MenuItem
 	for _, it := range items {
@@ -130,6 +158,10 @@ func (x *Navigator) repoMenu(c *ui.Ctx, p core.Project) {
 			continue
 		}
 		shown = append(shown, it)
+		if it.command == "" {
+			menu = append(menu, widget.MenuItem{Separator: true})
+			continue
+		}
 		menu = append(menu, widget.MenuItem{Label: it.label, Disabled: !x.h.Available(it.command, it.args), Help: navHelp + "#repos"})
 	}
 	if i := widget.MenuButton(c, "menu", menu, widget.MenuButtonOpts{Label: p.Name + "'s tools", Glyph: "⋯", Size: 22, Help: navHelp + "#repos"}); i >= 0 {

@@ -43,12 +43,20 @@ func (n Navigator) Section(spec script.Table, where string) error {
 	return nil
 }
 
-//oriel:api doc="Add a tool to a session's navigator, an icon in its head, or replace one by its name (a built-in's: search, git, pull-request, tests, debug): { name, title, icon, order (50 by default), view, kinds, can, count, hidden }. Its icon takes the navigator's column over with the view it names, a back arrow leading back to the outline; the view opened docked on the left shows it too. kinds lists the kinds of session it's a tool of (every kind's, with none), can what their kind must be able to do; count = fn(session) returns a figure on its icon and the theme token of its pill; hidden keeps it out of the head, for a tool opened from elsewhere."
+//oriel:api doc="Add a tool to a session's navigator, an icon in its head, or replace one by its name (a built-in's: search, tests, debug, git, pull-requests, workspace, and the hidden pull-request): { name, title, icon, order (50 by default), view, command, args, kinds, can, count, hidden }. Its icon takes the navigator's column over with the view it names, a back arrow leading back to the outline; the view opened docked on the left shows it too. command in place of view is run, with args, when its icon is clicked: a tool that opens elsewhere, as workspace opens its tab; it must be a command the plugin could run itself with oriel.run (registered, its capability held, not one that's yours alone). kinds lists the kinds of session it's a tool of (every kind's, with none), can what their kind must be able to do; count = fn(session) returns a figure on its icon and the theme token of its pill; hidden keeps it out of the head, for a tool opened from elsewhere."
 func (n Navigator) Tool(spec script.Table, where string) error {
 	t := uireg.NavTool{Name: str(spec, "name"), Title: str(spec, "title"), Icon: str(spec, "icon"), Order: 50, View: str(spec, "view"),
-		Can: registry.Capability(str(spec, "can")), Source: where}
-	if t.Name == "" || t.Title == "" || t.View == "" {
-		return fmt.Errorf("a navigator tool needs a name, a title and a view")
+		Command: str(spec, "command"), Can: registry.Capability(str(spec, "can")), Source: where}
+	if a, ok := spec["args"].(script.Table); ok {
+		t.Args = registry.Args(a)
+	}
+	if t.Name == "" || t.Title == "" || t.View == "" && t.Command == "" {
+		return fmt.Errorf("a navigator tool needs a name, a title, and a view or a command")
+	}
+	if t.Command != "" {
+		if err := n.a.bindable(t.Command, t.Args); err != nil {
+			return err
+		}
 	}
 	if o, ok := spec["order"].(float64); ok {
 		t.Order = int(o)
@@ -94,15 +102,37 @@ func (a *APIs) countFn(kind, name string, v any) func(core.SessionID) (int, stri
 //oriel:api name=repo cap=ui
 type Repo struct{ a *APIs }
 
-//oriel:api doc="Add to the state line of each repo's node in the navigator, after its branch and changes: { name, order (50 by default), parts = fn(project, dir) }. parts returns a list of { text, style, dot }: style a theme token (the line's own when none), dot a dot before it in that colour, as a CI result has. It runs as the navigator draws, so answer from what you have."
+//oriel:api doc="Add to each repo's node in the navigator: { name, order (50 by default), parts = fn(project, dir), next = fn(project, dir) }. parts returns a list of { text, style, dot } for its state line, after its branch and changes: style a theme token (the line's own when none), dot a dot before it in that colour, as a CI result has. next returns the repo's next step, { label, command, args }, a button on its node (the first line's by order wins), or nil for none; its command must be one the plugin could run itself with oriel.run. Both run as the navigator draws, so answer from what you have."
 func (r Repo) Line(spec script.Table, where string) error {
 	fn, _ := spec["parts"].(*script.Fn)
+	next, _ := spec["next"].(*script.Fn)
 	l := uireg.RepoLine{Name: str(spec, "name"), Order: 50, Source: where}
-	if l.Name == "" || fn == nil {
-		return fmt.Errorf("a repo line needs a name and a parts function")
+	if l.Name == "" || fn == nil && next == nil {
+		return fmt.Errorf("a repo line needs a name, and a parts or next function")
 	}
 	if o, ok := spec["order"].(float64); ok {
 		l.Order = int(o)
+	}
+	if next != nil {
+		l.Next = func(project, dir string) (uireg.RepoStep, bool) {
+			out, ok := r.a.contributed(l.ContributionKind(), l.Name, next, project, dir)
+			if !ok || len(out) == 0 {
+				return uireg.RepoStep{}, false
+			}
+			t, ok := out[0].(script.Table)
+			if !ok {
+				return uireg.RepoStep{}, false
+			}
+			st := uireg.RepoStep{Label: str(t, "label"), Command: str(t, "command")}
+			if a, ok := t["args"].(script.Table); ok {
+				st.Args = registry.Args(a)
+			}
+			return st, st.Label != "" && st.Command != "" && r.a.bindable(st.Command, st.Args) == nil
+		}
+	}
+	if fn == nil {
+		r.a.own(r.a.Host.Contribute(l))
+		return nil
 	}
 	l.Parts = func(project, dir string) []uireg.StatePart {
 		out, ok := r.a.contributed(l.ContributionKind(), l.Name, fn, project, dir)

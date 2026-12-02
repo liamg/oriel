@@ -84,6 +84,9 @@ type Ship struct {
 	commits  map[string]*commitForm
 	prs      map[string]*prForm
 	renaming map[string]*renameForm // the Git panel's branch names being typed
+	gitShut  map[string]bool        // the Git tool's sections folded (true) or opened by hand
+	gitAsked map[core.SessionID]string
+	prsDone  map[core.SessionID]bool // the Pull requests tool's Done is open
 	merging  *mergeAsk
 	waiting  map[core.SessionID]map[string]*registry.PR // merged while the agent worked: moved on when its turn ends
 }
@@ -122,7 +125,7 @@ func (x *Ship) Activate(_ context.Context, h plugin.Host) error {
 		Doc: "A session's pull request read as merged, the first time Oriel sees it so, whoever merged it; the subject is its URL. open is how many of the session's other PRs are still open. { session, project, ticket, number, url, title, open }"}))
 	x.Add(h.DeclareEvent(registry.EventInfo{Name: "ShipRaise", Fired: true, Payload: ShipRaise{},
 		Doc: "A pull request about to be raised or edited from the Ship page; a veto stops it (a quiz to take first), a rewrite changes it. { session, project, title, body, draft, reviewers, edit, all }"}))
-	x.Add(h.Contribute(uireg.RepoLine{Name: "ship", Order: 10, Parts: x.projectState}))
+	x.Add(h.Contribute(uireg.RepoLine{Name: "ship", Order: 10, Parts: x.projectState, Next: x.repoNext}))
 	x.Add(h.Contribute(registry.Service{Name: services.ShipsService, Impl: ships{x}}))
 	x.Add(h.Contribute(registry.CardChips{Name: "pr", Chips: x.prChips}))
 	x.Add(h.Contribute(registry.SessionActions{Name: "ship.review.ask", Actions: x.stripActions}))
@@ -560,6 +563,31 @@ func (x *Ship) projectState(project, _ string) []uireg.StatePart {
 	return out
 }
 
+// repoNext is a project's next step on its way to a merged PR, a button on its node in the navigator: Commit… opens
+// the Git tool on it, Raise PR… its PR tab (raiseStep), and Push sends its open PR what origin hasn't got.
+func (x *Ship) repoNext(project, _ string) (uireg.RepoStep, bool) {
+	se, ok := x.h.Session(x.focused())
+	if !ok {
+		return uireg.RepoStep{}, false
+	}
+	s, ok := x.ship(se.ID(), project)
+	if !ok || s.ReadOnly || s.GitError != "" || s.Off != nil {
+		return uireg.RepoStep{}, false
+	}
+	if len(s.Files) > 0 {
+		return uireg.RepoStep{Label: "Commit…", Command: "view.open",
+			Args: registry.Args{"id": prui.GitView, "place": "dock", "edge": "left", "title": "Git", "project": project}}, true
+	}
+	if step, ok := x.raiseStep(se.Snapshot(), s); ok {
+		return step, true
+	}
+	switch {
+	case (s.CodeHost == nil || s.PR.Open()) && (len(s.Unpushed) > 0 || !s.Pushed && s.Commits > 0) && cantPushWhy(s) == "":
+		return uireg.RepoStep{Label: pushLabel(s), Command: "ship.push", Args: registry.Args{"project": project}}, true
+	}
+	return uireg.RepoStep{}, false
+}
+
 // ciOf is the checks in one word: fail if any failed, else pending if any are running, else pass; "" for none.
 func ciOf(cs []registry.Check) registry.CheckState {
 	if len(cs) == 0 {
@@ -733,22 +761,6 @@ func conflictTrouble(s shipRead) (registry.Trouble, bool) {
 	return registry.Trouble{Kind: "conflict", Subject: subject, Context: ctx,
 		Fix: fmt.Sprintf("Rebase %s onto %s and resolve the conflicts in %s, keeping both sides' intent.", s.Project, base,
 			strings.Join(s.Conflicts, ", "))}, true
-}
-
-// prChips are the pull requests a session that ships has raised, as the window's Ships last read its projects: its
-// card names them.
-func (x *Ship) prChips(se core.SessionState) []registry.Chip {
-	s, ok := services.ShipsOf(x.h)
-	if !ok || !registry.Can(x.h, se.Kind, core.Ships) {
-		return nil
-	}
-	var out []registry.Chip
-	for _, p := range s.For(se) {
-		if p.PR != nil {
-			out = append(out, registry.Chip{Text: fmt.Sprintf("#%d", p.PR.Number), Help: kit.TabsHelp, Link: p.PR.URL})
-		}
-	}
-	return out
 }
 
 // shipped says a session that ships is done once every PR is merged and nothing is uncommitted or unpushed, as last

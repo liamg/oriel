@@ -31,8 +31,11 @@ import (
 // review of it started with the fake agent: in front, its window opened on it, or in the background. push pushes
 // bucket.go's next version to the PR and answers its head.
 func prReviewScene(t *testing.T, background bool) (s *apptest.Scene, lw *rig.Host, hub *ghtest.Server, pr gh.PR, id core.SessionID, push func(string) string) {
-	return prReviewSceneOf(t, background, "package ratelimit\n\nfunc Take() int { return 1 }\n")
+	return prReviewSceneOf(t, background, firstBucket)
 }
+
+// firstBucket is bucket.go as the scene's PR first adds it.
+const firstBucket = "package ratelimit\n\nfunc Take() int { return 1 }\n"
 
 // prReviewSceneOf is prReviewScene with body bucket.go's first version.
 func prReviewSceneOf(t *testing.T, background bool, body string) (s *apptest.Scene, lw *rig.Host, hub *ghtest.Server, pr gh.PR, id core.SessionID, push func(string) string) {
@@ -44,6 +47,12 @@ type prFile struct{ path, body string }
 
 // prReviewSceneWith is prReviewScene on a PR adding files; push changes bucket.go's.
 func prReviewSceneWith(t *testing.T, background bool, files ...prFile) (s *apptest.Scene, lw *rig.Host, hub *ghtest.Server, pr gh.PR, id core.SessionID, push func(string) string) {
+	s, lw, hub, pr, push = prSceneWith(t, files...)
+	return s, lw, hub, pr, startReview(t, s, lw, pr, background), push
+}
+
+// prSceneWith is the scene's PR adding files, pushed, with no review started on it yet.
+func prSceneWith(t *testing.T, files ...prFile) (s *apptest.Scene, lw *rig.Host, hub *ghtest.Server, pr gh.PR, push func(string) string) {
 	s, lw, hub, prs := reviewScene(t)
 	pr = prs["ratelimit"]
 	git := func(args ...string) string {
@@ -90,7 +99,11 @@ func prReviewSceneWith(t *testing.T, background bool, files ...prFile) (s *appte
 		}
 	}
 	hub.DiffLines("acme/api", pr.Number, lines...)
+	return s, lw, hub, pr, push
+}
 
+// startReview starts a review session on pr, in front or behind, and waits for it.
+func startReview(t *testing.T, s *apptest.Scene, lw *rig.Host, pr gh.PR, background bool) (id core.SessionID) {
 	done := make(chan error, 1)
 	go func() {
 		var err error
@@ -114,7 +127,7 @@ func prReviewSceneWith(t *testing.T, background bool, files ...prFile) (s *appte
 		s.UntilState("the review in front", func(st core.State) bool { return st.Focus == id })
 		s.Until("the window on the review", s.Reopen)
 	}
-	return s, lw, hub, pr, id, push
+	return id
 }
 
 // A review session is a request in Requests, and has its own tab in place of Raise PR's checklist; it
@@ -131,9 +144,9 @@ func TestReviewSessionPRTab(t *testing.T) {
 		!strings.Contains(se.Threads[0].Comments[0].Body, "mk/search-ratelimit into main") {
 		t.Fatalf("the review's name %q and request %+v", se.Name, se.Threads)
 	}
-	// A review has the navigator's Outline and Search, and none of what changes code.
+	// A review has the navigator's Outline, Search and Workspace, and none of what changes code.
 	for _, tool := range uireg.NavTools(s.Registry(), se) {
-		if tool.Name != "search" {
+		if tool.Name != "search" && tool.Name != "workspace" {
 			t.Errorf("%s is a tool in a review", tool.Name)
 		}
 	}
@@ -375,15 +388,25 @@ func TestReviewSessionPRTab(t *testing.T) {
 	s.Until("the composer, asking the agent", func() bool { return strings.Contains(s.Text(), "New thread") })
 }
 
-// A review session reacts 👀 to its PR as it starts, so the author sees it's being read.
-func TestReviewSessionReactsToItsPR(t *testing.T) {
+// A review session leaves its PR alone: no reaction goes on it unless review.start_reaction names one.
+func TestReviewSessionLeavesNoReactionByDefault(t *testing.T) {
 	s, _, hub, pr, _, _ := prReviewScene(t, true)
+	s.Quiet()
+	if got := hub.PRReactions("acme/api", pr.Number); len(got) != 0 {
+		t.Errorf("the PR's reactions %v, want none", got)
+	}
+}
+
+// With review.start_reaction set to 👀, a review session reacts to its PR as it starts, so the author sees it's being
+// read.
+func TestReviewSessionReactsToItsPR(t *testing.T) {
+	s, hub, pr, _ := reactingReviewScene(t, true)
 	s.Until("👀 on the PR", func() bool { return hub.PRReactions("acme/api", pr.Number)["eyes"] == 1 })
 }
 
 // Once the review is sent, the 👀 is taken back: the review says it was read. Somebody else's 👀 stays.
 func TestSendingTheReviewTakesTheReactionBack(t *testing.T) {
-	s, _, hub, pr, id, _ := prReviewScene(t, false)
+	s, hub, pr, id := reactingReviewScene(t, false)
 	s.Until("👀 on the PR", func() bool { return hub.PRReactions("acme/api", pr.Number)["eyes"] == 1 })
 	hub.SetPRReactions("acme/api", pr.Number, gh.Reactions{"eyes": 2}) // and now somebody else's too
 	s.Run("ship.pr.open", nil)
@@ -393,6 +416,15 @@ func TestSendingTheReviewTakesTheReactionBack(t *testing.T) {
 	s.ClickText("Post: Approve")
 	s.Until("the approval on GitHub", func() bool { return len(hub.Reviews("acme/api", pr.Number)) == 1 })
 	s.Until("the user's 👀 taken back", func() bool { return hub.PRReactions("acme/api", pr.Number)["eyes"] == 1 })
+}
+
+// reactingReviewScene is prReviewScene with review.start_reaction set to 👀 before the review starts.
+func reactingReviewScene(t *testing.T, background bool) (*apptest.Scene, *ghtest.Server, gh.PR, core.SessionID) {
+	s, lw, hub, pr, _ := prSceneWith(t, prFile{"bucket.go", firstBucket})
+	if err := s.Registry().Options().Set("review.start_reaction", registry.LayerUser, registry.At{}, "👀"); err != nil {
+		t.Fatal(err)
+	}
+	return s, hub, pr, startReview(t, s, lw, pr, background)
 }
 
 // A review the assistant started behind the one in front opens as one started in front does, the first time it's
@@ -570,5 +602,15 @@ func TestSubmittingAReviewSaysSo(t *testing.T) {
 	s.Until("the review on GitHub", func() bool { return len(hub.Reviews("acme/api", pr.Number)) == 1 })
 	if n := len(hub.Reviews("acme/api", pr.Number)); n != 1 {
 		t.Errorf("%d reviews posted, want the one", n)
+	}
+	// Gone in at the PR's commit, the review's way on is to read again, never to start reading, however often its
+	// diff is looked at again.
+	for range 2 {
+		s.Until("Read again, the Brief's way on", func() bool {
+			return s.Showing(prui.PRView) && s.Has("Read again", "Your review went in") && !s.Has("Start reading")
+		})
+		s.Run("review.reading.start", nil)
+		s.Until("the PR's diff", func() bool { return s.Showing(kit.DiffView) })
+		s.Run("review.brief.open", nil)
 	}
 }

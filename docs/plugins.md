@@ -209,9 +209,12 @@ L.navigator.section{ name = "saves", icon = "◆", title = "Saves", view = "save
   folded or open, that shows the view it names (or what its `build` returns). `icon` is a built-in icon's name or a
   glyph, its mark when the navigator is folded to icons. A view docked on the left (`edge = "left"`) shows in the
   navigator: its section, unfolded, when one names it, else a tool of its own. `oriel.navigator.tool` adds an icon to
-  the navigator's head instead, and `oriel.repo.line` a part to each repo's state line. A section's view is drawn
+  the navigator's head instead, which takes the column over with its view or runs its `command` (Workspace opens its
+  tab), and `oriel.repo.line` a part to each repo's state line, or its next step, a button on
+  its node (Ship's is Commit…, Raise PR… or Push). A section's view is drawn
   bare (`uireg.ViewCtx.Bare`), under the heading; a Go view that's `uireg.Headed` puts its controls on that heading,
-  as the Explorer's scope switch sits on Repos. A Go view docked in the drawer says how it looks shrunk to the
+  as the Explorer's scope switch sits on Repos. A tool's view that's `uireg.Headed` is drawn bare too, its controls on
+  the tool's heading beside ‹, as Pull requests has **Ship page ⇉** there. A Go view docked in the drawer says how it looks shrunk to the
   drawer's strip (`uireg.Shrinkable`: its icon and count, or a line of its own, as the agent console's ticker); one
   that's `uireg.Wide` takes the main area's whole width, its companion folding behind it, as Ship does.
 

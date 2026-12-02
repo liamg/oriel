@@ -12,6 +12,7 @@ import (
 
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/draw"
+	"github.com/liamg/oriel/app/kit/icons"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/internal/words"
 	"github.com/liamg/oriel/plugin"
@@ -157,12 +158,15 @@ func (t *SessionTabs) build(c *ui.Ctx, h plugin.Host, vc uireg.ViewCtx) {
 		c.Row("brand", ui.Style{H: ui.Flex(1), Pad: ui.PadXY(10, 0), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 			kit.BarSlot(c, h, uireg.SlotTitleBrand, vc)
 		})
-		t.homeTab(c, h)
-		for _, name := range kit.HomePinned(h) {
-			if s, ok := uireg.HomeSectionNamed(h, name); ok {
-				t.pinnedTab(c, h, s)
+		// Home's tabs stand on the bottom of the bar, as the sessions' do: the one in front joins what's under it.
+		c.Row("home", ui.Style{H: ui.Flex(1), Cross: ui.End}, func(c *ui.Ctx) {
+			t.homeTab(c, h)
+			for _, name := range kit.HomePinned(h) {
+				if s, ok := uireg.HomeSectionNamed(h, name); ok {
+					t.pinnedTab(c, h, s)
+				}
 			}
-		}
+		})
 		// Tabs shrink, then fold into the overflow, to fit; past even that, they scroll sideways.
 		open := openTabs(st)
 		shown, folded, compact := t.fit(c, h, open)
@@ -212,7 +216,7 @@ func (t *SessionTabs) build(c *ui.Ctx, h plugin.Host, vc uireg.ViewCtx) {
 	})
 }
 
-// homeTab is Home's tab, first and pinned: Home over what needs you, in front while Home shows.
+// homeTab is Home's tab, first and pinned: its mark, with what needs you counted beside it, in front while Home shows.
 func (t *SessionTabs) homeTab(c *ui.Ctx, h plugin.Host) {
 	th := c.Theme()
 	showing := services.HomeShowing(h)
@@ -221,30 +225,28 @@ func (t *SessionTabs) homeTab(c *ui.Ctx, h plugin.Host) {
 	if needs, ok := services.NeedsOf(h); ok {
 		n = needs.Waiting()
 	}
-	name := th.C(tTabName)
+	mark := th.C(tTabName)
 	if on {
-		name = th.C(tTabNameOn)
+		mark = th.C(tTabNameOn)
 	}
-	key := kit.BoundKey(h, "home.open", nil)
-	in := widget.Clickable(c, "home", ui.Style{Dir: ui.Column, H: ui.Px(tabH), Pad: ui.Insets{L: 12, T: 5, R: 14, B: 5}, Gap: 4, Main: ui.Center,
-		NoHover: true, Help: "shell/home", Role: ui.RoleTab, Selected: on, Label: "Home", NoFocus: true}, func(c *ui.Ctx) {
+	tip := "Home"
+	if key := kit.BoundKey(h, "home.open", nil); key != "" {
+		tip += " " + key
+	}
+	if n > 0 {
+		tip += fmt.Sprintf(" · %d %s you", n, words.Plural(n, "needs", "need"))
+	}
+	in := widget.Clickable(c, "home", ui.Style{Dir: ui.Row, H: ui.Px(tabH), Pad: ui.PadXY(14, 0), Gap: 7, Cross: ui.Center,
+		NoHover: true, Help: "shell/home", Role: ui.RoleTab, Selected: on, Label: "Home", Tooltip: tip, NoFocus: true}, func(c *ui.Ctx) {
 		if on {
 			widget.Joined(c, "surface", th.C(tTabOn), tabRadius)
 		} else if widget.PointerIn(c) {
 			widget.Joined(c, "surface", th.C(tTabHover), tabRadius)
 		}
-		c.Row("top", ui.Style{H: ui.Px(16), Cross: ui.Center}, func(c *ui.Ctx) {
-			c.Text("name", "Home", ui.TextStyle{Font: typeset.FontSpec{Family: typeset.UI, Size: 12.5, Weight: weight(on)}, Color: name})
-		})
-		c.Row("state", ui.Style{H: ui.Px(12), Gap: 7, Cross: ui.Center}, func(c *ui.Ctx) {
-			if n > 0 {
-				c.Text("mini", fmt.Sprintf("%d %s you", n, words.Plural(n, "needs", "need")),
-					ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10, Weight: typeset.Medium}, Color: th.C(theme.StatusNeedsYou)})
-			}
-			if key != "" {
-				c.Text("key", key, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 9.5, Weight: typeset.Medium}, Color: th.C(tTabKey)})
-			}
-		})
+		icons.Icon(c, h, "mark", "home", 16, mark)
+		if n > 0 {
+			draw.CountPill(c, "needs", n, th.C(theme.StatusNeedsYou))
+		}
 	})
 	if in.Clicked {
 		kit.RunOrNotify(h, "shell", "home.open", nil)

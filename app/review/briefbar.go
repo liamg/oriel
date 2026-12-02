@@ -53,7 +53,7 @@ func (x *PRReview) readingHead(c *ui.Ctx, root string) {
 	}
 	th := c.Theme()
 	read, all := readCount(x.readingOrder(se))
-	c.Row("reading", ui.Style{Gap: 10, Cross: ui.Center, Pad: ui.Insets{R: 8}, Keep: true}, func(c *ui.Ctx) {
+	c.Row("reading", ui.Style{Gap: 10, Cross: ui.Center, Keep: true}, func(c *ui.Ctx) {
 		c.Text("n", fmt.Sprintf("%d of %d read", read, all), widget.MonoFont(10.5, th.C(theme.FgFaint)))
 		if widget.Button(c, "next", "Mark read & next", widget.ButtonOpts{Ghost: true, Key: "R", Disabled: !x.h.Available("diff.file.review", nil), Help: readingHelp}) {
 			x.run("diff.file.review", registry.Args{"reviewed": true, "next": true})

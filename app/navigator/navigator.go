@@ -143,13 +143,11 @@ func (x *Navigator) keep() {
 	}
 }
 
-// contributions are its own: the Repos section, the tools it hosts, and the left edge.
+// contributions are its own: the Repos section, Search, and the left edge.
 func (x *Navigator) contributions() []registry.Contribution {
 	return []registry.Contribution{
 		uireg.NavSection{Name: "repos", Title: "Repos", Icon: "files", Order: 20, View: kit.ExplorerView, Grow: true, Build: x.repos},
 		uireg.NavTool{Name: "search", Title: "Search", Icon: "search", Order: 10, View: kit.SearchView},
-		uireg.NavTool{Name: "git", Title: "Git", Icon: "git", Order: 40, View: prui.GitView, Hidden: true, Can: core.OwnsChanges},
-		uireg.NavTool{Name: "pull-request", Title: "Pull request", Icon: "pullrequest", Order: 50, View: prui.PullRequestView, Hidden: true, Can: core.Ships},
 		uireg.EdgeHost{Name: "navigator", Edge: "left", Open: x.open, Close: x.close, Shown: x.shown, At: x.viewAt},
 	}
 }
@@ -180,11 +178,14 @@ func (x *Navigator) commands() []registry.Command {
 				x.folded[name] = !x.folded[name]
 				return nil
 			}},
-		{ID: "navigator.tool.open", Grant: registry.Open, Title: "Show a tool of the navigator, {name}, in its column (for a {project}): search, git, tests, debug…",
+		{ID: "navigator.tool.open", Grant: registry.Open, Title: "Show a tool of the navigator, {name}, in its column (for a {project}): search, git, tests, debug…; one with a command runs it, as workspace opens its tab",
 			Args: []registry.Arg{registry.StringArg("name"), registry.StringArg("project")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 				t, ok := uireg.NavToolNamed(h, a.String("name"))
 				if !ok {
 					return fmt.Errorf("no navigator tool %q", a.String("name"))
+				}
+				if t.Command != "" {
+					return h.Run(ctx, t.Command, t.Args)
 				}
 				// Through view.open, so a lazy plugin's view loads first.
 				return h.Run(ctx, "view.open", registry.Args{"id": t.View, "place": "dock", "edge": "left", "title": t.Title, "project": a.String("project")})

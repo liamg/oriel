@@ -412,6 +412,7 @@ func (x *Editor) lines(c *ui.Ctx, p vim.Pane, m draw.PaneMetrics) {
 	cur := p.Cursor()
 	gw := gutterWidth(snap.Lines(), m)
 	numStyle := ui.TextStyle{Font: x.pane.Font, Color: th.C(draw.TGutterFg)}
+	keys := map[string]int{}
 	for row := 0; row < rows && line < snap.Lines(); {
 		rowID := c.Next(line)
 		if r, ok := c.Rect(rowID); ok {
@@ -421,7 +422,7 @@ func (x *Editor) lines(c *ui.Ctx, p vim.Pane, m draw.PaneMetrics) {
 		ds := decor[line]
 		bg, edge := lineBg(th, ds)
 		segs := rowSegs(p, line, m)
-		pr := paneRow{p: p, line: line, id: rowID, folded: folded, x0: gw + 4, m: m, ds: ds, segs: segs}
+		pr := paneRow{p: p, line: line, id: rowID, folded: folded, x0: gw + 4, m: m, ds: ds, segs: segs, keys: keys}
 		cross := ui.Center
 		if len(segs) > 1 {
 			cross = ui.Start
@@ -507,7 +508,7 @@ func rowSegs(p vim.Pane, line int, m draw.PaneMetrics) []rowSeg {
 	if !p.Wrap() {
 		to := math.MaxInt32
 		if cols := p.Cols(); cols > 0 {
-			to = p.Left() + cols + 1 // and the column the edge cuts
+			to = p.Left() + cols // whole columns: a line wider than the window never needs more room than it has
 		}
 		return []rowSeg{{from: p.Left(), to: to}}
 	}
@@ -634,6 +635,7 @@ type paneRow struct {
 	m      draw.PaneMetrics
 	ds     []uireg.Decoration
 	segs   []rowSeg
+	keys   map[string]int // the pane's blocks so far, by their nodes' keys
 }
 
 // selections draws a row's selection, and each multi-cursor region on it, under its text.

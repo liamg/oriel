@@ -28,7 +28,7 @@ func TestNowrapBuildsOnlyTheVisibleText(t *testing.T) {
 			widest = max(widest, strings.Count(l, "x"))
 		}
 		p, _ := engine(s).Pane(engine(s).WindowID())
-		if cols := p.Cols(); widest == 0 || widest > cols+1 {
+		if cols := p.Cols(); widest == 0 || widest > cols {
 			t.Errorf("%s: built %d of the line's columns, with %d in view", at, widest, cols)
 		}
 		keys(s, "$")

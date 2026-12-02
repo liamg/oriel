@@ -207,6 +207,45 @@ func TestAQuestionStaysInItsResolvedThread(t *testing.T) {
 	r.WaitGone("Which way should it go?")
 }
 
+// The file changing on disk while an answer is typed between its lines leaves it being typed: the field keeps focus and
+// what's in it, and the thread follows its line down as lines come in above it.
+func TestAnInlineAnswerOutlastsTheFileChanging(t *testing.T) {
+	r, a, _ := apptest.AgentWindow(t)
+	path := filepath.Join(projectDir(t, r), "round.go")
+	write := func(s string) {
+		if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("package pricing\n\nfunc roundHalfEven() {\n\tfloor := scaled.Floor()\n}\n")
+	r.Run("request.comment", registry.Args{"file": "round.go", "line": 4, "body": "Floor goes the wrong way."})
+	a.WaitSent(t)
+	th := threadWith(t, r, "Floor goes the wrong way.")
+	got := askIn(context.Background(), a, th.ID, "Which way should it go?", "up", "down")
+	asked(r, 1)
+	if err := r.Do(func() error { return r.Host.Run(context.Background(), "editor.open", registry.Args{"path": path}) }); err != nil {
+		t.Fatal(err)
+	}
+	pickInThread(t, r, "Thread Floor goes the wrong way.", "Your own answer")
+	r.WaitFocused("Your own answer")
+	r.TypeText("half to even")
+	r.WaitText("half to even")
+
+	write("package pricing\n\nimport \"math\"\n\nfunc roundHalfEven() {\n\tfloor := math.Floor(scaled)\n}\n")
+	r.Latest("the answer under its line, moved down", func(f headless.Frame) bool {
+		_, read := runIn(f, `"math"`)
+		line, ok := runIn(f, "scaled")
+		answer, typed := runIn(f, "half to even")
+		return read && ok && typed && answer.At.Y > line.At.Y
+	})
+	r.WaitFocused("Your own answer")
+	r.TypeText(", for negatives too")
+	r.TypeKeys("<CR>")
+	if out := apptest.Recv(t, "the ask tool's answer", got); !strings.Contains(out, "Which way should it go? → half to even, for negatives too") {
+		t.Errorf("the agent was answered %q", out)
+	}
+}
+
 // Several questions wait in one thread at once, each with its options. One answered elsewhere (the console's or the
 // inbox's card, through ask.answer) leaves the thread; the other is still answered there.
 func TestSeveralQuestionsWaitInAThread(t *testing.T) {

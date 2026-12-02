@@ -209,6 +209,34 @@ func TestEditReloadAndReadOnly(t *testing.T) {
 	}
 }
 
+// The IDE reading a file that changed on disk again changes only the lines that differ: a mark on a line that stays
+// follows it down as lines come in above, and the same text read again changes nothing.
+func TestReloadBufferChangesOnlyWhatDiffers(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.txt")
+	writeFile(t, path, "one\ntwo\nthree\n")
+	s := newSession(t, dir)
+	s.keys(":e a.txt<CR>jjma")
+	f := s.e.Files()[0]
+	seq := f.Text.UndoSeq()
+	if err := s.e.ReloadBuffer(f.Num); err != nil {
+		t.Fatal(err)
+	}
+	if f.Text.UndoSeq() != seq {
+		t.Error("reading the same text again made a change")
+	}
+	writeFile(t, path, "zero\none\n2\nthree\n")
+	if err := s.e.ReloadBuffer(f.Num); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.e.Buf().String(); got != "zero\none\n2\nthree" || s.e.Modified() {
+		t.Errorf("reloaded: %q, modified %v", got, s.e.Modified())
+	}
+	if p, ok := s.e.Mark('a'); !ok || p.Line != 3 {
+		t.Errorf("the mark on three: %v %v, want line 3", p, ok)
+	}
+}
+
 // A file changed on disk since it was read asks before :w overwrites it.
 func TestWriteAsksWhenChangedOnDisk(t *testing.T) {
 	dir := t.TempDir()

@@ -60,7 +60,7 @@ func luaKind(a *APIs, name string, spec script.Table) (registry.Kind, error) {
 			if err != nil || len(out) == 0 {
 				return nil
 			}
-			return chipsOf(out[0])
+			return a.chipsOf(out[0])
 		}
 	}
 	if fn, ok := spec["actions"].(*script.Fn); ok {
@@ -103,8 +103,9 @@ func luaKind(a *APIs, name string, spec script.Table) (registry.Kind, error) {
 	return k, nil
 }
 
-// chipsOf are a Lua list of texts or { text, help, link } as chips.
-func chipsOf(v any) []registry.Chip {
+// chipsOf are a Lua list of texts or { text, help, link, command, args } as chips; a command the plugin couldn't run
+// itself is left off its chip.
+func (a *APIs) chipsOf(v any) []registry.Chip {
 	list, _ := v.([]any)
 	var chips []registry.Chip
 	for _, c := range list {
@@ -112,7 +113,11 @@ func chipsOf(v any) []registry.Chip {
 		case string:
 			chips = append(chips, registry.Chip{Text: c})
 		case script.Table:
-			chips = append(chips, registry.Chip{Text: str(c, "text"), Help: str(c, "help"), Link: str(c, "link")})
+			ch := registry.Chip{Text: str(c, "text"), Help: str(c, "help"), Link: str(c, "link")}
+			if id, args := str(c, "command"), tableOf(c["args"]); id != "" && a.bindable(id, args) == nil {
+				ch.Command, ch.Args = id, args
+			}
+			chips = append(chips, ch)
 		}
 	}
 	return chips

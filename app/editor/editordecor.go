@@ -182,19 +182,29 @@ func spans(c *ui.Ctx, th *theme.Resolved, r paneRow) {
 // blocks draws a line's Block decorations under it, from where its text starts, and returns their ids and whether
 // each wants revealing.
 func blocks(c *ui.Ctx, r paneRow) (ids []ui.ID, reveal []bool) {
-	line, ds, x0 := r.line, r.ds, r.x0
-	for _, d := range ds {
+	for _, d := range r.ds {
 		if d.Kind != uireg.Block || d.Node == nil {
 			continue
 		}
-		// Keyed by its place among the line's blocks, not among all its decorations, so what has focus in it keeps it
-		// as signs and highlights come and go.
-		ids = append(ids, c.Row(fmt.Sprint("block", line, ".", len(ids)), ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: x0, T: 4, B: 6, R: 20}}, func(c *ui.Ctx) {
+		ids = append(ids, c.Row(blockKey(r, d, len(ids)), ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: r.x0, T: 4, B: 6, R: 20}}, func(c *ui.Ctx) {
 			c.Node(d.Node)
 		}))
 		reveal = append(reveal, d.Reveal)
 	}
 	return ids, reveal
+}
+
+// blockKey keys a block so what has focus in it keeps it: by its node's own key (counted, where blocks share one) as
+// it moves between lines, else by its place among its line's blocks as signs and highlights come and go.
+func blockKey(r paneRow, d uireg.Decoration, i int) string {
+	f, ok := d.Node.(*ui.Func)
+	if !ok || f.Key == nil {
+		return fmt.Sprint("block", r.line, ".", i)
+	}
+	k := fmt.Sprint(f.Key)
+	n := r.keys[k]
+	r.keys[k] = n + 1
+	return fmt.Sprint("block.", k, ".", n)
 }
 
 var tInlay = theme.Declare("editor.inlay", "fg.ghost")

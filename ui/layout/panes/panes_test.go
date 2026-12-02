@@ -58,7 +58,8 @@ type harness struct {
 	panes Panes
 	list  *render.List
 	clock *clocktest.Fake
-	held  bool // the primary button is down, for moves
+	held  bool    // the primary button is down, for moves
+	draw  Content // each view's content; its name when nil
 }
 
 func newHarness(t *testing.T) *harness {
@@ -83,12 +84,12 @@ func newHarness(t *testing.T) *harness {
 }
 
 func (h *harness) frame() {
+	draw := h.draw
+	if draw == nil {
+		draw = func(c *ui.Ctx, v layout.ViewRef, focused bool) { c.Text("name", v.String(), ui.TextStyle{}) }
+	}
 	h.list = new(render.List)
-	h.u.Frame(h.list.Record(1), screen, func(c *ui.Ctx) {
-		View(c, "layout", h.r, &h.panes, func(c *ui.Ctx, v layout.ViewRef, focused bool) {
-			c.Text("name", v.String(), ui.TextStyle{})
-		})
-	})
+	h.u.Frame(h.list.Record(1), screen, func(c *ui.Ctx) { View(c, "layout", h.r, &h.panes, draw) })
 }
 
 func (h *harness) ptr(k render.PointerKind, p render.Point) {

@@ -172,8 +172,8 @@ func (x *PRReview) options() []registry.OptionSpec {
 			Help: "Head each comment a review posts with a badge of its kind and severity (security: critical), so the author sees what it is and how much it matters."},
 		{Name: optAutoRereview, Type: registry.Bool, Default: true,
 			Help: "When the author pushes to a pull request under review, fetch it and ask the agent to review what changed."},
-		{Name: optStartReaction, Type: registry.String, Default: "👀",
-			Help: "React to a pull request with this emoji when a review session starts on it, where its host takes reactions, and take it back once you send your review. Empty for none."},
+		{Name: optStartReaction, Type: registry.String, Default: "",
+			Help: "React to a pull request with this emoji (👀, say) when a review session starts on it, where its host takes reactions, and take it back once you send your review. Empty, the default, for none."},
 	}
 	for i := range out {
 		out[i].Section, out[i].Scopes = "review", registry.ScopeUser

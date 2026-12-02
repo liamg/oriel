@@ -208,7 +208,10 @@ func (x *Strip) facts(c *ui.Ctx, se core.SessionState) ([]widget.BarFact, []kit.
 	}
 	for i, ch := range registry.Chips(x.h, se) {
 		run := kit.Call{}
-		if ch.Link != "" {
+		switch {
+		case ch.Command != "":
+			run = kit.Call{Command: ch.Command, Args: ch.Args}
+		case ch.Link != "":
 			run = kit.Call{Command: "system.open", Args: map[string]any{"url": ch.Link}}
 		}
 		add(widget.BarFact{Key: fmt.Sprint("chip", i), Text: ch.Text, Tooltip: ch.Link}, run)

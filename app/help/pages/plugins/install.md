@@ -141,7 +141,7 @@ Start, stop and resume sessions. Medium risk.
 ## git {#git}
 
 Stage, commit and discard changes, push, rename branches, raise and merge pull requests and post reviews, as you:
-the Git panel's, the Explorer's and the Ship page's commands that do. Merging past the merge dialog's warnings is
+Git's, the Explorer's and the Ship page's commands that do. Merging past the merge dialog's warnings is
 yours alone. High risk.
 
 ## clipboard {#clipboard}

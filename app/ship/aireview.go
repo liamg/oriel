@@ -206,7 +206,7 @@ func (x *AIReview) askButton(c *ui.Ctx, root string) {
 		return
 	}
 	args := registry.Args{"id": string(se.ID)}
-	c.Row("ask", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(8, 4), Main: ui.End}, func(c *ui.Ctx) {
+	c.Row("ask", ui.Style{Pad: ui.PadXY(0, 4)}, func(c *ui.Ctx) {
 		if widget.Button(c, "run", "Get a second opinion", widget.ButtonOpts{Ghost: true, Help: findHelp, Disabled: !x.h.Available("review.ai.run", args)}) {
 			kit.RunOrNotify(x.h, "ship", "review.ai.run", args)
 		}

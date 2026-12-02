@@ -19,14 +19,16 @@ type noticeKind struct {
 
 func (k noticeKind) with(args ...any) edit.Notice {
 	a := make([]string, len(args))
+	words := make([]any, len(args))
 	for i, x := range args {
 		a[i] = fmt.Sprint(x)
+		words[i] = a[i]
 	}
 	n := edit.Notice{ID: k.id, Severity: k.sev, Args: a}
 	if k.textf != nil {
 		n.Text = k.textf(a)
 	} else {
-		n.Text = fmt.Sprintf(k.text, args...)
+		n.Text = fmt.Sprintf(k.text, words...)
 	}
 	return n
 }

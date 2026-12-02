@@ -13,7 +13,8 @@ import (
 )
 
 // The agent console in the drawer, shrunk, is its ticker: who's working, the request it's on, the call running and
-// for how long, context and cost. ⌘⇧A opens it whole and shrinks it back; ⌃W S does too, from it.
+// for how long, context and cost. ⌘⇧A opens it whole and shrinks it back; ⌃W S does too, from it; a click on the
+// ticker opens it, and one on the open drawer's bar shrinks it again.
 func TestTheDrawerShrinksToItsTicker(t *testing.T) {
 	s := apptest.SessionScene(t, core.KindWork, apptest.SidebarProjects(t), apptest.MockupSize)
 	se, _ := s.Store().State().Session("eng-2310")
@@ -44,6 +45,13 @@ func TestTheDrawerShrinksToItsTicker(t *testing.T) {
 	if !s.Showing(kit.AgentConsoleView) {
 		t.Error("a click on the ticker didn't open the drawer")
 	}
+	s.ClickText("AGENT · FAKE")
+	s.Frame()
+	if s.Showing(kit.AgentConsoleView) || !s.Has("Activity") {
+		t.Error("a click on the open drawer's bar didn't shrink it back to its ticker")
+	}
+	s.ClickText("Activity")
+	s.Frame()
 	s.Run("layout.dock.fold", registry.Args{"edge": "bottom"})
 	s.Frame()
 	if s.Showing(kit.AgentConsoleView) {

@@ -55,11 +55,13 @@ const (
 	StepAhead   StepState = "ahead"
 )
 
-// Chip is a short label on a session's card: "#4410", and the URL it stands for.
+// Chip is a short label on a session's card: "#4410", and the URL it stands for or the command a click on it runs.
 type Chip struct {
-	Text string
-	Help string
-	Link string
+	Text    string
+	Help    string
+	Link    string
+	Command string // run with Args on a click, in place of opening Link
+	Args    Args
 }
 
 // SessionAction is something a session's strip offers: a command, and whether it's the session's next step.

@@ -194,13 +194,14 @@ func argSeq(a registry.Args) (uint64, bool) {
 	return 0, false
 }
 
-// toasts shows the notices still due, at the top right: no errors from a session that isn't in front.
+// toasts shows the notices still due, at the bottom right: no errors from a session that isn't in front, and no
+// question that confirms, which the queue draws as a dialog.
 func (n *notices) toasts(c *ui.Ctx) {
 	st := n.h.State()
 	now := c.Now()
 	var due []core.Notification
 	for _, row := range st.Notifications {
-		if row.Dismissed || asks(row) || row.Severity == core.SevError && row.Session != "" && row.Session != st.Focus {
+		if row.Dismissed || asks(row) && row.Confirm || row.Severity == core.SevError && row.Session != "" && row.Session != st.Focus {
 			continue
 		}
 		if ttl := toastTTL(row); ttl > 0 {
@@ -278,7 +279,7 @@ func (n *notices) toast(c *ui.Ctx, row core.Notification, now time.Time) {
 	}
 }
 
-// asks says a notice waits on an answer: a question. It's in the queue, not a toast.
+// asks says a notice waits on an answer: a question. It waits in the queue too, and its toast stays until it's answered.
 func asks(n core.Notification) bool { return n.Severity == core.SevQuestion }
 
 // needsItems are the notices that ask and wait on an answer, in the queue.

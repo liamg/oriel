@@ -12,12 +12,13 @@ what can be done with it, so neither moves as you go from view to view.
 - **The kind**, outlined in its colour: work, plan (plan → work once work has started), review, job.
 - **The name**. Double-click it to rename the session in its tab.
 - **Its facts**: the branch and how far it's ahead, how many repos, the ticket (a click opens it), what its kind says of
-  it (a review's pull request, a plan's readiness), its tasks done, and the agent's state. When the window is too
-  narrow for them, the last fold behind **…**.
+  it (a review's pull request, a plan's readiness), each open pull request it raised with its checks (`api #812 ✗ CI`;
+  a click opens it, and it goes once merged or closed: [Pull requests](git/ship#prs)), its tasks done, and the agent's
+  state. When the window is too narrow for them, the last fold behind **…**.
 - **Its actions**, at the right, with the next step last and big: **Start work** on a plan. An action that can't run yet
   is dimmed and says why ("3 threads open"), and a note beside it says how far it is ("3 open"). The right side never
   folds: the next step is in view at any width.
-- **⋯**: Workspace, Rename… and End session….
+- **⋯**: Agent console, Workspace, Rename… and End session….
 
 `⌘↵` takes the next step wherever focus isn't in a text field; in a field, `⌘↵` keeps its own meaning (it sends a
 message, or submits a form).
@@ -28,12 +29,11 @@ A plugin's kind of session fills its own strip: `actions` on `oriel.session.kind
 ## Steps {#steps}
 
 Before the actions, the session's lifecycle as its kind tells it, each step done (✓), where it is now (in the accent), or
-ahead (dim); a click goes to it.
+ahead (dim); a click goes to it. Work has none: each of its repos ships on its own, its open pull requests chips among
+the facts.
 
-- **Work**: Build → Ship → Merged. Build is its changes; Ship is the Ship page, current once it has a pull request;
-  Merged once its pull requests are.
 - **Plan**: Draft → Start work.
-- **Review**: Brief → Read → Send. Read counts the files you've marked read.
+- **Review**: Brief → Read → Submit review. Read counts the files you've marked read.
 - **Job**: Running → Done.
 
 {{keys "session.primary.run"}}

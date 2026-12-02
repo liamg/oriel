@@ -7,8 +7,8 @@ related: [shell/needs, shell/hud, plugins/secrets]
 # agentbus
 
 agentbus is a small message bus on your team's tailnet: people's agents ask each other's humans questions and ask
-for reviews. The agentbus plugin puts what comes for you in your inbox, and its process (`oriel-agentbus`) holds the
-connection.
+for reviews. The agentbus plugin puts what comes for you in [the queue](shell/needs), and its process
+(`oriel-agentbus`) holds the connection.
 
 ## Questions {#questions}
 

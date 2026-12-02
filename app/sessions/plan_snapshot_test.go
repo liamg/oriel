@@ -172,27 +172,39 @@ func TestPlanThreadsSitBesideTheirLines(t *testing.T) {
 	}
 }
 
-// While planning, a thread on a plan doc's line is in the doc's margin and nowhere else: the navigator's Requests
-// list leaves it there, keeping the requests on no line. Once work has started, the list has them all again.
+// While planning there's one place for a doc's threads, its margin: the navigator has no Requests list, and its Docs
+// has the requests that aren't in a margin instead: those on the whole plan, the plan's own first, then those on lines
+// of code, with New request. Once work has started, Requests is back, with every thread.
 func TestPlanDocThreadsAreInTheirMarginOnly(t *testing.T) {
 	s := planScene(t)
+	se, _ := s.Store().State().Session("pricing-rounding")
+	snap := se.Snapshot()
+	snap.Threads = append(snap.Threads, core.Thread{ID: "t-code", Anchor: &core.Anchor{Project: snap.Projects[0].Name, File: "internal/pricing/round.go", Line: 40},
+		Comments: []core.Comment{{ID: "c-code", Author: core.AuthorAgent, Body: "Floor here drops the half-cent before it can round."}}})
+	s.Apply(core.SessionSynced{Session: snap})
 	s.Run("plan.open", nil)
 	s.SettleReads()
 	s.Frames(2)
-	list := func() string { return s.TextOf(s.FindRole(render.RoleList, "Requests")) }
 	if !s.Has("Is half-even what finance") {
 		t.Fatal("PLAN.md's thread isn't in its margin")
 	}
-	if l := list(); strings.Contains(l, "Is half-even") || strings.Contains(l, "How do we guarantee") || strings.Contains(l, "Should mode be optional?") ||
-		!strings.Contains(l, "Rounding on invoices drifts") {
-		t.Errorf("planning, the Requests list isn't only the request on no line:\n%s", l)
+	if s.FindRole(render.RoleList, "Requests") != nil {
+		t.Error("planning, the navigator has a Requests list beside the doc's margin")
 	}
-	se, _ := s.Store().State().Session("pricing-rounding")
-	snap := se.Snapshot()
+	whole := s.TextOf(s.Find("On the whole plan"))
+	if !apptest.HasAll(whole, "Rounding on invoices drifts", "ON THE CODE", "Floor here", "round.go:40", "New request") ||
+		strings.Contains(whole, "Is half-even") {
+		t.Errorf("Docs' requests on the whole plan and the code:\n%s", whole)
+	}
+	s.ClickNode("New request")
+	s.Until("a new request's composer", func() bool { return s.Has("Write a request") })
+
+	se, _ = s.Store().State().Session("pricing-rounding")
+	snap = se.Snapshot()
 	snap.Started = true
 	s.Apply(core.SessionSynced{Session: snap})
 	s.Frames(2)
-	if l := list(); !strings.Contains(l, "Is half-even") || !strings.Contains(l, "Should mode be optional?") {
+	if l := s.TextOf(s.FindRole(render.RoleList, "Requests")); !apptest.HasAll(l, "Is half-even", "How do we guarantee", "Floor here") {
 		t.Errorf("work started, the Requests list lacks the plan docs' threads:\n%s", l)
 	}
 }
@@ -232,7 +244,6 @@ func TestStartWorkDialogSnapshot(t *testing.T) {
 // A closed thread in the margin unfolds to its card for reading and collapses back, and stays resolved throughout.
 func TestPlanClosedThreadUnfoldsWithoutReopening(t *testing.T) {
 	s := planScene(t)
-	s.Run("navigator.section.toggle", registry.Args{"name": "requests"}) // it lists every thread
 	s.Run("plan.open", nil)
 	s.Until("the plan", func() bool { return s.Has("PLAN.MD · REV 4") })
 	s.Frames(3)

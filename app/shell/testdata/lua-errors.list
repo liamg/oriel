@@ -5,9 +5,10 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-text "Home" @113.9375,21.54712 #b3ab99 Inter 12.5
-text "⌘0" @113.9375,38.42 #4f4a40 JetBrains Mono 9.5
-clip 164.35938,0 965.1813x50 r 0
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+clip 145.9375,0 983.60315x50 r 0
 pop
 path 6 segments fill #060606
 path 6 segments stroke 1.4 #ffd23f
@@ -36,6 +37,20 @@ path 2 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
 text "«" @278.10156,74.356 #7c7566 JetBrains Mono 12.1
 rect 0,90 299x1 fill #24221d

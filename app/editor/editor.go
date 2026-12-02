@@ -76,6 +76,8 @@ type Editor struct {
 	drags   map[vim.WindowID]*paneDrag      // a press in each window
 	present map[vim.WindowID]*windowPresent // the windows a presenter draws
 
+	asking string // the question vim waits on: its next key answers it
+
 	fileHost  *editorHost
 	lineTops  map[vim.WindowID][]lineTop // where a window's lines were drawn last frame, below the blocks between them
 	previewed draw.FilePreview           // the file a picker last previewed
@@ -103,7 +105,12 @@ func (x *Editor) Activate(_ context.Context, h plugin.Host) error {
 	if x.Clipboard != nil {
 		x.ed.SetClipboard(x.Clipboard)
 	}
-	x.ed.OnNotice(func(n edit.Notice) { h.Notify(edits.FromEdit(n, "vim")) })
+	x.ed.OnNotice(func(n edit.Notice) {
+		if n.Severity == edit.Question {
+			x.asking = n.ID
+		}
+		h.Notify(edits.FromEdit(n, "vim"))
+	})
 	x.e = vim.New(x.ed)
 	x.fileHost = &editorHost{x: x, disk: vim.Disk{Dir: x.dir}}
 	x.e.SetHost(x.fileHost)

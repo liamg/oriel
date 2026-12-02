@@ -84,8 +84,8 @@ on trust, tests every assumption against the code itself (the callers, the guard
 history), drops what falls, merges the duplicates, and leaves only what holds up. A finding that reaches another repository (a client the change breaks,
 the service it calls, a shared library) is checked against that repository's code: the agent adds the repositories
 the change reaches to the session itself, before its reviewers start, and a reviewer that needs one asks the agent for
-it. One that isn't registered, it names in its verdict for you to clone or register. As it starts it reacts 👀 to the PR, where the code host takes reactions, so its author sees
-it's being read, and takes it back once you send your review (`review.start_reaction` picks another emoji, or none). Ship and Git aren't offered: there's nothing of yours to commit or ship.
+it. One that isn't registered, it names in its verdict for you to clone or register. The review leaves no reaction on the PR unless you set `review.start_reaction` (to `👀`, say): then it reacts as it starts,
+where the code host takes reactions, and takes it back once you send your review. Ship and Git aren't offered: there's nothing of yours to commit or ship.
 
 A review reads in three steps, along the strip: **Brief**, **Read** (with the files read of all) and **Submit review**.
 A click on a step goes to it, and `⌘⏎` takes the review a step on from what's in front: from the Brief into the diff,
@@ -110,6 +110,8 @@ what others said on the PR, each thread a click from its own tab. Ship and Git a
 agent sets the order to read in as it reviews (its `reading_order` tool): the core of the change first, then its
 wiring, tests and docs last, each file with a few words on what it holds. Until it does, sources come first, then
 tests, then docs. Files lists them so, ✓ once read, each with its findings; the diff lists them in the same order.
+Once your review has gone in, the Brief's way on is **Read again**, and it says what you submitted, until the author
+pushes new commits.
 
 The PR's **brief** is pinned across the top of its diff: its title and who wants it; `gb` or a click unfolds its
 description in place (`review.brief.toggle`). The diff's header says how many files are read, and **Mark read &

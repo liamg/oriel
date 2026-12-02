@@ -127,7 +127,7 @@ func verdict(out []any) (registry.Verdict, script.Table) {
 	}
 }
 
-//oriel:api doc="Tell the user something, through the one path every notice takes: level is info, warn, error or question (it waits in the queue of what needs you until it's answered)." optional=level
+//oriel:api doc="Tell the user something, through the one path every notice takes: level is info, warn, error or question (a toast that stays, and waits in the queue of what needs you, until it's answered)." optional=level
 func (r Root) Notify(msg string, lvl string, where string) {
 	sev := core.SevInfo
 	switch level(lvl) {

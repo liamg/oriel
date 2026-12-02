@@ -42,13 +42,17 @@ func (NavSection) ContributionKind() string   { return "nav.section" }
 func (s NavSection) ContributionName() string { return s.Name }
 
 // NavTool is a tool in the head of a session's navigator: its icon there takes the column over with View, a back arrow
-// leading back to the outline. Search, Tests and Debug are tools.
+// leading back to the outline, or runs Command. Search, Tests, Debug and Workspace are tools.
 type NavTool struct {
 	Name  string // unique among tools: "search"
 	Title string
 	Icon  string
 	Order int    // left to right
 	View  string // the view it shows in the column
+	// Command, in place of View, runs with Args when its icon is clicked: a tool that opens elsewhere, as Workspace
+	// opens its tab.
+	Command string
+	Args    registry.Args
 	// Kinds are the kinds of session it's a tool of (every kind's, with none), Can what their kind must be able to do,
 	// and When says it's a tool of a session like se; nil for every session's.
 	Kinds []core.Kind
@@ -130,13 +134,22 @@ func askSession(f func(core.SessionState) bool, se core.SessionState, dflt bool)
 	return ok
 }
 
-// RepoLine adds to the state line of a repo's node in the navigator, after its branch and changes: a PR, a CI
-// result. Parts runs on the app's loop as the navigator is drawn, so it answers from what it has.
+// RepoLine adds to a repo's node in the navigator: Parts to its state line, after its branch and changes (a PR, a CI
+// result); Next the repo's next step, a button on the node (Commit…, Push, Raise PR…). Both run on the app's loop
+// as the navigator is drawn, so they answer from what they have.
 type RepoLine struct {
 	Name   string
 	Order  int
 	Parts  func(project, dir string) []StatePart
+	Next   func(project, dir string) (RepoStep, bool)
 	Source string
+}
+
+// RepoStep is a repo's next step: its button's label and the command it runs.
+type RepoStep struct {
+	Label   string
+	Command string
+	Args    registry.Args
 }
 
 // StatePart is one piece of a repo's state: its text in Style (a theme token, "" for the line's own), and a dot
@@ -150,13 +163,34 @@ type StatePart struct {
 func (RepoLine) ContributionKind() string   { return "repo.line" }
 func (l RepoLine) ContributionName() string { return l.Name }
 
-// RepoLineParts are every RepoLine's parts for a repo, by Order; one that panics gives none.
-func RepoLineParts(r registry.Contributions, project, dir string) []StatePart {
+// repoLines are the RepoLines by Order.
+func repoLines(r registry.Contributions) []RepoLine {
 	var ls []RepoLine
 	ls = append(ls, registry.ContributionsOf[RepoLine](r)...)
 	slices.SortFunc(ls, func(a, b RepoLine) int { return cmp.Or(cmp.Compare(a.Order, b.Order), strings.Compare(a.Name, b.Name)) })
+	return ls
+}
+
+// RepoNext is the first next step a RepoLine gives a repo, by Order; one that panics gives none.
+func RepoNext(r registry.Contributions, project, dir string) (RepoStep, bool) {
+	for _, l := range repoLines(r) {
+		if l.Next == nil {
+			continue
+		}
+		var st RepoStep
+		ok := false
+		registry.IgnorePanic(func() { st, ok = l.Next(project, dir) })
+		if ok && st.Label != "" && st.Command != "" {
+			return st, true
+		}
+	}
+	return RepoStep{}, false
+}
+
+// RepoLineParts are every RepoLine's parts for a repo, by Order; one that panics gives none.
+func RepoLineParts(r registry.Contributions, project, dir string) []StatePart {
 	var out []StatePart
-	for _, l := range ls {
+	for _, l := range repoLines(r) {
 		if l.Parts == nil {
 			continue
 		}

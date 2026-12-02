@@ -14,9 +14,11 @@ import (
 
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/apptest/rig"
+	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/plugin/hosttest"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/sandbox/ossandbox"
 	"github.com/liamg/oriel/script"
 	"github.com/liamg/oriel/script/api"
@@ -289,6 +291,55 @@ oriel.keymap.set("n", "<leader>um", mine)
 	g.Grant("acme/menu", []plugin.Grant{{Cap: plugin.CapExec, Scope: []string{"bash"}}})
 	if err := add("terminal.bash.open", "term.open", `{ cmd = "bash" }`); err != "" || !added("terminal.bash.open") {
 		t.Errorf("adding an entry running term.open with exec for bash: %q", err)
+	}
+}
+
+// A plugin's navigator tool runs its command as the user when its icon is clicked, its repo step when its button is
+// and its chip when it's clicked in the strip, so each is held to what the plugin could run itself: a command needing
+// exec needs exec, and one that's the user's alone, or not registered yet, is refused.
+func TestPluginNavigatorCommandsRunOnlyWhatThePluginMay(t *testing.T) {
+	s := apptest.LuaScene(t, "")
+	g := plugin.NewGrants()
+	g.Grant("acme/nav", []plugin.Grant{{Cap: plugin.CapSessionControl}})
+	vm := s.PluginVM(plugin.Caller{ID: "acme/nav", Guard: g})
+	tool := func(name, cmd string) string {
+		return luaErr(t, vm, `oriel.navigator.tool{ name = "`+name+`", title = "X", command = "`+cmd+`", args = { cmd = "bash" } }`)
+	}
+	for cmd, want := range map[string]string{
+		"term.open": `"exec" capability`,
+		"lua.eval":  "only you can run lua.eval",
+		"acme.none": "no command acme.none to bind yet",
+	} {
+		if err := tool("acme.bad", cmd); !strings.Contains(err, want) {
+			t.Errorf("a tool running %s: %q, want %q", cmd, err, want)
+		}
+	}
+	if _, ok := uireg.NavToolNamed(s.Registry(), "acme.bad"); ok {
+		t.Error("a refused tool was added")
+	}
+	if err := tool("acme.about", "about.toggle"); err != "" {
+		t.Errorf("a tool running an open command: %q", err)
+	}
+	if err := luaErr(t, vm, `
+oriel.repo.line{ name = "acme.a", next = function() return { label = "Eval", command = "lua.eval", args = { args = "print(1)" } } end }
+oriel.repo.line{ name = "acme.b", next = function() return { label = "About", command = "about.toggle" } end }
+`); err != "" {
+		t.Fatal(err)
+	}
+	if st, ok := uireg.RepoNext(s.Registry(), "api", t.TempDir()); !ok || st.Command != "about.toggle" {
+		t.Errorf("a repo's next step is %+v (%v), not the plugin's About: lua.eval is yours alone", st, ok)
+	}
+	if err := luaErr(t, vm, `oriel.session.chips{ name = "acme.chips", run = function()
+  return { { text = "eval", command = "lua.eval" }, { text = "about", command = "about.toggle" } }
+end }`); err != "" {
+		t.Fatal(err)
+	}
+	chips := map[string]string{}
+	for _, c := range registry.Chips(s.Registry(), core.SessionState{ID: "x", Kind: core.KindWork}) {
+		chips[c.Text] = c.Command
+	}
+	if chips["eval"] != "" || chips["about"] != "about.toggle" {
+		t.Errorf("the plugin's chips run %q; want eval's lua.eval left off, about's about.toggle kept", chips)
 	}
 }
 

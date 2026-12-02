@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"cmp"
 	"strings"
 
 	"github.com/liamg/oriel/edit"
@@ -23,8 +24,18 @@ func (v vimInput) Attach(*edit.Editor) input.State { return vimState(v) }
 
 type vimState struct{ x *Editor }
 
+// Key gives vim k. A key that reaches vim while it asks a question answers it, so its notice goes.
 func (s vimState) Key(k string) input.Result {
+	asked := s.x.asking
+	s.x.asking = ""
 	s.x.e.Key(k)
+	switch {
+	case asked == "" || s.x.asking == asked:
+	case len(s.x.e.Pending()) > 0: // the start of a mapping: the answer is still to come
+		s.x.asking = cmp.Or(s.x.asking, asked)
+	default:
+		s.x.h.Dismiss(asked)
+	}
 	return input.Result{Handled: true}
 }
 

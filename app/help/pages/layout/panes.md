@@ -17,7 +17,9 @@ session's tab along the top isn't one of these, and stays.
 
 ## Splits {#splits}
 
-Drag the line between two panes to resize them. `⌃W =` evens them out.
+Drag the line between two panes to resize them. `⌃W =` evens them out. Each pane keeps the share its split gives it,
+whatever it shows: a long line or a wide diff scrolls or is cut at the pane's edge, rather than pushing the pane beside
+it.
 
 ## Side by side or tabs {#companion}
 
@@ -33,9 +35,11 @@ beside the view. Closing it by key (`⌃W c`) shrinks it the same way.
 
 ## Shrunk and popped out {#shrink}
 
-A dock's head has **«**, **»** or **⌄** to shrink it to a strip along its edge, and **⧉** to pop its view out. Down a
-side, a shrunk dock's strip reads each view's name down it, with its icon and count; along the bottom it's a line (the
-agent's ticker). A click on the strip opens the dock again. Popped out, a view is a window, as Ori's is: drag it by its
+A dock's head has **«**, **»** or **⌄** to shrink it to a strip along its edge, and **⧉** to pop its view out. A click
+on the head does the same as the shrink mark: anywhere on it when the dock shows one view, beside the tabs when it
+shows several (a click on a tab still brings that view to the front). Down a side, a shrunk dock's strip reads each
+view's name down it, with its icon and count; along the bottom it's a line (the agent's ticker). A click on the strip
+opens the dock again, so a click toggles it either way. Popped out, a view is a window, as Ori's is: drag it by its
 title bar, resize it by its edges and corner, and **⤓** in its title bar docks it back where it came from.
 
 ## Drag and drop {#drag-and-drop}

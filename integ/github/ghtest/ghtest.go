@@ -273,11 +273,7 @@ func (s *Server) restPR(repo string, p *gh.PR) map[string]any {
 	if p.Merged {
 		merged = p.Created
 	}
-	var user any
-	if p.Author != "" {
-		user = map[string]string{"login": p.Author}
-	}
-	return map[string]any{"number": p.Number, "node_id": p.NodeID, "title": p.Title, "user": user, "body": p.Body, "html_url": p.URL, "state": p.State,
+	return map[string]any{"number": p.Number, "node_id": p.NodeID, "title": p.Title, "user": user(cmp.Or(p.Author, s.login)), "body": p.Body, "html_url": p.URL, "state": p.State,
 		"draft": p.Draft, "merged_at": merged, "created_at": p.Created, "head": map[string]any{"ref": p.Head, "sha": s.sha(repo, p),
 			"repo": map[string]any{"owner": map[string]string{"login": cmp.Or(p.HeadOwner, owner)}}}, "base": map[string]string{"ref": p.Base},
 		"requested_reviewers": users, "requested_teams": teams}

@@ -5,35 +5,37 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-text "Home" @113.9375,21.54712 #b3ab99 Inter 12.5
-text "5 need you" @113.9375,38.6 #ff5f6d JetBrains Mono 10
-text "⌘0" @180.9375,38.42 #4f4a40 JetBrains Mono 9.5
-clip 206.9375,0 1123.0719x50 r 0
-  text "✓" @230.01562,24.637695 #4fe0a0 Inter 10
-  text "flaky-e2e" @246.9375,25.54712 #b3ab99 Inter 12.5
-  rect 244.9375,31.5 15.40625x15 fill #b98aff radius 7.5
-  text "1" @249.9375,42.24 #141006 JetBrains Mono 9
-  text "⌘1" @267.34375,42.42 #4f4a40 JetBrains Mono 9.5
-  rect 328.71875,20 1x18 fill #332f27
-  text "✓" @351.79688,24.637695 #4fe0a0 Inter 10
-  text "search-service" @368.71875,25.54712 #b3ab99 Inter 12.5
-  rect 366.71875,31.5 15.40625x15 fill #ff5f6d radius 7.5
-  text "1" @371.71875,42.24 #141006 JetBrains Mono 9
-  text "⌘2" @389.125,42.42 #4f4a40 JetBrains Mono 9.5
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+rect 138.9375,21.5 15.40625x15 fill #ff5f6d radius 7.5
+text "5" @143.9375,32.24 #141006 JetBrains Mono 9
+clip 168.34375,0 1161.6656x50 r 0
+  text "✓" @191.42188,24.637695 #4fe0a0 Inter 10
+  text "flaky-e2e" @208.34375,25.54712 #b3ab99 Inter 12.5
+  rect 206.34375,31.5 15.40625x15 fill #b98aff radius 7.5
+  text "1" @211.34375,42.24 #141006 JetBrains Mono 9
+  text "⌘1" @228.75,42.42 #4f4a40 JetBrains Mono 9.5
+  rect 290.125,20 1x18 fill #332f27
+  text "✓" @313.20312,24.637695 #4fe0a0 Inter 10
+  text "search-service" @330.125,25.54712 #b3ab99 Inter 12.5
+  rect 328.125,31.5 15.40625x15 fill #ff5f6d radius 7.5
+  text "1" @333.125,42.24 #141006 JetBrains Mono 9
+  text "⌘2" @350.53125,42.42 #4f4a40 JetBrains Mono 9.5
   path 9 segments fill #0c0c0b
-  text "!" @510.29688,24.637695 #ff5f6d Inter 10
-  text "pricing-rounding" @524.2344,25.54712 #ece6d8 Inter 12.5
-  text "needs you" @522.2344,42.600002 #ff5f6d JetBrains Mono 10
-  rect 583.2344,31.5 15.40625x15 fill #ff9b45 radius 7.5
-  text "2" @588.2344,42.24 #141006 JetBrains Mono 9
-  text "⌘3" @605.6406,42.42 #4f4a40 JetBrains Mono 9.5
+  text "!" @471.70312,24.637695 #ff5f6d Inter 10
+  text "pricing-rounding" @485.64062,25.54712 #ece6d8 Inter 12.5
+  text "needs you" @483.64062,42.600002 #ff5f6d JetBrains Mono 10
+  rect 544.6406,31.5 15.40625x15 fill #ff9b45 radius 7.5
+  text "2" @549.6406,42.24 #141006 JetBrains Mono 9
+  text "⌘3" @567.0469,42.42 #4f4a40 JetBrains Mono 9.5
   path 9 segments fill #b98aff27
-  text "?" @678.53906,24.637695 #b98aff Inter 10
-  text "ENG-2231 search api" @693.59375,25.54712 #b3ab99 Inter 12.5
-  text "permission" @691.59375,42.600002 #b98aff JetBrains Mono 10
-  rect 758.59375,31.5 15.40625x15 fill #b98aff radius 7.5
-  text "1" @763.59375,42.24 #141006 JetBrains Mono 9
-  text "⌘4" @781,42.42 #4f4a40 JetBrains Mono 9.5
+  text "?" @639.9453,24.637695 #b98aff Inter 10
+  text "ENG-2231 search api" @655,25.54712 #b3ab99 Inter 12.5
+  text "permission" @653,42.600002 #b98aff JetBrains Mono 10
+  rect 720,31.5 15.40625x15 fill #b98aff radius 7.5
+  text "1" @725,42.24 #141006 JetBrains Mono 9
+  text "⌘4" @742.40625,42.42 #4f4a40 JetBrains Mono 9.5
 pop
 path 6 segments fill #060606
 path 6 segments stroke 1.4 #ffd23f
@@ -83,6 +85,20 @@ path 2 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
 text "«" @278.10156,121.356 #7c7566 JetBrains Mono 12.1
 rect 0,137 299x1 fill #24221d

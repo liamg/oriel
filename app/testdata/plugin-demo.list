@@ -5,9 +5,10 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-text "Home" @113.9375,21.54712 #b3ab99 Inter 12.5
-text "⌘0" @113.9375,38.42 #4f4a40 JetBrains Mono 9.5
-clip 164.35938,0 1099.025x50 r 0
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+clip 145.9375,0 1117.4469x50 r 0
 pop
 path 6 segments fill #060606
 path 6 segments stroke 1.4 #ffd23f
@@ -38,6 +39,20 @@ path 2 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
 text "«" @278.10156,74.356 #7c7566 JetBrains Mono 12.1
 rect 0,90 299x1 fill #24221d
@@ -77,511 +92,508 @@ pop
 rect 0,973 299x1 fill #24221d
 rect 299,50 1x924 fill #24221d
 rect 300,50 1300x924 fill #060606
-clip 300,50 606x924 r 0
-  rect 300,50 606x30 fill #0c0c0b
-  clip 300,50 606x30 r 0
-    rect 300,50 98.265625x30 fill #121210
-    text "round.go" @314,68.365234 #ece6d8 Inter 12
-    text "✕" @378.96875,67.96 #7c7566 JetBrains Mono 11
-  pop
-  rect 300,80 606x1 fill #24221d
-  clip 300,81 606x893 r 0
-    rect 300,81 606x893 fill #060606
-    clip 300,81 606x893 r 0
-      text "internal" @314,97.96 #7c7566 JetBrains Mono 11
-      text "›" @372.75,97.96 #7c7566 JetBrains Mono 11
-      text "pricing" @385.34375,97.96 #7c7566 JetBrains Mono 11
-      text "›" @437.5,97.96 #7c7566 JetBrains Mono 11
-      text "round.go" @450.09375,97.96 #b3ab99 JetBrains Mono 11
-      clip 300,107 606x867 r 0
-        text "1" @339.59375,128.36 #7c7566 JetBrains Mono 13.5
-        text "package" @368,128.36 #c792ff JetBrains Mono 13.5
-        text " " @426.84375,128.36 #ece6d8 JetBrains Mono 13.5
-        text "pricing" @435.25,128.36 #ece6d8 JetBrains Mono 13.5
-        text "2" @339.59375,149.36 #4f4a40 JetBrains Mono 13.5
-        text "3" @339.59375,170.36 #4f4a40 JetBrains Mono 13.5
-        text "import" @368,170.36 #c792ff JetBrains Mono 13.5
-        text " " @418.4375,170.36 #ece6d8 JetBrains Mono 13.5
-        text "(" @426.84375,170.36 #89ddff JetBrains Mono 13.5
-        text "owned by @pricing-team" @457.25,169.82 #ffd23f JetBrains Mono 12
-        text "4" @339.59375,191.36 #4f4a40 JetBrains Mono 13.5
-        text "        " @368,191.36 #ece6d8 JetBrains Mono 13.5
-        text "\"github.com/shopspring/decimal\"" @435.25,191.36 #a5e075 JetBrains Mono 13.5
-        text "5" @339.59375,212.36 #4f4a40 JetBrains Mono 13.5
-        text ")" @368,212.36 #89ddff JetBrains Mono 13.5
-        text "6" @339.59375,233.36 #4f4a40 JetBrains Mono 13.5
-        text "7" @339.59375,254.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,254.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,254.36 #ece6d8 JetBrains Mono 13.5
-        text "tier7" @401.625,254.36 #d6dde6 JetBrains Mono 13.5
-        text " " @443.65625,254.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @452.0625,254.36 #89ddff JetBrains Mono 13.5
-        text " " @460.46875,254.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @468.875,254.36 #d6dde6 JetBrains Mono 13.5
-        text "." @527.71875,254.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @536.125,254.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @620.1875,254.36 #89ddff JetBrains Mono 13.5
-        text "7" @628.59375,254.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @637,254.36 #89ddff JetBrains Mono 13.5
-        text "8" @339.59375,275.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,275.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,275.36 #ece6d8 JetBrains Mono 13.5
-        text "tier8" @401.625,275.36 #d6dde6 JetBrains Mono 13.5
-        text " " @443.65625,275.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @452.0625,275.36 #89ddff JetBrains Mono 13.5
-        text " " @460.46875,275.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @468.875,275.36 #d6dde6 JetBrains Mono 13.5
-        text "." @527.71875,275.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @536.125,275.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @620.1875,275.36 #89ddff JetBrains Mono 13.5
-        text "8" @628.59375,275.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @637,275.36 #89ddff JetBrains Mono 13.5
-        text "9" @339.59375,296.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,296.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,296.36 #ece6d8 JetBrains Mono 13.5
-        text "tier9" @401.625,296.36 #d6dde6 JetBrains Mono 13.5
-        text " " @443.65625,296.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @452.0625,296.36 #89ddff JetBrains Mono 13.5
-        text " " @460.46875,296.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @468.875,296.36 #d6dde6 JetBrains Mono 13.5
-        text "." @527.71875,296.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @536.125,296.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @620.1875,296.36 #89ddff JetBrains Mono 13.5
-        text "9" @628.59375,296.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @637,296.36 #89ddff JetBrains Mono 13.5
-        text "10" @331.1875,317.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,317.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,317.36 #ece6d8 JetBrains Mono 13.5
-        text "tier10" @401.625,317.36 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,317.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,317.36 #89ddff JetBrains Mono 13.5
-        text " " @468.875,317.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,317.36 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,317.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,317.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,317.36 #89ddff JetBrains Mono 13.5
-        text "10" @637,317.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,317.36 #89ddff JetBrains Mono 13.5
-        text "11" @331.1875,338.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,338.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,338.36 #ece6d8 JetBrains Mono 13.5
-        text "tier11" @401.625,338.36 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,338.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,338.36 #89ddff JetBrains Mono 13.5
-        text " " @468.875,338.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,338.36 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,338.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,338.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,338.36 #89ddff JetBrains Mono 13.5
-        text "11" @637,338.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,338.36 #89ddff JetBrains Mono 13.5
-        text "12" @331.1875,359.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,359.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,359.36 #ece6d8 JetBrains Mono 13.5
-        text "tier12" @401.625,359.36 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,359.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,359.36 #89ddff JetBrains Mono 13.5
-        text " " @468.875,359.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,359.36 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,359.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,359.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,359.36 #89ddff JetBrains Mono 13.5
-        text "12" @637,359.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,359.36 #89ddff JetBrains Mono 13.5
-        text "13" @331.1875,380.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,380.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,380.36 #ece6d8 JetBrains Mono 13.5
-        text "tier13" @401.625,380.36 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,380.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,380.36 #89ddff JetBrains Mono 13.5
-        text " " @468.875,380.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,380.36 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,380.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,380.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,380.36 #89ddff JetBrains Mono 13.5
-        text "13" @637,380.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,380.36 #89ddff JetBrains Mono 13.5
-        text "14" @331.1875,401.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,401.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,401.36 #ece6d8 JetBrains Mono 13.5
-        text "tier14" @401.625,401.36 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,401.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,401.36 #89ddff JetBrains Mono 13.5
-        text " " @468.875,401.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,401.36 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,401.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,401.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,401.36 #89ddff JetBrains Mono 13.5
-        text "14" @637,401.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,401.36 #89ddff JetBrains Mono 13.5
-        text "15" @331.1875,422.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,422.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,422.36 #ece6d8 JetBrains Mono 13.5
-        text "tier15" @401.625,422.36 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,422.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,422.36 #89ddff JetBrains Mono 13.5
-        text " " @468.875,422.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,422.36 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,422.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,422.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,422.36 #89ddff JetBrains Mono 13.5
-        text "15" @637,422.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,422.36 #89ddff JetBrains Mono 13.5
-        text "16" @331.1875,443.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,443.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,443.36 #ece6d8 JetBrains Mono 13.5
-        text "tier16" @401.625,443.36 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,443.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,443.36 #89ddff JetBrains Mono 13.5
-        text " " @468.875,443.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,443.36 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,443.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,443.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,443.36 #89ddff JetBrains Mono 13.5
-        text "16" @637,443.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,443.36 #89ddff JetBrains Mono 13.5
-        text "17" @331.1875,464.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,464.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,464.36 #ece6d8 JetBrains Mono 13.5
-        text "tier17" @401.625,464.36 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,464.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,464.36 #89ddff JetBrains Mono 13.5
-        text " " @468.875,464.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,464.36 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,464.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,464.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,464.36 #89ddff JetBrains Mono 13.5
-        text "17" @637,464.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,464.36 #89ddff JetBrains Mono 13.5
-        text "18" @331.1875,485.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,485.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,485.36 #ece6d8 JetBrains Mono 13.5
-        text "tier18" @401.625,485.36 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,485.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,485.36 #89ddff JetBrains Mono 13.5
-        text " " @468.875,485.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,485.36 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,485.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,485.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,485.36 #89ddff JetBrains Mono 13.5
-        text "18" @637,485.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,485.36 #89ddff JetBrains Mono 13.5
-        text "19" @331.1875,506.36 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,506.36 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,506.36 #ece6d8 JetBrains Mono 13.5
-        text "tier19" @401.625,506.36 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,506.36 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,506.36 #89ddff JetBrains Mono 13.5
-        text " " @468.875,506.36 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,506.36 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,506.36 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,506.36 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,506.36 #89ddff JetBrains Mono 13.5
-        text "19" @637,506.36 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,506.36 #89ddff JetBrains Mono 13.5
-        text "20" @331.1875,527.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,527.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,527.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier20" @401.625,527.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,527.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,527.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,527.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,527.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,527.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,527.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,527.36005 #89ddff JetBrains Mono 13.5
-        text "20" @637,527.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,527.36005 #89ddff JetBrains Mono 13.5
-        text "21" @331.1875,548.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,548.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,548.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier21" @401.625,548.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,548.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,548.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,548.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,548.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,548.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,548.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,548.36005 #89ddff JetBrains Mono 13.5
-        text "21" @637,548.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,548.36005 #89ddff JetBrains Mono 13.5
-        text "22" @331.1875,569.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,569.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,569.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier22" @401.625,569.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,569.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,569.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,569.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,569.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,569.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,569.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,569.36005 #89ddff JetBrains Mono 13.5
-        text "22" @637,569.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,569.36005 #89ddff JetBrains Mono 13.5
-        text "23" @331.1875,590.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,590.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,590.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier23" @401.625,590.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,590.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,590.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,590.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,590.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,590.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,590.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,590.36005 #89ddff JetBrains Mono 13.5
-        text "23" @637,590.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,590.36005 #89ddff JetBrains Mono 13.5
-        text "24" @331.1875,611.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,611.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,611.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier24" @401.625,611.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,611.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,611.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,611.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,611.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,611.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,611.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,611.36005 #89ddff JetBrains Mono 13.5
-        text "24" @637,611.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,611.36005 #89ddff JetBrains Mono 13.5
-        text "25" @331.1875,632.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,632.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,632.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier25" @401.625,632.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,632.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,632.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,632.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,632.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,632.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,632.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,632.36005 #89ddff JetBrains Mono 13.5
-        text "25" @637,632.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,632.36005 #89ddff JetBrains Mono 13.5
-        text "26" @331.1875,653.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,653.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,653.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier26" @401.625,653.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,653.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,653.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,653.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,653.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,653.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,653.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,653.36005 #89ddff JetBrains Mono 13.5
-        text "26" @637,653.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,653.36005 #89ddff JetBrains Mono 13.5
-        text "27" @331.1875,674.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,674.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,674.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier27" @401.625,674.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,674.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,674.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,674.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,674.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,674.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,674.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,674.36005 #89ddff JetBrains Mono 13.5
-        text "27" @637,674.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,674.36005 #89ddff JetBrains Mono 13.5
-        text "28" @331.1875,695.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,695.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,695.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier28" @401.625,695.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,695.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,695.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,695.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,695.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,695.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,695.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,695.36005 #89ddff JetBrains Mono 13.5
-        text "28" @637,695.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,695.36005 #89ddff JetBrains Mono 13.5
-        text "29" @331.1875,716.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,716.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,716.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier29" @401.625,716.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,716.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,716.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,716.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,716.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,716.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,716.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,716.36005 #89ddff JetBrains Mono 13.5
-        text "29" @637,716.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,716.36005 #89ddff JetBrains Mono 13.5
-        text "30" @331.1875,737.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,737.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,737.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier30" @401.625,737.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,737.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,737.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,737.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,737.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,737.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,737.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,737.36005 #89ddff JetBrains Mono 13.5
-        text "30" @637,737.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,737.36005 #89ddff JetBrains Mono 13.5
-        text "31" @331.1875,758.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,758.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,758.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier31" @401.625,758.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,758.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,758.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,758.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,758.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,758.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,758.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,758.36005 #89ddff JetBrains Mono 13.5
-        text "31" @637,758.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,758.36005 #89ddff JetBrains Mono 13.5
-        text "32" @331.1875,779.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,779.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,779.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier32" @401.625,779.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,779.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,779.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,779.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,779.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,779.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,779.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,779.36005 #89ddff JetBrains Mono 13.5
-        text "32" @637,779.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,779.36005 #89ddff JetBrains Mono 13.5
-        text "33" @331.1875,800.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,800.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,800.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier33" @401.625,800.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,800.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,800.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,800.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,800.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,800.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,800.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,800.36005 #89ddff JetBrains Mono 13.5
-        text "33" @637,800.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,800.36005 #89ddff JetBrains Mono 13.5
-        text "34" @331.1875,821.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,821.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,821.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier34" @401.625,821.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,821.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,821.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,821.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,821.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,821.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,821.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,821.36005 #89ddff JetBrains Mono 13.5
-        text "34" @637,821.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,821.36005 #89ddff JetBrains Mono 13.5
-        text "35" @331.1875,842.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,842.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,842.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier35" @401.625,842.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,842.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,842.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,842.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,842.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,842.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,842.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,842.36005 #89ddff JetBrains Mono 13.5
-        text "35" @637,842.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,842.36005 #89ddff JetBrains Mono 13.5
-        text "36" @331.1875,863.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,863.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,863.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier36" @401.625,863.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,863.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,863.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,863.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,863.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,863.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,863.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,863.36005 #89ddff JetBrains Mono 13.5
-        text "36" @637,863.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,863.36005 #89ddff JetBrains Mono 13.5
-        text "37" @331.1875,884.36005 #4f4a40 JetBrains Mono 13.5
-        text "var" @368,884.36005 #c792ff JetBrains Mono 13.5
-        text " " @393.21875,884.36005 #ece6d8 JetBrains Mono 13.5
-        text "tier37" @401.625,884.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,884.36005 #ece6d8 JetBrains Mono 13.5
-        text "=" @460.46875,884.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,884.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @477.28125,884.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @536.125,884.36005 #89ddff JetBrains Mono 13.5
-        text "NewFromInt" @544.53125,884.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @628.59375,884.36005 #89ddff JetBrains Mono 13.5
-        text "37" @637,884.36005 #ff9e64 JetBrains Mono 13.5
-        text ")" @653.8125,884.36005 #89ddff JetBrains Mono 13.5
-        text "38" @331.1875,905.36005 #4f4a40 JetBrains Mono 13.5
-        text "// roundHalfEven rounds v to p decimal places, ties to even." @368,905.36005 #5c6b7e JetBrains Mono 13.5
-        text "39" @331.1875,926.36005 #4f4a40 JetBrains Mono 13.5
-        text "func" @368,926.36005 #c792ff JetBrains Mono 13.5
-        text " " @401.625,926.36005 #ece6d8 JetBrains Mono 13.5
-        text "roundHalfEven" @410.03125,926.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @519.3125,926.36005 #89ddff JetBrains Mono 13.5
-        text "v" @527.71875,926.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @536.125,926.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @544.53125,926.36005 #ece6d8 JetBrains Mono 13.5
-        text "." @603.375,926.36005 #89ddff JetBrains Mono 13.5
-        text "Decimal" @611.78125,926.36005 #ffcf5c JetBrains Mono 13.5
-        text "," @670.625,926.36005 #89ddff JetBrains Mono 13.5
-        text " " @679.03125,926.36005 #ece6d8 JetBrains Mono 13.5
-        text "p" @687.4375,926.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @695.84375,926.36005 #ece6d8 JetBrains Mono 13.5
-        text "int32" @704.25,926.36005 #ffcf5c JetBrains Mono 13.5
-        text ")" @746.28125,926.36005 #89ddff JetBrains Mono 13.5
-        text " " @754.6875,926.36005 #ece6d8 JetBrains Mono 13.5
-        text "decimal" @763.09375,926.36005 #ece6d8 JetBrains Mono 13.5
-        text "." @821.9375,926.36005 #89ddff JetBrains Mono 13.5
-        text "Decimal" @830.34375,926.36005 #ffcf5c JetBrains Mono 13.5
-        text " " @889.1875,926.36005 #ece6d8 JetBrains Mono 13.5
-        text "{" @897.59375,926.36005 #89ddff JetBrains Mono 13.5
-        text "40" @331.1875,947.36005 #4f4a40 JetBrains Mono 13.5
-        text "    " @368,947.36005 #ece6d8 JetBrains Mono 13.5
-        text "scaled" @401.625,947.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @452.0625,947.36005 #ece6d8 JetBrains Mono 13.5
-        text ":=" @460.46875,947.36005 #89ddff JetBrains Mono 13.5
-        text " " @477.28125,947.36005 #ece6d8 JetBrains Mono 13.5
-        text "v" @485.6875,947.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @494.09375,947.36005 #89ddff JetBrains Mono 13.5
-        text "Shift" @502.5,947.36005 #5cd2ff JetBrains Mono 13.5
-        text "(" @544.53125,947.36005 #89ddff JetBrains Mono 13.5
-        text "p" @552.9375,947.36005 #d6dde6 JetBrains Mono 13.5
-        text ")" @561.34375,947.36005 #89ddff JetBrains Mono 13.5
-        text "41" @331.1875,968.36005 #4f4a40 JetBrains Mono 13.5
-        text "    " @368,968.36005 #ece6d8 JetBrains Mono 13.5
-        text "floor" @401.625,968.36005 #d6dde6 JetBrains Mono 13.5
-        text " " @443.65625,968.36005 #ece6d8 JetBrains Mono 13.5
-        text ":=" @452.0625,968.36005 #89ddff JetBrains Mono 13.5
-        text " " @468.875,968.36005 #ece6d8 JetBrains Mono 13.5
-        text "scaled" @477.28125,968.36005 #d6dde6 JetBrains Mono 13.5
-        text "." @527.71875,968.36005 #89ddff JetBrains Mono 13.5
-        text "Floor" @536.125,968.36005 #5cd2ff JetBrains Mono 13.5
-        text "()" @578.15625,968.36005 #89ddff JetBrains Mono 13.5
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    rect 300,50 439.5x30 fill #0c0c0b
+    clip 300,50 439.5x30 r 0
+      rect 300,50 98.265625x30 fill #121210
+      text "round.go" @314,68.365234 #ece6d8 Inter 12
+      text "✕" @378.96875,67.96 #7c7566 JetBrains Mono 11
+    pop
+    rect 300,80 439.5x1 fill #24221d
+    clip 300,81 439.5x893 r 0
+      rect 300,81 439.5x893 fill #060606
+      clip 300,81 439.5x893 r 0
+        text "internal" @314,97.96 #7c7566 JetBrains Mono 11
+        text "›" @372.75,97.96 #7c7566 JetBrains Mono 11
+        text "pricing" @385.34375,97.96 #7c7566 JetBrains Mono 11
+        text "›" @437.5,97.96 #7c7566 JetBrains Mono 11
+        text "round.go" @450.09375,97.96 #b3ab99 JetBrains Mono 11
+        clip 300,107 439.5x867 r 0
+          text "1" @339.59375,128.36 #7c7566 JetBrains Mono 13.5
+          text "package" @368,128.36 #c792ff JetBrains Mono 13.5
+          text " " @426.84375,128.36 #ece6d8 JetBrains Mono 13.5
+          text "pricing" @435.25,128.36 #ece6d8 JetBrains Mono 13.5
+          text "2" @339.59375,149.36 #4f4a40 JetBrains Mono 13.5
+          text "3" @339.59375,170.36 #4f4a40 JetBrains Mono 13.5
+          text "import" @368,170.36 #c792ff JetBrains Mono 13.5
+          text " " @418.4375,170.36 #ece6d8 JetBrains Mono 13.5
+          text "(" @426.84375,170.36 #89ddff JetBrains Mono 13.5
+          text "owned by @pricing-team" @457.25,169.82 #ffd23f JetBrains Mono 12
+          text "4" @339.59375,191.36 #4f4a40 JetBrains Mono 13.5
+          text "        " @368,191.36 #ece6d8 JetBrains Mono 13.5
+          text "\"github.com/shopspring/decimal\"" @435.25,191.36 #a5e075 JetBrains Mono 13.5
+          text "5" @339.59375,212.36 #4f4a40 JetBrains Mono 13.5
+          text ")" @368,212.36 #89ddff JetBrains Mono 13.5
+          text "6" @339.59375,233.36 #4f4a40 JetBrains Mono 13.5
+          text "7" @339.59375,254.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,254.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,254.36 #ece6d8 JetBrains Mono 13.5
+          text "tier7" @401.625,254.36 #d6dde6 JetBrains Mono 13.5
+          text " " @443.65625,254.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @452.0625,254.36 #89ddff JetBrains Mono 13.5
+          text " " @460.46875,254.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @468.875,254.36 #d6dde6 JetBrains Mono 13.5
+          text "." @527.71875,254.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @536.125,254.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @620.1875,254.36 #89ddff JetBrains Mono 13.5
+          text "7" @628.59375,254.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @637,254.36 #89ddff JetBrains Mono 13.5
+          text "8" @339.59375,275.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,275.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,275.36 #ece6d8 JetBrains Mono 13.5
+          text "tier8" @401.625,275.36 #d6dde6 JetBrains Mono 13.5
+          text " " @443.65625,275.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @452.0625,275.36 #89ddff JetBrains Mono 13.5
+          text " " @460.46875,275.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @468.875,275.36 #d6dde6 JetBrains Mono 13.5
+          text "." @527.71875,275.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @536.125,275.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @620.1875,275.36 #89ddff JetBrains Mono 13.5
+          text "8" @628.59375,275.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @637,275.36 #89ddff JetBrains Mono 13.5
+          text "9" @339.59375,296.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,296.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,296.36 #ece6d8 JetBrains Mono 13.5
+          text "tier9" @401.625,296.36 #d6dde6 JetBrains Mono 13.5
+          text " " @443.65625,296.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @452.0625,296.36 #89ddff JetBrains Mono 13.5
+          text " " @460.46875,296.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @468.875,296.36 #d6dde6 JetBrains Mono 13.5
+          text "." @527.71875,296.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @536.125,296.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @620.1875,296.36 #89ddff JetBrains Mono 13.5
+          text "9" @628.59375,296.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @637,296.36 #89ddff JetBrains Mono 13.5
+          text "10" @331.1875,317.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,317.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,317.36 #ece6d8 JetBrains Mono 13.5
+          text "tier10" @401.625,317.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,317.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,317.36 #89ddff JetBrains Mono 13.5
+          text " " @468.875,317.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,317.36 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,317.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,317.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,317.36 #89ddff JetBrains Mono 13.5
+          text "10" @637,317.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,317.36 #89ddff JetBrains Mono 13.5
+          text "11" @331.1875,338.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,338.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,338.36 #ece6d8 JetBrains Mono 13.5
+          text "tier11" @401.625,338.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,338.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,338.36 #89ddff JetBrains Mono 13.5
+          text " " @468.875,338.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,338.36 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,338.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,338.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,338.36 #89ddff JetBrains Mono 13.5
+          text "11" @637,338.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,338.36 #89ddff JetBrains Mono 13.5
+          text "12" @331.1875,359.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,359.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,359.36 #ece6d8 JetBrains Mono 13.5
+          text "tier12" @401.625,359.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,359.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,359.36 #89ddff JetBrains Mono 13.5
+          text " " @468.875,359.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,359.36 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,359.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,359.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,359.36 #89ddff JetBrains Mono 13.5
+          text "12" @637,359.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,359.36 #89ddff JetBrains Mono 13.5
+          text "13" @331.1875,380.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,380.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,380.36 #ece6d8 JetBrains Mono 13.5
+          text "tier13" @401.625,380.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,380.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,380.36 #89ddff JetBrains Mono 13.5
+          text " " @468.875,380.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,380.36 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,380.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,380.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,380.36 #89ddff JetBrains Mono 13.5
+          text "13" @637,380.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,380.36 #89ddff JetBrains Mono 13.5
+          text "14" @331.1875,401.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,401.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,401.36 #ece6d8 JetBrains Mono 13.5
+          text "tier14" @401.625,401.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,401.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,401.36 #89ddff JetBrains Mono 13.5
+          text " " @468.875,401.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,401.36 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,401.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,401.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,401.36 #89ddff JetBrains Mono 13.5
+          text "14" @637,401.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,401.36 #89ddff JetBrains Mono 13.5
+          text "15" @331.1875,422.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,422.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,422.36 #ece6d8 JetBrains Mono 13.5
+          text "tier15" @401.625,422.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,422.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,422.36 #89ddff JetBrains Mono 13.5
+          text " " @468.875,422.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,422.36 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,422.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,422.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,422.36 #89ddff JetBrains Mono 13.5
+          text "15" @637,422.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,422.36 #89ddff JetBrains Mono 13.5
+          text "16" @331.1875,443.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,443.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,443.36 #ece6d8 JetBrains Mono 13.5
+          text "tier16" @401.625,443.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,443.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,443.36 #89ddff JetBrains Mono 13.5
+          text " " @468.875,443.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,443.36 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,443.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,443.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,443.36 #89ddff JetBrains Mono 13.5
+          text "16" @637,443.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,443.36 #89ddff JetBrains Mono 13.5
+          text "17" @331.1875,464.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,464.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,464.36 #ece6d8 JetBrains Mono 13.5
+          text "tier17" @401.625,464.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,464.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,464.36 #89ddff JetBrains Mono 13.5
+          text " " @468.875,464.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,464.36 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,464.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,464.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,464.36 #89ddff JetBrains Mono 13.5
+          text "17" @637,464.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,464.36 #89ddff JetBrains Mono 13.5
+          text "18" @331.1875,485.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,485.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,485.36 #ece6d8 JetBrains Mono 13.5
+          text "tier18" @401.625,485.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,485.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,485.36 #89ddff JetBrains Mono 13.5
+          text " " @468.875,485.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,485.36 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,485.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,485.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,485.36 #89ddff JetBrains Mono 13.5
+          text "18" @637,485.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,485.36 #89ddff JetBrains Mono 13.5
+          text "19" @331.1875,506.36 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,506.36 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,506.36 #ece6d8 JetBrains Mono 13.5
+          text "tier19" @401.625,506.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,506.36 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,506.36 #89ddff JetBrains Mono 13.5
+          text " " @468.875,506.36 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,506.36 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,506.36 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,506.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,506.36 #89ddff JetBrains Mono 13.5
+          text "19" @637,506.36 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,506.36 #89ddff JetBrains Mono 13.5
+          text "20" @331.1875,527.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,527.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,527.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier20" @401.625,527.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,527.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,527.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,527.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,527.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,527.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,527.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,527.36005 #89ddff JetBrains Mono 13.5
+          text "20" @637,527.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,527.36005 #89ddff JetBrains Mono 13.5
+          text "21" @331.1875,548.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,548.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,548.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier21" @401.625,548.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,548.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,548.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,548.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,548.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,548.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,548.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,548.36005 #89ddff JetBrains Mono 13.5
+          text "21" @637,548.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,548.36005 #89ddff JetBrains Mono 13.5
+          text "22" @331.1875,569.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,569.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,569.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier22" @401.625,569.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,569.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,569.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,569.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,569.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,569.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,569.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,569.36005 #89ddff JetBrains Mono 13.5
+          text "22" @637,569.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,569.36005 #89ddff JetBrains Mono 13.5
+          text "23" @331.1875,590.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,590.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,590.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier23" @401.625,590.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,590.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,590.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,590.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,590.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,590.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,590.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,590.36005 #89ddff JetBrains Mono 13.5
+          text "23" @637,590.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,590.36005 #89ddff JetBrains Mono 13.5
+          text "24" @331.1875,611.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,611.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,611.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier24" @401.625,611.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,611.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,611.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,611.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,611.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,611.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,611.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,611.36005 #89ddff JetBrains Mono 13.5
+          text "24" @637,611.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,611.36005 #89ddff JetBrains Mono 13.5
+          text "25" @331.1875,632.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,632.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,632.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier25" @401.625,632.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,632.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,632.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,632.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,632.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,632.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,632.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,632.36005 #89ddff JetBrains Mono 13.5
+          text "25" @637,632.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,632.36005 #89ddff JetBrains Mono 13.5
+          text "26" @331.1875,653.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,653.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,653.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier26" @401.625,653.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,653.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,653.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,653.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,653.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,653.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,653.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,653.36005 #89ddff JetBrains Mono 13.5
+          text "26" @637,653.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,653.36005 #89ddff JetBrains Mono 13.5
+          text "27" @331.1875,674.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,674.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,674.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier27" @401.625,674.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,674.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,674.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,674.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,674.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,674.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,674.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,674.36005 #89ddff JetBrains Mono 13.5
+          text "27" @637,674.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,674.36005 #89ddff JetBrains Mono 13.5
+          text "28" @331.1875,695.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,695.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,695.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier28" @401.625,695.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,695.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,695.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,695.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,695.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,695.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,695.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,695.36005 #89ddff JetBrains Mono 13.5
+          text "28" @637,695.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,695.36005 #89ddff JetBrains Mono 13.5
+          text "29" @331.1875,716.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,716.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,716.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier29" @401.625,716.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,716.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,716.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,716.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,716.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,716.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,716.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,716.36005 #89ddff JetBrains Mono 13.5
+          text "29" @637,716.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,716.36005 #89ddff JetBrains Mono 13.5
+          text "30" @331.1875,737.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,737.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,737.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier30" @401.625,737.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,737.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,737.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,737.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,737.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,737.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,737.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,737.36005 #89ddff JetBrains Mono 13.5
+          text "30" @637,737.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,737.36005 #89ddff JetBrains Mono 13.5
+          text "31" @331.1875,758.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,758.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,758.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier31" @401.625,758.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,758.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,758.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,758.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,758.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,758.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,758.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,758.36005 #89ddff JetBrains Mono 13.5
+          text "31" @637,758.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,758.36005 #89ddff JetBrains Mono 13.5
+          text "32" @331.1875,779.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,779.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,779.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier32" @401.625,779.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,779.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,779.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,779.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,779.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,779.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,779.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,779.36005 #89ddff JetBrains Mono 13.5
+          text "32" @637,779.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,779.36005 #89ddff JetBrains Mono 13.5
+          text "33" @331.1875,800.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,800.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,800.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier33" @401.625,800.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,800.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,800.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,800.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,800.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,800.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,800.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,800.36005 #89ddff JetBrains Mono 13.5
+          text "33" @637,800.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,800.36005 #89ddff JetBrains Mono 13.5
+          text "34" @331.1875,821.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,821.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,821.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier34" @401.625,821.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,821.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,821.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,821.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,821.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,821.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,821.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,821.36005 #89ddff JetBrains Mono 13.5
+          text "34" @637,821.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,821.36005 #89ddff JetBrains Mono 13.5
+          text "35" @331.1875,842.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,842.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,842.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier35" @401.625,842.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,842.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,842.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,842.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,842.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,842.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,842.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,842.36005 #89ddff JetBrains Mono 13.5
+          text "35" @637,842.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,842.36005 #89ddff JetBrains Mono 13.5
+          text "36" @331.1875,863.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,863.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,863.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier36" @401.625,863.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,863.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,863.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,863.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,863.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,863.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,863.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,863.36005 #89ddff JetBrains Mono 13.5
+          text "36" @637,863.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,863.36005 #89ddff JetBrains Mono 13.5
+          text "37" @331.1875,884.36005 #4f4a40 JetBrains Mono 13.5
+          text "var" @368,884.36005 #c792ff JetBrains Mono 13.5
+          text " " @393.21875,884.36005 #ece6d8 JetBrains Mono 13.5
+          text "tier37" @401.625,884.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,884.36005 #ece6d8 JetBrains Mono 13.5
+          text "=" @460.46875,884.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,884.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @477.28125,884.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @536.125,884.36005 #89ddff JetBrains Mono 13.5
+          text "NewFromInt" @544.53125,884.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @628.59375,884.36005 #89ddff JetBrains Mono 13.5
+          text "37" @637,884.36005 #ff9e64 JetBrains Mono 13.5
+          text ")" @653.8125,884.36005 #89ddff JetBrains Mono 13.5
+          text "38" @331.1875,905.36005 #4f4a40 JetBrains Mono 13.5
+          text "// roundHalfEven rounds v to p decimal place" @368,905.36005 #5c6b7e JetBrains Mono 13.5
+          text "39" @331.1875,926.36005 #4f4a40 JetBrains Mono 13.5
+          text "func" @368,926.36005 #c792ff JetBrains Mono 13.5
+          text " " @401.625,926.36005 #ece6d8 JetBrains Mono 13.5
+          text "roundHalfEven" @410.03125,926.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @519.3125,926.36005 #89ddff JetBrains Mono 13.5
+          text "v" @527.71875,926.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @536.125,926.36005 #ece6d8 JetBrains Mono 13.5
+          text "decimal" @544.53125,926.36005 #ece6d8 JetBrains Mono 13.5
+          text "." @603.375,926.36005 #89ddff JetBrains Mono 13.5
+          text "Decimal" @611.78125,926.36005 #ffcf5c JetBrains Mono 13.5
+          text "," @670.625,926.36005 #89ddff JetBrains Mono 13.5
+          text " " @679.03125,926.36005 #ece6d8 JetBrains Mono 13.5
+          text "p" @687.4375,926.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @695.84375,926.36005 #ece6d8 JetBrains Mono 13.5
+          text "int3" @704.25,926.36005 #ffcf5c JetBrains Mono 13.5
+          text "40" @331.1875,947.36005 #4f4a40 JetBrains Mono 13.5
+          text "    " @368,947.36005 #ece6d8 JetBrains Mono 13.5
+          text "scaled" @401.625,947.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,947.36005 #ece6d8 JetBrains Mono 13.5
+          text ":=" @460.46875,947.36005 #89ddff JetBrains Mono 13.5
+          text " " @477.28125,947.36005 #ece6d8 JetBrains Mono 13.5
+          text "v" @485.6875,947.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @494.09375,947.36005 #89ddff JetBrains Mono 13.5
+          text "Shift" @502.5,947.36005 #5cd2ff JetBrains Mono 13.5
+          text "(" @544.53125,947.36005 #89ddff JetBrains Mono 13.5
+          text "p" @552.9375,947.36005 #d6dde6 JetBrains Mono 13.5
+          text ")" @561.34375,947.36005 #89ddff JetBrains Mono 13.5
+          text "41" @331.1875,968.36005 #4f4a40 JetBrains Mono 13.5
+          text "    " @368,968.36005 #ece6d8 JetBrains Mono 13.5
+          text "floor" @401.625,968.36005 #d6dde6 JetBrains Mono 13.5
+          text " " @443.65625,968.36005 #ece6d8 JetBrains Mono 13.5
+          text ":=" @452.0625,968.36005 #89ddff JetBrains Mono 13.5
+          text " " @468.875,968.36005 #ece6d8 JetBrains Mono 13.5
+          text "scaled" @477.28125,968.36005 #d6dde6 JetBrains Mono 13.5
+          text "." @527.71875,968.36005 #89ddff JetBrains Mono 13.5
+          text "Floor" @536.125,968.36005 #5cd2ff JetBrains Mono 13.5
+          text "()" @578.15625,968.36005 #89ddff JetBrains Mono 13.5
+        pop
       pop
     pop
   pop
 pop
-rect 906,50 1x924 fill #24221d
-clip 907,50 273x924 r 0
-  rect 907,50 273x30 fill #0c0c0b
-  clip 907,50 273x30 r 0
-    rect 907,50 108.953125x30 fill #121210
-    text "Dashboard" @921,68.365234 #ece6d8 Inter 12
-    text "✕" @996.65625,67.96 #7c7566 JetBrains Mono 11
-  pop
-  rect 907,80 273x1 fill #24221d
-  clip 907,81 273x893 r 0
-    text "TEAM DASHBOARD" @931,116.22 #ffd23f JetBrains Mono 11
-    text "ERROR BUDGET" @931,140.23001 #7c7566 JetBrains Mono 10.5
-    rect 1016.125,134.45 44x4 fill #24221d radius 2
-    rect 1016.125,134.45 36.079956x4 fill #ff9b45 radius 2
-    text "82%" @1066.125,140.23001 #ece6d8 JetBrains Mono 10.5
-    text "P99" @931,164.09001 #7c7566 JetBrains Mono 10.5
-    text "184ms" @956.78125,164.09001 #4fe0a0 JetBrains Mono 10.5
-    text "OPEN INCIDENTS" @931,187.95001 #7c7566 JetBrains Mono 10.5
-    text "1" @1029.3125,187.95001 #ff5f6d JetBrains Mono 10.5
+rect 739.5,50 1x924 fill #24221d
+clip 740.5,50 439.5x924 r 0
+  clip 740.5,50 439.5x924 r 0
+    rect 740.5,50 439.5x30 fill #0c0c0b
+    clip 740.5,50 439.5x30 r 0
+      rect 740.5,50 108.953125x30 fill #121210
+      text "Dashboard" @754.5,68.365234 #ece6d8 Inter 12
+      text "✕" @830.15625,67.96 #7c7566 JetBrains Mono 11
+    pop
+    rect 740.5,80 439.5x1 fill #24221d
+    clip 740.5,81 439.5x893 r 0
+      text "TEAM DASHBOARD" @764.5,116.22 #ffd23f JetBrains Mono 11
+      text "ERROR BUDGET" @764.5,140.23001 #7c7566 JetBrains Mono 10.5
+      rect 849.625,134.45 44x4 fill #24221d radius 2
+      rect 849.625,134.45 36.080017x4 fill #ff9b45 radius 2
+      text "82%" @899.625,140.23001 #ece6d8 JetBrains Mono 10.5
+      text "P99" @764.5,164.09001 #7c7566 JetBrains Mono 10.5
+      text "184ms" @790.28125,164.09001 #4fe0a0 JetBrains Mono 10.5
+      text "OPEN INCIDENTS" @764.5,187.95001 #7c7566 JetBrains Mono 10.5
+      text "1" @862.8125,187.95001 #ff5f6d JetBrains Mono 10.5
+    pop
   pop
 pop
 rect 1180,50 420x924 fill #0c0c0b
@@ -626,350 +638,436 @@ text "Go · utf-8 · LF" @1364.5625,990.78 #b3ab99 JetBrains Mono 10.5
 text "wrap" @1479.4688,990.78 #7c7566 JetBrains Mono 10.5
 text "1:1" @1521.8438,990.78 #b3ab99 JetBrains Mono 10.5
 text "≡ 1%" @1557.625,990.78 #b3ab99 JetBrains Mono 10.5
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
-        text "◆" @349.29688,168.77 #ffd23f JetBrains Mono 13.5
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+          text "◆" @349.29688,168.77 #ffd23f JetBrains Mono 13.5
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
-        text "?" @349.29688,924.77 #4f4a40 JetBrains Mono 13.5
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+          text "?" @349.29688,924.77 #4f4a40 JetBrains Mono 13.5
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+        pop
       pop
     pop
   pop
 pop
-clip 300,50 606x924 r 0
-  clip 300,81 606x893 r 0
-    clip 300,81 606x893 r 0
-      clip 300,107 606x867 r 0
-        rect 368,114 8.40625x19 fill #ffd23f
-        text "p" @368,127.770004 #141006 JetBrains Mono 13.5
+clip 300,50 439.5x924 r 0
+  clip 300,50 439.5x924 r 0
+    clip 300,81 439.5x893 r 0
+      clip 300,81 439.5x893 r 0
+        clip 300,107 439.5x867 r 0
+          rect 368,114 8.40625x19 fill #ffd23f
+          text "p" @368,127.770004 #141006 JetBrains Mono 13.5
+        pop
       pop
     pop
   pop

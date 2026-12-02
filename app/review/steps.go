@@ -76,10 +76,7 @@ func (x *PRReview) steps(se core.SessionState) []registry.Step {
 	if all > 0 {
 		read.Count = fmt.Sprintf("%d/%d", done, all)
 	}
-	sent := false
-	if d := reviewDraft(se); d != nil {
-		sent = len(d.Sent) > 0
-	}
+	_, sent := postedHere(se)
 	switch {
 	case sent:
 		brief.State, read.State, send.State = registry.StepDone, registry.StepDone, registry.StepDone
@@ -129,16 +126,31 @@ func (x *PRReview) next(se core.SessionState) registry.SessionAction {
 }
 
 // briefNext is the Brief's way on: into the diff at the first file not read, or on to Submit review once every file is.
+// Once a review has gone at the PR's commit, it's back into the diff to read again.
 func (x *PRReview) briefNext(se core.SessionState) registry.SessionAction {
 	read, all := readCount(x.readingOrder(se))
 	a := registry.SessionAction{Label: "Start reading", Command: "review.reading.start", Args: registry.Args{"id": string(se.ID)}, Primary: true, Help: readingHelp}
+	_, posted := postedHere(se)
 	switch {
+	case posted:
+		a.Label = "Read again"
 	case all > 0 && read >= all:
 		a.Label, a.Command, a.Help = "Submit review…", "review.send.open", sendHelp
 	case read > 0:
 		a.Label = "Read on"
 	}
 	return a
+}
+
+// postedHere is the review last submitted, while the PR is still at the commit it went at: this round is done.
+func postedHere(se core.SessionState) (core.SentReview, bool) {
+	d := reviewDraft(se)
+	if d == nil || len(d.Sent) == 0 {
+		return core.SentReview{}, false
+	}
+	last := d.Sent[len(d.Sent)-1]
+	p, _ := prProject(se)
+	return last, last.Commit == "" || p.Commit == "" || last.Commit == p.Commit
 }
 
 // postAction posts the review with the verdict picked, at the commit the review read; Off says why it can't.

@@ -239,6 +239,7 @@ func TestFixesGoThroughAgentFix(t *testing.T) {
 		"explain/explaincard.go":  true, // Ask a follow-up
 		"explain/explainask.go":   true, // agent.fix
 		"explain/walkthrough.go":  true, // Ask about this step: not a fix
+		"sessions/plan.go":        true, // New request, on the whole plan: not a fix
 	}
 	n := 0
 	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {

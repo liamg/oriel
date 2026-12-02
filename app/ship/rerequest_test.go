@@ -41,7 +41,8 @@ func TestReRequestAReviewFromAReviewer(t *testing.T) {
 
 // Once the PR has changed since a reviewer looked, whatever they said, the Ship page says so on its reviewers' line and
 // offers Re-request review, which asks each of them again; so does the session's strip, as its next step. One who
-// reviewed the PR as it is now isn't asked.
+// reviewed the PR as it is now isn't asked, nor is its author, whose replies in its review threads GitHub keeps as
+// reviews.
 //
 // ref:   github-rest/reviewers.json
 // quote: "Requests reviews for a pull request from a given set of users and/or teams."
@@ -51,6 +52,7 @@ func TestReRequestReviewOnceThePRHasChanged(t *testing.T) {
 	hub.AddCommit("acme/search-api", pr.Number, first)
 	hub.AddReview("acme/search-api", pr.Number, gh.Review{User: "priya-k", State: gh.ReviewChangesRequested, Commit: first})
 	hub.AddReview("acme/search-api", pr.Number, gh.Review{User: "sam", State: gh.ReviewApproved, Commit: first})
+	hub.AddReview("acme/search-api", pr.Number, gh.Review{User: "you", State: gh.ReviewCommented, Commit: first}) // a reply of yours
 	hub.AddCommit("acme/search-api", pr.Number, fixes)
 	hub.AddReview("acme/search-api", pr.Number, gh.Review{User: "jsato", State: gh.ReviewCommented, Commit: fixes})
 	s.Run("ship.refresh", nil)
@@ -69,8 +71,11 @@ func TestReRequestReviewOnceThePRHasChanged(t *testing.T) {
 		asked := hub.PRs("acme/search-api")[0].Reviewers
 		return slices.Contains(asked, "priya-k") && slices.Contains(asked, "sam")
 	})
-	if slices.Contains(hub.PRs("acme/search-api")[0].Reviewers, "jsato") {
-		t.Error("jsato, who reviewed the PR as it is, was asked again")
+	if asked := hub.PRs("acme/search-api")[0].Reviewers; slices.Contains(asked, "jsato") || slices.Contains(asked, "you") {
+		t.Errorf("asked %v: jsato reviewed the PR as it is, and you wrote it", asked)
+	}
+	if s.Find("you commented · changed since") != nil || s.Find("you commented") != nil {
+		t.Error("the PR's author is listed among its reviewers")
 	}
 	s.Run("ship.refresh", nil)
 	s.Run("review.threads.sync", registry.Args{"id": string(se.ID)})

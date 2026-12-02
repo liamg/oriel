@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
 )
 
@@ -74,6 +75,26 @@ func TestRepoLineParts(t *testing.T) {
 	got := uireg.RepoLineParts(r, "api", "/w/api")
 	if len(got) != 2 || got[0].Text != "#790 api" || got[1].Text != "CI failing" || !got[1].Dot {
 		t.Errorf("parts %+v", got)
+	}
+}
+
+// A repo's next step is the first a line gives, by order; one that panics, or says none, gives way to the next.
+func TestRepoNext(t *testing.T) {
+	r := uireg.New()
+	r.Contribute(uireg.RepoLine{Name: "boom", Order: 5, Next: func(string, string) (uireg.RepoStep, bool) { panic("boom") }})
+	r.Contribute(uireg.RepoLine{Name: "none", Order: 8, Next: func(string, string) (uireg.RepoStep, bool) { return uireg.RepoStep{}, false }})
+	r.Contribute(uireg.RepoLine{Name: "ship", Order: 10, Next: func(p, dir string) (uireg.RepoStep, bool) {
+		return uireg.RepoStep{Label: "Commit…", Command: "ship.open", Args: registry.Args{"project": p}}, true
+	}})
+	r.Contribute(uireg.RepoLine{Name: "later", Order: 20, Next: func(string, string) (uireg.RepoStep, bool) {
+		return uireg.RepoStep{Label: "Later", Command: "later.run"}, true
+	}})
+	got, ok := uireg.RepoNext(r, "api", "/w/api")
+	if !ok || got.Label != "Commit…" || got.Args.String("project") != "api" {
+		t.Errorf("next %+v, %v", got, ok)
+	}
+	if _, ok := uireg.RepoNext(uireg.New(), "api", "/w/api"); ok {
+		t.Error("a next step with no lines")
 	}
 }
 

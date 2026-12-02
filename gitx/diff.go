@@ -6,6 +6,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/liamg/oriel/internal/diff"
 )
 
 // DiffLine is one line of a unified diff: context (' '), removed ('-') or added ('+').
@@ -145,7 +147,7 @@ func Intraline(a, b string) (del, add [][2]int) {
 		return nil, nil
 	}
 	ta, tb := words(a), words(b)
-	ops := myers(ta, tb)
+	ops := diff.Script(ta, tb)
 	common, i, j, oa, ob := 0, 0, 0, 0, 0
 	push := func(rs [][2]int, s, e int) [][2]int {
 		if n := len(rs); n > 0 && rs[n-1][1] == s {

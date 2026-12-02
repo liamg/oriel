@@ -156,14 +156,14 @@ func TestEndedSessionsAreOutOfTheQueue(t *testing.T) {
 // "1 snoozed" at the queue's foot; once it says something else it's back. Snoozed for a while, it's back after that.
 func TestASnoozedItemComesBackOnItsOwn(t *testing.T) {
 	s, b := busScene(t)
-	if n := s.Count("1 waiting on you"); n != 2 {
-		t.Fatalf("%d tabs count an item, want both", n)
+	if !tabCounts(s, "search-service") || !tabCounts(s, "flaky-e2e") {
+		t.Fatal("the session tabs don't both count their item")
 	}
 	s.Run("needs.snooze.set", registry.Args{"id": "bus/q1"})
 	s.Frame()
 	s.Node("1 needs you")
-	if n := s.Count("1 waiting on you"); n != 1 {
-		t.Error("search-service's tab still counts its snoozed item")
+	if tabCounts(s, "search-service") || !tabCounts(s, "flaky-e2e") {
+		t.Error("search-service's tab still counts its snoozed item, or flaky-e2e's lost its own")
 	}
 	s.Run("needs.open", nil)
 	s.Until("the snoozed item folded at the foot", func() bool { return s.Find("1 snoozed") != nil })
@@ -184,6 +184,16 @@ func TestASnoozedItemComesBackOnItsOwn(t *testing.T) {
 	s.Advance(2 * time.Minute)
 	s.Frame()
 	s.Node("2 need you")
+}
+
+// tabCounts says session's tab counts one item waiting on you.
+func tabCounts(s *apptest.Scene, session string) bool {
+	var has func(n *render.AccessNode) bool
+	has = func(n *render.AccessNode) bool {
+		return n.Name == "1 waiting on you" || slices.ContainsFunc(n.Children, has)
+	}
+	tab := s.FindRole(render.RoleTab, session)
+	return tab != nil && has(tab)
 }
 
 // ⌘J goes to the oldest thing that needs you, in any session, landing where it's answered. Held, ⌘ walks the queue in

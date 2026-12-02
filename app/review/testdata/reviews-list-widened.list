@@ -6,11 +6,13 @@ path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
 path 9 segments fill #0c0c0b
-text "Home" @113.9375,21.54712 #ece6d8 Inter 12.5
-text "4 need you" @113.9375,38.6 #ff5f6d JetBrains Mono 10
-text "⌘0" @180.9375,38.42 #4f4a40 JetBrains Mono 9.5
-clip 206.9375,0 1122.4156x50 r 0
-  text "+" @237.03906,33.356 #7c7566 JetBrains Mono 12.1
+path 3 segments stroke 1.4545455 #ece6d8
+path 4 segments stroke 1.4545455 #ece6d8
+path 4 segments stroke 1.4545455 #ece6d8
+rect 138.9375,21.5 15.40625x15 fill #ff5f6d radius 7.5
+text "4" @143.9375,32.24 #141006 JetBrains Mono 9
+clip 168.34375,0 1161.0094x50 r 0
+  text "+" @198.44531,33.356 #7c7566 JetBrains Mono 12.1
 pop
 path 6 segments fill #060606
 path 6 segments stroke 1.4 #ffd23f

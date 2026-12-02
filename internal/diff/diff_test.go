@@ -1,4 +1,4 @@
-package gitx
+package diff
 
 import (
 	"bytes"
@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// fullTrace is myers as it was first written, keeping all of v at every step: the reference the windowed trace
+// fullTrace is Script as it was first written, keeping all of v at every step: the reference the windowed trace
 // must agree with.
 func fullTrace(a, b []string) []byte {
 	n, m := len(a), len(b)
@@ -46,7 +46,7 @@ func fullTrace(a, b []string) []byte {
 }
 
 // The windowed trace gives the same edit script as keeping all of v, for any pair of texts.
-func TestMyersMatchesFullTrace(t *testing.T) {
+func TestScriptMatchesFullTrace(t *testing.T) {
 	r := rand.New(rand.NewPCG(1, 2))
 	words := []string{"a", "b", "c", "d", "e"}
 	text := func() []string {
@@ -58,14 +58,14 @@ func TestMyersMatchesFullTrace(t *testing.T) {
 	}
 	for i := range 5000 {
 		a, b := text(), text()
-		if got, want := myers(a, b), fullTrace(a, b); !bytes.Equal(got, want) {
+		if got, want := Script(a, b), fullTrace(a, b); !bytes.Equal(got, want) {
 			t.Fatalf("case %d, %q → %q: %q, want %q", i, a, b, got, want)
 		}
 	}
 }
 
-// myersLong is the long inputs Myers must diff in bounded memory: a new file, and a rewrite.
-func myersLong() []struct {
+// long is the long inputs Script must diff in bounded memory: a new file, and a rewrite.
+func long() []struct {
 	name string
 	a, b []string
 } {
@@ -85,11 +85,11 @@ func myersLong() []struct {
 	}
 }
 
-// Long inputs with nothing in common diff to every line out and every line in (TestMyersMemoryBudget holds what
+// Long inputs with nothing in common diff to every line out and every line in (TestScriptMemoryBudget holds what
 // that allocates).
-func TestMyersLong(t *testing.T) {
-	for _, tt := range myersLong() {
-		if ops := myers(tt.a, tt.b); len(ops) != len(tt.a)+len(tt.b) {
+func TestScriptLong(t *testing.T) {
+	for _, tt := range long() {
+		if ops := Script(tt.a, tt.b); len(ops) != len(tt.a)+len(tt.b) {
 			t.Errorf("%s: %d ops for %d lines out and %d in", tt.name, len(ops), len(tt.a), len(tt.b))
 		}
 	}

@@ -125,6 +125,13 @@ func TestNoticeKindsListed(t *testing.T) {
 }
 
 // Every notice has nvim's wording for the conformance cases, and none shows a vim error number.
+// A count the engine gives as a number reads as one: ":1,3d" says "3 fewer lines".
+func TestANoticesNumbersReadAsNumbers(t *testing.T) {
+	if got := msgFewerLines.with(3).Text; got != "3 fewer lines" {
+		t.Errorf("msgFewerLines.with(3) = %q", got)
+	}
+}
+
 func TestNotices(t *testing.T) {
 	vimNumber := regexp.MustCompile(`\bE\d+:`)
 	seen := map[string]bool{}

@@ -9,8 +9,8 @@ related: [agent/asks, terminal, layout/panes]
 The console shows what the agent of the session in front is doing, as it does it. It lives in the session's drawer
 along the bottom, shrunk to its **ticker**: who's working, the request it's on, the call running and for how long, how
 full its context is and what it has cost. `⌘⇧A`, a click on the ticker, or the strip's **⋯** → Agent console opens the
-drawer under the panes; `⌘⇧A` again, `⌃W S`, its head's ⌄ or `Esc` (once the agent is idle) shrinks it back, and ⧉
-pops it out to float. It has no ✕ there, so it can't be closed away by accident: shrunk, it's always a click away. A
+drawer under the panes; `⌘⇧A` again, `⌃W S`, a click on its head (its ⌄ or anywhere on the bar) or `Esc` (once the
+agent is idle) shrinks it back, and ⧉ pops it out to float. It has no ✕ there, so it can't be closed away by accident: shrunk, it's always a click away. A
 job's drawer starts open. It moves like any pane (`⌃W M`).
 
 Its text selects and copies like text anywhere in Oriel: drag across it, double-click a word or triple-click a line,

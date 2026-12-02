@@ -720,10 +720,15 @@ func ConsoleWindow(t *testing.T) (*Window, *agenttest.FakeSession, *rig.Host) {
 // WaitAccess polls ok, for up to Timeout, while the window draws: what the accessibility tree says, say.
 func (w *Window) WaitAccess(what string, ok func(w *Window) bool) {
 	w.T.Helper()
+	w.waitAccess(func() string { return what }, ok)
+}
+
+func (w *Window) waitAccess(what func() string, ok func(w *Window) bool) {
+	w.T.Helper()
 	deadline := time.Now().Add(Timeout)
 	for !ok(w) {
 		if time.Now().After(deadline) {
-			w.T.Fatalf("never: %s%s", what, rig.Stuck())
+			w.T.Fatalf("never: %s%s", what(), rig.Stuck())
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
@@ -733,9 +738,15 @@ func (w *Window) WaitAccess(what string, ok func(w *Window) bool) {
 // just moved focus to only once it has.
 func (w *Window) WaitFocused(label string) {
 	w.T.Helper()
-	w.WaitAccess(label+" focused", func(w *Window) bool {
-		n := w.Access(label)
-		return n != nil && n.Focused
+	var holder string
+	w.waitAccess(func() string { return fmt.Sprintf("%s focused (focus is on %s)", label, holder) }, func(w *Window) bool {
+		n := w.Focused()
+		if n == nil {
+			holder = "nothing"
+			return false
+		}
+		holder = fmt.Sprintf("%q", n.Name)
+		return n.Name == label
 	})
 }
 

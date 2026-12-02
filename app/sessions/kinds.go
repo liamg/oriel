@@ -4,7 +4,6 @@ package sessions
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/app/kit/sessionkit"
@@ -39,7 +38,7 @@ func registryProviders(r registry.Contributions) []agent.Provider {
 // contributeKinds registers the work and direct kinds and the Sessions and host services, and gives the host the
 // registry's kinds and agent providers.
 func (x *Sessions) contributeKinds(h plugin.Host) {
-	x.Add(h.Contribute(registry.KindEntry{SessionKind: registry.Kind{KindSpec: hostapi.WorkKind, StepsFunc: workSteps(h)}}))
+	x.Add(h.Contribute(registry.KindEntry{SessionKind: registry.Kind{KindSpec: hostapi.WorkKind}}))
 	x.Add(h.Contribute(registry.KindEntry{SessionKind: registry.Kind{KindSpec: hostapi.DirectKind}}))
 	// A work session's plan, before it ships.
 	x.Add(h.Contribute(registry.ShipGate{Name: "plan", Title: "Plan approved", Order: 10, Check: func(id string) registry.Gate {
@@ -117,35 +116,4 @@ func sessionSnapshot(h plugin.Host, id core.SessionID) (core.SessionState, bool)
 		return core.SessionState{}, false
 	}
 	return se.Snapshot(), true
-}
-
-// workSteps are a work session's lifecycle: Build, until it has a PR; Ship, while one is open; Merged, once they all
-// are.
-func workSteps(h plugin.Host) func(se core.SessionState) []registry.Step {
-	return func(se core.SessionState) []registry.Step {
-		raised, merged := 0, 0
-		if ships, ok := services.ShipsOf(h); ok {
-			for _, p := range ships.For(se) {
-				if p.PR != nil {
-					raised++
-					if p.PR.Merged {
-						merged++
-					}
-				}
-			}
-		}
-		build := registry.Step{Label: "Build", Command: "diff.open", State: registry.StepCurrent, Help: stripStepsHelp}
-		ship := registry.Step{Label: "Ship", Command: "ship.open", State: registry.StepAhead, Help: stripStepsHelp}
-		done := registry.Step{Label: "Merged", Command: "ship.open", State: registry.StepAhead, Help: stripStepsHelp}
-		switch {
-		case raised > 0 && merged == raised:
-			build.State, ship.State, done.State = registry.StepDone, registry.StepDone, registry.StepCurrent
-		case raised > 0:
-			build.State, ship.State = registry.StepDone, registry.StepCurrent
-			if raised > 1 {
-				ship.Count = fmt.Sprintf("%d/%d merged", merged, raised)
-			}
-		}
-		return []registry.Step{build, ship, done}
-	}
 }

@@ -76,8 +76,10 @@ you're on.
 
 ## Notices {#notices}
 
-A notice that asks you something (a question) is in the queue rather than a toast: any plugin's. It waits until you
-answer it. Notices that only tell you something stay toasts, and are kept in the log.
+A notice that asks you something (a question), any plugin's, waits in the queue until you answer it, and is a toast
+meanwhile ([Toasts](errors#toasts)): an answer in either place takes it from both. A question vim asks, such as
+"Swap it? (y/n)", goes once the next key answers it. Notices that only tell you something stay toasts, and are kept in
+the log.
 
 ## Dialogs {#dialogs}
 

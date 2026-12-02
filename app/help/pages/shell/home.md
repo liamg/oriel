@@ -6,9 +6,9 @@ related: [shell/tabs, shell/needs, shell/start, shell/strip]
 
 # Home
 
-Home is the window's place for what no session owns, and the first tab in the title bar, before the sessions. It
-can't be closed; its second line counts what needs you (**3 need you**). Whatever is in front owns everything under
-the title bar: Home, or a session.
+Home is the window's place for what no session owns, and the first tab in the title bar, before the sessions: a
+house, with a count beside it of what needs you. It can't be closed. Whatever is in front owns everything under the
+title bar: Home, or a session.
 
 - `⌘0`, or a click on its tab, brings Home to the front. The session in front stays as it was behind it: its tab, or
   back (`nav.back`), takes you back to it exactly as you left it.

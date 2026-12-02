@@ -20,6 +20,7 @@ import (
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
+	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/text"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
@@ -91,8 +92,9 @@ func (x *Plan) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.View(id, v))
 	}
 	planning := func(se core.SessionState) bool { return se.Planning() }
+	// While planning, Docs takes Requests' place: a doc's threads are in its margin, and Docs has those on the whole plan.
 	x.Add(h.Contribute(uireg.NavSection{Name: "docs", Title: "Docs", Icon: "doc", Order: 5, View: kit.PlanDocsView, When: planning,
-		Lead: planning}))
+		Lead: planning, Replaces: "requests"}))
 	x.Add(h.Contribute(uireg.AnchorPlace{Name: "plan", Label: "Open in plan", Shows: x.showsDoc, Open: x.openDoc, Threads: x.planning}))
 	return nil
 }
@@ -438,6 +440,7 @@ func (x *Plan) docsView(c *ui.Ctx, bare bool) {
 				widget.Wrap(c, "p", strings.Join(strings.Fields(prompt), " "), 220, widget.UIFont(12, th.C(theme.FgFaint)))
 			}
 		})
+		x.wholePlan(c, se)
 		if bare {
 			return
 		}
@@ -486,6 +489,83 @@ func (x *Plan) docsView(c *ui.Ctx, bare bool) {
 }
 
 // docRow is a doc in the list: its name, and its threads that need you, or are being worked on, or are open.
+// wholePlan is the requests that aren't in a doc's margin: those on the whole plan, the plan's own first (where the
+// agent asks what it needs), then those still open on lines of code. A click opens one; New request starts another.
+func (x *Plan) wholePlan(c *ui.Ctx, se core.SessionState) {
+	th := c.Theme()
+	plan := se.PlanThread()
+	var whole, code []core.Thread
+	for _, t := range se.Threads {
+		switch {
+		case t.Btw:
+		case t.Anchor == nil && (t.ID == plan || t.Open()):
+			whole = append(whole, t)
+		case t.Anchor != nil && t.Anchor.Project != core.DocsProject && t.Open():
+			code = append(code, t)
+		}
+	}
+	slices.SortStableFunc(whole, func(a, b core.Thread) int {
+		switch {
+		case a.ID == plan:
+			return -1
+		case b.ID == plan:
+			return 1
+		}
+		return 0
+	})
+	widget.Rule(c, "whole-rule")
+	c.Column("whole", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(16, 12), Gap: 6, Role: ui.RoleGroup, Label: "On the whole plan", Help: "agent/plan#threads"},
+		func(c *ui.Ctx) {
+			c.Text("k", "ON THE WHOLE PLAN", widget.KickerFont(th.C(theme.FgFaint)))
+			for _, t := range whole {
+				x.planThread(c, t, "")
+			}
+			if len(code) > 0 {
+				c.Box("code-gap", ui.Style{H: ui.Px(6)}, nil)
+				c.Text("code", "ON THE CODE", widget.KickerFont(th.C(theme.FgFaint)))
+			}
+			for _, t := range code {
+				x.planThread(c, t, fmt.Sprintf("%s:%d", filepath.Base(t.Anchor.File), t.Anchor.Line))
+			}
+			if widget.Button(c, "new", "New request", widget.ButtonOpts{Ghost: true, Help: "agent/plan#threads"}) {
+				x.run("request.new", nil)
+			}
+		})
+}
+
+// planThread is a request's row in Docs: its state's dot, its heading, the line it's on (at) if any, and whether it
+// needs you. A click opens it.
+func (x *Plan) planThread(c *ui.Ctx, t core.Thread, at string) {
+	th := c.Theme()
+	if widget.Clickable(c, t.ID, ui.Style{Dir: ui.Row, W: ui.Flex(1), Pad: ui.PadXY(8, 5), Gap: 8, Cross: ui.Center, Radius: 4,
+		Label: t.Heading(), Help: "agent/plan#threads"}, func(c *ui.Ctx) {
+		g := kit.GroupOf(t)
+		c.Box("dot", ui.Style{W: ui.Px(7), H: ui.Px(7), Radius: 3.5, Fill: threadTone(th, g)}, nil)
+		c.Row("t", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("t", t.Heading(), widget.UIFont(12.5, th.C(theme.Fg))) })
+		if at != "" {
+			c.Text("at", at, widget.MonoFont(10.5, th.C(theme.FgFaint)))
+		}
+		if g == kit.GroupNeedsYou {
+			widget.Chip(c, "needs", "needs you", th.C(theme.StatusNeedsYou), "agent/plan#threads")
+		}
+	}).Clicked {
+		x.run("request.open", registry.Args{"thread": string(t.ID)})
+	}
+}
+
+// threadTone is a thread group's colour, as the Requests list marks it.
+func threadTone(th *theme.Resolved, g kit.ThreadGroup) render.Color {
+	switch g {
+	case kit.GroupNeedsYou:
+		return th.C(theme.StatusNeedsYou)
+	case kit.GroupWorking:
+		return th.C(theme.StatusWorking)
+	case kit.GroupResolved:
+		return th.C(theme.StatusQuiet)
+	}
+	return th.C(theme.FgFaint)
+}
+
 func (x *Plan) docRow(c *ui.Ctx, se core.SessionState, d planDoc, sel bool) {
 	th := c.Theme()
 	needs, working, open := 0, 0, 0

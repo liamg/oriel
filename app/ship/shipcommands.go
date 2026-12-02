@@ -163,9 +163,13 @@ func (x *Ship) branchCommands() []registry.Command {
 			})},
 		{ID: "ship.default_branch.merge", Grant: string(plugin.CapGit), Title: "Merge a project's branch into its repo's default branch here, without a PR and not pushed, after asking: {project}; {confirm} merges",
 			Available: inFront, Args: []registry.Arg{registry.BoolArg("confirm"), registry.StringArg("id"), registry.StringArg("project")}, Run: run(x.mergeDefault)},
-		{ID: "ship.next_pr.start", Grant: string(plugin.CapGit), Title: "Move a project on from its merged or closed PR to a fresh branch from its updated base: {project}",
-			Available: inFront, Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("project")}, Run: run(func(_ registry.Ctx, se core.SessionState, p string, _ registry.Args) error {
-				return x.nextPR(se, p, nil)
+		{ID: "ship.next_pr.start", Grant: string(plugin.CapGit), Title: "Move a project on from its merged or closed PR to a fresh branch from its updated base: {project}; {raise} opens its PR tab to raise the next one",
+			Available: inFront, Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("project"), registry.BoolArg("raise")},
+			Run: run(func(ctx registry.Ctx, se core.SessionState, p string, a registry.Args) error {
+				if err := x.nextPR(se, p, nil); err != nil || !a.Bool("raise") {
+					return err
+				}
+				return x.h.Run(ctx, "view.open", registry.Args{"id": prui.PRView, "instance": p, "place": "tab"})
 			})},
 		{ID: "ship.ready", Grant: string(plugin.CapGit), Title: "Mark a project's draft PR ready for review: {project}", Available: inFront,
 			Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("project")}, Run: run(func(_ registry.Ctx, se core.SessionState, p string, _ registry.Args) error {
@@ -189,7 +193,9 @@ func (x *Ship) branchCommands() []registry.Command {
 				return x.step(se.ID, p, rerequestStep, func(ctx context.Context, _ hostapi.ShipCalls) error {
 					var errs []error
 					for _, w := range who {
-						errs = append(errs, x.rerequest(ctx, se, s, w))
+						if err := x.rerequest(ctx, se, s, w); err != nil {
+							errs = append(errs, fmt.Errorf("asking %s again: %w", w, err))
+						}
 					}
 					return errors.Join(errs...)
 				})

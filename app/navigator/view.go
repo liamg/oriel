@@ -96,8 +96,12 @@ func (x *Navigator) head(c *ui.Ctx, se core.SessionState, wide bool) {
 	})
 }
 
-// toggleTool shows a tool in the column, or puts it away when it's showing.
+// toggleTool shows a tool in the column, or puts it away when it's showing; a tool with a command runs it.
 func (x *Navigator) toggleTool(t uireg.NavTool) {
+	if t.Command != "" {
+		kit.RunOrNotify(x.h, "navigator", t.Command, t.Args)
+		return
+	}
 	if x.tool == t.Name {
 		x.tool = ""
 		return
@@ -113,7 +117,7 @@ func (x *Navigator) toolIcon(c *ui.Ctx, key, title, icon string, on bool, n int,
 		col, fill = th.C(tNavIconOn), th.C(tNavIconBg)
 	}
 	tip := title
-	if k := kit.BoundKey(x.h, "navigator.tool.open", registry.Args{"name": key}); k != "" {
+	if k := x.toolKey(key); k != "" {
 		tip += "  " + k
 	}
 	return widget.Clickable(c, key, ui.Style{W: ui.Px(30), H: ui.Px(28), Radius: 6, Fill: fill, Main: ui.Center, Cross: ui.Center, Label: title,
@@ -127,7 +131,16 @@ func (x *Navigator) toolIcon(c *ui.Ctx, key, title, icon string, on bool, n int,
 	}).Clicked
 }
 
-// toolBody is the tool taking the column: a heading with ‹ back to the outline, then its view.
+// toolKey is the key bound to the tool called name: its command's, for a tool with one.
+func (x *Navigator) toolKey(name string) string {
+	if t, ok := uireg.NavToolNamed(x.h, name); ok && t.Command != "" {
+		return kit.BoundKey(x.h, t.Command, t.Args)
+	}
+	return kit.BoundKey(x.h, "navigator.tool.open", registry.Args{"name": name})
+}
+
+// toolBody is the tool taking the column: a heading with ‹ back to the outline, then its view. A Headed view puts its
+// controls on the heading, and is drawn bare.
 func (x *Navigator) toolBody(c *ui.Ctx, vc uireg.ViewCtx) {
 	th := c.Theme()
 	id, title, project := "", "", x.project
@@ -136,20 +149,28 @@ func (x *Navigator) toolBody(c *ui.Ctx, vc uireg.ViewCtx) {
 	} else if t, ok := uireg.NavToolNamed(x.h, x.tool); ok {
 		id, title = t.View, t.Title
 	}
+	v, ok := x.h.ViewByID(id)
+	vc.Project, vc.Instance, vc.Focused = cmp.Or(project, kit.ProjectsHere(x.h).Scope()), "", true
+	if x.tool == adhoc {
+		vc.Instance = x.adhoc.instance
+	}
+	hd, headed := uireg.As[uireg.Headed](v)
+	vc.Bare = ok && headed
 	c.Row("tool", ui.Style{W: ui.Flex(1), H: ui.Px(30), Pad: ui.PadXY(6, 0), Gap: 6, Cross: ui.Center}, func(c *ui.Ctx) {
 		if widget.IconButton(c, "back", "‹", widget.IconButtonOpts{Label: "Back to the outline", Help: navHelp, Size: 22}) {
 			x.tool, x.adhoc = "", adhocView{}
 		}
 		c.Text("t", strings.ToUpper(title), widget.KickerFont(th.C(tNavHead)))
+		if vc.Bare {
+			c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+			if err := registry.RecoverAsError(func() error { hd.Heading(c, vc); return nil }); err != nil {
+				x.h.Log().Warn("a navigator tool's heading", "view", id, "err", err)
+			}
+		}
 	})
-	v, ok := x.h.ViewByID(id)
 	if !ok {
 		c.Text("none", "Loading "+title+"…", widget.UIFont(12, th.C(theme.FgFaint)))
 		return
-	}
-	vc.Project, vc.Instance, vc.Focused = cmp.Or(project, kit.ProjectsHere(x.h).Scope()), "", true
-	if x.tool == adhoc {
-		vc.Instance = x.adhoc.instance
 	}
 	x.drawView(c, "view", id, v, vc, x.asked[toolAsk])
 }

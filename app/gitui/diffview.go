@@ -112,7 +112,7 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 		}
 		c.Column("center", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 			c.Column("top", ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) { x.slots(c, kit.DiffTop, st.root, vc.Width) })
-			c.Row("header", ui.Style{W: ui.Flex(1), Cross: ui.Center}, func(c *ui.Ctx) {
+			c.Row("header", ui.Style{W: ui.Flex(1), Pad: ui.Insets{R: 12}, Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 				x.slots(c, kit.DiffHeader, st.root, vc.Width)
 				expandAllButton(c, st)
@@ -179,7 +179,7 @@ func expandAllButton(c *ui.Ctx, st *diffState) {
 	if st.anyFolded() {
 		label = "Expand all"
 	}
-	c.Row("expand-all", ui.Style{Pad: ui.PadXY(12, 4)}, func(c *ui.Ctx) {
+	c.Row("expand-all", ui.Style{Pad: ui.PadXY(0, 4)}, func(c *ui.Ctx) {
 		if widget.Button(c, "go", label, widget.ButtonOpts{Help: "files/diff#files"}) {
 			expandAll(st)
 		}
@@ -258,13 +258,16 @@ func (x *Diff) slotIDs(prefix, root string) []string {
 // slots draws the views registered under a prefix, each built for the diff's repo. kit.DiffRight's share the column's
 // height, each scrolling what it holds.
 func (x *Diff) slots(c *ui.Ctx, prefix, root string, width float32) {
-	h := ui.Size{}
-	if prefix == kit.DiffRight {
+	w, h := ui.Flex(1), ui.Size{}
+	switch prefix {
+	case kit.DiffRight:
 		h = ui.Flex(1)
+	case kit.DiffHeader:
+		w = ui.Size{} // together at the header's right, each as wide as it draws
 	}
 	for _, id := range x.slotIDs(prefix, root) {
 		if v, ok := x.h.ViewByID(id); ok {
-			c.Column(id, ui.Style{W: ui.Flex(1), H: h}, func(c *ui.Ctx) {
+			c.Column(id, ui.Style{W: w, H: h}, func(c *ui.Ctx) {
 				c.Node(v.Build(uireg.ViewCtx{Width: width, Instance: root}))
 			})
 		}

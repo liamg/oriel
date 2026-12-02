@@ -4,13 +4,17 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/apptest/rig"
+	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/sandbox"
 )
 
@@ -88,4 +92,52 @@ func TestWorkspaceRenamesTheSession(t *testing.T) {
 		t.Errorf("the session in front is %q, not %s", st.Focus, w.ID)
 	}
 	s.Until("the name on the page", func() bool { return s.Has("Pricing fixes", "Rename…") })
+}
+
+// Workspace is a tool in the navigator's head, which opens its tab. A repo's node says where the repo is on your machine
+// as the pointer rests on it, and its ⋯ copies that path, shows it in the file manager, and opens the Workspace too.
+func TestTheWorkspaceFromTheNavigator(t *testing.T) {
+	s, _, se := apptest.SandboxedScene(t, imageBackend{log: filepath.Join(t.TempDir(), "build.log")})
+	s.Run("navigator.form.set", registry.Args{"form": "wide"})
+	p, ok := se.Primary()
+	if !ok {
+		t.Fatal("the session has no repo")
+	}
+	where := kit.TildePath(p.Dir)
+	s.Frame()
+
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: apptest.Centre(s.Within("Navigator", p.Name).Bounds)})
+	s.Frame()
+	s.SetNow(s.Now().Add(time.Second))
+	s.Frame()
+	if !s.Has(where) {
+		t.Errorf("resting on %s's node doesn't say it's at %s:\n%s", p.Name, where, s.Text())
+	}
+
+	pick := func(item string) {
+		t.Helper()
+		s.ClickOn(p.Name + "'s tools")
+		s.Until(item+" in the ⋯", func() bool { return s.FindRole(render.RoleMenuItem, item) != nil })
+		s.Click(apptest.Centre(s.FindRole(render.RoleMenuItem, item).Bounds), 0)
+		s.Frame()
+	}
+	pick("Copy path")
+	if s.Desktop.Text != p.Dir {
+		t.Errorf("Copy path copied %q, not %s", s.Desktop.Text, p.Dir)
+	}
+	reveal := "Reveal in file manager"
+	if runtime.GOOS == "darwin" {
+		reveal = "Reveal in Finder"
+	}
+	pick(reveal)
+	if !slices.Contains(s.Desktop.Shown, p.Dir) {
+		t.Errorf("%s showed %v, not %s", reveal, s.Desktop.Shown, p.Dir)
+	}
+
+	pick("Workspace")
+	s.Until("the Workspace, from the repo's ⋯", func() bool { return s.Has("DIRECTORIES", where) })
+	s.Run("view.close", registry.Args{"id": kit.WorkspaceView})
+	s.Until("the Workspace closed", func() bool { return !s.Has("DIRECTORIES") })
+	s.Click(apptest.Centre(s.Within("Tools", "Workspace").Bounds), 0)
+	s.Until("the Workspace, from the navigator's head", func() bool { return s.Has("DIRECTORIES", where) })
 }
