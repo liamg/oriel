@@ -91,40 +91,50 @@ func (st *diffState) panLines(c *ui.Ctx) {
 	}
 }
 
-// codePiece is a stretch of a line's text in one colour, marked or not.
+// codePiece is a stretch of a line's text in one highlight, marked or not, made with the diff off the loop.
 type codePiece struct {
-	text   []rune
-	ts     ui.TextStyle
+	text   string
+	style  string // the theme's syntax key, "@" and the capture; "" for plain text
 	marked bool
 }
 
-// diffCode is a line's text in its highlight colours, its changed words on a tint of word. With wrap it takes as many
-// rows as it needs at its box's width last frame, broken at the column as the editor's 'wrap' does; without, it's
-// whole on one row that scrolls across with its file's other lines.
-func diffCode(c *ui.Ctx, spans []kit.Span, marks [][2]int, word render.Color, fit codeFit) {
-	th := c.Theme()
-	var pieces []codePiece
+// codePieces cuts a line's spans into pieces at its marks (byte ranges of changed words), tabs expanded.
+func codePieces(spans []kit.Span, marks [][2]int) []codePiece {
+	var out []codePiece
 	off := 0
 	for _, s := range spans {
-		col := th.C(theme.Fg)
+		style := ""
 		if s.Capture != "" {
-			col = th.Syntax("@" + s.Capture).FG
+			style = "@" + s.Capture
 		}
-		ts := ui.TextStyle{Font: diffCodeFont, Color: col}
 		for pos := 0; pos < len(s.Text); {
 			in, end := markAt(marks, off+pos)
 			e := min(max(end-off, pos+1), len(s.Text))
-			pieces = append(pieces, codePiece{[]rune(kit.ExpandTabs(s.Text[pos:e])), ts, in})
+			out = append(out, codePiece{kit.ExpandTabs(s.Text[pos:e]), style, in})
 			pos = e
 		}
 		off += len(s.Text)
 	}
+	return out
+}
+
+// diffCode is a line's pieces in their highlight colours, its changed words on a tint of word. With wrap it takes as
+// many rows as it needs at its box's width last frame, broken at the column as the editor's 'wrap' does; without,
+// it's whole on one row that scrolls across with its file's other lines.
+func diffCode(c *ui.Ctx, pieces []codePiece, word render.Color, fit codeFit) {
+	th := c.Theme()
+	plain := th.C(theme.Fg)
 	draw := func(c *ui.Ctx, pieces []codePiece) {
 		for k, p := range pieces {
+			col := plain
+			if p.style != "" {
+				col = th.Syntax(p.style).FG
+			}
+			ts := ui.TextStyle{Font: diffCodeFont, Color: col}
 			if p.marked {
-				c.Box(k, ui.Style{Fill: word, Radius: 2}, func(c *ui.Ctx) { c.Text("t", string(p.text), p.ts) })
+				c.Box(k, ui.Style{Fill: word, Radius: 2}, func(c *ui.Ctx) { c.Text("t", p.text, ts) })
 			} else {
-				c.Text(k, string(p.text), p.ts)
+				c.Text(k, p.text, ts)
 			}
 		}
 	}
@@ -159,14 +169,15 @@ func breakCols(pieces []codePiece, cols int) [][]codePiece {
 	var row []codePiece
 	used := 0
 	for _, p := range pieces {
-		for len(p.text) > 0 {
+		text := []rune(p.text)
+		for len(text) > 0 {
 			if used == cols {
 				rows, row, used = append(rows, row), nil, 0
 			}
-			n := min(len(p.text), cols-used)
-			row = append(row, codePiece{p.text[:n], p.ts, p.marked})
+			n := min(len(text), cols-used)
+			row = append(row, codePiece{string(text[:n]), p.style, p.marked})
 			used += n
-			p.text = p.text[n:]
+			text = text[n:]
 		}
 	}
 	return append(rows, row)

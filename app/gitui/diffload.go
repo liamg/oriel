@@ -51,10 +51,9 @@ type diffFile struct {
 // diffHunk is a hunk as the view draws it.
 type diffHunk struct {
 	gitx.DiffHunk
-	ids   []string
-	fn    string       // the function it's in
-	spans [][]kit.Span // each line's text, by highlight
-	marks [][][2]int   // each line's changed words
+	ids  []string
+	fn   string        // the function it's in
+	code [][]codePiece // each line's text, by highlight and changed words
 }
 
 // loadDiff makes a file's diff: the base revision's version against newText (the buffer's), or the file on disk
@@ -91,7 +90,8 @@ func loadDiff(r registry.Registry, in diffInput, newText []byte, styled bool) *d
 		units = outline(r, in.path, newText)
 	}
 	for _, h := range hs {
-		dh := diffHunk{DiffHunk: h, ids: h.IDs(), spans: make([][]kit.Span, len(h.Lines)), marks: make([][][2]int, len(h.Lines))}
+		dh := diffHunk{DiffHunk: h, ids: h.IDs(), code: make([][]codePiece, len(h.Lines))}
+		marks := make([][][2]int, len(h.Lines))
 		if styled {
 			dh.fn = hunkFunc(h, units, newText, newLines, oldLines)
 		}
@@ -102,24 +102,23 @@ func loadDiff(r registry.Registry, in diffInput, newText []byte, styled bool) *d
 				k++
 			}
 			for i := range om {
-				dh.marks[k+i] = om[i]
+				marks[k+i] = om[i]
 			}
 			k += len(om)
 			for i := range nm {
-				dh.marks[k+i] = nm[i]
+				marks[k+i] = nm[i]
 			}
 			k += len(nm)
 		}
 		for i, l := range h.Lines {
-			text := strings.TrimRight(l.Text, "\r\n")
+			spans := []kit.Span{{Text: strings.TrimRight(l.Text, "\r\n")}}
 			switch {
 			case l.Op == '-' && oldHL != nil:
-				dh.spans[i] = oldHL[l.Old-1]
+				spans = oldHL[l.Old-1]
 			case l.Op != '-' && newHL != nil:
-				dh.spans[i] = newHL[l.New-1]
-			default:
-				dh.spans[i] = []kit.Span{{Text: text}}
+				spans = newHL[l.New-1]
 			}
+			dh.code[i] = codePieces(spans, marks[i])
 		}
 		f.hunks = append(f.hunks, dh)
 	}

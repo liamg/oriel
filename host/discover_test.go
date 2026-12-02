@@ -149,3 +149,42 @@ func TestStatsReadEveryTranscript(t *testing.T) {
 		t.Error("stats of a session there's no log of")
 	}
 }
+
+// A transcript no Oriel session owns that's since been deleted leaves the stats file once the stats look again, so
+// the file doesn't grow with every transcript the machine ever had; an Oriel session's keeps its counts.
+func TestStatsForgetDeletedOutsideTranscripts(t *testing.T) {
+	config := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", config)
+	cl := claudeLike{agenttest.NewFake()}
+	cl.Name = "claude"
+	r := newRig(t, cl)
+	at := r.now().Add(-time.Hour)
+	in := r.start(core.SessionSpec{Kind: core.KindWork, Name: "own", Provider: "claude", Repos: []core.RepoID{core.RepoID(r.repo.Dir)}})
+	cl.WaitStarted(t)
+	se := r.eventually(in, "its agent's id", func(se core.SessionState) bool { return se.Agent.Session != "" })
+	own := transcript.Path(config, hostcore.AgentDir(se), se.Agent.Session)
+	writeLines(t, own, claudeLog(at, hostcore.AgentDir(se), "mine")...)
+	stray := filepath.Join(config, "projects", "-w-gone", "gone.jsonl")
+	writeLines(t, stray, claudeLog(at, "/w/gone", "soon gone")...)
+
+	q := func() stats.Query {
+		return stats.Query{Group: stats.BySession, From: r.now().AddDate(0, 0, -7), To: r.now().Add(time.Hour)}
+	}
+	r.w.StatsQuery(q())
+	if n := len(r.w.statsStore().Scans("claude:gone")); n != 1 {
+		t.Fatalf("the stray transcript wasn't read: %d scans", n)
+	}
+	for _, p := range []string{stray, own} {
+		if err := os.Remove(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.setNow(r.now().Add(2 * time.Hour))
+	r.w.StatsQuery(q())
+	if n := len(r.w.statsStore().Scans("claude:gone")); n != 0 {
+		t.Errorf("a deleted transcript no session owns is still kept: %d scans", n)
+	}
+	if n := len(r.w.statsStore().Scans(string(in))); n != 1 {
+		t.Errorf("the Oriel session's deleted log: %d scans; want its one, kept", n)
+	}
+}

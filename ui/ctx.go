@@ -236,107 +236,6 @@ func (c *Ctx) ListBehind(key any, st Style, n int, rowH float32, behind func(c *
 	})
 }
 
-// ItemsOpts are an Items column's estimate, keys and the item to bring into view.
-type ItemsOpts struct {
-	Estimate float32         // an item's height before it's first built; 24 if 0
-	Key      func(i int) any // item i's key, which its height is remembered by; i if nil
-	Reveal   int             // an item to scroll to the top of the view unless it's in view already; -1 for none
-	End      bool            // follow the end while scrolled to it, as a log that follows what's added does (Style.Follow)
-}
-
-// itemsState is the height each item had when it was last built, and what was built last frame.
-type itemsState struct {
-	heights map[any]float32
-	built   []any
-}
-
-// Items adds a vertically scrolling column of n items of any height and builds only those in view: each is as tall
-// as it was when last built, or o.Estimate before then. Each item is a column keyed o.Key(i).
-func (c *Ctx) Items(key any, st Style, n int, o ItemsOpts, item func(c *Ctx, i int)) ID {
-	st.Dir, st.ScrollY, st.Follow = Column, true, o.End
-	st.Gap = 0
-	est := o.Estimate
-	if est <= 0 {
-		est = 24
-	}
-	keyOf := o.Key
-	if keyOf == nil {
-		keyOf = func(i int) any { return i }
-	}
-	return c.Box(key, st, func(lc *Ctx) {
-		id := lc.e.id
-		is := State[itemsState](lc, Child(id, "\x00items"))
-		if is.heights == nil {
-			is.heights = map[any]float32{}
-			if st.KeepScroll != nil {
-				is.heights = lc.u.keptOf(st.KeepScroll).heights // its rows as they were, for the offset it kept
-				if is.heights == nil {
-					is.heights = map[any]float32{}
-				}
-				lc.u.keptOf(st.KeepScroll).heights = is.heights
-			}
-		}
-		for _, k := range is.built {
-			if r, ok := lc.u.Rect(Child(id, k)); ok {
-				is.heights[k] = r.Dy()
-			}
-		}
-		height := func(i int) float32 {
-			if h, ok := is.heights[keyOf(i)]; ok {
-				return h
-			}
-			return est
-		}
-		view := 64 * est
-		if r, ok := lc.u.Rect(id); ok && r.Dy() > 0 {
-			view = r.Dy()
-		}
-		var total float32
-		for i := range n {
-			total += height(i)
-		}
-		scroll := lc.u.Scroll(id).Y
-		if o.End && lc.u.state(id).atEnd(1) {
-			scroll = max(total-view, 0)
-		}
-		if o.Reveal >= 0 && o.Reveal < n {
-			top := float32(0)
-			for i := range o.Reveal {
-				top += height(i)
-			}
-			if top < scroll || top+min(height(o.Reveal), view) > scroll+view {
-				scroll = top
-				lc.u.ScrollTo(id, render.Point{Y: top})
-			}
-		}
-		scroll = max(min(scroll, total-view), 0) // as the layout will clamp it
-		shown := lc.u.ScrollShown(id).Y
-		lo, hi := min(scroll, shown), max(scroll, shown)+view
-		first, last := n, n
-		var above, below, y float32
-		for i := range n {
-			h := height(i)
-			switch {
-			case y+h <= lo:
-				above += h
-			case y < hi:
-				first, last = min(first, i), i+1
-			default:
-				below += h
-			}
-			y += h
-		}
-		is.built = is.built[:0]
-		lc.Box("\x00above", Style{H: Px(above)}, nil)
-		for i := first; i < last; i++ {
-			k := keyOf(i)
-			is.built = append(is.built, k)
-			lc.Box(k, Style{W: Flex(1), Dir: Column}, func(ic *Ctx) { item(ic, i) })
-		}
-		lc.Box("\x00below", Style{H: Px(below)}, nil)
-	})
-}
-
 // State is the widget state kept for id while it's built each frame, created zero the first time.
 func State[T any](c *Ctx, id ID) *T {
 	st := c.u.state(id)
@@ -499,6 +398,27 @@ func (c *Ctx) ScrollIntoView(box, target ID) {
 	if !ok {
 		return
 	}
+	c.scrollToShow(box, br, tr, s)
+}
+
+// ScrollRangeIntoView scrolls box the least it takes to show from the top of from to the bottom of to, nodes inside
+// it, as ScrollIntoView does one. A to that isn't laid out, as a virtual list's item out of view isn't, runs on past
+// the view, so from goes to its top.
+func (c *Ctx) ScrollRangeIntoView(box, from, to ID) {
+	br, tr, s, ok := c.scrollRects(box, from)
+	if !ok {
+		return
+	}
+	if _, last, _, ok := c.scrollRects(box, to); ok {
+		tr.Max.Y = max(tr.Max.Y, last.Max.Y)
+	} else {
+		tr.Max.Y = float32(math.Inf(1))
+	}
+	c.scrollToShow(box, br, tr, s)
+}
+
+// scrollToShow scrolls box, at s, the least it takes to bring tr into br.
+func (c *Ctx) scrollToShow(box ID, br, tr render.Rect, s render.Point) {
 	switch {
 	case tr.Min.Y < br.Min.Y:
 		s.Y -= br.Min.Y - tr.Min.Y

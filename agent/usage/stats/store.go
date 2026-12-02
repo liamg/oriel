@@ -2,10 +2,13 @@ package stats
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/liamg/oriel/agent/price"
@@ -102,6 +105,24 @@ func (s *Store) Save() {
 	if s.dirty {
 		s.save()
 		s.dirty = false
+	}
+}
+
+// Prune drops the scans of logs that are gone, but those of sessions keep says to keep: a log no session reads any
+// more is never asked for again, and the stats file would carry it, written whole, forever. Save writes what's left.
+func (s *Store) Prune(keep func(session string) bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.load()
+	for k, sc := range s.scans {
+		session, _, _ := strings.Cut(k, "\x00")
+		if keep(session) {
+			continue
+		}
+		if _, err := statLog(sc.Path); errors.Is(err, fs.ErrNotExist) {
+			delete(s.scans, k)
+			s.dirty = true
+		}
 	}
 }
 
