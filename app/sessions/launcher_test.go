@@ -208,7 +208,7 @@ func TestStartViewListsSessions(t *testing.T) {
 	r.WaitProject(p.Dir)
 }
 
-// Files outside the session's worktrees (the stdlib, dependencies, another repo) open read-only.
+// Files outside the session's worktrees (the stdlib, dependencies, another repo) open read-only; one in them takes edits.
 func TestFilesOutsideTheSessionOpenReadOnly(t *testing.T) {
 	lw := rig.NewHost(t)
 	outside := filepath.Join(t.TempDir(), "other.go")
@@ -254,6 +254,14 @@ func TestFilesOutsideTheSessionOpenReadOnly(t *testing.T) {
 	if f := r.Latest("round.go settled", func(headless.Frame) bool { return true }); strings.Contains(f.Text(), "read-only ·") {
 		t.Errorf("a file in the session's worktree opened read-only:\n%s", f.Text())
 	}
+	// It takes an edit, and the window settles once the typing stops.
+	r.WaitAccess("round.go's editor focused", func(r *apptest.Window) bool {
+		n := r.Focused()
+		return n != nil && strings.Contains(n.Name, "round.go")
+	})
+	r.TypeKeys("ovar halfEven = 2<Esc>")
+	r.WaitFrame("the edit taken", func(s string) bool { return strings.Contains(s, "halfEven") })
+	r.Idle()
 }
 
 // The launcher over the start view, a plan from a ticket on two repos, Claude and Codex with

@@ -38,8 +38,9 @@ func (s *Scene) SettleStats() {
 	s.T.Fatal("the stats never settled")
 }
 
-// StatsScene is the app on the stats rig's session host, on the rig's clock, with pricing-rounding in front: the
-// stats plugin reads the scene's clock, in UTC.
+// StatsScene is the app on the stats rig's session host, on the rig's clock, with pricing-rounding in front and its
+// projects' git status read, so a test that moves the clock doesn't age a read still under way: the stats plugin
+// reads the scene's clock, in UTC.
 func StatsScene(t *testing.T) (*Scene, *rig.Stats, *stats.Stats) {
 	t.Helper()
 	r := rig.NewStats(t)
@@ -65,5 +66,6 @@ func StatsScene(t *testing.T) (*Scene, *rig.Stats, *stats.Stats) {
 	if err := s.Registry().Options().Set("layout.companion", registry.LayerUser, registry.At{}, "tabs"); err != nil {
 		t.Fatal(err)
 	}
+	s.SettleGit()
 	return s, r, x
 }

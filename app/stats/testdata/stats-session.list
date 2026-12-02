@@ -174,10 +174,12 @@ rect 300,97 1300x877 fill #060606
 clip 300,97 1300x877 r 0
   rect 300,97 1300x30 fill #0c0c0b
   clip 300,97 1300x30 r 0
-    rect 300,97 180.92188x30 fill #121210
-    text "Stats · pricing-rounding" @314,115.365234 #ece6d8 Inter 12
-    text "✕" @461.625,114.96 #7c7566 JetBrains Mono 11
-    rect 300,125 180.92188x2 fill #ffd23f
+    text "Round invoice lines half-to-even" @314,115.365234 #7c7566 Inter 12
+    text "Changes · pricing" @545.7031,115.365234 #7c7566 Inter 12
+    rect 678.2656,97 180.92188x30 fill #121210
+    text "Stats · pricing-rounding" @692.2656,115.365234 #ece6d8 Inter 12
+    text "✕" @839.8906,114.96 #7c7566 JetBrains Mono 11
+    rect 678.2656,125 180.92188x2 fill #ffd23f
   pop
   rect 300,127 1300x1 fill #24221d
   clip 300,128 1300x846 r 0
