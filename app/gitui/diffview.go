@@ -83,9 +83,10 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 		}
 		files = x.ordered(st.root, files)
 		st.files = files
-		st.drawn, st.marks = map[string]*diffFile{}, map[string]map[string]bool{}
-		for _, f := range files {
-			d := x.made(tree.Root(), f.Path, st.head)
+		st.drawn, st.marks, st.reviews = map[string]*diffFile{}, nil, nil
+		made := x.madeAll(tree.Root(), files, st.head)
+		for i, f := range files {
+			d := made[i]
 			if st.isOpen(f.Path) || st.sel.file == f.Path {
 				d, _ = x.diffFor(tree, gs, f, true, st.head)
 			}
@@ -98,7 +99,6 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 					}
 				}
 			}
-			st.marks[f.Path] = x.marks(st.root, f.Path)
 		}
 		if st.sel.file == "" && len(files) > 0 {
 			st.sel.file = files[0].Path
@@ -508,7 +508,7 @@ func (x *Diff) fileHead(c *ui.Ctx, st *diffState, f gitx.FileState, d *diffFile,
 				c.Text("old", "← "+f.Old, widget.MonoFont(11, th.C(theme.FgFaint)))
 			}
 			widget.DiffStat(c, "stat", f.Add, f.Del, widget.DiffStatOpts{Binary: f.Binary})
-			if check, n := fileCheck(d, st.marks[f.Path]); check == widget.CheckOn {
+			if check, n := fileCheck(d, x.marksOf(st, f.Path)); check == widget.CheckOn {
 				widget.Chip(c, "rv", "reviewed", th.C(tDiffReviewed), "files/diff#review")
 			} else if d != nil && len(d.hunks) > 0 {
 				c.Text("rv", fmt.Sprintf("%d/%d hunks reviewed", n, len(d.hunks)), widget.MonoFont(10, th.C(theme.FgGhost)))
@@ -575,7 +575,7 @@ func (x *Diff) hunkHead(c *ui.Ctx, st *diffState, file string, i int, h diffHunk
 	th := c.Theme()
 	at := diffSel{file: file, hunk: i, line: -1}
 	selHunk := st.sel.file == file && st.sel.hunk == i
-	done := reviewed(h, st.marks[file])
+	done := reviewed(h, x.marksOf(st, file))
 	st.ids[at] = c.Next("head")
 	fill := th.C(tDiffHunkBg)
 	if selHunk && st.sel.line < 0 {

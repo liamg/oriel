@@ -341,8 +341,20 @@ func (x *Ship) uncommitted(c *ui.Ctx, se core.SessionState, s shipRead, open boo
 func (x *Ship) fileRows(c *ui.Ctx, se core.SessionState, s shipRead, f *commitForm, discard bool) {
 	th := c.Theme()
 	busy := x.doing(se.ID, s.Project) != ""
-	for _, fl := range s.Files {
-		c.Row(fl.Path, ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
+	if len(s.Files) == 0 {
+		return
+	}
+	// Only the rows in view are built: a work tree can have thousands of files changed.
+	h := float32(min(len(s.Files), fileRowsShown)) * fileRowH
+	rev := struct {
+		first *hostapi.ShipFile
+		n     int
+		busy  bool
+	}{&s.Files[0], len(s.Files), busy}
+	c.Items("files", ui.Style{W: ui.Flex(1), H: ui.Px(h)}, len(s.Files), ui.ItemsOpts{Estimate: fileRowH, Rev: rev,
+		Key: func(i int) any { return s.Files[i].Path }}, func(c *ui.Ctx, i int) {
+		fl := s.Files[i]
+		c.Row("row", ui.Style{W: ui.Flex(1), H: ui.Px(fileRowH), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 			c.Row("cb", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
 				st := widget.CheckOn
 				if f.skip[fl.Path] {
@@ -362,8 +374,14 @@ func (x *Ship) fileRows(c *ui.Ctx, se core.SessionState, s shipRead, f *commitFo
 				x.run("git.discard", registry.Args{"path": filepath.Join(sessionProjectDir(se, s.Project), fl.Path)})
 			}
 		})
-	}
+	})
 }
+
+// fileRowH is an uncommitted file's row; fileRowsShown how many show before the list scrolls.
+const (
+	fileRowH      = 24
+	fileRowsShown = 12
+)
 
 // draftChip says who wrote a draft, and whether the code has moved on since: "drafted by codex · stale".
 func draftChip(c *ui.Ctx, d hostapi.Draft) {

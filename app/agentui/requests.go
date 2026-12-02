@@ -75,6 +75,7 @@ type Requests struct {
 	unfolded   map[core.ThreadID]bool           // closed threads opened to read in a presentation's margin
 	expanded   map[core.ThreadID]bool           // long threads showing all their comments
 	turns      map[string]bool                  // the agent's replies whose turn's work is unfolded, by comment
+	work       map[string]workMade              // each reply's turn's work, by comment, for the transcript it's read from
 
 	hostFiles hostFiles // request.file.*: attaching a file on this machine, and saving one attached
 

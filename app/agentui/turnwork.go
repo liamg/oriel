@@ -135,10 +135,32 @@ func (w turnWork) line() string {
 	return strings.Join(parts, " · ")
 }
 
+// workMade is a reply's turn's work, read from a transcript as it was.
+type workMade struct {
+	of kit.TranscriptKey
+	w  turnWork
+	ok bool
+}
+
+// workOf is workBefore, read again only when the transcript has changed: a thread of many replies in view would
+// otherwise walk the whole transcript once for each, every frame.
+func (x *Requests) workOf(se core.SessionState, t core.Thread, cm core.Comment) (turnWork, bool) {
+	of := kit.TranscriptOf(se)
+	if m, ok := x.work[cm.ID]; ok && m.of == of {
+		return m.w, m.ok
+	}
+	if x.work == nil || len(x.work) > 512 {
+		x.work = map[string]workMade{} // what's kept for transcripts gone by
+	}
+	w, ok := workBefore(se, t, cm)
+	x.work[cm.ID] = workMade{of: of, w: w, ok: ok}
+	return w, ok
+}
+
 // turnLine is the work behind an agent's reply, folded to a line under it; unfolded, the turn's calls, each with how
 // it went.
 func (x *Requests) turnLine(c *ui.Ctx, se core.SessionState, t core.Thread, cm core.Comment) {
-	w, ok := workBefore(se, t, cm)
+	w, ok := x.workOf(se, t, cm)
 	if !ok {
 		return
 	}

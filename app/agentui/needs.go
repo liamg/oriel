@@ -70,6 +70,12 @@ type Needs struct {
 	prompted string         // the prompt up in the last frame, by key; "" for none
 	// batch are the prompts of the session in front since none waited, answered ones too: "2 of 3".
 	batch []batched
+	// gathered is gather's last answer, for the frame and state it was read in: a frame asks it many times.
+	gathered struct {
+		frame int
+		seq   uint64
+		rows  []*needsRow
+	}
 }
 
 // needsRow is an item as the queue last had it.
@@ -191,8 +197,19 @@ func (x *Needs) commands() []registry.Command {
 // gather reads every source again: new items join the rows, and those a source no longer gives leave them. An item
 // for a session that's archived (ended) or gone waits on no one: it's left out, whichever source gave it.
 func (x *Needs) gather() []*needsRow {
+	st := x.h.State()
+	frame := -1
+	if u := x.h.UI(); u != nil {
+		frame = u.Frames()
+	}
+	x.mu.Lock()
+	g := x.gathered
+	x.mu.Unlock()
+	if frame >= 0 && g.rows != nil && g.frame == frame && g.seq == st.Seq {
+		return slices.Clone(g.rows)
+	}
 	kept := map[core.SessionID]bool{}
-	for _, se := range x.h.State().Sessions {
+	for _, se := range st.Sessions {
 		kept[se.ID] = !se.Archived
 	}
 	items := slices.DeleteFunc(uireg.NeedsItems(x.h), func(it uireg.NeedsItem) bool {
@@ -227,7 +244,8 @@ func (x *Needs) gather() []*needsRow {
 		out = append(out, x.rows[k])
 	}
 	slices.SortStableFunc(out, func(a, b *needsRow) int { return a.when().Compare(b.when()) })
-	return out
+	x.gathered.frame, x.gathered.seq, x.gathered.rows = frame, st.Seq, out
+	return slices.Clone(out)
 }
 
 // asleep says r is snoozed now: until a time not yet come, or until it says something else, which it doesn't.

@@ -121,15 +121,16 @@ type diffState struct {
 	before      map[string][]diffHunk      // each file's hunks as last drawn, across frames that draw none: what sel is in
 	drawn       map[string]*diffFile       // each file's diff as last drawn
 	files       []gitx.FileState           // the files listed, as last drawn
-	marks       map[string]map[string]bool // each file's marks as last drawn
-	toRead      map[string]bool            // files marked read (or not) before their diff landed: marked once it does
-	slider      map[string]bool            // image files shown as a slider, not side by side
-	waiting     map[string]time.Time       // files whose diff is being made, since when
-	pan         []diffPan                  // sideways scrolls asked for, for the next frame
-	ctx         map[string]*fileContext    // each file's hidden lines shown
-	rows        map[string]*fileRows       // each file's rows, as last made
-	last        *diffList                  // the files' rows as one list, as last made
-	codeW       float32                    // the width a line's code had last frame
+	marks       map[string]map[string]bool // files' marks, read this frame (marksOf)
+	reviews     func(file string) core.Review
+	toRead      map[string]bool         // files marked read (or not) before their diff landed: marked once it does
+	slider      map[string]bool         // image files shown as a slider, not side by side
+	waiting     map[string]time.Time    // files whose diff is being made, since when
+	pan         []diffPan               // sideways scrolls asked for, for the next frame
+	ctx         map[string]*fileContext // each file's hidden lines shown
+	rows        map[string]*fileRows    // each file's rows, as last made
+	last        *diffList               // the files' rows as one list, as last made
+	codeW       float32                 // the width a line's code had last frame
 }
 
 // diffSel is a place in the diff: a file, a hunk of it, a line of the hunk (-1 for the hunk as a whole).
@@ -434,11 +435,7 @@ func (x *Diff) review(root, file string) core.Review {
 
 // marks are the changes of a file marked reviewed.
 func (x *Diff) marks(root, file string) map[string]bool {
-	out := map[string]bool{}
-	for _, h := range x.review(root, file).Hunks {
-		out[h] = true
-	}
-	return out
+	return hunkSet(x.review(root, file))
 }
 
 // record applies a review event: through the session host, so it lasts, or for as long as the window outside a

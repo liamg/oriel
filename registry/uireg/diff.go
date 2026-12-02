@@ -33,8 +33,14 @@ func OrderFiles(r registry.Contributions, root string, paths []string) []string 
 		if len(order) == 0 {
 			continue
 		}
+		at := make(map[string]int, len(order))
+		for i, p := range order {
+			if _, seen := at[p]; !seen {
+				at[p] = i
+			}
+		}
 		rank := func(p string) int {
-			if i := slices.Index(order, p); i >= 0 {
+			if i, ok := at[p]; ok {
 				return i
 			}
 			return len(order)
