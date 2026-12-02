@@ -21,12 +21,17 @@ import (
 	"github.com/liamg/oriel/render/typeset"
 )
 
-// requestsSession is agentSession with the navigator's Requests open from its key, ⌘⇧R.
+// requestsSession is agentSession with the navigator's Requests open from its key, ⌘⇧R, and holding focus as the key
+// leaves it, so what a test does next comes after the key has landed.
 func requestsSession(t *testing.T) (*apptest.Window, *agenttest.FakeSession, *rig.Host) {
 	t.Helper()
 	r, a, lw := apptest.AgentWindow(t)
 	r.TypeKeys("<D-R>")
 	r.WaitText("New request")
+	r.WaitAccess("⌘⇧R's focus in Requests", func(r *apptest.Window) bool {
+		n := r.Focused()
+		return n != nil && n.Name == "Requests"
+	})
 	return r, a, lw
 }
 

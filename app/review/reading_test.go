@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/liamg/oriel/app/apptest"
@@ -30,7 +31,7 @@ var readingFiles = []prFile{
 
 // A review reads in order: the navigator's Files lists the PR's files, sources first until the agent sets its order,
 // then in the agent's order, each with why it comes there. ⌘⏎ takes the review a step on from what's in front: from
-// the Brief into the diff at the first file not read, from the diff to Send, and from Send it posts. In the diff,
+// the Brief into the diff at the first file not read, from the diff to Submit review, and from there it posts. In the diff,
 // files go in reading order; R marks one read and moves on, ]f and [f move between them, ]t goes to the next thread,
 // and the brief, pinned over it, unfolds with gb.
 func TestReadingTheReviewInOrder(t *testing.T) {
@@ -104,9 +105,9 @@ func TestReadingTheReviewInOrder(t *testing.T) {
 	s.Press("]t")
 	s.Until("the finding's file", selected("bucket_test.go"))
 
-	// ⌘⏎ from the diff: Send; from Send, it posts.
+	// ⌘⏎ from the diff: Submit review; from there, it posts.
 	s.Press("<D-CR>")
-	s.Until("Send", func() bool {
+	s.Until("Submit review", func() bool {
 		return s.Showing(prui.PRView) && s.Has("AS THE AUTHOR WILL SEE IT", "Post: Request changes")
 	})
 	s.Press("<D-CR>")
@@ -116,8 +117,40 @@ func TestReadingTheReviewInOrder(t *testing.T) {
 	}
 }
 
-// Every file read, the Brief's way on is Send, and the strip has Send as the step the review is on.
-func TestBriefGoesOnToSendOnceEveryFileIsRead(t *testing.T) {
+// A file with no lines to read (an empty one, here) is read whole: R marks it and moves on, as with any other, and
+// the diff says it's reviewed.
+func TestAFileWithNoHunksIsReadWhole(t *testing.T) {
+	s, _, _, _, id, _ := prReviewSceneWith(t, false, prFile{"bucket.go", "package ratelimit\n\nfunc Take() int { return 1 }\n"},
+		prFile{"keep.go", ""})
+	s.Until("the Brief", func() bool { return s.Showing(prui.PRView) && s.Has("Start reading") })
+	s.Run("review.reading.start", nil)
+	s.Until("the PR's diff", func() bool { return s.Showing(kit.DiffView) && s.Has("Take() int") })
+	selected := func(path string) bool { n := s.FindRole(render.RoleButton, path); return n != nil && n.Selected }
+	for range 3 {
+		if selected("keep.go") {
+			break
+		}
+		s.Press("]f")
+		s.Frame()
+	}
+	s.Until("the empty file picked, its diff in", func() bool { return selected("keep.go") && s.Has("No changes.") })
+	s.Press("R")
+	s.UntilState("the empty file read", func(st core.State) bool {
+		sess, _ := st.Session(id)
+		se := sess.Snapshot()
+		p, _ := review.PRProject(se)
+		return se.ReviewOf(p.Name, "keep.go").Read()
+	})
+	s.Until("the diff says so", func() bool { return s.Has("reviewed") })
+	for _, n := range s.Store().State().Notifications {
+		if strings.Contains(n.Text, "no hunks") {
+			t.Errorf("R on a file with no hunks said %q", n.Text)
+		}
+	}
+}
+
+// Every file read, the Brief's way on is Submit review, and the strip has it as the step the review is on.
+func TestBriefGoesOnToSubmitOnceEveryFileIsRead(t *testing.T) {
 	s, _, _, _, _, _ := prReviewScene(t, false)
 	s.Until("the Brief", func() bool { return s.Showing(prui.PRView) && s.Has("Start reading") })
 	s.Run("review.reading.start", nil)
@@ -125,18 +158,25 @@ func TestBriefGoesOnToSendOnceEveryFileIsRead(t *testing.T) {
 	s.Run("diff.file.review", registry.Args{"path": "bucket.go", "reviewed": true})
 	s.Until("every file read", func() bool { return s.Has("1/1 read") })
 	s.Run("review.brief.open", nil)
-	s.Until("Send, the Brief's way on", func() bool { return s.Showing(prui.PRView) && s.Has("Every file is read", "Send ›") })
-	s.Click(apptest.Centre(s.Within("Next step", "Send ›").Bounds), 0)
-	s.Until("Send", func() bool { return s.Has("AS THE AUTHOR WILL SEE IT") })
+	s.Until("Submit review, the Brief's way on", func() bool { return s.Showing(prui.PRView) && s.Has("Every file is read", "Submit review…") })
+	s.Click(apptest.Centre(s.Within("Next step", "Submit review…").Bounds), 0)
+	s.Until("Submit review", func() bool { return s.Has("AS THE AUTHOR WILL SEE IT") })
 }
 
-// What others said on the PR is its Conversation, in the navigator: each thread a click from its own tab.
+// What others said on the PR is its Conversation, in the navigator: each thread a click from its own tab. A comment
+// headed by a review's badges reads with them as chips, not as their markdown.
 func TestReviewConversationListsOthersThreads(t *testing.T) {
 	s, _, hub, pr, id, _ := prReviewScene(t, false)
 	s.Until("the Brief, nobody else heard from", func() bool { return s.Has("CONVERSATION", "Nobody else has said anything on the PR yet.") })
 	hub.AddReviewComment("acme/api", pr.Number, gh.ReviewComment{User: "priya", Path: "bucket.go", Line: 3, Body: "Why 1?"})
+	hub.AddReviewComment("acme/api", pr.Number, gh.ReviewComment{User: "sam", Path: "bucket.go", Line: 3,
+		Body: "![security: high](https://img.shields.io/badge/security-high-EF6C00)\n\nCheck the key before **taking** one."})
 	s.Run("review.threads.sync", registry.Args{"id": string(id)})
 	s.Until("priya's thread in Conversation", func() bool { return s.Has("priya: Why 1?", "bucket.go:3") })
+	s.Until("sam's with its badge as a chip", func() bool { return s.Has("sam:", "SECURITY: HIGH", "Check the key") })
+	if text := s.Text(); strings.Contains(text, "img.shields.io") || strings.Contains(text, "**taking**") {
+		t.Errorf("Conversation shows a comment's markdown:\n%s", text)
+	}
 	s.Click(apptest.Centre(s.Within("What others said on the PR", "priya: Why 1?").Bounds), 0)
 	s.Until("the thread in its tab", func() bool { return s.Showing(kit.RequestView) && s.Has("Why 1?") })
 }

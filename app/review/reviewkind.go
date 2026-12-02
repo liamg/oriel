@@ -145,8 +145,11 @@ func (v reviewTab) Title(string) string {
 	if err != nil {
 		return ""
 	}
-	if v.x.tabStep(se.ID) == stepSend {
-		return "Send · " + kit.Label(se)
+	switch v.x.tabStep(se.ID) {
+	case stepSend:
+		return "Submit review · " + kit.Label(se)
+	case stepVerdict:
+		return "Verdict · " + kit.Label(se)
 	}
 	return "Brief · " + kit.Label(se)
 }
@@ -235,8 +238,8 @@ func describedForAgent(body string) string {
 		"<pr-description>\n" + body + "\n</pr-description>"
 }
 
-// steps are a review's lifecycle: its Brief, until a file of the PR is read; Read, with how many are; Send, once they
-// all are or a review's been sent.
+// steps are a review's lifecycle: its Brief, until a file of the PR is read; Read, with how many are; Submit review,
+// once they all are or a review's been sent.
 
 // fileCount is how many files the review's PR changes, as its host last told; 0 until it has.
 func (x *PRReview) fileCount(se core.SessionState) int {

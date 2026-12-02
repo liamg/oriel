@@ -56,9 +56,10 @@ type PRReview struct {
 	seq       int                                  // on the loop
 	asking    map[core.SessionID]bool              // the review's request was open, as last seen; on the loop
 	heard     map[core.SessionID]int               // the replies from the PR's author and others, as last counted; on the loop
-	tabSteps  map[core.SessionID]string            // the step each review's tab shows: Brief or Send; on the loop
+	tabSteps  map[core.SessionID]string            // the step each review's tab shows: Brief or Submit review; on the loop
 	briefOpen map[core.SessionID]bool              // the brief over the PR's diff unfolded; on the loop
 	tickets   map[string]*briefTicket              // by key
+	posting   map[core.SessionID]time.Time         // reviews being submitted, since when; on the loop
 }
 
 // reviewForm is the tab's own state: the summary as typed, the comment selected and being edited, and the last fetch.
@@ -75,9 +76,9 @@ type reviewForm struct {
 	ask     string
 	focus   bool // the selected comment takes focus when next drawn: the tab's just come into view
 
-	verdict     string // Send's, as picked; what's kept calls for until another is
+	verdict     string // Submit review's, as picked; what's kept calls for until another is
 	verdictFrom string // the verdict what's kept called for when verdict was set
-	showDropped bool   // Send's dropped comments unfolded
+	showDropped bool   // Submit review's dropped comments unfolded
 }
 
 // reviewItem is a comment the review can post: the agent's thread on a line, the AI review's finding (or both, where
@@ -121,7 +122,7 @@ func (x *PRReview) Activate(_ context.Context, h plugin.Host) error {
 	x.h, x.details, x.forms, x.tickets = h, map[string]*reviewDetail{}, map[core.SessionID]*reviewForm{}, map[string]*briefTicket{}
 	x.fetching, x.saved = map[core.SessionID]bool{}, map[core.SessionID]int{}
 	x.drafts, x.asking, x.heard = map[core.SessionID]*core.ReviewDraft{}, map[core.SessionID]bool{}, map[core.SessionID]int{}
-	x.tabSteps, x.briefOpen = map[core.SessionID]string{}, map[core.SessionID]bool{}
+	x.tabSteps, x.briefOpen, x.posting = map[core.SessionID]string{}, map[core.SessionID]bool{}, map[core.SessionID]time.Time{}
 	x.contributeKind()
 	x.Add(h.Contribute(x.pullRequestTool()))
 	for _, o := range x.options() {

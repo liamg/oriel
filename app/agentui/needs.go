@@ -188,9 +188,16 @@ func (x *Needs) commands() []registry.Command {
 	}
 }
 
-// gather reads every source again: new items join the rows, and those a source no longer gives leave them.
+// gather reads every source again: new items join the rows, and those a source no longer gives leave them. An item
+// for a session that's archived (ended) or gone waits on no one: it's left out, whichever source gave it.
 func (x *Needs) gather() []*needsRow {
-	items := uireg.NeedsItems(x.h)
+	kept := map[core.SessionID]bool{}
+	for _, se := range x.h.State().Sessions {
+		kept[se.ID] = !se.Archived
+	}
+	items := slices.DeleteFunc(uireg.NeedsItems(x.h), func(it uireg.NeedsItem) bool {
+		return it.Session != "" && !kept[core.SessionID(it.Session)]
+	})
 	now := kit.WindowNow(x.h)
 	x.mu.Lock()
 	defer x.mu.Unlock()

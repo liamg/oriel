@@ -118,8 +118,6 @@ rect 0,352.38 299x1 fill #24221d
 clip 0,353.38 299x309.31 r 0
   text "⌄" @10,372.109 #7c7566 Inter 13
   text "REQUESTS" @26,370.80002 #b3ab99 JetBrains Mono 9.5
-  rect 275.59375,360.38 13.40625x14 fill #ff5f6d radius 7
-  text "1" @279.59375,370.62 #141006 JetBrains Mono 9
   clip 0,381.38 299x281.31 r 0
     rect 0,381.38 299x281.31 fill #0c0c0b
     rect 16,393.38 267x30 fill #060606 radius 6
@@ -128,41 +126,15 @@ clip 0,353.38 299x309.31 r 0
     pop
     rect 16,393.38 267x30 radius 6 stroke 1 #332f27
     clip 0,433.38 299x182.31 r 0
-      text "WORKING" @16,455.07 #4cc9f0 JetBrains Mono 9.5
-      rect 0,463.92 299x70.10904 fill #1f1c0f
-      rect 0,463.92 2x70.10904 fill #ffd23f
-      rect 16,477.28476 7x7 fill #4cc9f0 radius 3.5
-      text "How do we guarantee this? A flag on t…" @32,485.51376 #ece6d8 Inter 13
-      text "Claude: reading billing/invoice.go… checki…" @32,504.2745 #7c7566 Inter 12
-      text "PLAN.md:31" @32,521.879 #4f4a40 JetBrains Mono 10.5
-      text " · 2 msgs" @97.9375,521.879 #4f4a40 JetBrains Mono 10.5
-      text " · now" @157.28125,521.879 #4f4a40 JetBrains Mono 10.5
-      text "NEEDS YOU" @16,555.71906 #ff5f6d JetBrains Mono 9.5
-      rect 16,577.9338 7x7 fill #ff5f6d radius 3.5
-      text "Is half-even what finance actually wan…" @32,586.1628 #ece6d8 Inter 13
-      text "Claude: The Stripe invoices you reconcile …" @32,604.9235 #7c7566 Inter 12
-      text "PLAN.md:14" @32,622.5281 #4f4a40 JetBrains Mono 10.5
-      text " · 2 msgs" @97.9375,622.5281 #4f4a40 JetBrains Mono 10.5
-      text " · 5m" @157.28125,622.5281 #4f4a40 JetBrains Mono 10.5
-      text "OPEN" @16,656.36804 #7c7566 JetBrains Mono 9.5
-      rect 16,678.58276 7x7 fill #7c7566 radius 3.5
-      text "Should mode be optional?" @32,686.81177 #ece6d8 Inter 13
-      text "Should mode be optional?" @32,705.5725 #7c7566 Inter 12
-      text "api.md:3" @32,723.17706 #4f4a40 JetBrains Mono 10.5
-      text " · 1 msg" @84.75,723.17706 #4f4a40 JetBrains Mono 10.5
-      text " · 3m" @137.5,723.17706 #4f4a40 JetBrains Mono 10.5
-      text "RESOLVED" @16,757.3471 #4fe0a0 JetBrains Mono 9.5
-      text "2" @277,757.5271 #7c7566 JetBrains Mono 10
-      rect 16,779.89185 7x7 fill #4fe0a0 radius 3.5
-      text "Where does precision come from?" @32,788.12085 #b3ab99 Inter 13
-      text "PLAN.md:22" @32,809.9666 #4f4a40 JetBrains Mono 10.5
-      text " · 2 msgs" @97.9375,809.9666 #4f4a40 JetBrains Mono 10.5
-      text " · now" @157.28125,809.9666 #4f4a40 JetBrains Mono 10.5
-      rect 16,835.4813 7x7 fill #4fe0a0 radius 3.5
-      text "Rounding on invoices drifts by 1¢ for ti…" @32,843.7103 #b3ab99 Inter 13
-      text "whole change" @32,865.5561 #4f4a40 JetBrains Mono 10.5
-      text " · 1 msg" @111.125,865.5561 #4f4a40 JetBrains Mono 10.5
-      text " · 15m" @163.875,865.5561 #4f4a40 JetBrains Mono 10.5
+      text "RESOLVED" @16,455.4 #4fe0a0 JetBrains Mono 9.5
+      text "1" @277,455.58002 #7c7566 JetBrains Mono 10
+      rect 0,464.58002 299x55.589478 fill #1f1c0f
+      rect 0,464.58002 2x55.589478 fill #ffd23f
+      rect 16,477.94476 7x7 fill #4fe0a0 radius 3.5
+      text "Rounding on invoices drifts by 1¢ for ti…" @32,486.17377 #b3ab99 Inter 13
+      text "whole change" @32,508.0195 #4f4a40 JetBrains Mono 10.5
+      text " · 1 msg" @111.125,508.0195 #4f4a40 JetBrains Mono 10.5
+      text " · 15m" @163.875,508.0195 #4f4a40 JetBrains Mono 10.5
     pop
     rect 0,615.69 299x1 fill #24221d
     rect 16,626.69 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f

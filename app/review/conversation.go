@@ -3,8 +3,9 @@ package review
 import (
 	"cmp"
 	"fmt"
+	"strings"
 
-	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
@@ -45,10 +46,22 @@ func (x *PRReview) conversationSection(c *ui.Ctx, vc uireg.ViewCtx) {
 			if !t.Open() {
 				where += " · resolved"
 			}
-			line := cmp.Or(first.Name, "someone") + ": " + kit.FirstLine(cmp.Or(t.Title, first.Body))
+			badges, words := prui.Badges(first.Body)
+			who, said := cmp.Or(first.Name, "someone")+":", cmp.Or(core.Summary(words), core.Summary(t.Title))
+			line := strings.Join(append(append([]string{who}, badges...), said), " ")
 			if widget.Clickable(c, i, ui.Style{Dir: ui.Column, W: ui.Flex(1), Pad: ui.PadXY(6, 4), Gap: 2, Radius: 5, Role: ui.RoleListItem, Label: line,
 				Help: readingHelp}, func(c *ui.Ctx) {
-				c.Row("l", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("t", line, widget.UIFont(12, th.C(theme.Fg))) })
+				c.Row("l", ui.Style{W: ui.Flex(1), Gap: 6, Cross: ui.Center, Clip: true}, func(c *ui.Ctx) {
+					if len(badges) == 0 {
+						c.Text("t", who+" "+said, widget.UIFont(12, th.C(theme.Fg)))
+						return
+					}
+					c.Text("who", who, widget.UIFont(12, th.C(theme.Fg)))
+					for j, b := range badges {
+						c.Box(j, ui.Style{Keep: true}, func(c *ui.Ctx) { prui.BadgeChip(c, "b", b, readingHelp) })
+					}
+					c.Text("t", said, widget.UIFont(12, th.C(theme.Fg)))
+				})
 				c.Row("w", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("t", where, widget.MonoFont(10.5, th.C(theme.FgFaint))) })
 			}).Clicked {
 				x.run("request.open", registry.Args{"thread": string(t.ID)})

@@ -183,15 +183,9 @@ clip 300,97 1300x849 r 0
   rect 300,127 1300x1 fill #24221d
   clip 300,128 1300x818 r 0
     rect 300,128 1300x818 fill #060606
-    clip 312,133 206.79999x24 r 5
-      rect 312,133 103.399994x24 fill #1f1c0f
-      text "THIS REQUEST" @322,148.42 #ffd23f JetBrains Mono 9.5
-      text "WHOLE CHANGE" @425.4,148.42 #7c7566 JetBrains Mono 9.5
-    pop
-    rect 312,133 206.79999x24 radius 5 stroke 1 #332f27
     rect 1096.7031,132 131.29688x26 fill #191815 radius 6 stroke 1 #332f27
     text "Explain this change" @1106.7031,149.36523 #ece6d8 Inter 12
-    text "No request in front: pick one in the navigator, or see the whole change." @551.53906,214.59375 #7c7566 Inter 13
+    text "No changes against main@d6afe61." @659.7656,214.59375 #7c7566 Inter 13
     clip 300,257.7295 940x688.2705 r 0
     pop
     rect 1240,128 360x818 fill #0c0c0b

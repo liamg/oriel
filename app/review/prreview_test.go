@@ -161,7 +161,7 @@ func TestReviewSessionPRTab(t *testing.T) {
 	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Takes one whatever the cost."})
 	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 1, "severity": "nit", "category": "style", "body": "Name the package for what it limits."})
 	s.Run("request.comment", registry.Args{"file": "bucket.go", "line": 2, "body": "Say why it's 1.", "outgoing": true})
-	s.Until("Send, with the comments", func() bool {
+	s.Until("Submit review, with the comments", func() bool {
 		return s.Has("KEPT · 2 of 3 comments", "Takes one whatever", "0 of 3 findings triaged", "is still the PR's head", "AS THE AUTHOR WILL SEE IT")
 	})
 	s.WantFrame("CORRECTNESS: HIGH", "STYLE: NIT") // each comment's chip says its kind with its severity
@@ -242,11 +242,11 @@ func TestReviewSessionPRTab(t *testing.T) {
 		return !strings.Contains(s.Text(), "anchored · follows edits") && strings.Contains(s.Text(), "hunks reviewed")
 	})
 
-	// The strip's steps go to the tab's Brief, and on to Send.
+	// The strip's steps go to the tab's Brief, and on to Submit review.
 	s.Click(apptest.Centre(s.Within("Steps", "Brief").Bounds), 0)
 	s.Until("the Brief, from the strip", func() bool { return s.Showing(prui.PRView) && s.Has("Start reading") })
-	s.Click(apptest.Centre(s.Within("Steps", "Send").Bounds), 0)
-	s.Until("Send, from the strip", func() bool { return s.Showing(prui.PRView) && s.Has("AS THE AUTHOR WILL SEE IT") })
+	s.Click(apptest.Centre(s.Within("Steps", "Submit review").Bounds), 0)
+	s.Until("Submit review, from the strip", func() bool { return s.Showing(prui.PRView) && s.Has("AS THE AUTHOR WILL SEE IT") })
 
 	// The agent rewords the high one, and its rewording is used.
 	high := thread(s.Store().State(), "Takes one whatever the cost.")
@@ -423,11 +423,11 @@ func TestLGTMOnAReviewThatIsntAnApprovalAsks(t *testing.T) {
 	if s.Has("Are you sure?") {
 		t.Error("an approval's LGTM asked")
 	}
-	s.Click(apptest.Centre(s.Within("Verdict", "Comment").Bounds), 0)
+	s.Click(apptest.Centre(s.Within("Your verdict", "Comment").Bounds), 0)
 	s.Until("the question", func() bool {
 		return s.Has("Are you sure? The summary says LGTM, but this isn't an approval.", "Post anyway")
 	})
-	s.Click(apptest.Centre(s.Within("Verdict", "Approve").Bounds), 0)
+	s.Click(apptest.Centre(s.Within("Your verdict", "Approve").Bounds), 0)
 	s.Until("an approval again, which doesn't ask", func() bool { return s.Has("Post: Approve") && !s.Has("Are you sure?") })
 }
 
@@ -539,4 +539,29 @@ func TestCommentForTheAuthorButtons(t *testing.T) {
 	s.Until("a new composer", func() bool { return s.FindRole(render.RoleButton, cancel) != nil })
 	s.ClickNode(cancel)
 	s.Until("the composer dropped", func() bool { return s.FindRole(render.RoleButton, cancel) == nil })
+}
+
+// Once Post is pressed, Submit review says it's being submitted, with a spinner, until the code host answers: Post is
+// off meanwhile, so the review can't go twice, and the page comes back with it sent.
+func TestSubmittingAReviewSaysSo(t *testing.T) {
+	s, _, hub, pr, id, _ := prReviewScene(t, false)
+	s.Until("the Brief", func() bool { return s.Showing(prui.PRView) && s.Has("Start reading") })
+	s.Run("review.send.open", registry.Args{"id": string(id)})
+	s.Until("Submit review", func() bool { return s.Has("AS THE AUTHOR WILL SEE IT", "Post: Approve") })
+	release := hub.HoldReviews(t)
+	s.ClickOn("Post: Approve ⌘↵")
+	s.Midway(func() {
+		s.Until("it says it's submitting", func() bool {
+			return s.Has("Submitting your review", "Submitting…") && !s.Has("AS THE AUTHOR WILL SEE IT")
+		})
+		if n := s.FindRole(render.RoleButton, "Submitting… ⌘↵"); n == nil || !n.Disabled {
+			t.Error("Post can be pressed again while the review goes")
+		}
+	})
+	release()
+	s.Until("the review on GitHub", func() bool { return len(hub.Reviews("acme/api", pr.Number)) == 1 })
+	s.Until("the page back, the review sent", func() bool { return !s.Has("Submitting your review") })
+	if n := len(hub.Reviews("acme/api", pr.Number)); n != 1 {
+		t.Errorf("%d reviews posted, want the one", n)
+	}
 }

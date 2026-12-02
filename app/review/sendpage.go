@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/markdown"
@@ -45,6 +46,10 @@ var verdicts = []struct{ verdict, label, says string }{
 // review as its author will see it. Once posted, what was sent and where each thread stands.
 func (x *PRReview) sendPage(c *ui.Ctx, se core.SessionState, src registry.HostSite, f *reviewForm, full registry.ReviewDetail) {
 	th := c.Theme()
+	if since, ok := x.posting[se.ID]; ok {
+		postingView(c, se, f, since)
+		return
+	}
 	items := x.items(se)
 	if f.body == f.auto || f.auto == "" && (f.body == "" || isAutoSummary(f.body)) {
 		f.body = autoSummary(items)
@@ -100,7 +105,7 @@ func (x *PRReview) sendHead(c *ui.Ctx, se core.SessionState, items []reviewItem)
 // verdictCards are the three verdicts, the one what's kept calls for marked; a click picks one.
 func (x *PRReview) verdictCards(c *ui.Ctx, f *reviewForm, suggested string) {
 	th := c.Theme()
-	c.Row("verdicts", ui.Style{W: ui.Flex(1), Gap: 10, Role: ui.RoleList, Label: "Verdict"}, func(c *ui.Ctx) {
+	c.Row("verdicts", ui.Style{W: ui.Flex(1), Gap: 10, Role: ui.RoleList, Label: "Your verdict"}, func(c *ui.Ctx) {
 		for _, v := range verdicts {
 			on := f.verdict == v.verdict
 			edge, fill := th.C(theme.Line), render.Color{}
@@ -223,7 +228,7 @@ func (x *PRReview) checksRow(c *ui.Ctx, se core.SessionState, items []reviewItem
 	})
 }
 
-// sendFoot posts the review with the verdict picked, at the commit the review read, as ⌘⏎ does on Send. Its keys are
+// sendFoot posts the review with the verdict picked, at the commit the review read, as ⌘⏎ does on Submit review. Its keys are
 // the selected comment's.
 func (x *PRReview) sendFoot(c *ui.Ctx, se core.SessionState, src registry.HostSite, ended bool) {
 	th := c.Theme()
@@ -282,4 +287,15 @@ func (x *PRReview) authorView(c *ui.Ctx, se core.SessionState, f *reviewForm, w 
 		})
 	}
 	c.Text("note", "A comment off the diff's lines goes on its file; one on a file the PR doesn't change, in the summary.", widget.MonoFont(10, th.C(theme.FgFaint)))
+}
+
+// postingView is Submit review while the review goes: what's being sent, until the code host answers.
+func postingView(c *ui.Ctx, se core.SessionState, f *reviewForm, since time.Time) {
+	th := c.Theme()
+	c.Column("posting", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Main: ui.Center, Cross: ui.Center, Gap: 10, Role: ui.RoleRegion,
+		Label: "Submitting your review", Help: sendHelp}, func(c *ui.Ctx) {
+		widget.Busy(c, "spin", widget.LoadState{Phase: widget.Pending, Since: since}, widget.BusyOpts{Label: "Submitting your review", Size: 16,
+			Help: sendHelp})
+		c.Text("what", verdictLabel(f.verdict)+" · "+kit.Label(se), widget.UIFont(12.5, th.C(theme.FgMuted)))
+	})
 }

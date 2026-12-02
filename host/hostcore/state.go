@@ -43,7 +43,6 @@ func MutateThread(st State, now time.Time, id core.SessionID, tid core.ThreadID,
 			return fmt.Errorf("no thread %s in %s", tid, id)
 		}
 		t.Comments = slices.Clone(t.Comments)
-		t.Touched = slices.Clone(t.Touched)
 		if err := fn(&t); err != nil {
 			return err
 		}

@@ -167,7 +167,7 @@ func (x *Console) commands() []registry.Command {
 			}
 			return nil
 		}},
-		{ID: "agent.console.cancel", Grant: string(plugin.CapSessionControl), Title: "Agent console: interrupt the turn, or close the console when the agent is idle",
+		{ID: "agent.console.cancel", Grant: string(plugin.CapSessionControl), Title: "Agent console: interrupt the turn, or put the console away when the agent is idle (in the drawer, shrunk to its ticker)",
 			Args: registry.NoArgs, Run: func(ctx registry.Ctx, _ registry.Args) error {
 				if se, ok := x.front(); ok && se.Agent.Working {
 					return h.Run(ctx, "session.interrupt", nil)
@@ -250,7 +250,7 @@ func (x *Console) keymaps() []registry.Keymap {
 		{Keys: "<Up>", Command: "agent.console.prev", Desc: "Block before"},
 		{Keys: "<CR>", Command: "agent.console.fold", Desc: "Fold or unfold"},
 		{Keys: "i", Command: "agent.console.compose", Desc: "Write to the agent"},
-		{Keys: "<Esc>", Command: "agent.console.cancel", Desc: "Interrupt, or close"},
+		{Keys: "<Esc>", Command: "agent.console.cancel", Desc: "Interrupt, or put away"},
 		{Keys: "y", Command: "ask.answer", Args: registry.Args{"decision": string(hostapi.DecisionAllow)}, Desc: "Allow once"},
 		{Keys: "a", Command: "ask.answer", Args: registry.Args{"decision": string(hostapi.DecisionAlways)}, Desc: "Allow for this session"},
 		{Keys: "A", Command: "ask.answer", Args: registry.Args{"decision": string(hostapi.DecisionAlways), "for": forAll}, Desc: "Allow for all sessions"},

@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"fmt"
 	"path"
-	"slices"
 	"strings"
 	"time"
 
@@ -57,6 +56,10 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 			}
 			c.Column("main", ui.Style{W: ui.Flex(1), H: ui.Flex(1), ScrollY: true, Pad: ui.Insets{L: 32, R: 32, T: 24, B: 24}, Gap: 16}, func(c *ui.Ctx) {
 				x.pageHead(c, se, src, full, done)
+				if x.tabStep(se.ID) == stepVerdict {
+					x.agentVerdict(c, se, width)
+					return
+				}
 				switch {
 				case !done:
 					widget.Busy(c, "asking", widget.LoadState{Phase: widget.Pending, Since: d.since}, widget.BusyOpts{Label: "Asking " + src.Label() + " for the pull request",
@@ -69,7 +72,6 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 				if done && failed == "" {
 					x.ticketCard(c, full)
 				}
-				x.agentVerdict(c, se, width)
 				x.sent(c, se, width)
 			})
 			widget.VRule(c, "divider")
@@ -184,7 +186,7 @@ func prFiles(c *ui.Ctx, full registry.ReviewDetail) {
 }
 
 // briefFoot is the Brief's way on: Start reading opens the diff on the first file in reading order not read, and once
-// every file is, Send.
+// every file is, Submit review.
 func (x *PRReview) briefFoot(c *ui.Ctx, se core.SessionState) {
 	th := c.Theme()
 	act := x.briefNext(se)
@@ -197,7 +199,7 @@ func (x *PRReview) briefFoot(c *ui.Ctx, se core.SessionState) {
 		note = "From " + path.Base(first) + ", " + order + ". Findings show on their lines."
 	}
 	if act.Command == "review.send.open" {
-		note = "Every file is read: Send has the verdict, the summary and the comments that go."
+		note = "Every file is read: Submit review has the verdict, the summary and the comments that go."
 	}
 	key := ""
 	if x.inFront(se) == stepBrief {
@@ -263,34 +265,6 @@ func (x *PRReview) progress(c *ui.Ctx, se core.SessionState) {
 				c.Text("t", s.text, widget.MonoFont(10.5, th.C(theme.FgMuted)))
 			})
 		}
-	})
-}
-
-// agentVerdict is the agent's answer on the review's request, its recommendation and summary, once it has one: read
-// here, and answered in the request's thread.
-func (x *PRReview) agentVerdict(c *ui.Ctx, se core.SessionState, width float32) {
-	t, ok := reviewRequest(se)
-	if !ok {
-		return
-	}
-	var said core.Comment
-	for _, cm := range slices.Backward(t.Comments) {
-		if cm.Author == core.AuthorAgent && !cm.Progress {
-			said = cm
-			break
-		}
-	}
-	if said.Body == "" {
-		return
-	}
-	th := c.Theme()
-	reviewCard(c, "verdict", "THE AGENT'S VERDICT", ui.Flex(1), func(c *ui.Ctx) {
-		markdown.Text(c, x.h, "body", said.Body, width-24, widget.UIFont(13, th.C(theme.Fg)), markdown.ForThread(se, t))
-		c.Row("foot", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center, Main: ui.End}, func(c *ui.Ctx) {
-			if widget.Button(c, "reply", "Reply…", widget.ButtonOpts{Ghost: true, Help: prReviewHelp}) {
-				x.run("request.open", registry.Args{"thread": string(t.ID)})
-			}
-		})
 	})
 }
 

@@ -89,6 +89,7 @@ type viewState struct {
 	mark   func(layout.ViewRef) (string, render.Color)
 	lead   func(layout.ViewRef) (render.Color, bool)
 	tip    func(layout.ViewRef) string
+	keep   func(layout.ViewRef) bool
 	edits  []func()                 // changes to the tree, made once it's drawn
 	bodies map[ui.ID]layout.ViewRef // this frame's panes' content nodes
 	focus  *layout.ViewRef          // r.Focus as the last frame left it
@@ -121,10 +122,10 @@ func View(c *ui.Ctx, key any, r *layout.Root, panes *Panes, content Content) boo
 	id := c.Next(key)
 	st := ui.State[viewState](c, id)
 	st.leaves, st.strips, st.tabs, st.docks = map[*layout.Node]ui.ID{}, map[*layout.Node]tabRow{}, map[ui.ID]layout.ViewRef{}, map[layout.Edge]ui.ID{}
-	st.title, st.mark, st.lead, st.tip, st.strip = nil, nil, nil, nil, nil
+	st.title, st.mark, st.lead, st.tip, st.strip, st.keep = nil, nil, nil, nil, nil, nil
 	if panes != nil {
 		panes.leaves, panes.tabs = st.leaves, st.tabs
-		st.title, st.mark, st.lead, st.tip, st.strip = panes.Title, panes.Mark, panes.Lead, panes.Tip, panes.Strip
+		st.title, st.mark, st.lead, st.tip, st.strip, st.keep = panes.Title, panes.Mark, panes.Lead, panes.Tip, panes.Strip, panes.Keep
 	}
 	changed := false
 	if f := c.Focused(); f != st.held && sameRef(r.Focus, st.focus) {
@@ -629,6 +630,8 @@ func tab(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, i int, v layo
 	if tip == "" && adv > tabMaxW {
 		tip = title
 	}
+	// A view kept in its dock has no ✕: the dock's shrink mark puts it away.
+	kept := st.keep != nil && st.keep(v) && r.Find(v) != nil && r.Find(v).Placement == layout.Docked
 	if head {
 		s.head = 14 + min(adv, tabMaxW) + 7 + closeSide + 6
 		if led {
@@ -662,7 +665,9 @@ func tab(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, i int, v layo
 				c.Text("t", strings.ToUpper(name), ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10, Weight: typeset.SemiBold, Tracking: .12},
 					Color: th.C(tTabFg)})
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-				closed = widget.IconButton(c, "x", "✕", widget.IconButtonOpts{Label: "Close " + title, Help: HelpTab, Size: closeSide})
+				if !kept {
+					closed = widget.IconButton(c, "x", "✕", widget.IconButtonOpts{Label: "Close " + title, Help: HelpTab, Size: closeSide})
+				}
 			})
 			return
 		}
@@ -678,8 +683,10 @@ func tab(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, i int, v layo
 			}
 			// The ✕ has its own room, so it never covers the title and the tab doesn't change width when it shows:
 			// always on the tab in front, under the pointer on the rest.
-			closed = widget.IconButton(c, "x", "✕", widget.IconButtonOpts{Label: "Close " + title, Help: HelpTab, Size: closeSide,
-				Hidden: (!on && !in.Inside) || st.drag != nil})
+			if !kept {
+				closed = widget.IconButton(c, "x", "✕", widget.IconButtonOpts{Label: "Close " + title, Help: HelpTab, Size: closeSide,
+					Hidden: (!on && !in.Inside) || st.drag != nil})
+			}
 		})
 	})
 	if closed {
@@ -958,6 +965,9 @@ type Panes struct {
 	// Strip, when set, draws a shrunk dock's strip: a line along the bottom, its views' icons down a side. It answers
 	// a click on it, which opens the dock whole; without it, the strip is the dock's titles.
 	Strip func(c *ui.Ctx, e layout.Edge, views []layout.ViewRef) bool
+	// Keep, when set and true, is a view that stays in its dock (one with a shrunk form of its own, the agent
+	// console's ticker): its tab has no ✕, as the dock's shrink mark puts it away.
+	Keep func(v layout.ViewRef) bool
 }
 
 // Rects is where each leaf was drawn in the latest frame.

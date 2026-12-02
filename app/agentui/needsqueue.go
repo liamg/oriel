@@ -143,7 +143,7 @@ func (x *Needs) queueList(c *ui.Ctx, rows []*needsRow) {
 				}
 				if k == sel {
 					c.Box("open", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 4, R: 4, B: 8}}, func(c *ui.Ctx) {
-						x.draw(c, r, uireg.ItemPlace{Listed: true})
+						x.draw(c, r, uireg.ItemPlace{Listed: true, UnderRow: true})
 					})
 				}
 			})

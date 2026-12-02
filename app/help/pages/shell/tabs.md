@@ -65,6 +65,8 @@ tasks and processes it's still running (they stop with it), a running sandbox.
   Oriel's, so it can only be archived.
 - With uncommitted work, Archive becomes **Discard and archive**.
 - **Delete the local branches too** deletes each project's local branch; remote branches, a pull request's included, stay.
+  It's ticked on Delete and clear on Archive, until you tick or clear it yourself; commits that would go with a branch
+  are listed first, as lost with it.
 
 `⌘↵` ends it, `Esc` cancels. Archiving offers **Undo** in its notice while the branches are still there.
 

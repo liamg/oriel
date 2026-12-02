@@ -172,18 +172,20 @@ pop
 rect 0,973 299x1 fill #24221d
 rect 299,97 1x877 fill #24221d
 rect 300,97 1300x877 fill #060606
-clip 300,97 1300x877 r 0
+clip 300,97 1300x849 r 0
   rect 300,97 1300x30 fill #0c0c0b
   clip 300,97 1300x30 r 0
-    rect 300,97 156.89062x30 fill #121210
-    text "Explain this change" @314,115.365234 #ece6d8 Inter 12
-    text "✕" @437.59375,114.96 #7c7566 JetBrains Mono 11
-    rect 300,125 156.89062x2 fill #ffd23f
+    text "New request" @314,115.365234 #7c7566 Inter 12
+    rect 419.45312,97 156.89062x30 fill #121210
+    text "Explain this change" @433.45312,115.365234 #ece6d8 Inter 12
+    text "✕" @557.0469,114.96 #7c7566 JetBrains Mono 11
+    rect 419.45312,125 156.89062x2 fill #ffd23f
+    text "Changes · 001" @590.34375,115.365234 #7c7566 Inter 12
   pop
   rect 300,127 1300x1 fill #24221d
-  clip 300,128 1300x846 r 0
-    rect 300,128 1300x846 fill #060606
-    clip 300,128 1300x846 r 0
+  clip 300,128 1300x818 r 0
+    rect 300,128 1300x818 fill #060606
+    clip 300,128 1300x818 r 0
       rect 300,128 1300x30 fill #0c0c0b
       clip 300,128 1300x30 r 0
         rect 314,134.73 138.82999x16.539993 fill #ffd23f12 radius 10 stroke 1 #ffd23f59
@@ -193,57 +195,69 @@ clip 300,97 1300x877 r 0
         rect 1522.0469,130 63.953125x26 radius 6 stroke 1 #332f27
         text "Discard" @1532.0469,147.36523 #ece6d8 Inter 12
       pop
-      clip 300,158 1300x658.4215 r 0
-        text "MERMAID · FLOWCHART" @880.365,432.63077 #7c7566 JetBrains Mono 9.5
+      clip 300,158 1300x630.4215 r 0
+        text "MERMAID · FLOWCHART" @880.365,418.63077 #7c7566 JetBrains Mono 9.5
         path 2 segments stroke 1.3 #bb9b31
         path 5 segments fill #bb9b31 stroke 0.6 #bb9b31
         path 2 segments stroke 1.3 #bb9b31
         path 5 segments fill #bb9b31 stroke 0.6 #bb9b31
         path 2 segments stroke 1.3 #bb9b31
         path 5 segments fill #bb9b31 stroke 0.6 #bb9b31
-        rect 709.91406,481.48077 68.046875x38 fill #121210 radius 5 stroke 1 #332f27
-        text "Meter" @725.91406,505.20978 #ece6d8 Inter 13
-        rect 837.96094,481.48077 85.78125x38 fill #121210 radius 5 stroke 1 #332f27
-        text "NewLine" @853.96094,505.20978 #ece6d8 Inter 13
-        rect 1066.7578,451.48077 123.328125x38 fill #121210 radius 5 stroke 1 #332f27
-        text "roundHalfEven" @1082.7578,475.20978 #ece6d8 Inter 13
-        rect 1090.2031,511.48077 76.4375x38 fill #121210 radius 5 stroke 1 #332f27
-        text "Invoice" @1106.2031,535.2098 #ece6d8 Inter 13
-        rect 956.7422,476.5235 77.015625x17.91455 fill #0c0c0b radius 8 stroke 1 #24221d
-        text "RoundMinor" @960.7422,489.66412 #b3ab99 Inter 11.5
+        rect 709.91406,467.48077 68.046875x38 fill #121210 radius 5 stroke 1 #332f27
+        text "Meter" @725.91406,491.20978 #ece6d8 Inter 13
+        rect 837.96094,467.48077 85.78125x38 fill #121210 radius 5 stroke 1 #332f27
+        text "NewLine" @853.96094,491.20978 #ece6d8 Inter 13
+        rect 1066.7578,437.48077 123.328125x38 fill #121210 radius 5 stroke 1 #332f27
+        text "roundHalfEven" @1082.7578,461.20978 #ece6d8 Inter 13
+        rect 1090.2031,497.48077 76.4375x38 fill #121210 radius 5 stroke 1 #332f27
+        text "Invoice" @1106.2031,521.2098 #ece6d8 Inter 13
+        rect 956.7422,462.5235 77.015625x17.91455 fill #0c0c0b radius 8 stroke 1 #24221d
+        text "RoundMinor" @960.7422,475.66412 #b3ab99 Inter 11.5
       pop
-      rect 300,816.4215 1300x157.57849 fill #14120d
-      rect 300,816.4215 1300x1 fill #ffd23f59
-      rect 300,816.4215 1300x1 fill #ffd23f
-      clip 318,829.4215 1135.9062x22 r 0
+      rect 300,788.4215 1300x157.57849 fill #14120d
+      rect 300,788.4215 1300x1 fill #ffd23f59
+      rect 300,788.4215 1300x1 fill #ffd23f
+      clip 318,801.4215 1135.9062x22 r 0
         path 5 segments fill #ffd23f2e
-        text "1" @325.10156,844.77747 #ffd23f JetBrains Mono 12.1
-        rect 346,831.4915 117.90625x17.859985 fill #0c0c0b radius 3 stroke 1 #332f27
-        text "pricing" @353,844.20154 #b98aff JetBrains Mono 10.5
-        text "round.go" @404.15625,844.20154 #7c7566 JetBrains Mono 10.5
-        rect 463.90625,839.9215 26x1 fill #ffd23f80
+        text "1" @325.10156,816.77747 #ffd23f JetBrains Mono 12.1
+        rect 346,803.4915 117.90625x17.859985 fill #0c0c0b radius 3 stroke 1 #332f27
+        text "pricing" @353,816.20154 #b98aff JetBrains Mono 10.5
+        text "round.go" @404.15625,816.20154 #7c7566 JetBrains Mono 10.5
+        rect 463.90625,811.9215 26x1 fill #ffd23f80
         path 5 segments fill #ffd23f
-        text "2" @497.0078,844.77747 #060606 JetBrains Mono 12.1
-        rect 517.90625,831.4915 71.75x17.859985 fill #0c0c0b radius 3 stroke 1 #ffd23f73
-        text "—" @524.90625,844.20154 #b98aff JetBrains Mono 10.5
-        text "summary" @536.5,844.20154 #ece6d8 JetBrains Mono 10.5
+        text "2" @497.0078,816.77747 #060606 JetBrains Mono 12.1
+        rect 517.90625,803.4915 71.75x17.859985 fill #0c0c0b radius 3 stroke 1 #ffd23f73
+        text "—" @524.90625,816.20154 #b98aff JetBrains Mono 10.5
+        text "summary" @536.5,816.20154 #ece6d8 JetBrains Mono 10.5
       pop
-      text "2 repos · 3 files" @1469.9062,844.20154 #7c7566 JetBrains Mono 10.5
-      text "STEP" @318,885.1115 #7c7566 JetBrains Mono 9.5
-      text "02" @318,933.3215 #ffd23f Space Grotesk 40
-      text "/02" @367.71875,940.3295 #7c7566 Space Grotesk 16
-      text "Summary" @454,894.1175 #ece6d8 Space Grotesk 19
-      text "Lines round once, half to even, and remember how." @454,918.74365 #b3ab99 Inter 13.5
-      rect 454,934 129.84375x26 radius 6 stroke 1 #332f27
-      text "Ask about this step" @464,951.36523 #ece6d8 Inter 12
-      text "written by fake from the session's own context" @591.84375,951.00146 #7c7566 Inter 11
-      rect 1511.0938,875.4215 31.453125x26 radius 6 stroke 1 #332f27
-      text "←" @1521.0938,892.78674 #ece6d8 Inter 12
-      rect 1550.5469,875.4215 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-      text "→" @1560.5469,892.78674 #4f4a40 Inter 12
+      text "2 repos · 3 files" @1469.9062,816.20154 #7c7566 JetBrains Mono 10.5
+      text "STEP" @318,857.1115 #7c7566 JetBrains Mono 9.5
+      text "02" @318,905.3215 #ffd23f Space Grotesk 40
+      text "/02" @367.71875,912.3295 #7c7566 Space Grotesk 16
+      text "Summary" @454,866.1175 #ece6d8 Space Grotesk 19
+      text "Lines round once, half to even, and remember how." @454,890.74365 #b3ab99 Inter 13.5
+      rect 454,906 129.84375x26 radius 6 stroke 1 #332f27
+      text "Ask about this step" @464,923.36523 #ece6d8 Inter 12
+      text "written by fake from the session's own context" @591.84375,923.00146 #7c7566 Inter 11
+      rect 1511.0938,847.4215 31.453125x26 radius 6 stroke 1 #332f27
+      text "←" @1521.0938,864.78674 #ece6d8 Inter 12
+      rect 1550.5469,847.4215 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+      text "→" @1560.5469,864.78674 #4f4a40 Inter 12
     pop
   pop
 pop
+rect 300,946 1300x28 fill #0c0c0b
+rect 300,946 1300x28 fill #0c0c0b
+clip 300,946 1300x28 r 0
+  rect 312,956.5 7x7 fill #4fe0a0 radius 3.5
+  text "Claude" @327,964.36523 #ece6d8 Inter 12
+  rect 1476.8594,948.74 111.140625x22.52002 radius 5 stroke 1 #24221d
+  text "Activity" @1484.8594,964.18335 #b3ab99 Inter 11.5
+  rect 1534.2188,950.74 33.78125x18.52002 fill #121210 radius 4 stroke 1 #332f27
+  text "⇧⌘A" @1541.2188,963.95996 #b3ab99 JetBrains Mono 11
+  text "▴" @1574,963.6377 #7c7566 Inter 10
+pop
+rect 300,946 1300x28 stroke 1 #24221d
 rect 0,974 1600x26 fill #0c0c0b
 rect 0,980.07 78.97624x13.859985 fill #ff7ad6
 text "EXPLAIN" @12,990.78 #141006 JetBrains Mono 10.5

@@ -138,8 +138,6 @@ func TestPlanSnapshot(t *testing.T) {
 			t.Errorf("the frame lacks %q", want)
 		}
 	}
-	s.Run("navigator.section.toggle", registry.Args{"name": "requests"}) // it lists every thread
-	s.Frame()
 	if strings.Contains(s.Text(), "Should mode be optional?") {
 		t.Error("api.md's thread shows in PLAN.md's margin")
 	}
@@ -155,7 +153,6 @@ func TestPlanSnapshot(t *testing.T) {
 // The margin's threads sit beside the lines they're about: each card's top is level with its block's.
 func TestPlanThreadsSitBesideTheirLines(t *testing.T) {
 	s := planScene(t)
-	s.Run("navigator.section.toggle", registry.Args{"name": "requests"}) // it lists every thread
 	s.Run("plan.open", nil)
 	s.SettleReads()
 	s.Frames(2)
@@ -169,6 +166,31 @@ func TestPlanThreadsSitBesideTheirLines(t *testing.T) {
 		if d := card.Y - line.Y; d < 0 || d > 120 {
 			t.Errorf("%q is %vpx from its line", pair[1], d)
 		}
+	}
+}
+
+// While planning, a thread on a plan doc's line is in the doc's margin and nowhere else: the navigator's Requests
+// list leaves it there, keeping the requests on no line. Once work has started, the list has them all again.
+func TestPlanDocThreadsAreInTheirMarginOnly(t *testing.T) {
+	s := planScene(t)
+	s.Run("plan.open", nil)
+	s.SettleReads()
+	s.Frames(2)
+	list := func() string { return s.TextOf(s.FindRole(render.RoleList, "Requests")) }
+	if !s.Has("Is half-even what finance") {
+		t.Fatal("PLAN.md's thread isn't in its margin")
+	}
+	if l := list(); strings.Contains(l, "Is half-even") || strings.Contains(l, "How do we guarantee") || strings.Contains(l, "Should mode be optional?") ||
+		!strings.Contains(l, "Rounding on invoices drifts") {
+		t.Errorf("planning, the Requests list isn't only the request on no line:\n%s", l)
+	}
+	se, _ := s.Store().State().Session("pricing-rounding")
+	snap := se.Snapshot()
+	snap.Started = true
+	s.Apply(core.SessionSynced{Session: snap})
+	s.Frames(2)
+	if l := list(); !strings.Contains(l, "Is half-even") || !strings.Contains(l, "Should mode be optional?") {
+		t.Errorf("work started, the Requests list lacks the plan docs' threads:\n%s", l)
 	}
 }
 

@@ -128,6 +128,30 @@ func TestTheQueueIsEverySourcesItemsOldestFirst(t *testing.T) {
 	}
 }
 
+// What waits in a session you've ended (archived) or deleted doesn't wait on you: its items are out of the queue and
+// its count, whichever source gives them, and back with the session if it's brought back.
+func TestEndedSessionsAreOutOfTheQueue(t *testing.T) {
+	s, _ := busScene(t)
+	s.Node("2 need you")
+	if err := s.Store().Apply(core.SessionArchived{ID: "flaky-e2e", Archived: true}); err != nil {
+		t.Fatal(err)
+	}
+	s.Until("the archived session's item out of the count", func() bool { return s.Find("1 needs you") != nil })
+	s.ClickNode("1 needs you")
+	s.Until("the queue open", func() bool { return len(queueRows(s)) == 1 })
+	if got := queueRows(s); got[0] != "tom's agent asks about RoundMinor" {
+		t.Errorf("the queue's rows %q, want only the live session's question", got)
+	}
+	if err := s.Store().Apply(core.SessionClosed{ID: "search-service"}); err != nil {
+		t.Fatal(err)
+	}
+	s.Until("the deleted session's item out too", func() bool { return len(queueRows(s)) == 0 && s.Find("2 need you") == nil })
+	if err := s.Store().Apply(core.SessionArchived{ID: "flaky-e2e", Archived: false}); err != nil {
+		t.Fatal(err)
+	}
+	s.Until("back with its session", func() bool { return len(queueRows(s)) == 1 })
+}
+
 // Snoozing puts an item aside on purpose: until it changes, it's left out of the queue and its counts and folded to
 // "1 snoozed" at the queue's foot; once it says something else it's back. Snoozed for a while, it's back after that.
 func TestASnoozedItemComesBackOnItsOwn(t *testing.T) {

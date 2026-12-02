@@ -1,7 +1,6 @@
 package agentrun
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -139,24 +138,4 @@ func testRunFrom(call agent.ToolCall, res agent.ToolResult, now time.Time) (core
 	}
 	r.OK = !res.IsError && r.Failed == 0
 	return r, true
-}
-
-// editOf is the file a tool call edited, and the lines it added and removed.
-func editOf(call agent.ToolCall, res agent.ToolResult) (path string, added, removed int, ok bool) {
-	tool := call.Tool
-	if i := strings.LastIndex(tool, "__"); i >= 0 {
-		tool = tool[i+2:]
-	}
-	switch tool {
-	case "Edit", "Write", "MultiEdit", "NotebookEdit", "fileChange", "apply_patch":
-	default:
-		return "", 0, 0, false
-	}
-	a := hostcore.ParseArgs(call.Input)
-	path = cmp.Or(a.Str("file_path"), a.Str("path"))
-	if d := res.Diff; d != nil {
-		added, removed = d.Added, d.Removed
-		path = cmp.Or(path, d.Path)
-	}
-	return path, added, removed, path != ""
 }

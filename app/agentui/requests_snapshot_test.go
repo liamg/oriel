@@ -15,8 +15,9 @@ import (
 func requestsScene(t *testing.T) *apptest.Scene { return apptest.RequestsScene(t) }
 
 // The Requests list grouped Working / Needs you / Open / Resolved, with its search, and the
-// request in front: its header's line of where it is, what it changed, its tasks and related requests; its anchored
-// code, your prompt as markdown with a pasted image, Claude's reply, and the composer. No side column.
+// request in front: its header's line of where it is, its tasks and related requests; its anchored code, your prompt
+// as markdown with a pasted image, Claude's reply, and the composer. No side column, and nothing it's guessed to have
+// changed: Changes beside it is the whole change.
 func TestRequestsSnapshot(t *testing.T) {
 	s := requestsScene(t)
 	s.Run("view.open", registry.Args{"id": kit.RequestsView, "place": "dock", "edge": "left", "size": 320})
@@ -27,12 +28,12 @@ func TestRequestsSnapshot(t *testing.T) {
 	text := s.Text()
 	for _, want := range []string{"WORKING", "NEEDS YOU", "OPEN", "RESOLVED", "Negative values round the wrong way", "CLAUDE · WORKING",
 		"anchored · follows edits", "case 0:", "make the negative cases table-driven alongside the positive ones", "pasted · invoice-diff.png",
-		"round.go:46", "opened 4m · Liam Galvin", "2 files +25 −1", "URGENT · INTERRUPTS TURN", "Negative tie handling", "related", "Rename Mode → RoundingMode"} {
+		"round.go:46", "opened 4m · Liam Galvin", "URGENT · INTERRUPTS TURN", "Negative tie handling", "related", "Rename Mode → RoundingMode"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the frame lacks %q", want)
 		}
 	}
-	for _, not := range []string{"ACTIVITY", "14 passed"} {
+	for _, not := range []string{"ACTIVITY", "14 passed", "View diff", "2 files"} {
 		if strings.Contains(text, not) {
 			t.Errorf("the reply shows %q", not)
 		}

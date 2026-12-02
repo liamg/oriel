@@ -9,7 +9,8 @@ related: [agent/asks, shell/tabs, shell/strip, shell/hud, plugins/lua, plugins/a
 One queue of everything waiting on you, from every session and every source, oldest first: an agent's question or
 permission, a reply it left you in a request, a connection or gateway call the sandbox holds, a security-key touch, a
 review request, failing checks on your pull request, a question from someone else's agent. Each waits until it's
-answered, withdrawn or snoozed; seeing it doesn't make it go.
+answered, withdrawn or snoozed; seeing it doesn't make it go. What's in a session you've ended or deleted waits on no
+one, and leaves the queue with it.
 
 ## The pill {#pill}
 
@@ -18,9 +19,14 @@ the colour of its first.
 
 ## The queue {#queue}
 
-The queue opens under the pill, oldest first. An item answered somewhere of its own (a question in its thread, a
-reply in its request, a review request on the Reviews page) takes you there when you choose its row, or press `⏎` on
+The queue opens under the pill, oldest first. Each row says what it is, whose and where, and when: a reply reads
+**Is half-even right for JPY?** over **you asked · Claude answered · pricing-rounding · pricing/round.go:46** (a
+reviewer's name in place of **you** when they asked). An item answered somewhere of its own (a question in its thread,
+a reply in its request, a review request on the Reviews page) takes you there when you choose its row, or press `⏎` on
 it. Another opens under its row, to be answered right there with its buttons or their keys. `j` and `k` move.
+
+A reply open under its row leads with what the agent said, with **Open** and **Resolve**: Resolve settles the request
+from the queue, without going to it.
 
 ## Filters {#filters}
 
@@ -60,7 +66,8 @@ down to it.
 
 ## On Home {#home}
 
-Home › Now lists the queue too, every item open to answer in place, oldest first, with the snoozed folded at its foot.
+Home › Now lists the queue too, oldest first, as the queue's rows: a click on one goes where it's answered, and what
+can be answered in place is open under its row. The snoozed fold at its foot.
 
 ## The queue's foot {#foot}
 

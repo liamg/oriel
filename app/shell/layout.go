@@ -189,7 +189,32 @@ func (l *layoutPlugin) newPanes(h plugin.Host) panes.Panes {
 		return p.Name
 	}
 	panes.Strip = func(c *ui.Ctx, e layout.Edge, views []layout.ViewRef) bool { return l.strip(c, h, e, views) }
+	panes.Keep = func(v layout.ViewRef) bool { return kept(h, v) }
 	return panes
+}
+
+// kept says view v stays in its dock: one with a shrunk form of its own (uireg.Shrinkable, the agent console's ticker)
+// is put away by shrinking its dock, never closed from it.
+func kept(h plugin.Host, v layout.ViewRef) bool {
+	view, ok := h.ViewByID(v.ID)
+	if !ok {
+		return false
+	}
+	_, ok = uireg.As[uireg.Shrinkable](view)
+	return ok
+}
+
+// closeFocused closes focused view v (with docked, only one outside the main area, or a page on Home); one kept in its
+// dock shrinks the dock instead.
+func (l *layoutPlugin) closeFocused(h plugin.Host, v layout.ViewRef, docked bool) {
+	w := l.root.Find(v)
+	switch {
+	case docked && (w == nil || w.Placement == layout.Tab) && !l.onHome(h):
+	case w != nil && w.Placement == layout.Docked && kept(h, v):
+		l.root.ShrinkDock(w.Edge, true)
+	default:
+		l.root.Close(v)
+	}
 }
 
 // strip is a shrunk dock's strip: along the bottom, the line of the first of its views to have one (the agent
@@ -311,10 +336,7 @@ func (l *layoutPlugin) commands(h plugin.Host) []registry.Command {
 			if err != nil {
 				return err
 			}
-			if w := l.root.Find(v); a.Bool("docked") && (w == nil || w.Placement == layout.Tab) && !l.onHome(h) {
-				return nil
-			}
-			l.root.Close(v)
+			l.closeFocused(h, v, a.Bool("docked"))
 			return nil
 		}},
 		{ID: "layout.move", Grant: registry.Open, Title: "Move the focused view", Args: []registry.Arg{registry.StringArg("edge"), registry.StringArg("place"), registry.StringArg("side")}, Run: func(_ registry.Ctx, a registry.Args) error {

@@ -147,7 +147,6 @@ func (x *Requests) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(uireg.NavSection{Name: "requests", Title: "Requests", Icon: "requests", Order: 10, View: kit.RequestsView, Grow: true,
 		When: func(se core.SessionState) bool { return se.ID != "" }, Count: x.waiting}))
 	x.Add(registry.DisposeFunc(x.hostFiles.chooser.Stop))
-	x.Add(h.Contribute(registry.Service{Name: services.RequestsService, Impl: requestsInFront{x}}))
 	x.Add(h.Contribute(uireg.ThreadFoot{Name: "proposal", Draw: x.proposalFoot}))
 	x.Add(h.Contribute(uireg.NeedsSource{Name: "requests", Items: x.replyItems}))
 	x.Add(h.View(kit.OverlayPrefix+"comment-markdown", x.mdViewer()))
@@ -336,21 +335,6 @@ func (x *Requests) front() (core.SessionState, bool) {
 	return core.SessionState{}, false
 }
 
-// requestsInFront is the requests service: the request the request view shows, while it's showing.
-type requestsInFront struct{ x *Requests }
-
-func (r requestsInFront) InFront(session core.SessionID) (core.ThreadID, bool) {
-	x := r.x
-	if session != x.h.State().Focus || !kit.Showing(x.h, kit.RequestView, "") {
-		return "", false
-	}
-	st := x.state(session)
-	if st.writing || st.sel == "" {
-		return "", false
-	}
-	return st.sel, true
-}
-
 // state is a session's requests state, the one in front's for "".
 func (x *Requests) state(id core.SessionID) *requestsState {
 	if id == "" {
@@ -381,10 +365,15 @@ func (x *Requests) target(st *requestsState) core.ThreadID {
 	return st.sel
 }
 
-// visible are the session's requests in the list's order, as searched: by group, then the latest first.
+// visible are the requests in the list, in its order, as searched.
 func (x *Requests) visible(se core.SessionState, st *requestsState) []core.Thread {
+	return slices.DeleteFunc(searched(se, st.query), func(t core.Thread) bool { return !x.listed(se, t) })
+}
+
+// searched are the session's requests that match query: by group, then the latest first.
+func searched(se core.SessionState, query string) []core.Thread {
 	var out []core.Thread
-	q := strings.ToLower(strings.TrimSpace(st.query))
+	q := strings.ToLower(strings.TrimSpace(query))
 	for _, t := range se.Threads {
 		if q != "" && !strings.Contains(strings.ToLower(t.Heading()), q) && !slices.ContainsFunc(t.Comments, func(c core.Comment) bool {
 			return strings.Contains(strings.ToLower(c.Body), q)
@@ -454,7 +443,7 @@ func (x *Requests) move(d int) {
 // openRequest shows the request view in the main area.
 func (x *Requests) openRequest(ctx context.Context) error {
 	for _, v := range x.h.Layout().Visible() {
-		if v.ID == kit.RequestView {
+		if v.ID == kit.RequestView && !x.h.State().Home { // under Home it isn't seen: showing it puts Home away
 			return nil
 		}
 	}
@@ -628,7 +617,7 @@ func (x *Requests) threadsSource() uireg.PickerSource {
 			}
 			var out []uireg.PickerItem
 			now := time.Now()
-			for _, t := range x.visible(se, &requestsState{}) {
+			for _, t := range searched(se, "") {
 				g := kit.GroupOf(t)
 				detail := threadPlace(t)
 				if p := projectBadge(se, t); p != "" {
@@ -731,11 +720,24 @@ func (x *Requests) waiting(id core.SessionID) (int, string) {
 	}
 	se, n := ref.Snapshot(), 0
 	for _, t := range se.Threads {
+		if !x.listed(se, t) {
+			continue
+		}
 		if kit.GroupOf(t) == kit.GroupNeedsYou || slices.ContainsFunc(se.Asks, func(a core.Ask) bool { return a.InThread() && a.Thread == t.ID }) {
 			n++
 		}
 	}
 	return n, "status.needs_you"
+}
+
+// listed says thread t is in the Requests list: not one a place of its own draws beside its lines (AnchorPlace.Threads:
+// a plan doc's margin, while planning).
+func (x *Requests) listed(se core.SessionState, t core.Thread) bool {
+	if t.Anchor == nil {
+		return true
+	}
+	p, ok := uireg.AnchorPlaceFor(x.h, string(se.ID), kit.AnchorPath(se, t.Anchor))
+	return !ok || p.Threads == nil || !p.Threads(string(se.ID))
 }
 
 // requestsArgs are view.toggle's args for the Requests section, as its key runs it.
@@ -839,23 +841,4 @@ func lastQueued(t core.Thread) string {
 		}
 	}
 	return ""
-}
-
-// replyItems are the requests the agent has answered, from every session, waiting on you to read its reply: each is
-// answered in its request. A question asked in a thread is its ask's item, not one of these.
-func (x *Requests) replyItems() []uireg.NeedsItem {
-	var out []uireg.NeedsItem
-	for _, se := range x.h.State().Sessions {
-		for _, t := range se.Threads {
-			if kit.GroupOf(t) != kit.GroupNeedsYou || slices.ContainsFunc(se.Asks, func(a core.Ask) bool { return a.InThread() && a.Thread == t.ID }) {
-				continue
-			}
-			id, tid := se.ID, t.ID
-			out = append(out, uireg.NeedsItem{ID: string(se.ID) + "/" + string(t.ID), Type: "reply", Group: uireg.GroupAgents, Mine: true,
-				Session: string(se.ID), Icon: "requests", Tone: theme.StatusNeedsYou.Name(), Title: t.Heading(),
-				Sub: kit.JoinParts(services.ProviderTitle(x.h, se.Agent.Provider)+" answered", threadPlace(t), kit.Label(se)), Created: t.Updated,
-				Go: func() { openThread(x.h, id, tid) }})
-		}
-	}
-	return out
 }

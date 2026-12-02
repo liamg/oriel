@@ -87,20 +87,22 @@ the change reaches to the session itself, before its reviewers start, and a revi
 it. One that isn't registered, it names in its verdict for you to clone or register. As it starts it reacts 👀 to the PR, where the code host takes reactions, so its author sees
 it's being read, and takes it back once you send your review (`review.start_reaction` picks another emoji, or none). Ship and Git aren't offered: there's nothing of yours to commit or ship.
 
-A review reads in three steps, along the strip: **Brief**, **Read** (with the files read of all) and **Send**. A click
-on a step goes to it, and `⌘⏎` takes the review a step on from what's in front: from the Brief into the diff, from
-the diff to Send, and from Send it posts (the strip's last button is the same step).
+A review reads in three steps, along the strip: **Brief**, **Read** (with the files read of all) and **Submit review**.
+A click on a step goes to it, and `⌘⏎` takes the review a step on from what's in front: from the Brief into the diff,
+from the diff to **Submit review…**, and from there it posts (the strip's last button is the same step).
 
 The session opens on its **Brief**, the review tab: the PR's title and who wants it merged, its description in its
-author's words, then **the agent's verdict** (approve, request changes or comment, and why) once it has one, with
-**Reply…** to answer it in the request's thread. Its side has the PR's checks, state, reviewers and activity. Its
+author's words, and the ticket it names. **The agent's verdict** (approve, request changes or comment, and why) has a
+page of its own on the tab (`review.verdict.open`), with **Reply…** to answer it in the request's thread. Its side has
+the PR's checks, state, reviewers and activity. Its
 header has a badge of where the PR stands: **Merged** (purple) or **Closed** (red) over anything a reviewer said, then
 **Changes requested** (amber), **Approved** (green), **Draft** or **Open**. When the agent answers its request and
 stops, a **Review done** notice says how many comments it has for you to triage.
 
-The navigator has the review's **Brief** in a line, its **Files** in reading order (in place of Repos), its
-**Findings** (in place of Requests) and its **Conversation**: what others said on the PR, each thread a click from
-its own tab. Ship and Git aren't offered: there's nothing of yours to commit or ship.
+The navigator has the review's **Brief** in a line; its **Verdict**, spinning while the agent reviews, then marked
+with the verdict (approved, changes or comment, as the code host marks a review) and its gist, a click from its page;
+its **Files** in reading order (in place of Repos), its **Findings** (in place of Requests) and its **Conversation**:
+what others said on the PR, each thread a click from its own tab. Ship and Git aren't offered: there's nothing of yours to commit or ship.
 
 ### Reading it {#read}
 
@@ -120,7 +122,7 @@ next** marks the file read. The diff's keys for reading:
 | `R` | mark the file read and move to the next (`diff.file.review`) |
 | `r` | mark the hunk read |
 | `gb` | the brief |
-| `⌘⏎` | on to Send |
+| `⌘⏎` | on to Submit review |
 
 A file is read once every one of its hunks is marked; one that changes since loses its mark.
 
@@ -139,12 +141,12 @@ the same model reading the same code twice; **Ask again** reads what changed sin
 
 ### Triage {#triage}
 
-Send's **Kept** lists every comment the review can post, those that go first: the agent's threads on lines, the
-second opinion's findings (one row, tagged *agent + second opinion*, where both found the same lines), and your own.
-Each is undecided until you keep or drop it; those rated medium or worse, and yours, go unless you drop them, and
+Submit review's **Kept** lists every comment the review can post, those that go first: the agent's threads on lines,
+the second opinion's findings (one row, tagged *agent + second opinion*, where both found the same lines), and your
+own. Each is undecided until you keep or drop it; those rated medium or worse, and yours, go unless you drop them, and
 what you drop is folded under **Dropped**. **Jump to code** (or a row's `file:line`) shows it at its line in the diff;
-click the rest of the row to select it (again to show it), or use its ⋯ menu. The keys are along the bottom of Send,
-and `F1` on a row opens this page; with a row selected:
+click the rest of the row to select it (again to show it), or use its ⋯ menu. The keys are along the bottom of Submit
+review, and `F1` on a row opens this page; with a row selected:
 
 | Key | Does |
 |-----|------|
@@ -179,11 +181,11 @@ read: edit them into what they should be (`⇧⏎` for a new line), and the auth
 To suggest a change to several lines, select them in the editor and comment with **Ask about this…** in its
 right-click menu.
 
-### Sending it {#send}
+### Submitting it {#send}
 
-**Send** (`review.send.open`) is the review that goes. Its three verdict cards start on the one the kept comments
+**Submit review** (`review.send.open`) is the review that goes. Its three verdict cards start on the one the kept comments
 call for: **Request changes** for anything high or worse, **Comment** for anything at all, else **Approve**; a click
-picks another (`review.pr.preview` picks one and shows Send). **Draft summary** (`S`) has the agent write two or
+picks another (`review.pr.preview` picks one and shows Submit review). **Draft summary** (`S`) has the agent write two or
 three sentences on what blocks merging, into the summary box, which you can edit. **Before it posts** says how many
 files are read and findings triaged, whether the PR moved on since the commit the review read, and its checks; none
 of them stops it posting. Beside it all, **as the author will see it**: the summary, then each comment at its line,
@@ -192,7 +194,9 @@ as the author gets it, live as you change them.
 **Post** (`⌘⏎`, `review.pr.submit`) sends it at the commit the review read, and resolves the review's request. Only an
 approval goes with no summary and nothing kept; a summary that says LGTM on anything else asks first (**Post
 anyway**). A comment the host won't put on the diff goes in the summary instead. With `review.severity_badges` on
-(the default), each comment is headed with a badge of its kind and severity (security | critical).
+(the default), each comment is headed with a badge of its kind and severity (security | critical). While it goes, the
+page says **Submitting your review…** and Post is off, so it can't go twice; if the host refuses it, the review is
+back as you left it, with the notice saying why.
 
 ### After it's sent {#after}
 

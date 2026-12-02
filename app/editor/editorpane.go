@@ -334,8 +334,10 @@ func (x *Editor) breadcrumb(c *ui.Ctx, p vim.Pane, wp *windowPresent) {
 			}
 			c.Text(i, part, s)
 		}
-		if ro := p.ReadOnly(); ro != "" {
-			c.Text("ro", "read-only · "+ro, ui.TextStyle{Font: style.Font, Color: th.C(theme.Warn)})
+		if ro := p.ReadOnly(); ro != "" { // why it's read-only reads whole: the path gives way first
+			c.Box("ro", ui.Style{Keep: true}, func(c *ui.Ctx) {
+				c.Text("t", "read-only · "+ro, ui.TextStyle{Font: style.Font, Color: th.C(theme.Warn)})
+			})
 		}
 		path := x.path(p)
 		w := registry.EditorWindow{ID: strconv.Itoa(int(p.ID())), Path: path}

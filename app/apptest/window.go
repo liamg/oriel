@@ -593,6 +593,24 @@ func (w *Window) Access(label string) *render.AccessNode {
 	return found
 }
 
+// Focused is the node of the accessibility tree on screen that holds keyboard focus, or nil.
+func (w *Window) Focused() *render.AccessNode {
+	var found *render.AccessNode
+	var find func(n *render.AccessNode)
+	find = func(n *render.AccessNode) {
+		if n.Focused {
+			found = n
+		}
+		for _, k := range n.Children {
+			find(k)
+		}
+	}
+	if tr := w.Win.Access(); tr != nil {
+		find(tr)
+	}
+	return found
+}
+
 // ClickAccess clicks the control named label, found in the window's accessibility tree where it's settled
 // (settled).
 func (w *Window) ClickAccess(label string) {

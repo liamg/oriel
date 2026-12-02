@@ -12,7 +12,8 @@ editor's lines and its request here are the same thread: reply in either.
 
 ## List
 
-Every request of the session in front, grouped by what it waits on: **Working** (the agent has it), **Needs you** (the
+Every request of the session in front, but those on a plan doc's lines while it plans (they're in the doc's margin),
+grouped by what it waits on: **Working** (the agent has it), **Needs you** (the
 agent answered: it never resolves a request, you do), **Open** (queued behind the turn, or a btw), **Resolved**. `j` and `k` move, `⏎` writes to the selected
 one, `o` opens its anchor in the editor and `R` resolves it.
 
@@ -36,8 +37,8 @@ in the header. A session started from a request is named by a small model
 what you pasted, and the agent's replies. **Open in editor**, in the header or on the code, goes back to the anchor
 with the thread in view (**Open in plan** for a plan's doc, which opens in the plan), and a
 click on one of the code's lines goes to that line; **Resolve** closes the request and
-completes the tasks it asked for. At the right: where it is and who has it, the files it changed, the tasks and
-requests it spawned, and other requests about the same file.
+completes the tasks it asked for. The line under its name says where it is, when it was opened and by whom, its
+tasks, and the requests it spawned or that sit on the same file.
 
 ## Comments {#comments}
 

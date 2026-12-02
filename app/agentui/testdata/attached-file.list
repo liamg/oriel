@@ -195,27 +195,22 @@ clip 300,97 1300x877 r 0
     pop
     rect 607.90625,138.19972 119.119995x16.539993 fill #4cc9f012 radius 10 stroke 1 #4cc9f059
     text "CLAUDE · WORKING" @614.90625,149.88972 #4cc9f0 JetBrains Mono 9.5
-    clip 324,160.93945 1095.1875x16.519531 r 0
+    clip 324,160.93945 1176.4844x16.519531 r 0
       text "round.go:46" @324,172.56445 #ffd23f Inter 12
       rect 324,176.45898 71.15625x1 fill #ffd23fb3
       text "·" @401.15625,172.97923 #7c7566 JetBrains Mono 10.5
       text "opened 4m · Liam Galvin" @413.75,172.97923 #7c7566 JetBrains Mono 10.5
       text "·" @571.40625,172.97923 #7c7566 JetBrains Mono 10.5
-      text "2 files +25 −1" @584,172.56445 #ffd23f Inter 12
-      rect 584,176.45898 76.421875x1 fill #ffd23fb3
-      text "·" @666.4219,172.97923 #7c7566 JetBrains Mono 10.5
-      rect 680.5156,164.69922 9x9 radius 4.5 stroke 1.2 #4cc9f0
-      clip 680.5156,164.69922 4.5x9 r 0
-        rect 680.5156,164.69922 9x9 fill #4cc9f0 radius 4.5
+      rect 585.5,164.69922 9x9 radius 4.5 stroke 1.2 #4cc9f0
+      clip 585.5,164.69922 4.5x9 r 0
+        rect 585.5,164.69922 9x9 fill #4cc9f0 radius 4.5
       pop
-      text "Negative tie handling" @696.0156,172.97923 #7c7566 JetBrains Mono 10.5
-      text "·" @840.4844,172.97923 #7c7566 JetBrains Mono 10.5
-      text "related" @853.0781,172.97923 #7c7566 JetBrains Mono 10.5
-      text "Rename Mode → RoundingMode" @905.2344,172.56445 #ffd23f Inter 12
-      rect 905.2344,176.45898 187.54688x1 fill #ffd23fb3
+      text "Negative tie handling" @601,172.97923 #7c7566 JetBrains Mono 10.5
+      text "·" @745.46875,172.97923 #7c7566 JetBrains Mono 10.5
+      text "related" @758.0625,172.97923 #7c7566 JetBrains Mono 10.5
+      text "Rename Mode → RoundingMode" @810.21875,172.56445 #ffd23f Inter 12
+      rect 810.21875,176.45898 187.54688x1 fill #ffd23fb3
     pop
-    rect 1429.1875,144.72949 71.296875x26 fill #191815 radius 6 stroke 1 #332f27
-    text "View diff" @1439.1875,162.09473 #ece6d8 Inter 12
     rect 1510.4844,144.72949 65.515625x26 fill #191815 radius 6 stroke 1 #332f27
     text "Resolve" @1520.4844,162.09473 #ece6d8 Inter 12
     rect 300,187.45898 1300x1 fill #24221d

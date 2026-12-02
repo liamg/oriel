@@ -35,7 +35,8 @@ started with. The repos it's about are the navigator's Repos, read-only until St
 
 ## Threads
 
-Threads sit in the margin beside the lines they're about. A comment goes to the agent at once, anchored to its line
+Threads sit in the margin beside the lines they're about, and only there while you plan: the navigator's Requests
+lists the ones on no line, and Docs counts each doc's open threads. A comment goes to the agent at once, anchored to its line
 (it follows the line as the doc is edited). Reply in the card; **resolve** closes the thread, and **defer** puts it
 off without holding up Start work. A closed thread folds to one line: click it to read the thread while it stays closed (its chevron collapses it again), or
 **reopen** it.

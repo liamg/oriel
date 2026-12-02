@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -167,14 +168,15 @@ func TestMarkdownPreview(t *testing.T) {
 	}
 }
 
-// opStarting is where the first run starting with prefix is drawn in f.
-func opStarting(f headless.Frame, prefix string) (render.Point, bool) {
+// runsStarting is where each run starting with prefix is drawn in f.
+func runsStarting(f headless.Frame, prefix string) []render.Point {
+	var at []render.Point
 	for _, op := range f.Ops {
 		if op.Kind == render.OpGlyphs && strings.HasPrefix(op.Run.Text, prefix) {
-			return op.At, true
+			at = append(at, op.At)
 		}
 	}
-	return render.Point{}, false
+	return at
 }
 
 // A Lua presenter (a CSV table, say) maps rows to lines; a thread on line 4 shows beside its row, and a comment made
@@ -198,9 +200,11 @@ func TestLuaPresenterMapsRowsToLines(t *testing.T) {
 	r.WaitText("C-3,30")
 	r.Run("editor.presenter.open", registry.Args{"name": "csv"})
 	r.Latest("the thread beside row 4", func(f headless.Frame) bool {
-		row, ok1 := opStarting(f, "row 4: C-3 | 30")
-		card, ok2 := opStarting(f, "Is C-3 right?")
-		return ok1 && ok2 && card.Y-row.Y >= 0 && card.Y-row.Y < 120 && card.X > row.X
+		rows := runsStarting(f, "row 4: C-3 | 30")
+		// The request's tab is titled with the comment too: the card is the run of it beside the row.
+		return len(rows) > 0 && slices.ContainsFunc(runsStarting(f, "Is C-3 right?"), func(card render.Point) bool {
+			return card.Y-rows[0].Y >= 0 && card.Y-rows[0].Y < 120 && card.X > rows[0].X
+		})
 	})
 
 	r.ClickText("row 5: D-4 | 40")

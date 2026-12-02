@@ -38,6 +38,41 @@ func TestEndSessionFromItsTab(t *testing.T) {
 	s.UntilState("the session gone", func(st core.State) bool { _, ok := st.Session(apptest.Named(st, "rounding")); return !ok })
 }
 
+// Deleting a session ticks deleting its local branches too, and archiving leaves them; the box ticked or cleared by
+// hand stays as it was put, whichever way it ends.
+func TestDeletingASessionTicksItsBranches(t *testing.T) {
+	s, _ := endScene(t)
+	s.Run("session.end", nil)
+	s.WaitFor("Nothing unsaved is lost.")
+	ticked := func() bool {
+		b := s.Node("Delete the local branches too (remote branches stay)")
+		return b.Checked != nil && *b.Checked
+	}
+	pick := func(how string) {
+		t.Helper()
+		s.Click(apptest.Centre(s.Within("How to end it", how).Bounds), 0)
+		s.Frame()
+	}
+	if !ticked() {
+		t.Error("deleting doesn't tick its local branches")
+	}
+	pick("Archive")
+	if ticked() {
+		t.Error("archiving ticks its local branches")
+	}
+	pick("Delete")
+	if !ticked() {
+		t.Error("deleting again doesn't tick its local branches")
+	}
+	s.Click(apptest.Centre(s.Node("Delete the local branches too (remote branches stay)").Bounds), 0)
+	s.Frame()
+	pick("Archive")
+	pick("Delete")
+	if ticked() {
+		t.Error("the box cleared by hand ticked itself again")
+	}
+}
+
 // Uncommitted work is shown, file by file, and Archive offers to discard it rather than refusing.
 func TestEndSessionDiscardsAndArchives(t *testing.T) {
 	s, se := endScene(t)

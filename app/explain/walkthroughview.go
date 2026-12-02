@@ -23,10 +23,12 @@ import (
 	"github.com/liamg/oriel/ui/widget"
 )
 
+// walkView is the walkthrough: a page of its own, as wide as the main area, for code with its notes beside it.
 type walkView struct{ x *Walkthrough }
 
 func (v walkView) Title(string) string { return "Explain this change" }
 func (v walkView) EdgeToEdge()         {}
+func (v walkView) Wide()               {}
 func (v walkView) ModeLabel(string) (string, string) {
 	return "EXPLAIN", tWalkMode.Name()
 }

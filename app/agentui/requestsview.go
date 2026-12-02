@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/liamg/oriel/internal/words"
 	"github.com/liamg/oriel/registry/services"
 
 	"github.com/liamg/oriel/app/kit"
@@ -289,10 +288,6 @@ func (x *Requests) requestHeader(c *ui.Ctx, se core.SessionState, st *requestsSt
 		if !has {
 			return
 		}
-		if widget.Button(c, "diff", "View diff", widget.ButtonOpts{Disabled: !x.h.Available("diff.open", nil) || len(t.Touched) == 0,
-			Help: "agent/requests#request"}) {
-			x.run("diff.open", kit.DiffArgs(se, t.Touched[0].Project, t.Touched[0].Path, 0))
-		}
 		if t.Open() {
 			if widget.Button(c, "resolve", "Resolve", widget.ButtonOpts{Help: "agent/requests#request"}) {
 				x.run("request.resolve", registry.Args{"thread": string(t.ID)})
@@ -303,8 +298,8 @@ func (x *Requests) requestHeader(c *ui.Ctx, se core.SessionState, st *requestsSt
 	})
 }
 
-// requestMeta is the header's second line: where the request is (a link to its line), opened when and by whom, the
-// files it changed, its tasks, and the requests it spawned or that sit on the same file.
+// requestMeta is the header's second line: where the request is (a link to its line), opened when and by whom, its
+// tasks, and the requests it spawned or that sit on the same file.
 func (x *Requests) requestMeta(c *ui.Ctx, se core.SessionState, st *requestsState, t core.Thread, has bool) {
 	th := c.Theme()
 	text := widget.MonoFont(10.5, th.C(theme.FgFaint))
@@ -331,17 +326,6 @@ func (x *Requests) requestMeta(c *ui.Ctx, se core.SessionState, st *requestsStat
 			by = " · " + cm.Name
 		}
 		widget.AgoLine(c, "opened", widget.AgoLineOpts{Text: text}, widget.AgoPart{Text: "opened ", At: t.Created, Suffix: by})
-		if n := len(t.Touched); n > 0 {
-			added, removed := 0, 0
-			for _, f := range t.Touched {
-				added, removed = added+f.Added, removed+f.Removed
-			}
-			sep("s2")
-			if widget.Link(c, "changed", fmt.Sprintf("%s +%d −%d", words.Counted(n, "file"), added, removed), "agent/requests#request") &&
-				x.h.Available("diff.open", nil) {
-				x.run("diff.open", kit.DiffArgs(se, t.Touched[0].Project, t.Touched[0].Path, 0))
-			}
-		}
 		var tasks []core.Task
 		for _, k := range se.Tasks {
 			if k.Thread == t.ID {
@@ -678,7 +662,7 @@ func (x *Requests) summary(c *ui.Ctx) {
 					c.Text("res", fmt.Sprintf("%d resolved", n), widget.MonoFont(11, th.C(theme.FgFaint)))
 				}
 			})
-			for i, t := range x.visible(se, &requestsState{}) {
+			for i, t := range searched(se, "") {
 				if i > 0 {
 					widget.Rule(c, fmt.Sprint("rule", i))
 				}

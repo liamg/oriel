@@ -184,74 +184,84 @@ clip 233,50 1367x924 r 0
   text "Open Directory" @1171.0787,91.54712 #ece6d8 Inter 12.5
   rect 1272.5631,77.74 33.78125x18.519997 fill #121210 radius 4 stroke 1 #332f27
   text "⇧⌘O" @1279.5631,90.96 #b3ab99 JetBrains Mono 11
-  rect 261,120 913x209.70453 fill #0c0c0b radius 8 stroke 1 #24221d
+  rect 261,120 913x261.02902 fill #0c0c0b radius 8 stroke 1 #24221d
   text "NEEDS YOU" @273,139.02 #b3ab99 JetBrains Mono 9.5
   text "1 · oldest first" @348.97,139.2 #4f4a40 JetBrains Mono 10
-  rect 273,150.2 889x169.50453 fill #0c0c0b radius 8 stroke 1 #b98aff8c
-  text "ROUNDING · PERMISSION" @287,171.89 #b98aff JetBrains Mono 9.5
-  text "on this machine" @1058,171.89 #7c7566 JetBrains Mono 9.5
-  rect 287,187.80225 7x7 fill #b98aff radius 3.5
-  text "Fake wants to run a command" @302,195.84937 #ece6d8 Inter 12.5
-  rect 287,207.8645 861x29.839996 fill #060606 radius 5
-  clip 287,207.8645 861x29.839996 r 5
-    text "$ make e2e" @297,227.1045 #ece6d8 JetBrains Mono 12
+  rect 281,158.2 24x24 radius 5 stroke 1 #b98aff80
+  path 7 segments stroke 1.25 #b98aff
+  clip 315,158.2 785x15.124512 r 0
+    text "Permission: Bash(make e2e)" @315,170.30937 #ece6d8 Inter 12.5
   pop
-  rect 287,207.8645 861x29.839996 radius 5 stroke 1 #332f27
-  rect 287,246.70451 104.171875x26.000015 fill #ffd23f radius 6 stroke 1 #ffd23f
-  text "Allow once" @297,264.06976 #141006 Inter 12
-  rect 367.17188,252.20451 14x15.000015 radius 3 stroke 1 #14100666
-  text "y" @371.17188,263.1245 #141006cc JetBrains Mono 9.5
-  rect 399.17188,246.70451 162.57812x26.000015 fill #191815 radius 6 stroke 1 #332f27
-  text "Allow for this session" @409.17188,264.06976 #ece6d8 Inter 12
-  rect 537.75,252.20451 14x15.000015 radius 3 stroke 1 #ece6d866
-  text "a" @541.75,263.1245 #ece6d8cc JetBrains Mono 9.5
-  rect 569.75,246.70451 167.125x26.000015 fill #191815 radius 6 stroke 1 #332f27
-  text "Allow for all sessions" @579.75,264.06976 #ece6d8 Inter 12
-  rect 706.875,252.20451 20x15.000015 radius 3 stroke 1 #ece6d866
-  text "⇧a" @710.875,263.1245 #ece6d8cc JetBrains Mono 9.5
-  rect 744.875,246.70451 69.828125x26.000015 fill #191815 radius 6 stroke 1 #332f27
-  text "Deny" @754.875,264.06976 #ece6d8 Inter 12
-  rect 790.7031,252.20451 14x15.000015 radius 3 stroke 1 #ece6d866
-  text "n" @794.7031,263.1245 #ece6d8cc JetBrains Mono 9.5
-  rect 822.7031,246.70451 153.04688x26.000015 fill #191815 radius 6 stroke 1 #332f27
-  text "Deny with a note…" @832.7031,264.06976 #ece6d8 Inter 12
-  rect 945.75,252.20451 20x15.000015 radius 3 stroke 1 #ece6d866
-  text "⇧n" @949.75,263.1245 #ece6d8cc JetBrains Mono 9.5
-  rect 983.75,246.70451 59.125x26.000015 fill #191815 radius 6 stroke 1 #332f27
-  text "Details" @993.75,264.06976 #ece6d8 Inter 12
-  rect 287,281.70453 87.0625x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Console" @297,299.06976 #ece6d8 Inter 12
-  rect 350.0625,287.20453 14x15 radius 3 stroke 1 #ece6d866
-  text "g" @354.0625,298.12454 #ece6d8cc JetBrains Mono 9.5
-  text "rule: Bash" @1088,298.12454 #7c7566 JetBrains Mono 9.5
-  rect 261,347.70453 913x152.20001 fill #0c0c0b radius 8 stroke 1 #24221d
-  text "YOUR SESSIONS" @273,366.72452 #b3ab99 JetBrains Mono 9.5
-  text "2" @378.29,366.90454 #4f4a40 JetBrains Mono 10
-  rect 273,377.90454 264x72.72949 fill #121210 radius 8 stroke 1 #ff5f6d8c
-  text "?" @287.9453,401.40698 #b98aff Inter 10
-  clip 303,389.90454 191x15.729492 r 0
-    text "rounding" @303,402.4983 #ece6d8 Inter 13
+  clip 315,176.32451 785x13.199997 r 0
+    text "fake · rounding" @315,186.5245 #7c7566 JetBrains Mono 10
   pop
-  text "work" @501,401.3693 #7c7566 JetBrains Mono 10
-  clip 285,414.63403 240x0 r 0
+  text "now" @1110,167.89 #4f4a40 JetBrains Mono 9.5
+  text "z" @1148.7031,177.82227 #7c7566 JetBrains Mono 11
+  rect 277,201.5245 881x169.50452 fill #0c0c0b radius 8 stroke 1 #b98aff8c
+  text "ROUNDING · PERMISSION" @291,223.21451 #b98aff JetBrains Mono 9.5
+  text "on this machine" @1054,223.21451 #7c7566 JetBrains Mono 9.5
+  rect 291,239.12675 7x7 fill #b98aff radius 3.5
+  text "Fake wants to run a command" @306,247.17387 #ece6d8 Inter 12.5
+  rect 291,259.18903 853x29.839996 fill #060606 radius 5
+  clip 291,259.18903 853x29.839996 r 5
+    text "$ make e2e" @301,278.42902 #ece6d8 JetBrains Mono 12
   pop
-  text "permission" @285,434.73404 #b98aff JetBrains Mono 10
-  rect 353,423.63403 15.40625x15 fill #b98aff radius 7.5
-  text "1" @358,434.37402 #141006 JetBrains Mono 9
-  text "⌘1" @513,434.55405 #4f4a40 JetBrains Mono 9.5
-  rect 547,377.90454 264x70.2695 fill #121210 radius 8 stroke 1 #24221d
-  text "✓" @560.0781,401.40698 #4fe0a0 Inter 10
-  clip 577,389.90454 191x15.729492 r 0
-    text "other" @577,402.4983 #ece6d8 Inter 13
+  rect 291,259.18903 853x29.839996 radius 5 stroke 1 #332f27
+  rect 291,298.02902 104.171875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
+  text "Allow once" @301,315.39426 #141006 Inter 12
+  rect 371.17188,303.52902 14x15 radius 3 stroke 1 #14100666
+  text "y" @375.17188,314.44904 #141006cc JetBrains Mono 9.5
+  rect 403.17188,298.02902 162.57812x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Allow for this session" @413.17188,315.39426 #ece6d8 Inter 12
+  rect 541.75,303.52902 14x15 radius 3 stroke 1 #ece6d866
+  text "a" @545.75,314.44904 #ece6d8cc JetBrains Mono 9.5
+  rect 573.75,298.02902 167.125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Allow for all sessions" @583.75,315.39426 #ece6d8 Inter 12
+  rect 710.875,303.52902 20x15 radius 3 stroke 1 #ece6d866
+  text "⇧a" @714.875,314.44904 #ece6d8cc JetBrains Mono 9.5
+  rect 748.875,298.02902 69.828125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Deny" @758.875,315.39426 #ece6d8 Inter 12
+  rect 794.7031,303.52902 14x15 radius 3 stroke 1 #ece6d866
+  text "n" @798.7031,314.44904 #ece6d8cc JetBrains Mono 9.5
+  rect 826.7031,298.02902 153.04688x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Deny with a note…" @836.7031,315.39426 #ece6d8 Inter 12
+  rect 949.75,303.52902 20x15 radius 3 stroke 1 #ece6d866
+  text "⇧n" @953.75,314.44904 #ece6d8cc JetBrains Mono 9.5
+  rect 987.75,298.02902 59.125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Details" @997.75,315.39426 #ece6d8 Inter 12
+  rect 291,333.02902 87.0625x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Console" @301,350.39426 #ece6d8 Inter 12
+  rect 354.0625,338.52902 14x15 radius 3 stroke 1 #ece6d866
+  text "g" @358.0625,349.44904 #ece6d8cc JetBrains Mono 9.5
+  text "rule: Bash" @1084,349.44904 #7c7566 JetBrains Mono 9.5
+  rect 261,399.02902 913x152.19998 fill #0c0c0b radius 8 stroke 1 #24221d
+  text "YOUR SESSIONS" @273,418.049 #b3ab99 JetBrains Mono 9.5
+  text "2" @378.29,418.22903 #4f4a40 JetBrains Mono 10
+  rect 273,429.22903 264x72.72949 fill #121210 radius 8 stroke 1 #ff5f6d8c
+  text "?" @287.9453,452.73148 #b98aff Inter 10
+  clip 303,441.22903 191x15.729492 r 0
+    text "rounding" @303,453.82278 #ece6d8 Inter 13
   pop
-  text "work" @775,401.3693 #7c7566 JetBrains Mono 10
-  clip 559,414.63403 240x0 r 0
+  text "work" @501,452.6938 #7c7566 JetBrains Mono 10
+  clip 285,465.95853 240x0 r 0
   pop
-  text "⌘2" @787,433.32404 #4f4a40 JetBrains Mono 9.5
-  rect 821,377.90454 264x112 radius 8 stroke 1 #24221d
-  text "+" @947.0469,419.98764 #7c7566 Inter 18
-  text "New session" @913.7656,442.9232 #b3ab99 Inter 13
-  text "⌘N · or start from a review or ticket" @842,462.25894 #7c7566 JetBrains Mono 10
+  text "permission" @285,486.05853 #b98aff JetBrains Mono 10
+  rect 353,474.95853 15.40625x15 fill #b98aff radius 7.5
+  text "1" @358,485.69852 #141006 JetBrains Mono 9
+  text "⌘1" @513,485.87854 #4f4a40 JetBrains Mono 9.5
+  rect 547,429.22903 264x70.2695 fill #121210 radius 8 stroke 1 #24221d
+  text "✓" @560.0781,452.73148 #4fe0a0 Inter 10
+  clip 577,441.22903 191x15.729492 r 0
+    text "other" @577,453.82278 #ece6d8 Inter 13
+  pop
+  text "work" @775,452.6938 #7c7566 JetBrains Mono 10
+  clip 559,465.95853 240x0 r 0
+  pop
+  text "⌘2" @787,484.64853 #4f4a40 JetBrains Mono 9.5
+  rect 821,429.22903 264x111.99997 radius 8 stroke 1 #24221d
+  text "+" @947.0469,471.31213 #7c7566 Inter 18
+  text "New session" @913.7656,494.24768 #b3ab99 Inter 13
+  text "⌘N · or start from a review or ticket" @842,513.58344 #7c7566 JetBrains Mono 10
   rect 1192,120 380x54.05954 fill #0c0c0b radius 8 stroke 1 #24221d
   text "REVIEWS WAITING ON YOU" @1204,138.69 #b3ab99 JetBrains Mono 9.5
   text "No review waiting on you." @1204,161.165 #7c7566 Inter 12

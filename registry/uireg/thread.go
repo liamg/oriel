@@ -44,9 +44,12 @@ type AnchorPlace struct {
 	Name  string
 	Label string // what going there is called: "Open in plan"
 	// Shows says whether it shows path for session; Open opens it there at 1-based line, the thread in view.
-	Shows  func(session, path string) bool
-	Open   func(ctx registry.Ctx, session, path string, line int) error
-	Source string
+	Shows func(session, path string) bool
+	Open  func(ctx registry.Ctx, session, path string, line int) error
+	// Threads says it draws the threads anchored in what it shows for session beside their lines (a plan doc's margin,
+	// while planning), so the Requests list leaves those to it; nil for never.
+	Threads func(session string) bool
+	Source  string
 }
 
 func (AnchorPlace) ContributionKind() string   { return "anchor.place" }

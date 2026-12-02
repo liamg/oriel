@@ -1,7 +1,6 @@
 package gitui
 
 import (
-	"cmp"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -79,15 +78,6 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 		if st.head {
 			files = gs.Whole() // a file staged and edited again is one change against HEAD
 		}
-		touched, inFront := x.requestFiles(st)
-		st.none = ""
-		if st.request && !st.head {
-			files = slices.DeleteFunc(slices.Clone(files), func(f gitx.FileState) bool { return !touched[f.Path] })
-			st.none = "This request hasn't changed a file yet."
-			if !inFront {
-				st.none = "No request in front: pick one in the navigator, or see the whole change."
-			}
-		}
 		if st.sel.file != "" && !slices.ContainsFunc(files, func(f gitx.FileState) bool { return f.Path == st.sel.file }) {
 			files = append(slices.Clone(files), gitx.FileState{Path: st.sel.file}) // asked for, and unchanged
 		}
@@ -101,6 +91,12 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 			}
 			if d != nil {
 				st.drawn[f.Path] = d
+				if on, ok := st.toRead[f.Path]; ok {
+					delete(st.toRead, f.Path)
+					if err := x.reviewFile(st, f.Path, &on); err != nil {
+						kit.NotifyError(x.h, "diff.review", err, false)
+					}
+				}
 			}
 			st.marks[f.Path] = x.marks(st.root, f.Path)
 		}
@@ -117,7 +113,6 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 		c.Column("center", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 			c.Column("top", ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) { x.slots(c, kit.DiffTop, st.root, vc.Width) })
 			c.Row("header", ui.Style{W: ui.Flex(1), Cross: ui.Center}, func(c *ui.Ctx) {
-				x.changesScope(c, st)
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 				x.slots(c, kit.DiffHeader, st.root, vc.Width)
 				expandAllButton(c, st)
@@ -154,49 +149,6 @@ func (x *Diff) rightColumn(c *ui.Ctx, st *diffState) {
 		}
 		x.slots(c, kit.DiffRight, st.root, 360)
 	})
-}
-
-// changesScope is Changes' switch in a session: THIS REQUEST, what the request in front changed, or WHOLE CHANGE.
-func (x *Diff) changesScope(c *ui.Ctx, st *diffState) {
-	if st.head {
-		return
-	}
-	if _, _, ok := x.session(st.root); !ok {
-		return
-	}
-	i := 1
-	if st.request {
-		i = 0
-	}
-	c.Row("scope", ui.Style{Pad: ui.PadXY(12, 4)}, func(c *ui.Ctx) {
-		if widget.Segmented(c, "seg", []string{"THIS REQUEST", "WHOLE CHANGE"}, &i, widget.SegmentedOpts{Help: "files/diff#changes", Label: "Changes"}) {
-			st.request = i == 0
-		}
-	})
-}
-
-// requestFiles are the files the request in front changed in st's work tree, by their path in the repo; inFront is
-// false with no request in front.
-func (x *Diff) requestFiles(st *diffState) (files map[string]bool, inFront bool) {
-	se, project, ok := x.session(st.root)
-	if !ok {
-		return nil, false
-	}
-	id, ok := services.RequestInFront(x.h, se.ID)
-	if !ok {
-		return nil, false
-	}
-	th, ok := se.Thread(id)
-	if !ok {
-		return nil, false
-	}
-	files = map[string]bool{}
-	for _, t := range th.Touched {
-		if t.Project == "" || t.Project == project {
-			files[filepath.ToSlash(t.Path)] = true
-		}
-	}
-	return files, true
 }
 
 // expandAllButton shows every file, or folds them all once every one shows: as zA does.
@@ -302,7 +254,12 @@ func (x *Diff) slots(c *ui.Ctx, prefix, root string, width float32) {
 
 // fileCheck is a file's reviewed box: on when every hunk is marked, mixed when some are.
 func fileCheck(d *diffFile, marks map[string]bool) (widget.CheckState, int) {
-	if d == nil || len(d.hunks) == 0 {
+	switch {
+	case d == nil:
+		return widget.CheckOff, 0
+	case len(d.hunks) == 0 && marks[fileMark]:
+		return widget.CheckOn, 0
+	case len(d.hunks) == 0:
 		return widget.CheckOff, 0
 	}
 	n := 0
@@ -340,7 +297,7 @@ func (x *Diff) body(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, gs *gitx.State, 
 			base = gs.Base + "@" + gs.BaseHash
 		}
 		c.Column("none", ui.Style{W: ui.Flex(1), Pad: ui.Pad(40), Cross: ui.Center}, func(c *ui.Ctx) {
-			c.Text("t", cmp.Or(st.none, "No changes against "+base+"."), widget.UIFont(13, th.C(theme.FgFaint)))
+			c.Text("t", "No changes against "+base+".", widget.UIFont(13, th.C(theme.FgFaint)))
 		})
 	}
 	st.panLines(c)

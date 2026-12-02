@@ -163,7 +163,11 @@ func (x *Needs) face(c *ui.Ctx, it uireg.NeedsItem, p uireg.ItemPlace) {
 	th := c.Theme()
 	o := widget.ActionCardOpts{Kicker: it.Kicker, Title: it.Title, Detail: it.Detail, Code: it.Code, Note: it.Note, Tone: toneOf(th, it),
 		Help: needsHelp + "#items", Dismiss: p.Dismiss != nil, TakeFocus: p.TakeFocus}
-	if (p.Over || p.Listed) && o.Kicker == "" && it.Session != "" {
+	switch {
+	case p.UnderRow && it.Detail != "": // its row says what it is and whose: the card leads with what it says
+		o.Title, o.Detail = it.Detail, ""
+	case p.UnderRow:
+	case (p.Over || p.Listed) && o.Kicker == "" && it.Session != "":
 		if s, ok := x.h.State().Session(core.SessionID(it.Session)); ok {
 			o.Kicker = s.Name() + " · " + strings.ReplaceAll(it.Type, "-", " ")
 		}

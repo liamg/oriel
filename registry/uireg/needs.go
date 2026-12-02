@@ -80,6 +80,9 @@ type NeedsAction struct {
 type ItemPlace struct {
 	Over   bool
 	Listed bool // in a list of items, away from where it arose: it says whose it is
+	// UnderRow is drawn open under its row in a list, which says what it is, whose and where: the card leaves that to
+	// the row and shows what answers it.
+	UnderRow bool
 	// TakeFocus is an item over the window that wants its answer now (a banner): drawn as an action card it takes
 	// keyboard focus as it appears (widget.ActionCardOpts.TakeFocus), so its keys answer it over whatever had focus.
 	TakeFocus bool

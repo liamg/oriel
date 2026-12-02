@@ -200,8 +200,9 @@ func prActivityBrief(c *ui.Ctx, events []registry.PREvent) {
 			for i, e := range events {
 				_, verb, _ := activityLine(c, e)
 				line := cmp.Or(e.Who, "someone") + " " + verb
-				if body := firstLine(activityBody(e)); body != "" {
-					line += " · " + body
+				badges, words := prui.Badges(activityBody(e)) // what a comment says, in words: its badges by name
+				if said := kit.JoinParts(append(badges, firstLine(core.Summary(words)))...); said != "" {
+					line += " · " + said
 				}
 				c.Box(i, ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) {
 					widget.Wrap(c, "t", line, 250, widget.UIFont(12, th.C(theme.FgMuted)))

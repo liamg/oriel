@@ -161,6 +161,7 @@ func (x *PRReview) navSections() []registry.Contribution {
 	review := []core.Kind{core.KindReview}
 	return []registry.Contribution{
 		uireg.NavSection{Name: "brief", Title: "Brief", Icon: "doc", Order: 1, Kinds: review, Build: x.briefSection},
+		uireg.NavSection{Name: "verdict", Title: "Verdict", Icon: "review", Order: 5, Kinds: review, Build: x.verdictSection},
 		uireg.NavSection{Name: "files", Title: "Files", Icon: "files", Order: 15, Kinds: review, Grow: true, Replaces: "repos", Build: x.filesSection},
 		uireg.NavSection{Name: "findings", Title: "Findings", Icon: "review", Order: 25, Kinds: review, Grow: true, Replaces: "requests", Build: x.findingsSection,
 			Count: func(id core.SessionID) (int, string) {

@@ -99,8 +99,6 @@ func instanceRoot(instance string) (root string, head bool) {
 type diffState struct {
 	root      string
 	head      bool    // against HEAD (Uncommitted's), not the base (Changed's)
-	request   bool    // only what the request in front changed: Changes' THIS REQUEST
-	none      string  // what the diff says with no file to show, when it isn't that there are no changes
 	width     float32 // the diff's, last frame
 	rightOpen bool    // its side column opened in a diff too narrow to show it by itself
 	open      map[string]bool
@@ -124,6 +122,7 @@ type diffState struct {
 	drawn     map[string]*diffFile       // each file's diff as last drawn
 	files     []gitx.FileState           // the files listed, as last drawn
 	marks     map[string]map[string]bool // each file's marks as last drawn
+	toRead    map[string]bool            // files marked read (or not) before their diff landed: marked once it does
 	slider    map[string]bool            // image files shown as a slider, not side by side
 	waiting   map[string]time.Time       // files whose diff is being made, since when
 	pan       []diffPan                  // sideways scrolls asked for, for the next frame
@@ -215,14 +214,12 @@ func (x *Diff) commands() []registry.Command {
 			Args: []registry.Arg{registry.StringArg("against"), registry.StringArg("file"), registry.IntArg("line"), registry.StringArg("root"), registry.StringArg("side")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 				return x.open(ctx, a.String("root"), a.String("file"), a.Int("line"), a.String("side") == "old", a.String("against") == "head")
 			}},
-		{ID: "diff.changes.open", Grant: registry.Open, Title: "Open the session's Changes beside what's in front: the diff of the work tree at {root} (its primary project's if none), on what the request in front changed",
+		{ID: "diff.changes.open", Grant: registry.Open, Title: "Open the session's Changes beside what's in front: the diff of the work tree at {root} (its primary project's if none)",
 			Args: []registry.Arg{registry.StringArg("root")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 				root, err := workRoot(x.h, a.String("root"))
 				if err != nil {
 					return err
 				}
-				st := x.state(diffInstance(root, false))
-				st.request = true
 				kit.Git(x.h).Tree(root)
 				return x.h.Run(ctx, "view.open", registry.Args{"id": DiffView, "instance": diffInstance(root, false), "place": "companion"})
 			}},
@@ -401,7 +398,6 @@ func (x *Diff) open(ctx registry.Ctx, root, file string, line int, old, head boo
 		return err
 	}
 	st := x.state(diffInstance(root, head))
-	st.request = false // the work tree's diff: Changes' WHOLE CHANGE
 	if file != "" {
 		st.open[file] = true
 		st.sel = diffSel{file: file, hunk: -1, line: -1}
@@ -510,21 +506,32 @@ func (x *Diff) reviewHunk(st *diffState, s diffSel) error {
 	return x.setMarks(st.root, s.file, h.ids, !reviewed(h, x.marks(st.root, s.file)), changesIn(st, s.file))
 }
 
-// reviewFile marks every hunk of a file, reviewed unless want says otherwise, or every one already is.
+// fileMark is the one mark of a file with no hunks to mark (a rename, a binary, an empty file): read whole.
+const fileMark = "file"
+
+// reviewFile marks every hunk of a file, reviewed unless want says otherwise, or every one already is; a file with no
+// hunks takes fileMark. One whose diff hasn't landed yet is marked once it does.
 func (x *Diff) reviewFile(st *diffState, file string, want *bool) error {
+	d := st.drawn[file]
 	hs := st.hunks[file]
-	if d := st.drawn[file]; d != nil {
+	if d != nil {
 		hs = d.hunks
 	}
-	if len(hs) == 0 {
-		return fmt.Errorf("%s has no hunks to review", file)
+	if d == nil && len(hs) == 0 {
+		if st.toRead == nil {
+			st.toRead = map[string]bool{}
+		}
+		st.toRead[file] = want == nil || *want
+		return nil
 	}
 	marks := x.marks(st.root, file)
-	var ids []string
-	all := true
-	for _, h := range hs {
-		ids = append(ids, h.ids...)
-		all = all && reviewed(h, marks)
+	ids, all := []string{fileMark}, marks[fileMark]
+	if len(hs) > 0 {
+		ids, all = nil, true
+		for _, h := range hs {
+			ids = append(ids, h.ids...)
+			all = all && reviewed(h, marks)
+		}
 	}
 	on := !all
 	if want != nil {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/app/editor"
+	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/watch"
@@ -35,9 +36,10 @@ func (w *Window) WaitProject(dir string) {
 	w.WaitFor("the window on "+dir, func() bool { return filepath.Clean(w.Host.Here().Project) == filepath.Clean(dir) })
 }
 
-// WaitSessionOpen waits for the session named name to be in front with the window moved onto its project, and
-// answers it. The move lands after the session comes to the front and closes any page open over the old directory,
-// so a test clicks nothing before it.
+// WaitSessionOpen waits for the session named name to be in front with the window moved onto its project and laid
+// out there (Window.Arrived: its kind's layout landed, and drawn), and answers it. The move lands after the session
+// comes to the front, and the layout after the move, so a test does nothing before them that they'd undo: where
+// focus is, or what's where.
 func (w *Window) WaitSessionOpen(name string) core.SessionState {
 	w.T.Helper()
 	st := w.UntilState(name+" in front", func(st core.State) bool { return FocusedOn(st, name) })
@@ -45,6 +47,11 @@ func (w *Window) WaitSessionOpen(name string) core.SessionState {
 	snap := se.Snapshot()
 	if p, ok := snap.Primary(); ok {
 		w.WaitProject(p.Dir)
+		w.WaitFor("the window laid out on "+p.Dir, func() bool {
+			win, ok := kit.WindowOf(w.Host)
+			return !ok || win.Arrived()
+		})
+		w.Taken()
 	}
 	return snap
 }

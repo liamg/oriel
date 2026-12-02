@@ -149,7 +149,7 @@ func (x *PRReview) moveCommands() []registry.Command {
 // postCommands preview and submit the review.
 func (x *PRReview) postCommands() []registry.Command {
 	return []registry.Command{
-		{ID: "review.pr.preview", Grant: registry.Open, Title: "Show the review on Send as it would be posted with {verdict}: approve, changes or comment; what's kept calls for if none",
+		{ID: "review.pr.preview", Grant: registry.Open, Title: "Show the review on Submit review as it would be posted with {verdict}: approve, changes or comment; what's kept calls for if none",
 			Available: x.inReview, Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("verdict")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 				se, err := x.session(a)
 				if err != nil {

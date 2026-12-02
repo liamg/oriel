@@ -93,7 +93,7 @@ func (x *Plan) Activate(_ context.Context, h plugin.Host) error {
 	planning := func(se core.SessionState) bool { return se.Planning() }
 	x.Add(h.Contribute(uireg.NavSection{Name: "docs", Title: "Docs", Icon: "doc", Order: 5, View: kit.PlanDocsView, When: planning,
 		Lead: planning}))
-	x.Add(h.Contribute(uireg.AnchorPlace{Name: "plan", Label: "Open in plan", Shows: x.showsDoc, Open: x.openDoc}))
+	x.Add(h.Contribute(uireg.AnchorPlace{Name: "plan", Label: "Open in plan", Shows: x.showsDoc, Open: x.openDoc, Threads: x.planning}))
 	return nil
 }
 
@@ -590,6 +590,12 @@ func (x *Plan) showsDoc(session, path string) bool {
 	se := ref.Snapshot()
 	return se.StartWork && se.Dir != "" && filepath.Clean(filepath.Dir(path)) == filepath.Clean(se.Dir) &&
 		strings.EqualFold(filepath.Ext(path), ".md")
+}
+
+// planning says session is planning still: its docs' threads are found in their margins, as the plan leads.
+func (x *Plan) planning(session string) bool {
+	ref, ok := x.h.Session(core.SessionID(session))
+	return ok && ref.Snapshot().Planning()
 }
 
 // openDoc shows the plan at doc path, its 1-based line at the top.

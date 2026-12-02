@@ -15,23 +15,25 @@ import (
 	"github.com/liamg/oriel/ui/layout"
 )
 
-// The steps of a review: the Brief, what the PR is and what the agent made of it; Read, its diff; Send, the review that
-// goes. Its tab shows the Brief or Send.
+// The steps of a review: the Brief, what the PR is; Read, its diff; Submit review, the review that goes. Its tab shows
+// the Brief, the agent's verdict on its own page, or Submit review.
 const (
-	stepBrief = "brief"
-	stepRead  = "read"
-	stepSend  = "send"
+	stepBrief   = "brief"
+	stepVerdict = "verdict"
+	stepRead    = "read"
+	stepSend    = "send"
 )
 
-// tabStep is the step session id's review tab shows.
+// tabStep is the page session id's review tab shows.
 func (x *PRReview) tabStep(id core.SessionID) string {
-	if x.tabSteps[id] == stepSend {
-		return stepSend
+	switch s := x.tabSteps[id]; s {
+	case stepSend, stepVerdict:
+		return s
 	}
 	return stepBrief
 }
 
-// stepCommands go to a review's steps: its Brief, reading from the first file not read, and Send.
+// stepCommands go to a review's steps: its Brief, reading from the first file not read, and Submit review.
 func (x *PRReview) stepCommands() []registry.Command {
 	show := func(step string) func(registry.Ctx, registry.Args) error {
 		return func(ctx registry.Ctx, a registry.Args) error {
@@ -44,9 +46,11 @@ func (x *PRReview) stepCommands() []registry.Command {
 		}
 	}
 	return []registry.Command{
-		{ID: "review.brief.open", Grant: registry.Open, Title: "Show session {id}'s review on its Brief: the pull request, its description and what the agent made of it",
+		{ID: "review.brief.open", Grant: registry.Open, Title: "Show session {id}'s review on its Brief: the pull request, its description and its ticket",
 			Available: x.inReview, Args: []registry.Arg{registry.StringArg("id")}, Run: show(stepBrief)},
-		{ID: "review.send.open", Grant: registry.Open, Title: "Show session {id}'s review on Send: the verdict, the summary, the comments that go, and the review as its author will see it",
+		{ID: "review.verdict.open", Grant: registry.Open, Title: "Show session {id}'s review on the agent's verdict: approve, request changes or comment, and why",
+			Available: x.inReview, Args: []registry.Arg{registry.StringArg("id")}, Run: show(stepVerdict)},
+		{ID: "review.send.open", Grant: registry.Open, Title: "Show session {id}'s review on Submit review: the verdict, the summary, the comments that go, and the review as its author will see it",
 			Available: x.inReview, Args: []registry.Arg{registry.StringArg("id")}, Run: show(stepSend)},
 		{ID: "review.reading.start", Grant: registry.Open, Title: "Read session {id}'s pull request: its diff, on the first file in reading order not read yet",
 			Available: x.inReview, Args: []registry.Arg{registry.StringArg("id")}, Run: func(ctx registry.Ctx, a registry.Args) error {
@@ -61,13 +65,13 @@ func (x *PRReview) stepCommands() []registry.Command {
 	}
 }
 
-// steps are a review's in its strip: Brief, Read with the files read of all, and Send; the current one where the review
+// steps are a review's in its strip: Brief, Read with the files read of all, and Submit review; the current one where the review
 // is.
 func (x *PRReview) steps(se core.SessionState) []registry.Step {
 	const help = "agent/reviews#session"
 	brief := registry.Step{Label: "Brief", Command: "review.brief.open", State: registry.StepCurrent, Help: help}
 	read := registry.Step{Label: "Read", Command: "review.reading.start", State: registry.StepAhead, Help: help}
-	send := registry.Step{Label: "Send", Command: "review.send.open", State: registry.StepAhead, Help: help}
+	send := registry.Step{Label: "Submit review", Command: "review.send.open", State: registry.StepAhead, Help: help}
 	done, all := readCount(x.readingOrder(se))
 	if all > 0 {
 		read.Count = fmt.Sprintf("%d/%d", done, all)
@@ -112,25 +116,25 @@ func (x *PRReview) inFront(se core.SessionState) string {
 	return x.tabStep(se.ID)
 }
 
-// next is the review's next step from the one on screen, ⌘⏎'s: the Brief reads on, the diff goes on to Send, and
-// Send posts.
+// next is the review's next step from the one on screen, ⌘⏎'s: the Brief reads on, the diff goes on to Submit review,
+// and that posts.
 func (x *PRReview) next(se core.SessionState) registry.SessionAction {
 	switch x.inFront(se) {
 	case stepSend:
 		return x.postAction(se)
 	case stepRead:
-		return registry.SessionAction{Label: "Send ›", Command: "review.send.open", Args: registry.Args{"id": string(se.ID)}, Primary: true, Help: sendHelp}
+		return registry.SessionAction{Label: "Submit review…", Command: "review.send.open", Args: registry.Args{"id": string(se.ID)}, Primary: true, Help: sendHelp}
 	}
 	return x.briefNext(se)
 }
 
-// briefNext is the Brief's way on: into the diff at the first file not read, or on to Send once every file is.
+// briefNext is the Brief's way on: into the diff at the first file not read, or on to Submit review once every file is.
 func (x *PRReview) briefNext(se core.SessionState) registry.SessionAction {
 	read, all := readCount(x.readingOrder(se))
 	a := registry.SessionAction{Label: "Start reading", Command: "review.reading.start", Args: registry.Args{"id": string(se.ID)}, Primary: true, Help: readingHelp}
 	switch {
 	case all > 0 && read >= all:
-		a.Label, a.Command, a.Help = "Send ›", "review.send.open", sendHelp
+		a.Label, a.Command, a.Help = "Submit review…", "review.send.open", sendHelp
 	case read > 0:
 		a.Label = "Read on"
 	}
@@ -146,6 +150,10 @@ func (x *PRReview) postAction(se core.SessionState) registry.SessionAction {
 	items, _ := x.toPost(se)
 	body := strings.TrimSpace(f.body)
 	src, ok := x.site(se)
+	if _, posting := x.posting[se.ID]; posting {
+		a.Label, a.Off = "Submitting…", "it's being submitted"
+		return a
+	}
 	switch {
 	case !ok || src.Submit == nil:
 		a.Off = "post it on its code host"

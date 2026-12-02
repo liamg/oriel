@@ -185,14 +185,6 @@ func (t Thread) From() string {
 	return t.Origin
 }
 
-// Touched is a file the agent changed while working on a thread.
-type Touched struct {
-	Project string `json:"project,omitempty"`
-	Path    string `json:"path"`
-	Added   int    `json:"added,omitempty"`
-	Removed int    `json:"removed,omitempty"`
-}
-
 // Thread is a request: a comment and its replies, anchored to a place or to the whole change.
 type Thread struct {
 	ID     ThreadID     `json:"id"`
@@ -211,7 +203,6 @@ type Thread struct {
 	// answer.
 	Outgoing bool      `json:"outgoing,omitempty"`
 	Comments []Comment `json:"comments"`
-	Touched  []Touched `json:"touched,omitempty"`
 	Created  time.Time `json:"created,omitzero"`
 	Updated  time.Time `json:"updated,omitzero"`
 }

@@ -125,7 +125,11 @@ func (s *Scene) RightClick(p render.Point) string {
 // float: what an overlay shows, apart from what's under it.
 func (s *Scene) TextIn(label string) string {
 	s.T.Helper()
-	n := s.Find(label)
+	return s.TextOf(s.Find(label))
+}
+
+// TextOf is the text drawn inside node n, as TextIn's; "" for no node.
+func (s *Scene) TextOf(n *render.AccessNode) string {
 	if n == nil || s.List() == nil {
 		return ""
 	}

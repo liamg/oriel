@@ -105,11 +105,20 @@ func (x *PRReview) submit(ctx registry.Ctx, a registry.Args) error {
 	if verdict != registry.VerdictApprove && r.Body == "" && len(r.Comments) == 0 {
 		return errors.New("say something: a summary, or a comment kept")
 	}
-	return plugin.RunSlow(ctx, x.h, plugin.Slow{ID: "review.pr.submit." + string(se.ID), Doing: prVerdictWord(verdict) + " " + kit.Label(se)},
+	if _, ok := x.posting[se.ID]; ok {
+		return errors.New("the review is being submitted already")
+	}
+	x.posting[se.ID] = kit.WindowNow(x.h) // the page says so, and Post waits, until the host answers
+	err = plugin.RunSlow(ctx, x.h, plugin.Slow{ID: "review.pr.submit." + string(se.ID), Doing: prVerdictWord(verdict) + " " + kit.Label(se)},
 		func(ctx context.Context) (struct{}, error) {
-			return struct{}{}, registry.SubmitReview(ctx, src, reviewPR(se), r)
+			err := registry.SubmitReview(ctx, src, reviewPR(se), r)
+			if err != nil {
+				x.h.Do(func() { delete(x.posting, se.ID) }) // refused: the form is back, with the notice saying why
+			}
+			return struct{}{}, err
 		},
 		func(ctx registry.Ctx, _ struct{}) error {
+			delete(x.posting, se.ID)
 			f.body, f.seen, f.auto = "", "", ""
 			x.forget(reviewPR(se))
 			x.unreactOnSent(se.ID)
@@ -147,6 +156,10 @@ func (x *PRReview) submit(ctx registry.Ctx, a registry.Args) error {
 				Text: fmt.Sprintf("%s on %s, with %s.", sentWord(verdict), src.Label(), words.Counted(len(sent), "comment"))})
 			return errors.Join(errs...)
 		})
+	if err != nil {
+		delete(x.posting, se.ID)
+	}
+	return err
 }
 
 func prVerdictWord(v string) string {

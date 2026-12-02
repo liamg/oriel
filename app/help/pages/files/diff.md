@@ -64,14 +64,16 @@ again.
 
 ## Changes {#changes}
 
-In a work session the diff is **Changes**, beside the conversation: **THIS REQUEST** shows only the files the request
-in front changed, and follows the request you pick; **WHOLE CHANGE** shows the session's whole diff.
+In a work session the diff is **Changes**, beside the conversation: the session's whole change, against its base
+branch.
 
 ## Reviewed {#review}
 
 **Mark reviewed** at a hunk's right, or `r`, marks it reviewed; `R` marks the whole file and moves on to the next
 (`diff.file.review`). A mark belongs to the change itself, not to its place, so it stays when other parts of the file
-are edited, and it's kept with the session. A file is reviewed once every one of its hunks is marked.
+are edited, and it's kept with the session. A file is reviewed once every one of its hunks is marked; one with no lines
+to mark (a rename, a binary, an empty file) is marked whole by `R`, and one whose diff is still being read is marked
+once it's in.
 
 ## Explain {#explain}
 
