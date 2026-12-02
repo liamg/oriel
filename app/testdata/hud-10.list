@@ -106,7 +106,7 @@ clip 0,138 299x417 r 0
     rect 0,508 299x1 fill #24221d
     rect 16,519 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
     text "New request" @26,536.36523 #141006 Inter 12
-    text "not anchored to a line" @119.921875,535.60004 #4f4a40 JetBrains Mono 10
+    text "⌘R · not anchored to a line" @119.921875,535.60004 #4f4a40 JetBrains Mono 10
   pop
 pop
 rect 0,555 299x1 fill #24221d
@@ -178,30 +178,16 @@ clip 300,97 1300x849 r 0
     text "Round invoice lines half-to-even" @314,115.365234 #7c7566 Inter 12
     rect 531.7031,97 146.5625x30 fill #121210
     text "Changes · pricing" @545.7031,115.365234 #ece6d8 Inter 12
-    text "✕" @658.96875,114.96 #7c7566 JetBrains Mono 11
+    text "›" @658.96875,114.96 #7c7566 JetBrains Mono 11
   pop
   rect 300,127 1300x1 fill #24221d
   clip 300,128 1300x818 r 0
     rect 300,128 1300x818 fill #060606
-    rect 1096.7031,132 131.29688x26 fill #191815 radius 6 stroke 1 #332f27
-    text "Explain this change" @1106.7031,149.36523 #ece6d8 Inter 12
-    text "No changes against main@d6afe61." @659.7656,214.59375 #7c7566 Inter 13
-    clip 300,257.7295 940x688.2705 r 0
+    rect 1456.7031,132 131.29688x26 fill #191815 radius 6 stroke 1 #332f27
+    text "Explain this change" @1466.7031,149.36523 #ece6d8 Inter 12
+    text "No changes against main@d6afe61." @839.7656,214.59375 #7c7566 Inter 13
+    clip 300,257.7295 1300x688.2705 r 0
     pop
-    rect 1240,128 360x818 fill #0c0c0b
-    text "SECOND OPINION" @1252,147.42 #7c7566 JetBrains Mono 9.5
-    rect 1240,160 360x1 fill #24221d
-    clip 1240,161 360x716.8 r 0
-      text "No second opinion yet. Get one asks another agent to read" @1252,182.14062 #7c7566 Inter 11.5
-      text "this change; it changes nothing." @1252,199.05518 #7c7566 Inter 11.5
-    pop
-    rect 1240,877.8 360x1 fill #24221d
-    text "REVIEWER" @1252,898.82 #7c7566 JetBrains Mono 9.5
-    text "another agent, if one's signed in" @1390,899 #4f4a40 JetBrains Mono 10
-    rect 1252,910 141.26562x26 fill #191815 radius 6 stroke 1 #332f27
-    text "Get a second opinion" @1262,927.36523 #ece6d8 Inter 12
-    rect 1401.2656,910 72.671875x26 radius 6 stroke 1 #332f27
-    text "Prompt…" @1411.2656,927.36523 #ece6d8 Inter 12
   pop
 pop
 rect 300,946 1300x28 fill #0c0c0b

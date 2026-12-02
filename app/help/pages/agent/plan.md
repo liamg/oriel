@@ -15,8 +15,8 @@ the session keeps your place (Requests, say) when you come back to it, and `plan
 
 ## Header
 
-The doc's title, the agent and how many times it has revised the doc, and what it's editing now. **Preview diff**
-shows the docs as a diff when something offers one. **Start work** is lit once the plan is ready (see Readiness).
+The doc's title, the agent and how many times it has revised the doc, and what it's editing now. **Start work** is lit
+once the plan is ready (see Readiness).
 
 ## Doc
 

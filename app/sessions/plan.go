@@ -341,27 +341,17 @@ func planChips(se core.SessionState) []registry.Chip {
 	return out
 }
 
-// actions are a plan's strip: Preview diff, and Start work while it's being planned, off until every thread is
-// resolved or deferred.
+// actions are a plan's strip: Start work while it's being planned, off until every thread is resolved or deferred.
 func (x *Plan) actions(se core.SessionState) []registry.SessionAction {
-	diff := registry.Args{}
-	if p, ok := se.Primary(); ok {
-		diff["root"] = p.Dir
-	}
-	preview := registry.SessionAction{Label: "Preview diff", Command: "diff.open", Args: diff, Help: "agent/plan#header"}
-	if !x.h.Available("diff.open", diff) {
-		preview.Off = "There's nothing to diff yet"
-	}
-	out := []registry.SessionAction{preview}
 	if !se.Planning() {
-		return out
+		return nil
 	}
 	start := registry.SessionAction{Label: "Start work", Command: "plan.work.start", Primary: true, Help: "agent/plan#start-work"}
 	if open, _ := readiness(se); open > 0 {
 		start.Off = fmt.Sprintf("%s open: Start work unlocks when every thread is resolved or deferred", words.Counted(open, "thread"))
 		start.Note, start.NoteTone = fmt.Sprintf("%d open", open), tPlanMark.Name()
 	}
-	return append(out, start)
+	return []registry.SessionAction{start}
 }
 
 // readiness is what holds up Start work, and how far the plan is from it.

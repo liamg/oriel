@@ -27,6 +27,17 @@ open from there joins it; without, its views are tabs in the view's own pane. `�
 session keeps your choice whatever the window's size. `layout.companion` pins it for every session: `beside`, `tabs`,
 or `auto`.
 
+A companion that's put away rather than closed, as a work session's Changes is, has **›** on its tab where others have
+✕: it shrinks to a strip at the right of the main area, its name read down it, and a click on the strip puts it back
+beside the view. Closing it by key (`⌃W c`) shrinks it the same way.
+
+## Shrunk and popped out {#shrink}
+
+A dock's head has **«**, **»** or **⌄** to shrink it to a strip along its edge, and **⧉** to pop its view out. Down a
+side, a shrunk dock's strip reads each view's name down it, with its icon and count; along the bottom it's a line (the
+agent's ticker). A click on the strip opens the dock again. Popped out, a view is a window, as Ori's is: drag it by its
+title bar, resize it by its edges and corner, and **⤓** in its title bar docks it back where it came from.
+
 ## Drag and drop {#drag-and-drop}
 
 Drag a tab onto another pane's edge to split it, onto its middle or its tab strip to join its tabs, or onto a window

@@ -308,6 +308,7 @@ func (x *Requests) keymaps() []registry.Keymap {
 		out = append(out, k)
 	}
 	return append(out, []registry.Keymap{
+		{Mode: "global", Keys: "<D-r>", Command: "request.new", Desc: "New request"},
 		{Mode: RequestComposerKeyMode, Keys: "<D-CR>", Command: "request.send", Args: registry.Args{"urgent": true},
 			Desc: "Send now, interrupting the turn"},
 		{Mode: "n", Keys: "<Leader>r", Command: "picker.open", Args: registry.Args{"source": "threads"}, Desc: "Threads"},

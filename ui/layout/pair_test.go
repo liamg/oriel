@@ -174,3 +174,54 @@ func TestCompanionFoldsBehindAWidePage(t *testing.T) {
 		t.Errorf("unfolded:\n%s", got)
 	}
 }
+
+// Shrunk, the companion leaves the tree for a strip beside the main view, still open: the room no longer decides, and
+// opening it, or UnshrinkPair, puts it back beside the main view. A shrunk companion folded into the main view's group
+// leaves it the same way, and closing it closes it.
+func TestCompanionShrinksBesideTheMainView(t *testing.T) {
+	r := New()
+	for _, op := range []struct {
+		v ViewRef
+		p Placement
+	}{{request, Tab}, {changes, Companion}} {
+		if err := r.Open(op.v, op.p, Opts{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.Focus = &changes
+	r.ShrinkPair()
+	if got := r.Dump(); !strings.HasPrefix(got, "main\n  leaf [*request#t1]\n") || !r.Pair.Shrunk || r.InPair(changes) {
+		t.Fatalf("shrunk:\n%s", got)
+	}
+	if r.Find(changes) != nil || !slices.Contains(r.All(), changes) || slices.Contains(r.Shown(), changes) {
+		t.Errorf("shrunk, the companion isn't kept out of sight: all %v, shown %v", r.All(), r.Shown())
+	}
+	if r.Focus == nil || *r.Focus != request {
+		t.Errorf("focus %v, want it on the request", r.Focus)
+	}
+	r.FitPair(true)
+	if !r.Pair.Shrunk {
+		t.Error("the room opened a companion shrunk by hand")
+	}
+	if err := r.Open(changes, Companion, Opts{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.Dump(); !strings.HasPrefix(got, "main\n  split h [1 1]\n    leaf [*request#t1]\n    leaf [*diff#repo]\n") || r.Pair.Shrunk || !r.InPair(changes) {
+		t.Fatalf("opened again:\n%s", got)
+	}
+
+	r.FoldPair()
+	r.ShrinkPair()
+	if got := r.Dump(); !strings.HasPrefix(got, "main\n  leaf [*request#t1]\n") || !r.Pair.Shrunk {
+		t.Fatalf("shrunk from folded:\n%s", got)
+	}
+	r.UnshrinkPair()
+	if got := r.Dump(); !strings.HasPrefix(got, "main\n  split h [1 1]\n    leaf [*request#t1]\n    leaf [*diff#repo]\n") {
+		t.Fatalf("unshrunk:\n%s", got)
+	}
+	r.ShrinkPair()
+	r.Close(changes)
+	if r.Pair != nil || slices.Contains(r.All(), changes) {
+		t.Errorf("closed while shrunk, the companion stays: %+v", r.Pair)
+	}
+}

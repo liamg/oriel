@@ -349,7 +349,7 @@ func (x *PRReview) refresh(url string) {
 		x.mu.Lock()
 		d.refreshing = false
 		if err == nil {
-			d.d, d.err, d.read = got, "", time.Now()
+			d.d, d.err, d.read, d.mine = got, "", time.Now(), ""
 		}
 		again := d.again
 		d.again = false
@@ -373,6 +373,18 @@ func (x *PRReview) forget(url string) {
 	x.mu.Lock()
 	delete(x.details, url)
 	x.mu.Unlock()
+}
+
+// postedReview keeps the review you posted on the pull request at url as where you stand, as the page shows it, until
+// its host says, and asks it again.
+func (x *PRReview) postedReview(url, verdict string) {
+	x.mu.Lock()
+	if d := x.details[url]; d != nil {
+		d.mine = map[string]registry.ReviewState{registry.VerdictApprove: registry.ReviewApproved, registry.VerdictChanges: registry.ReviewChanges,
+			registry.VerdictComment: registry.ReviewCommented}[verdict]
+	}
+	x.mu.Unlock()
+	x.refresh(url)
 }
 
 // prProject is the session's project the pull request is checked out in.
@@ -470,12 +482,9 @@ type sentItem struct {
 }
 
 // sentItems are the comments the review has posted, by place.
-func sentItems(se core.SessionState) []sentItem {
-	if reviewDraft(se) == nil {
-		return nil
-	}
+func sentItems(se core.SessionState, d core.ReviewDraft) []sentItem {
 	var out []sentItem
-	for id, pk := range reviewDraft(se).Picks {
+	for id, pk := range d.Picks {
 		if pk.Sent == "" {
 			continue
 		}

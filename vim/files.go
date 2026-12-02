@@ -84,6 +84,28 @@ func (e *Engine) ReadOnly() string {
 	return e.file.ReadOnly
 }
 
+// refuseChange refuses a change to the current buffer when its file is read-only: its buffer is 'nomodifiable', and
+// "When off the buffer contents cannot be changed" (E21). It reports whether it refused.
+func (e *Engine) refuseChange() bool {
+	why := e.ReadOnly()
+	if why == "" {
+		return false
+	}
+	e.notify(errNotModifiable.with(e.name, why))
+	e.rec, e.failed = nil, true
+	return true
+}
+
+// changesText says a normal-mode command, by its key, changes the buffer's text.
+func changesText(key string) bool {
+	switch key {
+	case "x", "<Del>", "X", "D", "C", "s", "S", "r", "J", "gJ", "p", "P", "gp", "gP", "<C-a>", "<C-x>", "]p", "[p", "]P", "[P", "~",
+		"i", "a", "I", "A", "o", "O", "gi", "gI", "R", "u", "<C-r>", "U", "&", "g&", "g-", "g+", ".":
+		return true
+	}
+	return false
+}
+
 // Edit is :e name, as opening a file from the IDE does.
 func (e *Engine) Edit(name string) {
 	if err := e.exBuffer("edit", name, exRange{}, false); err != nil {

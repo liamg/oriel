@@ -7,8 +7,8 @@ related: [files/explorer, files/commit, agent/requests]
 # Diff
 
 The review surface: a repo's branch against its base (the merge-base with origin's default branch, or main), your
-uncommitted work included. The Explorer's Changed scope, the agent console's **view in diff** and plan mode's
-**Preview diff** open it (`diff.open`, with the work tree's `root` and a `file` in it). From Uncommitted (`explorer.diff.open`, or `diff.open` with `against` `head`), a
+uncommitted work included. The Explorer's Changed scope and the agent console's **view in diff** open it
+(`diff.open`, with the work tree's `root` and a `file` in it). From Uncommitted (`explorer.diff.open`, or `diff.open` with `against` `head`), a
 file's diff is against the last commit instead: what isn't committed, in a tab of its own (**Uncommitted · repo**),
 each file once, staged and unstaged changes together. Opened at a line (a review's **Jump to code**, a finding's place), it
 selects that line, removed or added, in the middle of the view.
@@ -58,9 +58,9 @@ remembered (`diff.layout`).
 
 Plugins put views across the diff's top (a review's brief), in its header (a review's reading) and in columns at its
 right, such as a second opinion's findings; and they can order its files (`oriel.diff.order`), as a review lists them
-in reading order. In a diff too narrow for them beside the
-change (Changes beside a conversation), the column shrinks to a strip along the edge: **‹** opens it, **›** shrinks it
-again.
+in reading order. **›** shrinks the column to a strip along the edge that reads its views' names, and a click on the
+strip opens it again; in a diff too narrow for it beside the change (Changes beside a conversation), it starts
+shrunk.
 
 ## Changes {#changes}
 

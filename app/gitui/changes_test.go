@@ -14,6 +14,7 @@ import (
 	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/app/gitui"
 	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/render/headless"
 	"github.com/liamg/oriel/ui/layout"
 )
@@ -50,4 +51,47 @@ func TestChangesIsTheWholeChange(t *testing.T) {
 	if strings.Contains(f.Text(), "THIS REQUEST") || strings.Contains(f.Text(), "View diff") {
 		t.Error("Changes or the request still offers a request's own changes")
 	}
+}
+
+// Changes beside the request isn't closed from its tab: its › shrinks it to a strip at the side that reads its name,
+// still open, and a click on the strip puts it back beside the request.
+func TestChangesShrinksToItsSide(t *testing.T) {
+	r, _, _ := apptest.AgentWindow(t)
+	isDiff := func(v layout.ViewRef) bool { return v.ID == gitui.DiffView }
+	r.WaitFor("Changes beside the conversation", func() bool { return slices.ContainsFunc(r.Host.Layout().Shown(), isDiff) })
+	var shrink *render.AccessNode
+	r.WaitAccess("Changes' tab, with a › for its ✕", func(r *apptest.Window) bool {
+		shrink = accessStarting(r, "Shrink Changes")
+		return shrink != nil && accessStarting(r, "Close Changes") == nil
+	})
+	r.ClickAccess(shrink.Name)
+	r.WaitFor("Changes shrunk to its side, still open", func() bool {
+		l := r.Host.Layout()
+		return !slices.ContainsFunc(l.Shown(), isDiff) && slices.ContainsFunc(l.All(), isDiff)
+	})
+	var strip *render.AccessNode
+	r.WaitAccess("the strip beside the request", func(r *apptest.Window) bool {
+		strip = accessStarting(r, "Show Changes")
+		return strip != nil
+	})
+	r.ClickAccess(strip.Name)
+	r.WaitFor("Changes beside the request again", func() bool { return slices.ContainsFunc(r.Host.Layout().Shown(), isDiff) })
+}
+
+// accessStarting is the node on screen whose name starts with prefix, or nil.
+func accessStarting(r *apptest.Window, prefix string) *render.AccessNode {
+	var found *render.AccessNode
+	var find func(n *render.AccessNode)
+	find = func(n *render.AccessNode) {
+		if found == nil && strings.HasPrefix(n.Name, prefix) {
+			found = n
+		}
+		for _, k := range n.Children {
+			find(k)
+		}
+	}
+	if tr := r.Win.Access(); tr != nil {
+		find(tr)
+	}
+	return found
 }

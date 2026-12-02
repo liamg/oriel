@@ -151,11 +151,15 @@ func (r *Root) Visible() []ViewRef {
 	return out
 }
 
-// All is every view in the layout: main's tabs, then the docks', the drop-down's and the floats'.
+// All is every view in the layout: main's tabs, then the docks', the drop-down's and the floats', then a shrunk
+// companion's.
 func (r *Root) All() []ViewRef {
 	var out []ViewRef
 	for _, n := range r.leaves() {
 		out = append(out, n.Tabs...)
+	}
+	if r.Pair != nil && r.Pair.Shrunk {
+		out = append(out, r.Pair.Views...)
 	}
 	return out
 }
@@ -299,6 +303,13 @@ func (r *Root) Open(v ViewRef, p Placement, o Opts) error {
 }
 
 func (r *Root) open(v ViewRef, p Placement, o Opts) error {
+	if r.Pair != nil && r.Pair.Shrunk && slices.Contains(r.Pair.Views, v) {
+		r.UnshrinkPair()
+		if w := r.Find(v); w != nil && (p == Companion || p == Tab) {
+			w.Leaf.Active, r.Focus = slices.Index(w.Leaf.Tabs, v), &v
+			return nil
+		}
+	}
 	if d, ok := r.Docks[o.Edge]; ok && p == Docked && o.Alone {
 		for _, other := range slices.Clone(d.Leaf.Tabs) {
 			if other != v {
@@ -498,7 +509,7 @@ func (r *Root) Find(v ViewRef) *Where {
 
 // Close removes v, tidying away an empty leaf, split or float, and tells OnClose.
 func (r *Root) Close(v ViewRef) {
-	if !r.detach(v) {
+	if !r.detach(v) && (r.Pair == nil || !r.Pair.Shrunk || !slices.Contains(r.Pair.Views, v)) {
 		return
 	}
 	r.forget(v)

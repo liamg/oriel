@@ -98,9 +98,12 @@ func (g *gallery) build(c *ui.Ctx) {
 			Pill(c, "read", "7 of 7 files read", PillOpts{Mark: "✓", Tone: th.C(theme.OK), Help: "gallery/pill"})
 			Pill(c, "head", "the PR moved on since a1b2c3d", PillOpts{Mark: "!", Tone: th.C(theme.Warn), Help: "gallery/pill"})
 		})
-		c.Row("ticker", ui.Style{W: ui.Px(620)}, func(c *ui.Ctx) {
+		c.Row("ticker", ui.Style{W: ui.Px(620), Gap: 12}, func(c *ui.Ctx) {
 			Ticker(c, "ticker", TickerOpts{Label: "Claude", Doing: "Add a fuzz test", Tool: "Bash", Call: "go test -fuzz=FuzzBucket", Since: c.Now().Add(-41 * time.Second),
 				Figures: []string{"ctx 31%", "$1.84"}, Action: "Activity", Key: "⌘⇧A", Help: "gallery/ticker"})
+			c.Row("strip", ui.Style{H: ui.Px(120)}, func(c *ui.Ctx) {
+				SideStrip(c, "strip", SideStripOpts{Items: []SideStripItem{{Title: "Changes · pricing", Count: 3}}, Right: true, Label: "Show Changes", Help: "gallery/strip"})
+			})
 		})
 		g.target = c.Box("target", ui.Style{W: ui.Px(120), H: ui.Px(24), Fill: th.C(theme.BgRaised), Radius: 4, Interactive: true, Help: "hud/usage#weekly-window"}, nil)
 		ContextMenu(c, "ctx", g.target, items[:2])

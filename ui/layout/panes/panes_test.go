@@ -820,3 +820,34 @@ func TestFocusedTabsAccentIsAlongItsFoot(t *testing.T) {
 		t.Error("the focused tab has no accent")
 	}
 }
+
+// A floating pane is a window, as Ori's is: dragged by its title bar it moves, dragged by its corner it grows, and the
+// layout keeps where it was left.
+func TestAFloatingPaneMovesAndResizes(t *testing.T) {
+	h := newHarness(t)
+	if err := h.r.Move(probs, layout.Floating, layout.Opts{Rect: render.XYWH(400, 150, 500, 300)}); err != nil {
+		t.Fatal(err)
+	}
+	h.frame()
+	h.frame()
+	if h.access("Floating pane") == nil {
+		t.Fatal("no floating pane")
+	}
+	drag := func(from, to render.Point) {
+		h.ptr(render.PointerMove, from)
+		h.held = true
+		h.ptr(render.PointerPress, from)
+		h.ptr(render.PointerMove, render.Point{X: (from.X + to.X) / 2, Y: (from.Y + to.Y) / 2})
+		h.ptr(render.PointerMove, to)
+		h.held = false
+		h.ptr(render.PointerRelease, to)
+	}
+	drag(render.Point{X: 650, Y: 166}, render.Point{X: 750, Y: 216})
+	if got := h.r.Floats[0].Rect; got != render.XYWH(500, 200, 500, 300) {
+		t.Fatalf("dragged by its title bar, the pane is at %v", got)
+	}
+	drag(render.Point{X: 993, Y: 493}, render.Point{X: 1093, Y: 543})
+	if got := h.r.Floats[0].Rect; got != render.XYWH(500, 200, 600, 350) {
+		t.Errorf("dragged by its corner, the pane is %v", got)
+	}
+}

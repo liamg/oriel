@@ -73,6 +73,7 @@ func allKinds() map[string]noticeKind {
 		"errWriteNoName":       errWriteNoName,
 		"errFileExists":        errFileExists,
 		"errReadOnlyFile":      errReadOnlyFile,
+		"errNotModifiable":     errNotModifiable,
 		"errWriteFailed":       errWriteFailed,
 		"errReadFailed":        errReadFailed,
 		"errUnsavedFile":       errUnsavedFile,

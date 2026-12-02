@@ -781,7 +781,7 @@ func ReviewWindow(t *testing.T) (*Window, *agenttest.FakeSession, *agenttest.Fak
 	}); err != nil {
 		t.Fatal(err)
 	}
-	// The diff as wide as the main area, its second opinion's column open beside it.
+	// The diff as wide as the main area, room for its second opinion's column beside it once one's asked for.
 	if err := r.Do(func() error {
 		return r.Host.Options().Set("layout.companion", registry.LayerUser, registry.At{}, "tabs")
 	}); err != nil {
@@ -803,8 +803,8 @@ func ReviewWindow(t *testing.T) (*Window, *agenttest.FakeSession, *agenttest.Fak
 	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir}) }); err != nil {
 		t.Fatal(err)
 	}
-	r.WaitFrame("the diff with the second opinion's column", func(s string) bool {
-		return HasAll(s, "func roundHalfEven", "SECOND OPINION", "No second opinion yet.", "REVIEWER", "Codex", "Get a second opinion", "Prompt…")
+	r.WaitFrame("the diff, a second opinion to ask for in its header", func(s string) bool {
+		return HasAll(s, "func roundHalfEven", "Get a second opinion") && !strings.Contains(s, "SECOND OPINION")
 	})
 	return r, a, codex, lw
 }

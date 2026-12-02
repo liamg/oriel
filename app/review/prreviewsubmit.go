@@ -120,7 +120,8 @@ func (x *PRReview) submit(ctx registry.Ctx, a registry.Args) error {
 		func(ctx registry.Ctx, _ struct{}) error {
 			delete(x.posting, se.ID)
 			f.body, f.seen, f.auto = "", "", ""
-			x.forget(reviewPR(se))
+			x.tabSteps[se.ID] = stepBrief // the Brief, with the review just posted on it
+			x.postedReview(reviewPR(se), verdict)
 			x.unreactOnSent(se.ID)
 			saved := x.setDraft(se.ID, func(d *core.ReviewDraft) {
 				for i, it := range sent {

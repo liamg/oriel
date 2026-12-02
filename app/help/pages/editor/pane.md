@@ -18,6 +18,9 @@ A pane shows one window on a buffer. Keys go to the input engine (vim by default
   `editor.side_scroll_off`), `zl`/`zh`/`zL`/`zH`/`zs`/`ze` scroll it, and so does a sideways wheel or trackpad.
 - A file that changes on disk reloads by itself, unless you've changed it too: then Oriel asks. It does while
   another view shows it too, such as the diff of a file open behind it.
+- A read-only file (outside the session, a repo a plan only reads, a binary) says why beside its name, and can't be
+  changed: insert mode, operators, put, undo and the rest refuse as they start, saying why, rather than taking the
+  edit and failing to write it.
 
 ## Wrapping {#wrap}
 

@@ -96,6 +96,24 @@ func TestACommentReachesTheAgent(t *testing.T) {
 	})
 }
 
+// ⌘R writes a new request from anywhere in a session: from the editor here, its composer taking the keys.
+func TestNewRequestFromAnywhereInTheSession(t *testing.T) {
+	r, a, _ := requestsSession(t)
+	newRequest(t, r, a, "Negative values round the wrong way")
+	path := filepath.Join(projectDir(t, r), "notes.go")
+	if err := os.WriteFile(path, []byte("package pricing\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r.Run("editor.open", registry.Args{"path": path})
+	r.WaitFocused("notes.go")
+	r.TypeKeys("<D-r>")
+	r.WaitText("Write a request")
+	r.WaitFocused("Write to the request")
+	r.TypeText("Add a fuzz test for RoundMinor")
+	r.TypeKeys("<CR>")
+	threadWith(t, r, "Add a fuzz test for RoundMinor")
+}
+
 // The request the agent is on ends in its working line, moving dots read out as who's working, until it answers.
 func TestABusyRequestShowsTheAgentWorking(t *testing.T) {
 	r, a, _ := requestsSession(t)

@@ -130,13 +130,16 @@ func TestPlanSnapshot(t *testing.T) {
 	text := s.Text()
 	for _, want := range []string{"DOCS", "PLAN.md", "api.md", "ui.md", "SOURCE", "ENG-2231", "REPOS", "pricing", "billing-ui",
 		"rethink/rounding", "3 open",
-		"PLAN", "pricing-rounding", "1 of 4 threads settled", "editing PLAN.md", "Preview diff", "Start work", "Round invoice lines half-to-even",
+		"PLAN", "pricing-rounding", "1 of 4 threads settled", "editing PLAN.md", "Start work", "Round invoice lines half-to-even",
 		"PLAN.MD · REV 4", "Goal · Approach · Pieces · Risks", "Round each line in minor units, ties to even.", "AGENT EDITED 4S AGO",
 		"a hard-coded table in", "MERMAID · FLOWCHART", "usage.Meter", "pricing.Round", "billing.Invoice", "14", "31", "· L14 ·", "NEEDS YOU", "Is half-even what finance",
 		"L22", "RESOLVED", "CLAUDE · WORKING", "How do we guarantee this?"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the frame lacks %q", want)
 		}
+	}
+	if strings.Contains(text, "Preview diff") {
+		t.Error("the strip offers Preview diff: a plan has no change to diff")
 	}
 	if strings.Contains(s.Text(), "Should mode be optional?") {
 		t.Error("api.md's thread shows in PLAN.md's margin")

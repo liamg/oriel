@@ -196,7 +196,9 @@ approval goes with no summary and nothing kept; a summary that says LGTM on anyt
 anyway**). A comment the host won't put on the diff goes in the summary instead. With `review.severity_badges` on
 (the default), each comment is headed with a badge of its kind and severity (security | critical). While it goes, the
 page says **Submitting your review…** and Post is off, so it can't go twice; if the host refuses it, the review is
-back as you left it, with the notice saying why.
+back as you left it, with the notice saying why. Once it's posted, the tab is back on the Brief: **Sent** is at its
+top, and its badge says where your review leaves the PR (**Approved**, **Changes requested**), before the host is read
+again.
 
 ### After it's sent {#after}
 

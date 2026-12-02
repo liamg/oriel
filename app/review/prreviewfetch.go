@@ -113,7 +113,7 @@ func (x *PRReview) recheck(ctx registry.Ctx, a registry.Args) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "The PR was reviewed before: the author has pushed %s since you reviewed %s. Review what changed (`git diff %s %s`) as a later round.",
 		words.Counted(m.Commits, "commit"), kit.Label(se), kit.ShortSHA(m.From), kit.ShortSHA(m.To))
-	if sent := sentItems(se); len(sent) > 0 {
+	if sent := sentItems(se, x.draft(se)); len(sent) > 0 {
 		b.WriteString("\n\nYour earlier comments, as posted:\n")
 		for _, s := range sent {
 			fmt.Fprintf(&b, "- `%s:%d` (%s, thread %s): %s\n", s.thread.Anchor.File, s.thread.Anchor.Line, sentState(s), s.thread.ID, firstWords(s.posted))

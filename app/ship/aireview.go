@@ -20,6 +20,7 @@ import (
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/sessionkit"
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/gitx"
 	"github.com/liamg/oriel/host/hostapi"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
@@ -29,9 +30,14 @@ import (
 	"github.com/liamg/oriel/ui/widget"
 )
 
-// AIReviewView is the second opinion's column at the diff's right, in a session whose change is its own: the findings
-// of another agent that reads the change and changes nothing. A review session lists its comments in its own column.
+// AIReviewView is the second opinion's column at the diff's right, in a session whose change is its own, once one's
+// been asked for: the findings of another agent that reads the change and changes nothing. A review session lists its
+// comments in its own column.
 const AIReviewView = kit.DiffRight + "50-ai-review"
+
+// AIReviewAskView is the way to a second opinion in the diff's header, while there's a change and none's been asked
+// for.
+const AIReviewAskView = kit.DiffHeader + "50-ai-review"
 
 var (
 	tFindBg       = theme.Declare("review.finding.bg", "bg.raised")
@@ -68,6 +74,7 @@ func (x *AIReview) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.Command(c))
 	}
 	x.Add(h.View(AIReviewView, aiReviewView{x}))
+	x.Add(h.View(AIReviewAskView, aiAskView{x}))
 	return nil
 }
 
@@ -165,7 +172,45 @@ func (v aiReviewView) Build(vc uireg.ViewCtx) ui.Node {
 
 func (v aiReviewView) Shown(root string) bool {
 	se, _, ok := kit.SessionAt(v.x.h.State(), root)
-	return ok && registry.Can(v.x.h, se.Kind, core.OwnsChanges)
+	return ok && registry.Can(v.x.h, se.Kind, core.OwnsChanges) && v.x.asksFor(se)
+}
+
+func (v aiReviewView) Title(string) string { return "Second opinion" }
+
+// asksFor says a second opinion's been asked for in session se: one's run, or is on its way.
+func (x *AIReview) asksFor(se core.SessionState) bool {
+	_, ran := se.LastAIReview()
+	return ran || x.asked[se.ID]
+}
+
+// aiAskView is Get a second opinion in the diff's header, for a session's change no second opinion's been asked of.
+type aiAskView struct{ x *AIReview }
+
+func (v aiAskView) Build(vc uireg.ViewCtx) ui.Node {
+	return &ui.Func{Key: "ai-ask", Fn: func(c *ui.Ctx) { v.x.askButton(c, vc.Instance) }}
+}
+
+func (v aiAskView) Shown(root string) bool {
+	se, _, ok := kit.SessionAt(v.x.h.State(), root)
+	if !ok || !registry.Can(v.x.h, se.Kind, core.OwnsChanges) || v.x.asksFor(se) {
+		return false
+	}
+	gs := kit.Git(v.x.h).Tree(root).State()
+	return gs != nil && len(gs.Files(gitx.Changed)) > 0
+}
+
+// askButton asks for a second opinion on the change at root; its column shows from then.
+func (x *AIReview) askButton(c *ui.Ctx, root string) {
+	se, _, ok := kit.SessionAt(x.h.State(), root)
+	if !ok {
+		return
+	}
+	args := registry.Args{"id": string(se.ID)}
+	c.Row("ask", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(8, 4), Main: ui.End}, func(c *ui.Ctx) {
+		if widget.Button(c, "run", "Get a second opinion", widget.ButtonOpts{Ghost: true, Help: findHelp, Disabled: !x.h.Available("review.ai.run", args)}) {
+			kit.RunOrNotify(x.h, "ship", "review.ai.run", args)
+		}
+	})
 }
 
 // promptPath is the user's own AI review prompt, which overrides the built-in pack.

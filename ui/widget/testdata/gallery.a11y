@@ -57,6 +57,8 @@ window
   text "✓ 7 of 7 files read" help=gallery/pill
   text "! the PR moved on since a1b2c3d" help=gallery/pill
   button "Claude · Add a fuzz test · Bash go test -fuzz=FuzzBucket · 41s · Activity" help=gallery/ticker
+  button "Show Changes" help=gallery/strip
+    text "3"
   dialog "A popover under its anchor." help=gallery/popover
   group "Notifications"
     status "git push origin rethink/rounding gateway · 3 commits" help=gallery/toast

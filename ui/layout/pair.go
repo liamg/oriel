@@ -13,6 +13,49 @@ type Pair struct {
 	Tabs   bool      `json:"tabs,omitempty"`
 	Pinned bool      `json:"pinned,omitempty"` // flipped by hand: the room no longer decides
 	Behind bool      `json:"behind,omitempty"` // folded behind a page that takes the main area's width (FoldPairBehind)
+	Shrunk bool      `json:"shrunk,omitempty"` // shrunk to a strip beside the main view, its views out of the tree (ShrinkPair)
+}
+
+// InPair says v is the companion, beside the main view or folded into its group, not shrunk.
+func (r *Root) InPair(v ViewRef) bool {
+	return r.Pair != nil && !r.Pair.Shrunk && slices.Contains(r.Pair.Views, v) && r.Find(v) != nil
+}
+
+// ShrinkPair shrinks the companion to a strip beside the main view: its views leave the tree, kept by the pair, until
+// UnshrinkPair, or opening one of them, puts them back beside it.
+func (r *Root) ShrinkPair() {
+	p := r.Pair
+	if p == nil || p.Shrunk {
+		return
+	}
+	var views []ViewRef
+	for _, v := range p.Views {
+		if r.Find(v) != nil {
+			views = append(views, v)
+		}
+	}
+	if len(views) == 0 {
+		return
+	}
+	for _, v := range views {
+		r.detach(v)
+	}
+	p.Views, p.Shrunk, p.Tabs, p.Behind = views, true, false, false
+}
+
+// UnshrinkPair opens the shrunk companion beside the main view again.
+func (r *Root) UnshrinkPair() {
+	p := r.Pair
+	if p == nil || !p.Shrunk {
+		return
+	}
+	p.Shrunk = false
+	main := r.pairMain()
+	if len(main.Tabs) == 0 {
+		main.Tabs, main.Active = slices.Clone(p.Views), 0
+		return
+	}
+	r.split(main, SideRight, &Node{Tabs: slices.Clone(p.Views)})
 }
 
 // openCompanion puts v with the companion: a tab in its group, or a new group beside the main view's.
@@ -151,7 +194,9 @@ func (r *Root) TogglePair() {
 	if r.Pair == nil {
 		return
 	}
-	if r.Pair.Tabs {
+	if r.Pair.Shrunk {
+		r.UnshrinkPair()
+	} else if r.Pair.Tabs {
 		r.UnfoldPair()
 	} else {
 		r.FoldPair()
@@ -162,7 +207,7 @@ func (r *Root) TogglePair() {
 // FitPair lays the companion out for the main area: beside the main view with room, folded into its group without,
 // unless it was flipped by hand.
 func (r *Root) FitPair(room bool) {
-	if r.Pair == nil || r.Pair.Pinned {
+	if r.Pair == nil || r.Pair.Pinned || r.Pair.Shrunk {
 		return
 	}
 	if room {

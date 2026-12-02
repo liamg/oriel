@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -232,6 +233,21 @@ func TestFilesOutsideTheSessionOpenReadOnly(t *testing.T) {
 	}
 	open(outside)
 	r.WaitText("read-only · outside the session")
+	// Its buffer refuses changes as they start, rather than taking them and failing to save.
+	r.WaitAccess("the file's editor focused", func(r *apptest.Window) bool {
+		n := r.Focused()
+		return n != nil && strings.Contains(n.Name, "other.go")
+	})
+	r.TypeKeys("ihello<Esc>x")
+	r.UntilState("the change refused, said so", func(st core.State) bool {
+		return slices.ContainsFunc(st.Notifications, func(n core.Notification) bool {
+			return strings.HasSuffix(n.Text, "other.go is read-only, so it can't be changed: outside the session")
+		})
+	})
+	if f := r.Latest("the refusals settled", func(headless.Frame) bool { return true }); strings.Contains(f.Text(), "hello") ||
+		!strings.Contains(f.Text(), "package") {
+		t.Errorf("a read-only file took the edit:\n%s", f.Text())
+	}
 	open(inside)
 	r.WaitFrame("round.go", func(s string) bool { return strings.Contains(s, "package\n \npricing") })
 	r.Idle()

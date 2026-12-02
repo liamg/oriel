@@ -98,6 +98,7 @@ var (
 	errWriteNoName       = errKind("write-no-name", "The buffer has no file name to write to")
 	errFileExists        = errKind("file-exists", "The file exists (add ! to overwrite it)")
 	errReadOnlyFile      = errKind("read-only-file", "%s is read-only: %s")
+	errNotModifiable     = errKind("not-modifiable", "%s is read-only, so it can't be changed: %s")
 	errWriteFailed       = errKind("write-failed", "Couldn't write %s: %s")
 	errReadFailed        = errKind("read-failed", "Couldn't read %s: %s")
 	errUnsavedFile       = errKind("unsaved-file", "%s has unsaved changes (add ! to discard them)")

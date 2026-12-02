@@ -121,7 +121,7 @@ clip 0,138 299x417 r 0
     rect 0,508 299x1 fill #24221d
     rect 16,519 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
     text "New request" @26,536.36523 #141006 Inter 12
-    text "not anchored to a line" @119.921875,535.60004 #4f4a40 JetBrains Mono 10
+    text "⌘R · not anchored to a line" @119.921875,535.60004 #4f4a40 JetBrains Mono 10
   pop
 pop
 rect 0,555 299x1 fill #24221d

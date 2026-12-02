@@ -55,18 +55,16 @@ text "PLAN" @22,76.6 #ff9b45 JetBrains Mono 10
 clip 66,64.53027 114.578125x16.939453 r 0
   text "pricing-rounding" @66,78.09277 #ece6d8 Inter 14
 pop
-clip 190.57812,64.73 910.375x16.54 r 0
+clip 190.57812,64.73 1009.4375x16.54 r 0
   rect 190.57812,64.73 73.130005x16.54 fill #ff5f6d12 radius 10 stroke 1 #ff5f6d59
   text "NEEDS YOU" @197.57812,76.420006 #ff5f6d JetBrains Mono 9.5
 pop
-rect 1110.9531,62.740234 43.234375x20.519531 fill #252010 radius 5
-text "Draft" @1117.9531,77.365234 #ffd23f Inter 12
-text "→" @1158.1875,76.6 #4f4a40 JetBrains Mono 10
-text "Start work" @1175.1875,77.365234 #4f4a40 Inter 12
-rect 1248.5,60 202.4375x26 radius 6 stroke 1 #332f27
-text "⌘J next: ENG-2231 search api ›" @1258.5,77.365234 #ece6d8 Inter 12
-rect 1460.9375,60 89.0625x26 radius 6 stroke 1 #332f27
-text "Preview diff" @1470.9375,77.365234 #ece6d8 Inter 12
+rect 1210.0156,62.740234 43.234375x20.519531 fill #252010 radius 5
+text "Draft" @1217.0156,77.365234 #ffd23f Inter 12
+text "→" @1257.25,76.6 #4f4a40 JetBrains Mono 10
+text "Start work" @1274.25,77.365234 #4f4a40 Inter 12
+rect 1347.5625,60 202.4375x26 radius 6 stroke 1 #332f27
+text "⌘J next: ENG-2231 search api ›" @1357.5625,77.365234 #ece6d8 Inter 12
 text "⋯" @1567.7969,77.752 #7c7566 JetBrains Mono 13.200001
 rect 0,96 1600x1 fill #24221d
 rect 0,97 300x877 fill #0c0c0b
@@ -104,7 +102,7 @@ clip 0,138 299x417 r 0
     rect 0,508 299x1 fill #24221d
     rect 16,519 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
     text "New request" @26,536.36523 #141006 Inter 12
-    text "not anchored to a line" @119.921875,535.60004 #4f4a40 JetBrains Mono 10
+    text "⌘R · not anchored to a line" @119.921875,535.60004 #4f4a40 JetBrains Mono 10
   pop
 pop
 rect 0,555 299x1 fill #24221d

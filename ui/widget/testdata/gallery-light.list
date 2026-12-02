@@ -157,29 +157,33 @@ text "7 of 7 files read" @42.59375,599.6531 #424b57 Inter 12
 rect 146.5,584.0281 214.04688x22.519531 radius 12 stroke 1 #dcd7cc
 text "!" @156.5,599.0679 #b88200 JetBrains Mono 10.5
 text "the PR moved on since a1b2c3d" @169.09375,599.6531 #424b57 Inter 12
-rect 20,622.5476 620x28 fill #f3f1ec
-clip 20,622.5476 620x28 r 0
+rect 20,622.5476 580x28 fill #f3f1ec
+clip 20,622.5476 580x28 r 0
   rect 32,633.0476 7x7 fill #717a86 radius 3.5
   text "Claude" @47,640.91284 #1b2129 Inter 12
   text "on" @95.328125,640.73096 #717a86 Inter 11.5
   text "Add a fuzz test" @117.625,640.73096 #424b57 Inter 11.5
   text "·" @211.40625,640.50757 #717a86 JetBrains Mono 11
   text "Bash" @226,640.50757 #717a86 JetBrains Mono 11
-  text "go test -f…" @260.375,640.50757 #0a78a8 JetBrains Mono 11
-  text "·" @342.17188,640.50757 #717a86 JetBrains Mono 11
-  text "41s" @356.76562,640.50757 #424b57 JetBrains Mono 11
-  text "·" @384.54688,640.50757 #717a86 JetBrains Mono 11
-  text "ctx 31%" @399.14062,640.50757 #717a86 JetBrains Mono 11
-  text "·" @453.29688,640.50757 #717a86 JetBrains Mono 11
-  text "$1.84" @467.89062,640.50757 #717a86 JetBrains Mono 11
-  rect 516.8594,625.2876 111.140625x22.52002 radius 5 stroke 1 #dcd7cc
-  text "Activity" @524.8594,640.73096 #424b57 Inter 11.5
-  rect 574.21875,627.2876 33.78125x18.52002 fill #ebe8e1 radius 4 stroke 1 #c9c3b6
-  text "⌘⇧A" @581.21875,640.50757 #424b57 JetBrains Mono 11
-  text "▴" @614,640.1853 #717a86 Inter 10
+  text "go t…" @260.375,640.50757 #0a78a8 JetBrains Mono 11
+  text "·" @302.17188,640.50757 #717a86 JetBrains Mono 11
+  text "41s" @316.76562,640.50757 #424b57 JetBrains Mono 11
+  text "·" @344.54688,640.50757 #717a86 JetBrains Mono 11
+  text "ctx 31%" @359.14062,640.50757 #717a86 JetBrains Mono 11
+  text "·" @413.29688,640.50757 #717a86 JetBrains Mono 11
+  text "$1.84" @427.89062,640.50757 #717a86 JetBrains Mono 11
+  rect 476.85938,625.2876 111.140625x22.52002 radius 5 stroke 1 #dcd7cc
+  text "Activity" @484.85938,640.73096 #424b57 Inter 11.5
+  rect 534.21875,627.2876 33.78125x18.52002 fill #ebe8e1 radius 4 stroke 1 #c9c3b6
+  text "⌘⇧A" @541.21875,640.50757 #424b57 JetBrains Mono 11
+  text "▴" @574,640.1853 #717a86 Inter 10
 pop
-rect 20,622.5476 620x28 stroke 1 #dcd7cc
-rect 20,666.5476 120x24 fill #ebe8e1 radius 4
+rect 20,622.5476 580x28 stroke 1 #dcd7cc
+rect 612,622.5476 28x120 fill #f3f1ec
+clip 612,622.5476 28x120 r 0
+  text "‹" @622.10156,643.8076 #424b57 JetBrains Mono 13
+pop
+rect 20,758.5476 120x24 fill #ebe8e1 radius 4
 rect 146,134 56x2 fill #0a78a8
 clip 20,188.51953 250x200 r 0
   clip 32,257.95728 137.03125x15.124512 r 0

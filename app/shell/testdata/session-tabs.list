@@ -61,14 +61,12 @@ text "PLAN" @22,76.6 #ff9b45 JetBrains Mono 10
 clip 66,64.53027 114.578125x16.939453 r 0
   text "pricing-rounding" @66,78.09277 #ece6d8 Inter 14
 pop
-clip 190.57812,73 1120.8125x0 r 0
+clip 190.57812,73 1219.875x0 r 0
 pop
-rect 1321.3906,62.740234 43.234375x20.519531 fill #252010 radius 5
-text "Draft" @1328.3906,77.365234 #ffd23f Inter 12
-text "→" @1368.625,76.6 #4f4a40 JetBrains Mono 10
-text "Start work" @1385.625,77.365234 #4f4a40 Inter 12
-rect 1460.9375,60 89.0625x26 radius 6 stroke 1 #332f27
-text "Preview diff" @1470.9375,77.365234 #ece6d8 Inter 12
+rect 1420.4531,62.740234 43.234375x20.519531 fill #252010 radius 5
+text "Draft" @1427.4531,77.365234 #ffd23f Inter 12
+text "→" @1467.6875,76.6 #4f4a40 JetBrains Mono 10
+text "Start work" @1484.6875,77.365234 #4f4a40 Inter 12
 text "⋯" @1567.7969,77.752 #7c7566 JetBrains Mono 13.200001
 rect 0,96 1600x1 fill #24221d
 rect 0,97 300x0 fill #0c0c0b

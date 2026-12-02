@@ -361,10 +361,9 @@ func TestReviewSessionPRTab(t *testing.T) {
 	hub.Merge("acme/api", pr.Number)
 	s.Run("review.threads.sync", registry.Args{"id": string(id)})
 	s.Run("ship.pr.open", nil)
-	s.Until("the merged PR", func() bool {
-		text := s.Text()
-		return strings.Contains(text, "This pull request was merged") && strings.Contains(text, "It's no longer open")
-	})
+	s.Until("the merged PR", func() bool { return s.Has("This pull request was merged", "Archive this review") })
+	s.Run("review.send.open", registry.Args{"id": string(id)})
+	s.Until("nothing to post to", func() bool { return s.Has("It's no longer open") })
 
 	// gc on a line of a review is a comment for the author, and asking the agent is a click (or ga) away.
 	sess, _ = s.Store().State().Session(id)
@@ -542,7 +541,7 @@ func TestCommentForTheAuthorButtons(t *testing.T) {
 }
 
 // Once Post is pressed, Submit review says it's being submitted, with a spinner, until the code host answers: Post is
-// off meanwhile, so the review can't go twice, and the page comes back with it sent.
+// off meanwhile, so the review can't go twice. Then it's the Brief, with the review sent on it at once.
 func TestSubmittingAReviewSaysSo(t *testing.T) {
 	s, _, hub, pr, id, _ := prReviewScene(t, false)
 	s.Until("the Brief", func() bool { return s.Showing(prui.PRView) && s.Has("Start reading") })
@@ -558,9 +557,17 @@ func TestSubmittingAReviewSaysSo(t *testing.T) {
 			t.Error("Post can be pressed again while the review goes")
 		}
 	})
+	// Posted, it's back on the Brief, which says so at once: the review sent, and where that leaves the PR, before its
+	// host has been read again.
+	reread := hub.HoldPRReads(t)
 	release()
+	s.Midway(func() {
+		s.Until("the Brief, the review on it, before GitHub's read again", func() bool {
+			return s.Has("Brief · ", "SENT") && s.Find("Pull request: Approved") != nil && !s.Has("Submitting your review", "AS THE AUTHOR WILL SEE IT")
+		})
+	})
+	reread()
 	s.Until("the review on GitHub", func() bool { return len(hub.Reviews("acme/api", pr.Number)) == 1 })
-	s.Until("the page back, the review sent", func() bool { return !s.Has("Submitting your review") })
 	if n := len(hub.Reviews("acme/api", pr.Number)); n != 1 {
 		t.Errorf("%d reviews posted, want the one", n)
 	}

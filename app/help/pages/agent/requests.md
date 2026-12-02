@@ -27,7 +27,8 @@ Narrows the list to requests whose title or comments hold the words.
 
 ## New request
 
-Starts a request that isn't anchored to a line (`⌘N` in the list). It goes to the agent when you send it.
+Starts a request that isn't anchored to a line: `⌘R` anywhere in a session, or `⌘N` in the list. It goes to the
+agent when you send it.
 
 ## Request
 

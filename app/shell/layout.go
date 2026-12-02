@@ -193,8 +193,8 @@ func (l *layoutPlugin) newPanes(h plugin.Host) panes.Panes {
 	return panes
 }
 
-// kept says view v stays in its dock: one with a shrunk form of its own (uireg.Shrinkable, the agent console's ticker)
-// is put away by shrinking its dock, never closed from it.
+// kept says view v is put away rather than closed: one with a shrunk form of its own (uireg.Shrinkable, the agent
+// console's ticker) shrinks its dock, or as the main view's companion shrinks to its side.
 func kept(h plugin.Host, v layout.ViewRef) bool {
 	view, ok := h.ViewByID(v.ID)
 	if !ok {
@@ -205,20 +205,23 @@ func kept(h plugin.Host, v layout.ViewRef) bool {
 }
 
 // closeFocused closes focused view v (with docked, only one outside the main area, or a page on Home); one kept in its
-// dock shrinks the dock instead.
+// dock shrinks the dock instead, and one kept as the main view's companion shrinks to its side.
 func (l *layoutPlugin) closeFocused(h plugin.Host, v layout.ViewRef, docked bool) {
 	w := l.root.Find(v)
 	switch {
 	case docked && (w == nil || w.Placement == layout.Tab) && !l.onHome(h):
 	case w != nil && w.Placement == layout.Docked && kept(h, v):
 		l.root.ShrinkDock(w.Edge, true)
+	case kept(h, v) && l.root.InPair(v):
+		l.root.ShrinkPair()
 	default:
 		l.root.Close(v)
 	}
 }
 
 // strip is a shrunk dock's strip: along the bottom, the line of the first of its views to have one (the agent
-// console's ticker), else their titles; down a side, their icons and counts. It answers a click, which opens the dock.
+// console's ticker), else their titles; down a side, each view's icon over its title turned to read down the strip,
+// and its count. It answers a click, which opens the dock.
 func (l *layoutPlugin) strip(c *ui.Ctx, h plugin.Host, e layout.Edge, views []layout.ViewRef) bool {
 	th := c.Theme()
 	forms := make([]uireg.Shrunk, len(views))
@@ -245,19 +248,22 @@ func (l *layoutPlugin) strip(c *ui.Ctx, h plugin.Host, e layout.Edge, views []la
 			}
 		}
 	}
-	dir := ui.Column
-	if e == layout.Bottom {
-		dir = ui.Row
+	if e != layout.Bottom {
+		items := make([]widget.SideStripItem, len(forms))
+		for i, f := range forms {
+			items[i] = widget.SideStripItem{Title: titles[i], Count: f.Count, Tone: kit.TokenColour(th, f.Tone, render.Color{})}
+			if icon := f.Icon; icon != "" {
+				items[i].Mark = func(c *ui.Ctx) { icons.Icon(c, h, "i", icon, 14, th.C(theme.FgFaint)) }
+			}
+		}
+		return widget.SideStrip(c, "open", widget.SideStripOpts{Items: items, Right: e == layout.Right, Label: "Open " + strings.Join(titles, ", "),
+			Help: panes.HelpPane})
 	}
-	return widget.Clickable(c, "open", ui.Style{Dir: dir, W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Pad(6), Gap: 8, Cross: ui.Center, Label: "Open " + strings.Join(titles, ", "),
+	return widget.Clickable(c, "open", ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Pad(6), Gap: 8, Cross: ui.Center, Label: "Open " + strings.Join(titles, ", "),
 		Help: panes.HelpPane}, func(c *ui.Ctx) {
 		for i, f := range forms {
 			c.Box(i, ui.Style{Tooltip: titles[i]}, func(c *ui.Ctx) {
-				if e == layout.Bottom || f.Icon == "" {
-					c.Text("t", titles[i], widget.MonoFont(10.5, th.C(theme.FgFaint)))
-				} else {
-					icons.Icon(c, h, "i", f.Icon, 14, th.C(theme.FgFaint))
-				}
+				c.Text("t", titles[i], widget.MonoFont(10.5, th.C(theme.FgFaint)))
 				if f.Count > 0 {
 					widget.Badge(c, "n", f.Count, widget.BadgeOpts{Fill: kit.TokenColour(th, f.Tone, render.Color{}), Size: 8})
 				}

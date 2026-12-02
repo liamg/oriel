@@ -140,6 +140,8 @@ func Notice(n edit.Notice) string {
 		return fmt.Sprintf(`"%s"%s %s --%s%%--`, a[0], flags, plural(a[3], "line", "lines"), a[4])
 	case "vim.read-only-file":
 		return "E45: 'readonly' option is set (add ! to override)"
+	case "vim.not-modifiable":
+		return "E21: Cannot make changes, 'modifiable' is off"
 	case "vim.write-failed":
 		return "E212: Can't open file for writing"
 	case "vim.read-failed":

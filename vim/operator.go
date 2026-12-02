@@ -28,6 +28,9 @@ func less(a, b Pos) bool { return a.Line < b.Line || a.Line == b.Line && a.Col <
 var regOneMotions = map[string]bool{"%": true, "(": true, ")": true, "`": true, "/": true, "?": true, "n": true, "N": true, "{": true, "}": true}
 
 func (e *Engine) operator(v *view, c cmd) {
+	if c.op != "y" && c.op != "zf" && e.refuseChange() {
+		return
+	}
 	oldWant := e.want
 	var r oprange
 	switch {

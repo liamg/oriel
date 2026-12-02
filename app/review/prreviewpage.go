@@ -35,14 +35,15 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 	}
 	d := x.detail(src, reviewPR(se))
 	x.mu.Lock()
-	full, failed, done, read := d.d, d.err, d.done, d.read
+	full, failed, done, read, mine := d.d, d.err, d.done, d.read, d.mine
 	x.mu.Unlock()
+	status := reviewedStatus(full, mine)
 	p, _ := prProject(se)
 	f := x.form(se.ID)
 	if wake := x.saveSummary(se, f, c.Now()); !wake.IsZero() {
 		c.WakeAt(wake)
 	}
-	prui.PRFrame(c, "frame", reviewedStatus(full), func(c *ui.Ctx) {
+	prui.PRFrame(c, "frame", status, func(c *ui.Ctx) {
 		x.pageBanner(c, se, f, full, p, done)
 		if x.tabStep(se.ID) == stepSend {
 			x.sendPage(c, se, src, f, full)
@@ -55,7 +56,8 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 				width = max(r.Dx()-64, 240)
 			}
 			c.Column("main", ui.Style{W: ui.Flex(1), H: ui.Flex(1), ScrollY: true, Pad: ui.Insets{L: 32, R: 32, T: 24, B: 24}, Gap: 16}, func(c *ui.Ctx) {
-				x.pageHead(c, se, src, full, done)
+				x.pageHead(c, se, src, full, done, status)
+				x.sent(c, se, width)
 				if x.tabStep(se.ID) == stepVerdict {
 					x.agentVerdict(c, se, width)
 					return
@@ -72,7 +74,6 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 				if done && failed == "" {
 					x.ticketCard(c, full)
 				}
-				x.sent(c, se, width)
 			})
 			widget.VRule(c, "divider")
 			c.Column("side", ui.Style{W: ui.Px(300), H: ui.Flex(1), Fill: th.C(prui.TShipSide)}, func(c *ui.Ctx) {
@@ -93,8 +94,9 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 	})
 }
 
-// reviewedStatus is where the reviewed PR stands, from its state and its reviewers'; none while its host hasn't said.
-func reviewedStatus(full registry.ReviewDetail) prui.PRStatus {
+// reviewedStatus is where the reviewed PR stands, from its state and its reviewers', with mine, a review you posted
+// that its host hasn't said yet; none while its host hasn't said.
+func reviewedStatus(full registry.ReviewDetail, mine registry.ReviewState) prui.PRStatus {
 	if full.State == "" {
 		return prui.PRStatus{}
 	}
@@ -102,17 +104,20 @@ func reviewedStatus(full registry.ReviewDetail) prui.PRStatus {
 	for _, r := range full.Reviewers {
 		reviews = append(reviews, r.State)
 	}
+	if mine != "" {
+		reviews = append(reviews, mine)
+	}
 	return prui.PRStatusOf(full.State, false, full.Request.Draft, reviews)
 }
 
 // pageHead is the top of the page: the pull request's ref and state, its title, and who wants to merge what.
-func (x *PRReview) pageHead(c *ui.Ctx, se core.SessionState, src registry.HostSite, full registry.ReviewDetail, done bool) {
+func (x *PRReview) pageHead(c *ui.Ctx, se core.SessionState, src registry.HostSite, full registry.ReviewDetail, done bool, status prui.PRStatus) {
 	th := c.Theme()
 	c.Column("head", ui.Style{W: ui.Flex(1), Gap: 8}, func(c *ui.Ctx) {
 		c.Row("kicker", ui.Style{W: ui.Flex(1), Gap: 10, Cross: ui.Center}, func(c *ui.Ctx) {
 			c.Text("k", "THE PULL REQUEST · "+strings.ToUpper(src.Label())+" "+strings.ToUpper(kit.Label(se)), widget.KickerFont(th.C(theme.FgFaint)))
 			if full.State != "" { // until its host says, it's no state at all
-				prui.PRBadge(c, x.h, "state", reviewedStatus(full), prReviewHelp)
+				prui.PRBadge(c, x.h, "state", status, prReviewHelp)
 			}
 		})
 		title := full.Request.Title
@@ -452,15 +457,16 @@ func (x *PRReview) itemDetail(c *ui.Ctx, se core.SessionState, f *reviewForm, it
 
 // sent is what the review has posted, and where each comment stands on the host now.
 func (x *PRReview) sent(c *ui.Ctx, se core.SessionState, width float32) {
-	items := sentItems(se)
-	if reviewDraft(se) == nil || len(reviewDraft(se).Sent) == 0 {
+	d := x.draft(se)
+	if len(d.Sent) == 0 {
 		return
 	}
+	items := sentItems(se, d)
 	th := c.Theme()
 	reviewCard(c, "sent", fmt.Sprintf("SENT  %d", len(items)), ui.Flex(1), func(c *ui.Ctx) {
 		c.Row("head", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 			c.Column("sent", ui.Style{W: ui.Flex(1), Gap: 4}, func(c *ui.Ctx) {
-				for i, r := range reviewDraft(se).Sent {
+				for i, r := range d.Sent {
 					widget.AgoLine(c, i, widget.AgoLineOpts{Text: widget.MonoFont(10.5, th.C(theme.FgMuted))},
 						widget.AgoPart{Text: sentWord(r.Verdict)}, widget.AgoPart{Text: words.Counted(r.Comments, "comment")}, widget.AgoPart{At: r.At})
 				}

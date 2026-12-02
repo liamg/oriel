@@ -90,11 +90,12 @@ type viewState struct {
 	lead   func(layout.ViewRef) (render.Color, bool)
 	tip    func(layout.ViewRef) string
 	keep   func(layout.ViewRef) bool
-	edits  []func()                 // changes to the tree, made once it's drawn
-	bodies map[ui.ID]layout.ViewRef // this frame's panes' content nodes
-	focus  *layout.ViewRef          // r.Focus as the last frame left it
-	body   ui.ID                    // the focused view's content node in the last frame
-	held   ui.ID                    // keyboard focus as the last frame left it
+	edits  []func()                              // changes to the tree, made once it's drawn
+	bodies map[ui.ID]layout.ViewRef              // this frame's panes' content nodes
+	focus  *layout.ViewRef                       // r.Focus as the last frame left it
+	body   ui.ID                                 // the focused view's content node in the last frame
+	held   ui.ID                                 // keyboard focus as the last frame left it
+	wins   map[*layout.Float]*widget.WindowState // each floating pane's window, as it's dragged
 }
 
 // dockResize is a dock's edge being dragged.
@@ -158,18 +159,25 @@ func View(c *ui.Ctx, key any, r *layout.Root, panes *Panes, content Content) boo
 						panes.Empty(c)
 						return
 					}
-					changed = node(c, r, st, r.Main, content) || changed
+					c.Row("paired", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
+						c.Column("tree", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
+							changed = node(c, r, st, r.Main, content) || changed
+						})
+						if r.Pair != nil && r.Pair.Shrunk && len(r.Pair.Views) > 0 {
+							pairStrip(c, r, st)
+						}
+					})
 				})
 				changed = dock(c, r, st, layout.Bottom, content) || changed
 			})
 			changed = dock(c, r, st, layout.Right, content) || changed
 		})
+		wins := map[*layout.Float]*widget.WindowState{}
 		for i, f := range r.Floats {
-			c.Column(fk{i}, ui.Style{W: ui.Px(f.Rect.Dx()), H: ui.Px(f.Rect.Dy()), Z: ui.LayerPane + i, Fill: th.C(tDockBg), Stroke: th.C(tFloatEdge),
-				Border: 1, Radius: 8, Clip: true, Float: &ui.Float{Point: &f.Rect.Min}, Role: ui.RoleRegion, Label: "Floating pane"}, func(c *ui.Ctx) {
-				changed = floating(c, r, st, f, content) || changed
-			})
+			wins[f] = st.wins[f]
+			changed = floating(c, r, st, i, f, wins, content) || changed
 		}
+		st.wins = wins
 		if r.DropDown.Open && len(r.DropDown.Leaf.Tabs) > 0 {
 			size := c.Size()
 			c.Column("dropdown", ui.Style{W: ui.Px(size.X), H: ui.Px(r.DropDown.Size), Z: ui.LayerPane + 50, Fill: th.C(tDropDownBg),
@@ -275,18 +283,38 @@ func dock(c *ui.Ctx, r *layout.Root, st *viewState, e layout.Edge, content Conte
 	return changed
 }
 
-// floating draws a floating pane; one popped out of a dock has ⤓ in its corner, to dock it back.
-func floating(c *ui.Ctx, r *layout.Root, st *viewState, f *layout.Float, content Content) bool {
-	changed := leaf(c, r, st, f.Leaf, content, "")
-	if f.From == "" || len(f.Leaf.Tabs) == 0 {
-		return changed
+// floating draws a floating pane as a window, as Ori's is: dragged by its title bar, resized by its edges and corner,
+// and, popped out of a dock, ⤓ in its title bar to dock it back.
+func floating(c *ui.Ctx, r *layout.Root, st *viewState, i int, f *layout.Float, wins map[*layout.Float]*widget.WindowState, content Content) bool {
+	ws := wins[f]
+	if ws == nil {
+		ws = &widget.WindowState{}
+		wins[f] = ws
 	}
-	v := f.Leaf.Tabs[f.Leaf.Active]
-	c.Box("dock", ui.Style{Float: &ui.Float{At: render.Point{X: 1}, Self: render.Point{X: 1}, Offset: render.Point{X: -4, Y: 4}}}, func(c *ui.Ctx) {
-		if widget.IconButton(c, "back", "", widget.IconButtonOpts{Label: "Dock it back", Help: HelpPane, Size: 22, Icon: widget.DockMark}) {
-			st.edits = append(st.edits, func() { _ = r.DockBack(v) })
-		}
+	if !ws.Dragging() {
+		ws.Rect = f.Rect
+	}
+	title := "Floating pane"
+	if len(f.Leaf.Tabs) > 0 {
+		title = tabName(st, f.Leaf.Tabs[f.Leaf.Active])
+	}
+	changed := false
+	res := widget.Window(c, fk{i}, ws, widget.WindowOpts{Title: title, Default: f.Rect, Z: ui.LayerPane + i, Label: "Floating pane", Help: HelpPane,
+		Head: func(c *ui.Ctx) {
+			c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+			if f.From == "" || len(f.Leaf.Tabs) == 0 {
+				return
+			}
+			v := f.Leaf.Tabs[f.Leaf.Active]
+			if widget.IconButton(c, "back", "", widget.IconButtonOpts{Label: "Dock it back", Help: HelpPane, Size: 20, Icon: widget.DockMark}) {
+				st.edits = append(st.edits, func() { _ = r.DockBack(v) })
+			}
+		}}, func(c *ui.Ctx) {
+		changed = leaf(c, r, st, f.Leaf, content, "")
 	})
+	if res.Moved {
+		f.Rect, changed = ws.Rect, true
+	}
 	return changed
 }
 
@@ -308,11 +336,17 @@ func shrunk(c *ui.Ctx, r *layout.Root, st *viewState, e layout.Edge, d *layout.D
 			return
 		}
 		titles := make([]string, len(d.Leaf.Tabs))
+		items := make([]widget.SideStripItem, len(d.Leaf.Tabs))
 		for i, v := range d.Leaf.Tabs {
 			titles[i] = title(v)
 			if st.title != nil {
 				titles[i] = cmp.Or(st.title(v), titles[i])
 			}
+			items[i] = widget.SideStripItem{Title: titles[i]}
+		}
+		if e != layout.Bottom {
+			clicked = widget.SideStrip(c, "open", widget.SideStripOpts{Items: items, Right: e == layout.Right, Label: "Open the dock", Help: HelpPane})
+			return
 		}
 		clicked = widget.Clickable(c, "open", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Pad: ui.PadXY(10, 0), Cross: ui.Center, Label: "Open the dock",
 			Help: HelpPane}, func(c *ui.Ctx) {
@@ -323,6 +357,23 @@ func shrunk(c *ui.Ctx, r *layout.Root, st *viewState, e layout.Edge, d *layout.D
 		st.edits = append(st.edits, func() {
 			r.ShrinkDock(e, false)
 			if v := d.Leaf.Tabs[d.Leaf.Active]; r.Find(v) != nil {
+				r.Focus = &v
+			}
+		})
+	}
+}
+
+// pairStrip is the main view's companion shrunk beside it: a strip reading its views' titles, which opens it again.
+func pairStrip(c *ui.Ctx, r *layout.Root, st *viewState) {
+	items, titles := make([]widget.SideStripItem, len(r.Pair.Views)), make([]string, len(r.Pair.Views))
+	for i, v := range r.Pair.Views {
+		titles[i] = tabName(st, v)
+		items[i] = widget.SideStripItem{Title: titles[i]}
+	}
+	if widget.SideStrip(c, "companion", widget.SideStripOpts{Items: items, Right: true, Label: "Show " + strings.Join(titles, ", "), Help: HelpPane}) {
+		st.edits = append(st.edits, func() {
+			r.UnshrinkPair()
+			if v := r.Pair.Views[0]; r.Find(v) != nil {
 				r.Focus = &v
 			}
 		})
@@ -630,8 +681,11 @@ func tab(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, i int, v layo
 	if tip == "" && adv > tabMaxW {
 		tip = title
 	}
-	// A view kept in its dock has no ✕: the dock's shrink mark puts it away.
-	kept := st.keep != nil && st.keep(v) && r.Find(v) != nil && r.Find(v).Placement == layout.Docked
+	// A view kept in its dock has no ✕: the dock's shrink mark puts it away. Kept beside the main view, its ✕ is a ›
+	// that shrinks it to its side.
+	keeps := st.keep != nil && st.keep(v)
+	kept := keeps && r.Find(v) != nil && r.Find(v).Placement == layout.Docked
+	beside := keeps && !kept && r.InPair(v)
 	if head {
 		s.head = 14 + min(adv, tabMaxW) + 7 + closeSide + 6
 		if led {
@@ -684,12 +738,20 @@ func tab(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, i int, v layo
 			// The ✕ has its own room, so it never covers the title and the tab doesn't change width when it shows:
 			// always on the tab in front, under the pointer on the rest.
 			if !kept {
-				closed = widget.IconButton(c, "x", "✕", widget.IconButtonOpts{Label: "Close " + title, Help: HelpTab, Size: closeSide,
+				glyph, label := "✕", "Close "+title
+				if beside {
+					glyph, label = "›", "Shrink "+title+" to its side"
+				}
+				closed = widget.IconButton(c, "x", glyph, widget.IconButtonOpts{Label: label, Help: HelpTab, Size: closeSide,
 					Hidden: (!on && !in.Inside) || st.drag != nil})
 			}
 		})
 	})
-	if closed {
+	switch {
+	case closed && beside:
+		st.edits = append(st.edits, r.ShrinkPair)
+		return false
+	case closed:
 		st.edits = append(st.edits, func() { r.Close(v) })
 		return false
 	}
@@ -965,8 +1027,9 @@ type Panes struct {
 	// Strip, when set, draws a shrunk dock's strip: a line along the bottom, its views' icons down a side. It answers
 	// a click on it, which opens the dock whole; without it, the strip is the dock's titles.
 	Strip func(c *ui.Ctx, e layout.Edge, views []layout.ViewRef) bool
-	// Keep, when set and true, is a view that stays in its dock (one with a shrunk form of its own, the agent
-	// console's ticker): its tab has no ✕, as the dock's shrink mark puts it away.
+	// Keep, when set and true, is a view that's put away rather than closed (one with a shrunk form of its own, the
+	// agent console's ticker): in its dock its tab has no ✕, as the dock's shrink mark puts it away; as the main view's
+	// companion its ✕ is a › that shrinks it to a strip at its side.
 	Keep func(v layout.ViewRef) bool
 }
 

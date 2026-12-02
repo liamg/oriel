@@ -97,39 +97,39 @@ func instanceRoot(instance string) (root string, head bool) {
 
 // diffState is one diff view's place: the files open, the selection, and what to do next frame.
 type diffState struct {
-	root      string
-	head      bool    // against HEAD (Uncommitted's), not the base (Changed's)
-	width     float32 // the diff's, last frame
-	rightOpen bool    // its side column opened in a diff too narrow to show it by itself
-	open      map[string]bool
-	expand    bool // diff.expanded: a file not yet shown or folded shows
-	sel       diffSel
-	span      diffSpan
-	reveal    bool
-	tries     int  // frames reveal has waited for its target to be built and laid out
-	making    bool // reveal's file was waiting for its diff last frame
-	centre    bool // reveal puts its target in the middle of the view: a jump, not a step
-	focus     bool
-	focused   bool                       // it had keyboard focus when last drawn
-	goLine    int                        // a line of the selected file to select once it's drawn
-	goOld     bool                       // goLine is the old side's
-	order     []diffSel                  // every hunk drawn, in order
-	lines     map[diffSel]int            // lines each hunk has, as drawn
-	bufs      map[string]diffBuf         // the new side of files not open in the editor
-	ids       map[diffSel]ui.ID          // hunks and lines as last drawn
-	hunks     map[string][]diffHunk      // each file's hunks as last drawn
-	before    map[string][]diffHunk      // each file's hunks as last drawn, across frames that draw none: what sel is in
-	drawn     map[string]*diffFile       // each file's diff as last drawn
-	files     []gitx.FileState           // the files listed, as last drawn
-	marks     map[string]map[string]bool // each file's marks as last drawn
-	toRead    map[string]bool            // files marked read (or not) before their diff landed: marked once it does
-	slider    map[string]bool            // image files shown as a slider, not side by side
-	waiting   map[string]time.Time       // files whose diff is being made, since when
-	pan       []diffPan                  // sideways scrolls asked for, for the next frame
-	ctx       map[string]*fileContext    // each file's hidden lines shown
-	rows      map[string]*fileRows       // each file's rows, as last made
-	last      *diffList                  // the files' rows as one list, as last made
-	codeW     float32                    // the width a line's code had last frame
+	root        string
+	head        bool    // against HEAD (Uncommitted's), not the base (Changed's)
+	width       float32 // the diff's, last frame
+	rightShrunk *bool   // its side column shrunk to a strip, or opened, by hand; nil leaves it to the diff's width
+	open        map[string]bool
+	expand      bool // diff.expanded: a file not yet shown or folded shows
+	sel         diffSel
+	span        diffSpan
+	reveal      bool
+	tries       int  // frames reveal has waited for its target to be built and laid out
+	making      bool // reveal's file was waiting for its diff last frame
+	centre      bool // reveal puts its target in the middle of the view: a jump, not a step
+	focus       bool
+	focused     bool                       // it had keyboard focus when last drawn
+	goLine      int                        // a line of the selected file to select once it's drawn
+	goOld       bool                       // goLine is the old side's
+	order       []diffSel                  // every hunk drawn, in order
+	lines       map[diffSel]int            // lines each hunk has, as drawn
+	bufs        map[string]diffBuf         // the new side of files not open in the editor
+	ids         map[diffSel]ui.ID          // hunks and lines as last drawn
+	hunks       map[string][]diffHunk      // each file's hunks as last drawn
+	before      map[string][]diffHunk      // each file's hunks as last drawn, across frames that draw none: what sel is in
+	drawn       map[string]*diffFile       // each file's diff as last drawn
+	files       []gitx.FileState           // the files listed, as last drawn
+	marks       map[string]map[string]bool // each file's marks as last drawn
+	toRead      map[string]bool            // files marked read (or not) before their diff landed: marked once it does
+	slider      map[string]bool            // image files shown as a slider, not side by side
+	waiting     map[string]time.Time       // files whose diff is being made, since when
+	pan         []diffPan                  // sideways scrolls asked for, for the next frame
+	ctx         map[string]*fileContext    // each file's hidden lines shown
+	rows        map[string]*fileRows       // each file's rows, as last made
+	last        *diffList                  // the files' rows as one list, as last made
+	codeW       float32                    // the width a line's code had last frame
 }
 
 // diffSel is a place in the diff: a file, a hunk of it, a line of the hunk (-1 for the hunk as a whole).
@@ -831,6 +831,9 @@ func (v diffView) Title(instance string) string {
 	return "Changes · " + filepath.Base(root)
 }
 func (v diffView) EdgeToEdge() {}
+
+// Shrunk is the diff put away beside what it's the companion of, or in its dock: shrunk, never closed from there.
+func (v diffView) Shrunk(string) uireg.Shrunk { return uireg.Shrunk{Icon: "git"} }
 func (v diffView) ModeLabel(string) (string, string) {
 	return "REVIEW", ""
 }

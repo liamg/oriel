@@ -53,6 +53,12 @@ func (s *Server) user(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) prDetails(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
+	hold := s.holdPRReads
+	s.mu.Unlock()
+	if hold != nil {
+		<-hold
+	}
+	s.mu.Lock()
 	defer s.mu.Unlock()
 	repo, p := s.find(r)
 	if p == nil {

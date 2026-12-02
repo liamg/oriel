@@ -121,34 +121,53 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 			lineKeys(c, st)
 		})
 		if len(right) > 0 {
-			x.rightColumn(c, st)
+			x.rightColumn(c, st, right)
 		}
 	})
 }
 
-// rightColumn is the columns plugins put at the diff's right (a second opinion). In a diff too narrow for them beside
-// the change, it shrinks to a strip along the edge, which opens it; ‹ shrinks it again.
-func (x *Diff) rightColumn(c *ui.Ctx, st *diffState) {
+// rightColumn is the columns plugins put at the diff's right (a second opinion): beside the change, or shrunk to a
+// strip along the edge that reads their titles; as it was left, else shrunk in a diff too narrow for it. › shrinks
+// it, and a click on the strip opens it.
+func (x *Diff) rightColumn(c *ui.Ctx, st *diffState, right []string) {
 	th := c.Theme()
-	narrow := st.width > 0 && st.width < diffRightMin
-	if narrow && !st.rightOpen {
-		c.Column("right", ui.Style{W: ui.Px(28), H: ui.Flex(1), Fill: th.C(tDiffFiles), Pad: ui.PadXY(0, 6), Cross: ui.Center}, func(c *ui.Ctx) {
-			if widget.IconButton(c, "open", "‹", widget.IconButtonOpts{Label: "Show the side column: a second opinion", Help: "files/diff#side", Size: 22}) {
-				st.rightOpen = true
-			}
-		})
+	shrunk := st.width > 0 && st.width < diffRightMin
+	if st.rightShrunk != nil {
+		shrunk = *st.rightShrunk
+	}
+	if shrunk {
+		items, titles := make([]widget.SideStripItem, len(right)), make([]string, len(right))
+		for i, id := range right {
+			titles[i] = x.slotTitle(id, st.root)
+			items[i] = widget.SideStripItem{Title: titles[i]}
+		}
+		if widget.SideStrip(c, "right", widget.SideStripOpts{Items: items, Right: true, Label: "Show " + strings.Join(titles, ", "), Help: "files/diff#side"}) {
+			open := false
+			st.rightShrunk = &open
+		}
 		return
 	}
 	c.Column("right", ui.Style{W: ui.Px(360), H: ui.Flex(1), Fill: th.C(tDiffFiles)}, func(c *ui.Ctx) {
-		if narrow {
-			c.Row("fold", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(6, 4), Main: ui.End}, func(c *ui.Ctx) {
-				if widget.IconButton(c, "shrink", "›", widget.IconButtonOpts{Label: "Shrink the side column", Help: "files/diff#side", Size: 22}) {
-					st.rightOpen = false
-				}
-			})
-		}
+		c.Row("fold", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(6, 2), Main: ui.End}, func(c *ui.Ctx) {
+			if widget.IconButton(c, "shrink", "›", widget.IconButtonOpts{Label: "Shrink the side column", Help: "files/diff#side", Size: 22}) {
+				on := true
+				st.rightShrunk = &on
+			}
+		})
 		x.slots(c, kit.DiffRight, st.root, 360)
 	})
+}
+
+// slotTitle is a slot view's title for root, else its name.
+func (x *Diff) slotTitle(id, root string) string {
+	if v, ok := x.h.ViewByID(id); ok {
+		if t, ok := uireg.As[uireg.Titled](v); ok {
+			if s := t.Title(root); s != "" {
+				return s
+			}
+		}
+	}
+	return id[strings.LastIndex(id, ".")+1:]
 }
 
 // expandAllButton shows every file, or folds them all once every one shows: as zA does.

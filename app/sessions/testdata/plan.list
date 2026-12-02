@@ -46,7 +46,7 @@ text "PLAN" @22,76.6 #ff9b45 JetBrains Mono 10
 clip 66,64.53027 114.578125x16.939453 r 0
   text "pricing-rounding" @66,78.09277 #ece6d8 Inter 14
 pop
-clip 190.57812,64.73 921.3594x16.54 r 0
+clip 190.57812,64.73 1020.4219x16.54 r 0
   text "2 repos" @190.57812,76.96001 #b3ab99 JetBrains Mono 11
   text "ENG-2231" @246.73438,76.96001 #ffd23f JetBrains Mono 11
   text "1 of 4 threads settled" @309.48438,76.96001 #b3ab99 JetBrains Mono 11
@@ -54,12 +54,10 @@ clip 190.57812,64.73 921.3594x16.54 r 0
   rect 573.4531,64.73 73.130005x16.54 fill #ff5f6d12 radius 10 stroke 1 #ff5f6d59
   text "NEEDS YOU" @580.4531,76.420006 #ff5f6d JetBrains Mono 9.5
 pop
-rect 1121.9375,62.740234 43.234375x20.519531 fill #252010 radius 5
-text "Draft" @1128.9375,77.365234 #ffd23f Inter 12
-text "→" @1169.1719,76.6 #4f4a40 JetBrains Mono 10
-text "Start work" @1186.1719,77.365234 #4f4a40 Inter 12
-rect 1261.4844,60 89.0625x26 radius 6 stroke 1 #332f27
-text "Preview diff" @1271.4844,77.365234 #ece6d8 Inter 12
+rect 1221,62.740234 43.234375x20.519531 fill #252010 radius 5
+text "Draft" @1228,77.365234 #ffd23f Inter 12
+text "→" @1268.2344,76.6 #4f4a40 JetBrains Mono 10
+text "Start work" @1285.2344,77.365234 #4f4a40 Inter 12
 rect 1360.5469,69.5 7x7 fill #ff9b45 radius 3.5
 text "3 open" @1375.5469,76.96 #ff9b45 JetBrains Mono 11
 rect 1423.1094,57 126.890625x32 fill #191815 radius 6 stroke 1 #332f27
@@ -137,7 +135,7 @@ clip 0,353.38 299x309.31 r 0
     rect 0,615.69 299x1 fill #24221d
     rect 16,626.69 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
     text "New request" @26,644.05524 #141006 Inter 12
-    text "not anchored to a line" @119.921875,643.29004 #4f4a40 JetBrains Mono 10
+    text "⌘R · not anchored to a line" @119.921875,643.29004 #4f4a40 JetBrains Mono 10
   pop
 pop
 rect 0,662.69 299x1 fill #24221d
