@@ -186,7 +186,11 @@ func blocks(c *ui.Ctx, r paneRow) (ids []ui.ID, reveal []bool) {
 		if d.Kind != uireg.Block || d.Node == nil {
 			continue
 		}
-		ids = append(ids, c.Row(blockKey(r, d, len(ids)), ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: r.x0, T: 4, B: 6, R: 20}}, func(c *ui.Ctx) {
+		k, moves := blockKey(r, d, len(ids)), ""
+		if f, ok := d.Node.(*ui.Func); ok && f.Key != nil {
+			moves = fmt.Sprint(c.ID(), ".", k) // focus in it waits for it through frames its line's out of view
+		}
+		ids = append(ids, c.Row(k, ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: r.x0, T: 4, B: 6, R: 20}, Moves: moves}, func(c *ui.Ctx) {
 			c.Node(d.Node)
 		}))
 		reveal = append(reveal, d.Reveal)

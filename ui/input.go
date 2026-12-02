@@ -143,7 +143,7 @@ type input struct {
 	trail    []ID                     // what held focus before, latest last: focus goes back there when an overlay closes
 	settled  ID                       // focus as the last frame left it
 	blurred  ID                       // what Ctx.Blur took focus from, this frame
-	vanished vanished                 // what lost focus by going, until input or focus moves on
+	away     away                     // focus in a moved node that's gone, until it's back or focus moves on
 	bar      *barDrag                 // a scrollbar thumb being dragged
 	held     render.Mods              // the modifier keys down
 	heldAt   time.Time                // when the set held last changed
@@ -168,6 +168,23 @@ const trailMax = 32
 func (u *UI) settleFocus(prev map[ID]*elem) {
 	in := &u.in
 	u.noteFocus()
+	if in.focus != 0 && !u.alive(in.focus) {
+		if m, ok := movedFrom(prev, in.focus); ok {
+			if st, ok := u.states[in.focus]; ok {
+				m.data = st.data
+			}
+			in.away = m
+		}
+	}
+	if m := in.away; m.name != "" {
+		if to := u.movedTo(m); to != 0 {
+			if m.data != nil {
+				st := u.state(to)
+				st.data, st.seen = m.data, u.frame // its caret and what it held, as it was
+			}
+			in.focus, in.settled, in.away = to, to, away{}
+		}
+	}
 	lost := in.focus != 0 && !u.alive(in.focus)
 	a := in.ask
 	in.ask = focusAsk{}
@@ -200,27 +217,63 @@ func (u *UI) settleFocus(prev map[ID]*elem) {
 	} else {
 		moved = request() || ask()
 	}
-	if v := in.vanished; v.id != 0 && !moved && !lost && in.focus == v.to && in.touched == v.touched && u.alive(v.id) {
-		in.focus = v.id
-	}
-	in.vanished = vanished{}
 	switch {
 	case !moved && lost:
-		gone := in.focus
 		u.restoreFocus()
-		in.vanished = vanished{id: gone, to: in.focus, touched: in.touched}
+		if in.away.name != "" {
+			in.away.to, in.away.touched = in.focus, in.touched
+		}
 	case !moved && in.focus == 0 && in.blurred != 0:
 		in.focus = u.containerDefault(in.blurred)
+	}
+	if m := in.away; m.name != "" && (moved || in.focus != m.to || in.touched != m.touched) {
+		in.away = away{} // the user, or the app, moved focus on meanwhile
 	}
 	in.blurred = 0
 	u.noteFocus()
 }
 
-// vanished is what had focus and went without the user moving it, and where focus went in its place: one that's built
-// again the next frame, before any input (a card left out of one frame as the lines under it moved), takes focus back.
-type vanished struct {
-	id, to  ID
+// away is where focus was in a node that moves (Style.Moves) and went: its name and the keys from it down, and
+// where focus went meanwhile. Until focus moves on from there, or a key or click comes, it goes back once the node's
+// built again, wherever it is.
+type away struct {
+	name    string
+	keys    []any // from the moved node down to what had focus
+	data    any   // what had focus's widget state (State)
+	to      ID
 	touched int
+}
+
+// movedFrom is gone's place in a node that moves, from the last frame's tree; ok is false outside one.
+func movedFrom(prev map[ID]*elem, gone ID) (away, bool) {
+	var keys []any
+	e := prev[gone]
+	for ; e != nil && e.style.Moves == ""; e = e.parent {
+		keys = append(keys, e.key)
+	}
+	if e == nil {
+		return away{}, false
+	}
+	slices.Reverse(keys)
+	return away{name: e.style.Moves, keys: keys}, true
+}
+
+// movedTo is what m names in this frame's tree, or 0 while it isn't built.
+func (u *UI) movedTo(m away) ID {
+	for _, n := range u.byID {
+		if n.style.Moves != m.name {
+			continue
+		}
+		id := n.id
+		for _, k := range m.keys {
+			id = childID(id, k)
+		}
+		if u.alive(id) {
+			return id
+		}
+		return 0
+	}
+	return 0
 }
 
 // containerDefault is where focus goes when from gives it up: the default target of the nearest container of it, but

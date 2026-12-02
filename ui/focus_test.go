@@ -343,38 +343,66 @@ func TestAReopenedNodeTakesFocusAgain(t *testing.T) {
 	}
 }
 
-// What had focus and is left out of one frame, then built again the next before any input, takes focus back from the
-// default it fell to; gone longer, or with a click between, it doesn't.
-func TestFocusComesBackToWhatReturns(t *testing.T) {
-	s := newFocusScene()
-	s.click(s.first)
-	s.firstGone = true
-	s.frame()
-	if f := s.u.Focused(); f != s.second {
-		t.Fatalf("focus = %v while the first is gone, want the default %v", f, s.second)
+// A field in a card that moves (Style.Moves) to another row keeps focus there, rather than focus going to the list's
+// default as it would for one that's gone.
+func TestFocusFollowsAMovedCard(t *testing.T) {
+	u := newUI()
+	row, field := 0, ID(0)
+	frame := func() {
+		paintOps(u, render.Point{X: 400, Y: 300}, func(c *Ctx) {
+			c.Column("list", Style{W: Px(300), H: Px(300), Focusable: true, DefaultFocus: true}, func(c *Ctx) {
+				for i := range 3 {
+					c.Row(i, Style{W: Flex(1)}, func(c *Ctx) {
+						if i == row {
+							c.Box("card", Style{W: Flex(1), Moves: "thread.1"}, func(c *Ctx) {
+								field = c.Box("field", Style{W: Px(100), H: Px(20), Focusable: true}, nil)
+							})
+						}
+					})
+				}
+			})
+		})
 	}
-	s.firstGone = false
-	s.frame()
-	if f := s.u.Focused(); f != s.first {
-		t.Errorf("focus = %v once the first is back, want it %v", f, s.first)
+	frame()
+	r := u.byID[field].rect()
+	p := render.Point{X: (r.Min.X + r.Max.X) / 2, Y: (r.Min.Y + r.Max.Y) / 2}
+	u.Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: p})
+	u.Pointer(render.PointerEvent{Kind: render.PointerPress, Pos: p, Buttons: render.ButtonPrimary})
+	frame()
+	u.Pointer(render.PointerEvent{Kind: render.PointerRelease, Pos: p, Buttons: render.ButtonPrimary})
+	frame()
+	if u.Focused() != field {
+		t.Fatalf("focus = %v, want the clicked field %v", u.Focused(), field)
+	}
+	row = 2
+	frame()
+	if f := u.Focused(); f != field {
+		t.Errorf("focus = %v after the card moved, want its field %v", f, field)
 	}
 
-	s.firstGone = true
-	s.frame()
-	s.frame()
-	s.firstGone = false
-	s.frame()
-	if f := s.u.Focused(); f != s.second {
-		t.Errorf("focus = %v once the first is back two frames on, want it kept %v", f, s.second)
+	// Left out of a few frames as it moves, it takes focus back once it's built again.
+	row = -1
+	frame()
+	frame()
+	row = 1
+	frame()
+	if f := u.Focused(); f != field {
+		t.Errorf("focus = %v once the card was back, want its field %v", f, field)
 	}
 
-	s.click(s.first)
-	s.firstGone = true
-	s.frame()
-	s.click(s.second)
-	s.firstGone = false
-	s.frame()
-	if f := s.u.Focused(); f != s.second {
-		t.Errorf("focus = %v after a click on the second, want it kept %v", f, s.second)
+	// A click while it's away puts focus where it went: the card coming back doesn't take it.
+	row = -1
+	frame()
+	lr := u.byID[u.Focused()].rect()
+	q := render.Point{X: lr.Min.X + 5, Y: lr.Max.Y - 5}
+	u.Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: q})
+	u.Pointer(render.PointerEvent{Kind: render.PointerPress, Pos: q, Buttons: render.ButtonPrimary})
+	frame()
+	u.Pointer(render.PointerEvent{Kind: render.PointerRelease, Pos: q, Buttons: render.ButtonPrimary})
+	frame()
+	row = 0
+	frame()
+	if f := u.Focused(); f == field {
+		t.Error("the card took focus back after a click elsewhere")
 	}
 }

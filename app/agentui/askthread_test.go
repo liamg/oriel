@@ -246,6 +246,78 @@ func TestAnInlineAnswerOutlastsTheFileChanging(t *testing.T) {
 	}
 }
 
+// An answer typed in the thread's card in the session's Changes, the file open in the editor too, keeps focus as the
+// file changes on disk and the card follows its line to the line's new row.
+func TestAnAnswerInTheChangesOutlastsTheFileChanging(t *testing.T) {
+	r, a, _ := apptest.AgentWindow(t)
+	path := filepath.Join(projectDir(t, r), "round.go")
+	write := func(s string) {
+		if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("package pricing\n\nfunc roundHalfEven() {\n\tfloor := scaled.Floor()\n}\n")
+	r.Run("request.comment", registry.Args{"file": "round.go", "line": 4, "body": "Floor goes the wrong way."})
+	a.WaitSent(t)
+	th := threadWith(t, r, "Floor goes the wrong way.")
+	got := askIn(context.Background(), a, th.ID, "Which way should it go?", "up", "down")
+	asked(r, 1)
+	r.Run("editor.open", registry.Args{"path": path})
+	var field *render.AccessNode
+	r.WaitAccess("the answer field in the Changes", func(r *apptest.Window) bool {
+		field = accessUnder(r.Win.Access(), "Changes", "Your own answer")
+		return field != nil
+	})
+	r.Click(apptest.Centre(field.Bounds))
+	r.WaitAccess("the Changes' answer field focused", func(r *apptest.Window) bool {
+		n := accessUnder(r.Win.Access(), "Changes", "Your own answer")
+		return n != nil && n.Focused
+	})
+	r.TypeText("half to even")
+	r.WaitText("half to even")
+
+	write("package pricing\n\nimport \"math\"\n\nfunc roundHalfEven() {\n\tfloor := math.Floor(scaled)\n}\n")
+	r.WaitText(`"math"`)
+	r.Drain()
+	r.WaitFocused("Your own answer")
+	r.TypeText(", for negatives too")
+	r.TypeKeys("<CR>")
+	if out := apptest.Recv(t, "the ask tool's answer", got); !strings.Contains(out, "Which way should it go? → half to even, for negatives too") {
+		t.Errorf("the agent was answered %q", out)
+	}
+}
+
+// accessUnder is the first node named label inside a node named within, or nil.
+func accessUnder(n *render.AccessNode, within, label string) *render.AccessNode {
+	if n == nil {
+		return nil
+	}
+	if n.Name == within {
+		if f := accessNamed(n, label); f != nil {
+			return f
+		}
+	}
+	for _, k := range n.Children {
+		if f := accessUnder(k, within, label); f != nil {
+			return f
+		}
+	}
+	return nil
+}
+
+// accessNamed is the first node at or under n named label, or nil.
+func accessNamed(n *render.AccessNode, label string) *render.AccessNode {
+	if n.Name == label {
+		return n
+	}
+	for _, k := range n.Children {
+		if f := accessNamed(k, label); f != nil {
+			return f
+		}
+	}
+	return nil
+}
+
 // Several questions wait in one thread at once, each with its options. One answered elsewhere (the console's or the
 // inbox's card, through ask.answer) leaves the thread; the other is still answered there.
 func TestSeveralQuestionsWaitInAThread(t *testing.T) {

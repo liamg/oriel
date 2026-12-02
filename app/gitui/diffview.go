@@ -455,25 +455,25 @@ func (x *Diff) row(c *ui.Ctx, st *diffState, f gitx.FileState, fr *fileRows, r d
 		if fr.pairs == nil {
 			x.unifiedRow(c, st, at, r.line, h)
 			if l := h.Lines[r.line]; l.New > 0 {
-				reveal = lineBlocks(c, dec, "new", l.New, false)
+				reveal = lineBlocks(c, st, dec, "new", l.New, false)
 			} else if l.Op == '-' {
-				reveal = lineBlocks(c, dec, "old", l.Old, true)
+				reveal = lineBlocks(c, st, dec, "old", l.Old, true)
 			}
 			return reveal
 		}
 		p := fr.pairs[r.hunk][r.line]
 		x.splitRow(c, st, at, r.line, p, h)
 		if p[1] >= 0 {
-			reveal = lineBlocks(c, dec, "new", h.Lines[p[1]].New, false)
+			reveal = lineBlocks(c, st, dec, "new", h.Lines[p[1]].New, false)
 		}
 		if p[0] >= 0 && h.Lines[p[0]].Op == '-' {
-			reveal = append(reveal, lineBlocks(c, dec, "old", h.Lines[p[0]].Old, true)...)
+			reveal = append(reveal, lineBlocks(c, st, dec, "old", h.Lines[p[0]].Old, true)...)
 		}
 	case rowContext:
 		k := r.line
 		l := gitx.DiffLine{Op: ' ', Text: fr.d.lines[k-1], New: k, Old: k + fr.gaps[r.gap].delta}
 		x.contextRow(c, st, f.Path, l, x.hiddenLine(fr.d, f.Path, k, r.lo, r.hi), layout)
-		reveal = lineBlocks(c, x.decorOf(c, st, f.Path, fr.d, decor), "new", k, false)
+		reveal = lineBlocks(c, st, x.decorOf(c, st, f.Path, fr.d, decor), "new", k, false)
 	case rowExpander:
 		x.expander(c, fr.fc, fr.gaps[r.gap], r.lo, r.hi)
 	}
@@ -613,17 +613,19 @@ func (x *Diff) hunkHead(c *ui.Ctx, st *diffState, file string, i int, h diffHunk
 
 // lineBlocks draws the Block decorations of line (from 1) under it, the old file's line when old, and returns those
 // that asked to be brought into view.
-func lineBlocks(c *ui.Ctx, decor map[int][]uireg.Decoration, key any, line int, old bool) (reveal []ui.ID) {
+func lineBlocks(c *ui.Ctx, st *diffState, decor map[int][]uireg.Decoration, key any, line int, old bool) (reveal []ui.ID) {
 	for _, d := range decor[line-1] {
 		if d.Kind != uireg.Block || d.Node == nil || line <= 0 || d.Old != old {
 			continue
 		}
-		k := fmt.Sprint(key, ".", d.Priority)
+		k, moves := fmt.Sprint(key, ".", d.Priority), ""
 		if f, ok := d.Node.(*ui.Func); ok && f.Key != nil {
+			// Keyed, it's the same block from row to row as its line moves: what has focus in it keeps it.
 			k = fmt.Sprint(f.Key)
+			moves = fmt.Sprintf("diff.%p.%s", st, k)
 		}
 		id := c.Next(k)
-		c.Box(k, ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 62, R: 14, T: 8, B: 10}}, func(c *ui.Ctx) {
+		c.Box(k, ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 62, R: 14, T: 8, B: 10}, Moves: moves}, func(c *ui.Ctx) {
 			if f, ok := d.Node.(*ui.Func); ok {
 				f.Fn(c)
 				return
