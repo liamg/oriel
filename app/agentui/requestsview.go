@@ -208,30 +208,14 @@ func (x *Requests) requestView(c *ui.Ctx, vc uireg.ViewCtx) {
 				}
 				c.Column("left", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 					// Its keys are the list's: j, k, o, R. A request's reply field takes focus first.
-					widget.Scrolled(c, "convo", &st.convo, ui.Style{W: ui.Flex(1), H: ui.Flex(1), Focusable: true, DefaultFocus: !has, KeyMode: RequestsKeyMode, Role: ui.RoleList,
-						Label: "Conversation"}, ui.Style{Pad: ui.Insets{T: 20, B: 20}, Gap: 20, Cross: ui.Center}, func(c *ui.Ctx, block func(string) ui.ID) {
-						if !has {
+					if !has {
+						widget.Scrolled(c, "convo", &st.convo, ui.Style{W: ui.Flex(1), H: ui.Flex(1), Focusable: true, DefaultFocus: true, KeyMode: RequestsKeyMode, Role: ui.RoleList,
+							Label: "Conversation"}, ui.Style{Pad: ui.Insets{T: 20, B: 20}, Gap: 20, Cross: ui.Center}, func(c *ui.Ctx, _ func(string) ui.ID) {
 							x.newRequestNote(c, st, width)
-							return
-						}
-						if t.Anchor != nil {
-							x.anchorCard(c, se, t, width)
-						}
-						for _, cm := range t.Comments {
-							block(cm.ID)
-							x.comment(c, se, t, cm, width)
-						}
-						if t.Busy {
-							workingLine(c, "working", se, ui.Px(width))
-						}
-						if has {
-							// Under the comments' text, past their avatars, as wide as it.
-							c.Column("feet", ui.Style{W: ui.Px(width), Pad: ui.Insets{L: commentIndent}, Gap: 8}, func(c *ui.Ctx) {
-								uireg.DrawThreadFeet(x.h, c, string(se.ID), string(t.ID), uireg.ThreadInRequest, width-commentIndent)
-							})
-						}
-						startingCard(c, "starting", se, width)
-					})
+						})
+					} else {
+						x.conversation(c, se, st, t, width)
+					}
 					widget.Rule(c, "rule")
 					c.Row("composerwrap", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(0, 14), Main: ui.Center}, func(c *ui.Ctx) {
 						x.composer(c, se, st, has, width)
@@ -239,6 +223,37 @@ func (x *Requests) requestView(c *ui.Ctx, vc uireg.ViewCtx) {
 				})
 				widget.VRule(c, "edge")
 				x.requestSide(c, se, st, t, has)
+			})
+		})
+}
+
+// conversation is a request's comments and what follows them, built only where they're in view: a long thread
+// costs what its screenful does.
+func (x *Requests) conversation(c *ui.Ctx, se core.SessionState, st *requestsState, t core.Thread, width float32) {
+	l := st.blocks.of(t, se.Agent.Starting != nil)
+	bs := l.blocks
+	c.Items("convo", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Focusable: true, KeyMode: RequestsKeyMode, Role: ui.RoleList, Label: "Conversation"}, len(bs),
+		ui.ItemsOpts{Estimate: 80, Reveal: -1, End: st.convo.Follow, Key: func(i int) any { return bs[i].key }}, func(c *ui.Ctx, i int) {
+			pad := ui.Insets{B: 20}
+			if i == 0 {
+				pad.T = 20
+			}
+			c.Column("block", ui.Style{W: ui.Flex(1), Pad: pad, Cross: ui.Center}, func(c *ui.Ctx) {
+				switch b := bs[i]; b.kind {
+				case convoAnchor:
+					x.anchorCard(c, se, t, width)
+				case convoComment:
+					x.comment(c, se, t, t.Comments[b.at], l.facts[b.at], l.lastAgent, width)
+				case convoWorking:
+					workingLine(c, "working", se, ui.Px(width))
+				case convoFeet:
+					// Under the comments' text, past their avatars, as wide as it.
+					c.Column("feet", ui.Style{W: ui.Px(width), Pad: ui.Insets{L: commentIndent}, Gap: 8}, func(c *ui.Ctx) {
+						uireg.DrawThreadFeet(x.h, c, string(se.ID), string(t.ID), uireg.ThreadInRequest, width-commentIndent)
+					})
+				case convoStarting:
+					startingCard(c, "starting", se, width)
+				}
 			})
 		})
 }
@@ -369,7 +384,7 @@ func (x *Requests) anchorCard(c *ui.Ctx, se core.SessionState, t core.Thread, wi
 // commentIndent is how far a comment's text sits in from its row: past its avatar and the gap after it.
 const commentIndent = 28 + 14
 
-func (x *Requests) comment(c *ui.Ctx, se core.SessionState, t core.Thread, cm core.Comment, width float32) {
+func (x *Requests) comment(c *ui.Ctx, se core.SessionState, t core.Thread, cm core.Comment, facts commentFacts, lastAgent string, width float32) {
 	th := c.Theme()
 	src, sourced := uireg.ThreadSourceFor(x.h, t.Origin)
 	// Interactive, so the pointer over it is seen: its ⋯ shows then.
@@ -400,7 +415,7 @@ func (x *Requests) comment(c *ui.Ctx, se core.SessionState, t core.Thread, cm co
 				}
 				askedChip(c, cm)
 				// A progress note is "working on it" only while it's the agent's last word on an open request.
-				if cm.Progress && t.Open() && lastAgentComment(t) == cm.ID {
+				if cm.Progress && t.Open() && lastAgent == cm.ID {
 					widget.Chip(c, "progress", "working on it", th.C(theme.StatusWorking), "agent/requests#request")
 				}
 				if cm.Author == core.AuthorYou && !cm.Delivered && !cm.Btw && se.Agent.Provider != "" {
@@ -415,10 +430,9 @@ func (x *Requests) comment(c *ui.Ctx, se core.SessionState, t core.Thread, cm co
 			if sourced && src.Comment != nil {
 				src.Comment(c, string(se.ID), string(t.ID), cm.ID, inner)
 			}
-			x.fileCards(c, cm.Body)
-			shown := localImages(cm.Body)
+			x.fileCards(c, facts.files)
 			for i, img := range cm.Images {
-				if slices.Contains(shown, img) {
+				if slices.Contains(facts.images, img) {
 					continue
 				}
 				c.Row(fmt.Sprint("img", i), ui.Style{Pad: ui.PadXY(10, 6), Gap: 8, Radius: 6, Stroke: th.C(tBlockLine), Border: 1, Cross: ui.Center},

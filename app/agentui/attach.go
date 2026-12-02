@@ -116,9 +116,9 @@ func localFiles(md string) []localFile {
 }
 
 // fileCards are a message's attached files, each a card: click it to open the file in a tab, or save a copy.
-func (x *Requests) fileCards(c *ui.Ctx, md string) {
+func (x *Requests) fileCards(c *ui.Ctx, files []localFile) {
 	th := c.Theme()
-	for i, f := range localFiles(md) {
+	for i, f := range files {
 		fi, st := kit.ReadsIn(c).Stat(f.path)
 		size := ""
 		switch {
