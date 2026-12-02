@@ -228,7 +228,7 @@ func TestRaisePRAfterAMergeStartsAFreshBranch(t *testing.T) {
 	pr := hub.AddPR("acme/search-api", gh.PR{Title: "feat: one", Head: branch, Base: "main", State: "closed", Merged: true, SHA: head})
 	s.Run("ship.refresh", nil)
 	shipSettle(s, t, "the merged PR", func() bool { sh, _ := x.ShipOf(se.ID, "search-api"); return sh.PR != nil && sh.PR.Merged })
-	if got := nextOn(s, "search-api"); got != "" {
+	if got := nextFor(s, se, "search-api"); got != "" {
 		t.Errorf("search-api offers %q with nothing new since its PR merged", got)
 	}
 
@@ -236,8 +236,8 @@ func TestRaisePRAfterAMergeStartsAFreshBranch(t *testing.T) {
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-qm", "feat: two")
 	s.Run("ship.refresh", nil)
-	shipSettle(s, t, "Raise PR… on its node", func() bool { return nextOn(s, "search-api") == "Raise PR…" })
-	s.ClickOn("Raise PR…")
+	shipSettle(s, t, "Raise PR… next", func() bool { return nextFor(s, se, "search-api") == "Raise PR…" })
+	pickNext(s, t, "search-api", "Raise PR…")
 	shipSettle(s, t, "a fresh branch, and its Raise PR tab", func() bool {
 		sh, _ := x.ShipOf(se.ID, "search-api")
 		return sh.Branch != branch && sh.PR == nil && sh.Commits == 1 && s.Has("RAISE PR")

@@ -96,10 +96,6 @@ func (x *Navigator) repoNode(c *ui.Ctx, w kit.WindowProjects, p core.Project, i 
 			x.clickRepo(w, p, open)
 		}
 		next, ok := uireg.RepoNext(x.h, p.Name, p.Dir)
-		if ok && !p.ReadOnly && widget.Button(c, "next", next.Label, widget.ButtonOpts{Ghost: true, Disabled: !x.h.Available(next.Command, next.Args),
-			Help: navHelp + "#repos"}) {
-			kit.RunOrNotify(x.h, "navigator", next.Command, next.Args)
-		}
 		x.repoMenu(c, p, next, ok && !p.ReadOnly)
 	})
 }

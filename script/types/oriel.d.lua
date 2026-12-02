@@ -405,7 +405,7 @@ function oriel.regex.replace(pat, s, repl, flags) end
 ---@class oriel.repo
 oriel.repo = {}
 
---- Add to each repo's node in the navigator: { name, order (50 by default), parts = fn(project, dir), next = fn(project, dir) }. parts returns a list of { text, style, dot } for its state line, after its branch and changes: style a theme token (the line's own when none), dot a dot before it in that colour, as a CI result has. next returns the repo's next step, { label, command, args }, a button on its node (the first line's by order wins), or nil for none; its command must be one the plugin could run itself with oriel.run. Both run as the navigator draws, so answer from what you have.
+--- Add to each repo's node in the navigator: { name, order (50 by default), parts = fn(project, dir), next = fn(project, dir) }. parts returns a list of { text, style, dot } for its state line, after its branch and changes: style a theme token (the line's own when none), dot a dot before it in that colour, as a CI result has. next returns the repo's next step, { label, command, args }, the first entry in its node's ⋯ (the first line's by order wins), or nil for none; its command must be one the plugin could run itself with oriel.run. Both run as the navigator draws, so answer from what you have.
 ---@param spec table
 function oriel.repo.line(spec) end
 

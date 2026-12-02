@@ -563,7 +563,7 @@ func (x *Ship) projectState(project, _ string) []uireg.StatePart {
 	return out
 }
 
-// repoNext is a project's next step on its way to a merged PR, a button on its node in the navigator: Commit… opens
+// repoNext is a project's next step on its way to a merged PR, first in its node's ⋯ in the navigator: Commit… opens
 // the Git tool on it, Raise PR… its PR tab (raiseStep), and Push sends its open PR what origin hasn't got.
 func (x *Ship) repoNext(project, _ string) (uireg.RepoStep, bool) {
 	se, ok := x.h.Session(x.focused())
