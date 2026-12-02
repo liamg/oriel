@@ -166,7 +166,8 @@ func (x *Needs) face(c *ui.Ctx, it uireg.NeedsItem, p uireg.ItemPlace) {
 	switch {
 	case p.UnderRow && it.Detail != "": // its row says what it is and whose: the card leads with what it says
 		o.Title, o.Detail = it.Detail, ""
-	case p.UnderRow:
+	case p.UnderRow: // nor does it repeat the row's title
+		o.Label, o.Title = it.Title, ""
 	case (p.Over || p.Listed) && o.Kicker == "" && it.Session != "":
 		if s, ok := x.h.State().Session(core.SessionID(it.Session)); ok {
 			o.Kicker = s.Name() + " · " + strings.ReplaceAll(it.Type, "-", " ")
@@ -198,7 +199,11 @@ func (x *Needs) face(c *ui.Ctx, it uireg.NeedsItem, p uireg.ItemPlace) {
 	if res.Action < 0 {
 		return
 	}
-	a := it.Actions[res.Action]
+	x.runAction(it.Actions[res.Action])
+}
+
+// runAction runs an item's action: its Run, else its command.
+func (x *Needs) runAction(a uireg.NeedsAction) {
 	if a.Run != nil {
 		registry.IgnorePanic(a.Run)
 		return
@@ -206,6 +211,17 @@ func (x *Needs) face(c *ui.Ctx, it uireg.NeedsItem, p uireg.ItemPlace) {
 	if a.Command != "" {
 		kit.RunOrNotify(x.h, "agentui", a.Command, a.Args)
 	}
+}
+
+// actionButtons are an item's actions as buttons in a line, the primary one filled.
+func (x *Needs) actionButtons(c *ui.Ctx, it uireg.NeedsItem) {
+	c.Row("actions", ui.Style{Gap: 6, Cross: ui.Center}, func(c *ui.Ctx) {
+		for i, a := range it.Actions {
+			if widget.Button(c, i, a.Label, widget.ButtonOpts{Primary: a.Primary, Help: needsHelp + "#items"}) {
+				x.runAction(a)
+			}
+		}
+	})
 }
 
 // promptFace is a Prompt item with no Draw of its own as a prompt: its detail and code as the prompt's detail, its

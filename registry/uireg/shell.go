@@ -184,7 +184,9 @@ type Indicator struct {
 	On          []string // core event names that build it again: "MachineChanged"
 	Build       func(ctx registry.Ctx) (ui.Node, error)
 	Global      bool // it doesn't need a session: a Global frame (Home) draws it too
-	Source      string
+	// Shown says whether it's drawn now: a panel with nothing to show leaves its slot. Nil is always.
+	Shown  func() bool
+	Source string
 }
 
 // The slots indicators go in.
@@ -197,7 +199,7 @@ const (
 	SlotHUDToday    = "hud.today"  // under the HUD's Today panel: a plugin's lines
 	SlotNeedsFoot   = "needs.foot" // the queue's foot: agentbus's presence
 	// Home › Now's panels, each with its Title: across the top while no session is open (the start box), down its
-	// main column while some are (what needs you, your sessions), and beside that (reviews and tickets, today).
+	// main column (what needs you, your sessions), and beside that (tickets, today).
 	SlotNowStart = "home.now.start"
 	SlotNowMain  = "home.now"
 	SlotNowSide  = "home.now.side"
@@ -207,7 +209,14 @@ const (
 func Indicators(r registry.Contributions, slot string) []Indicator {
 	var out []Indicator
 	for _, i := range registry.ContributionsOf[Indicator](r) {
-		if i.Slot == slot {
+		if i.Slot != slot {
+			continue
+		}
+		shown := true
+		if i.Shown != nil {
+			registry.IgnorePanic(func() { shown = i.Shown() })
+		}
+		if shown {
 			out = append(out, i)
 		}
 	}

@@ -12,7 +12,8 @@ source's. The violet pill beside it in Home's column is how many are waiting on 
 
 ## On Home › Now {#home}
 
-Now lists the oldest asks waiting on you, each with **Review** to start it; a click on one opens it here.
+Now's **Needs you** lists each ask waiting on you as a row, with **Start review** and **Start in background** on it; a
+click on the row opens it here.
 
 ## The section {#page}
 

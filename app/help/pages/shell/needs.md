@@ -66,8 +66,9 @@ down to it.
 
 ## On Home {#home}
 
-Home › Now lists the queue too, oldest first, as the queue's rows: a click on one goes where it's answered, and what
-can be answered in place is open under its row. The snoozed fold at its foot.
+Home › Now lists the queue too, oldest first, as the queue's rows: a click on one goes where it's answered. An item
+with only buttons has them on its row; one with more to say (a question's text, a diff) has it open under its row,
+without its title again. The snoozed fold at its foot.
 
 ## The queue's foot {#foot}
 

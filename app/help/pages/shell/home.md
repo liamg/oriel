@@ -19,10 +19,10 @@ title bar: Home, or a session.
 
 Now is where Home opens. While sessions are open it's **Needs you** (the queue, each item open to answer in place) and
 **Your sessions** (a card each: what it's doing and what's waiting in it; a click brings it to the front), beside the
-**reviews** and **tickets** waiting on you and **today**'s figures. Its head has the start actions, with their keys.
+**tickets** assigned to you and **today**'s figures. Review requests are in Needs you, each once. Its head has the start actions, with their keys.
 
-With no session open, the **start box** takes the top, over what's waiting and **Pick up where you left off**: the
-sessions with no tab open and the directories opened lately (`⏎` opens one, `⌫` forgets a directory).
+With no session open, the **start box** takes the top, over **Needs you**, then what's waiting and **Pick up where you
+left off**: the sessions with no tab open and the directories opened lately (`⏎` opens one, `⌫` forgets a directory).
 
 Plugins add panels of their own to Now, as to the HUD: an indicator in the `home.now` slot (the main column),
 `home.now.side` (beside it) or `home.now.start` (across the top while no session is open).

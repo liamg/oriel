@@ -437,6 +437,28 @@ func TestReviewsIsAHomeSection(t *testing.T) {
 	}
 }
 
+// Home › Now lists each review waiting on you once: a row in Needs you with its buttons on it, no card under it saying
+// it again, and no second list beside it.
+func TestHomeNowListsAReviewOnce(t *testing.T) {
+	s, _, _, _ := reviewScene(t)
+	s.Run("home.open", registry.Args{"section": "now"})
+	const title = "Rate-limit the search endpoint per API key"
+	s.Until("the review in Needs you", func() bool { return strings.Contains(s.Text(), title) })
+	s.Frame()
+	text := s.Text()
+	if n := strings.Count(text, title); n != 1 {
+		t.Errorf("Now shows %q %d times, want once:\n%s", title, n, text)
+	}
+	if strings.Contains(text, "Reviews waiting on you") || strings.Contains(strings.ToUpper(text), "REVIEWS WAITING ON YOU") {
+		t.Errorf("Now lists the reviews a second time beside Needs you:\n%s", text)
+	}
+	row := s.Node(title)
+	start := s.Node("Start review")
+	if start.Bounds.Min.Y > row.Bounds.Max.Y || start.Bounds.Max.Y < row.Bounds.Min.Y {
+		t.Errorf("Start review at %v isn't on its row at %v", start.Bounds, row.Bounds)
+	}
+}
+
 // The assistant's review_requests reads every source, with each request's state and the team asked.
 func TestReviewRequestsForTheAssistant(t *testing.T) {
 	s, _, _, _ := reviewScene(t)

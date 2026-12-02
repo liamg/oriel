@@ -51,6 +51,7 @@ func (s *start) now(c *ui.Ctx, h plugin.Host, panels bool) {
 		}
 		if !open {
 			s.slot(c, h, uireg.SlotNowStart, ui.Flex(1))
+			s.slot(c, h, uireg.SlotNowMain, ui.Flex(1))
 			s.waiting(c, h, len(actions), recent, w < nowNarrow)
 			return
 		}

@@ -30,7 +30,8 @@ const cardW = 264
 // nowSessions is Home › Now's Your sessions: a card for each session with a tab open, in the tabs' order.
 func nowSessions(h plugin.Host) uireg.Indicator {
 	return uireg.Indicator{Name: "now.sessions", Slot: uireg.SlotNowMain, Order: 20, Title: "Your sessions", Help: "shell/home#sessions",
-		Note: func() string { return fmt.Sprint(len(openTabs(h.State()))) },
+		Note:  func() string { return fmt.Sprint(len(openTabs(h.State()))) },
+		Shown: func() bool { return len(openTabs(h.State())) > 0 }, // none open, the start box stands for it
 		Build: func(registry.Ctx) (ui.Node, error) {
 			return &ui.Func{Key: "sessions-now", Fn: func(c *ui.Ctx) { sessionCards(c, h) }}, nil
 		}}

@@ -412,7 +412,8 @@ func TestLuaNeedsItems(t *testing.T) {
 	s.Node("2 need you")
 	s.Run("needs.open", nil)
 	s.Until("both in the queue", func() bool { return len(queueRows(s)) == 2 })
-	s.ClickNode("Deploy api to prod?")
+	s.ClickTop("Deploy api to prod?") // the queue's row, over Home's
+	s.Frame()
 	s.Until("its card open", func() bool { return s.Has("DEPLOYS · APPROVAL", "1:30") })
 	s.ClickTop("Approve")
 	if len(deployed) != 1 || deployed[0] != "prod" {

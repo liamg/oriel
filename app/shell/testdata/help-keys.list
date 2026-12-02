@@ -172,25 +172,22 @@ clip 233,50 1367x924 r 0
   text "Open Directory" @1111.735,91.54712 #ece6d8 Inter 12.5
   rect 1213.2194,77.74 33.78125x18.519997 fill #121210 radius 4 stroke 1 #332f27
   text "⇧⌘O" @1220.2194,90.96 #b3ab99 JetBrains Mono 11
-  rect 261,120 427.66663x54.05954 fill #0c0c0b radius 8 stroke 1 #24221d
-  text "REVIEWS WAITING ON YOU" @273,138.69 #b3ab99 JetBrains Mono 9.5
-  text "No review waiting on you." @273,161.165 #7c7566 Inter 12
-  rect 702.6666,120 427.66663x54.05954 fill #0c0c0b radius 8 stroke 1 #24221d
-  text "TICKETS ASSIGNED" @714.6666,138.69 #b3ab99 JetBrains Mono 9.5
-  text "No ticket assigned to you." @714.6666,161.165 #7c7566 Inter 12
-  rect 1144.3333,120 427.66663x122.31999 fill #0c0c0b radius 8 stroke 1 #24221d
-  text "TODAY" @1156.3333,139.02 #b3ab99 JetBrains Mono 9.5
-  text "since 00:00" @1202.9833,139.2 #4f4a40 JetBrains Mono 10
-  text "TOKENS" @1156.3333,159.89 #7c7566 JetBrains Mono 9.5
-  text "0" @1156.3333,185.41998 #ece6d8 Space Grotesk 20
-  text "COST" @1294.2222,159.89 #7c7566 JetBrains Mono 9.5
-  text "$0" @1294.2222,185.41998 #ece6d8 Space Grotesk 20
-  text ".00" @1322.3315,187.95999 #7c7566 JetBrains Mono 11
-  text "CACHE" @1432.1111,159.89 #7c7566 JetBrains Mono 9.5
-  text "0" @1432.1111,185.41998 #ece6d8 Space Grotesk 20
-  text "%" @1448.0173,187.95999 #7c7566 JetBrains Mono 11
-  text "THREADS" @1156.3333,200.95 #7c7566 JetBrains Mono 9.5
-  text "0" @1156.3333,226.47998 #ece6d8 Space Grotesk 20
+  rect 261,120 648.5x54.05954 fill #0c0c0b radius 8 stroke 1 #24221d
+  text "TICKETS ASSIGNED" @273,138.69 #b3ab99 JetBrains Mono 9.5
+  text "No ticket assigned to you." @273,161.165 #7c7566 Inter 12
+  rect 923.5,120 648.5x122.31999 fill #0c0c0b radius 8 stroke 1 #24221d
+  text "TODAY" @935.5,139.02 #b3ab99 JetBrains Mono 9.5
+  text "since 00:00" @982.15,139.2 #4f4a40 JetBrains Mono 10
+  text "TOKENS" @935.5,159.89 #7c7566 JetBrains Mono 9.5
+  text "0" @935.5,185.41998 #ece6d8 Space Grotesk 20
+  text "COST" @1147,159.89 #7c7566 JetBrains Mono 9.5
+  text "$0" @1147,185.41998 #ece6d8 Space Grotesk 20
+  text ".00" @1175.1094,187.95999 #7c7566 JetBrains Mono 11
+  text "CACHE" @1358.5,159.89 #7c7566 JetBrains Mono 9.5
+  text "0" @1358.5,185.41998 #ece6d8 Space Grotesk 20
+  text "%" @1374.4062,187.95999 #7c7566 JetBrains Mono 11
+  text "THREADS" @935.5,200.95 #7c7566 JetBrains Mono 9.5
+  text "0" @935.5,226.47998 #ece6d8 Space Grotesk 20
 pop
 rect 0,974 1600x26 fill #0c0c0b
 text "✕" @0,990.95996 #b3ab99 JetBrains Mono 11

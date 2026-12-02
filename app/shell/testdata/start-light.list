@@ -172,53 +172,50 @@ clip 233,50 1367x924 r 0
   text "Open Directory" @1111.735,91.54712 #1b2129 Inter 12.5
   rect 1213.2194,77.74 33.78125x18.519997 fill #ebe8e1 radius 4 stroke 1 #c9c3b6
   text "⇧⌘O" @1220.2194,90.96 #424b57 JetBrains Mono 11
-  rect 261,120 309.48895x54.05954 fill #f3f1ec radius 8 stroke 1 #dcd7cc
-  text "REVIEWS WAITING ON YOU" @273,138.69 #424b57 JetBrains Mono 9.5
-  text "No review waiting on you." @273,161.165 #717a86 Inter 12
-  rect 584.48895,120 309.48895x54.05954 fill #f3f1ec radius 8 stroke 1 #dcd7cc
-  text "TICKETS ASSIGNED" @596.48895,138.69 #424b57 JetBrains Mono 9.5
-  text "No ticket assigned to you." @596.48895,161.165 #717a86 Inter 12
-  rect 907.9779,120 309.4889x122.31999 fill #f3f1ec radius 8 stroke 1 #dcd7cc
-  text "TODAY" @919.9779,139.02 #424b57 JetBrains Mono 9.5
-  text "since 00:00" @966.6279,139.2 #a3a9b1 JetBrains Mono 10
-  text "TOKENS" @919.9779,159.89 #717a86 JetBrains Mono 9.5
-  text "0" @919.9779,185.41998 #1b2129 Space Grotesk 20
-  text "COST" @1018.47424,159.89 #717a86 JetBrains Mono 9.5
-  text "$0" @1018.47424,185.41998 #1b2129 Space Grotesk 20
-  text ".00" @1046.5836,187.95999 #717a86 JetBrains Mono 11
-  text "CACHE" @1116.9706,159.89 #717a86 JetBrains Mono 9.5
-  text "0" @1116.9706,185.41998 #1b2129 Space Grotesk 20
-  text "%" @1132.8768,187.95999 #717a86 JetBrains Mono 11
-  text "THREADS" @919.9779,200.95 #717a86 JetBrains Mono 9.5
-  text "0" @919.9779,226.47998 #1b2129 Space Grotesk 20
-  rect 1231.4668,120 340.5332x223.50848 fill #f3f1ec radius 8 stroke 1 #dcd7cc
-  text "PICK UP WHERE YOU LEFT OFF" @1243.4668,139.02 #424b57 JetBrains Mono 9.5
-  text "↵ open · ⌫ forget" @1454.0469,139.2 #717a86 JetBrains Mono 10
-  text "DIRECTORIES" @1255.4668,165.89 #717a86 JetBrains Mono 9.5
-  rect 1255.4668,187.53473 26x26 fill #e1e8e7 radius 6
+  rect 261,120 427.66663x54.05954 fill #f3f1ec radius 8 stroke 1 #dcd7cc
+  text "TICKETS ASSIGNED" @273,138.69 #424b57 JetBrains Mono 9.5
+  text "No ticket assigned to you." @273,161.165 #717a86 Inter 12
+  rect 702.6666,120 427.66663x122.31999 fill #f3f1ec radius 8 stroke 1 #dcd7cc
+  text "TODAY" @714.6666,139.02 #424b57 JetBrains Mono 9.5
+  text "since 00:00" @761.31665,139.2 #a3a9b1 JetBrains Mono 10
+  text "TOKENS" @714.6666,159.89 #717a86 JetBrains Mono 9.5
+  text "0" @714.6666,185.41998 #1b2129 Space Grotesk 20
+  text "COST" @852.55554,159.89 #717a86 JetBrains Mono 9.5
+  text "$0" @852.55554,185.41998 #1b2129 Space Grotesk 20
+  text ".00" @880.6649,187.95999 #717a86 JetBrains Mono 11
+  text "CACHE" @990.4444,159.89 #717a86 JetBrains Mono 9.5
+  text "0" @990.4444,185.41998 #1b2129 Space Grotesk 20
+  text "%" @1006.35065,187.95999 #717a86 JetBrains Mono 11
+  text "THREADS" @714.6666,200.95 #717a86 JetBrains Mono 9.5
+  text "0" @714.6666,226.47998 #1b2129 Space Grotesk 20
+  rect 1144.3333,120 427.66663x223.50848 fill #f3f1ec radius 8 stroke 1 #dcd7cc
+  text "PICK UP WHERE YOU LEFT OFF" @1156.3333,139.02 #424b57 JetBrains Mono 9.5
+  text "↵ open · ⌫ forget" @1454.0468,139.2 #717a86 JetBrains Mono 10
+  text "DIRECTORIES" @1168.3333,165.89 #717a86 JetBrains Mono 9.5
+  rect 1168.3333,187.53473 26x26 fill #e1e8e7 radius 6
   path 7 segments stroke 1.2727273 #0a78a8
   path 2 segments stroke 1.2727273 #0a78a8
-  clip 1293.4668,184.73999 222.75195x31.589493 r 0
-    text "oriel" @1293.4668,197.33374 #1b2129 Inter 13
-    text "~/src/oriel · main" @1293.4668,213.17949 #717a86 JetBrains Mono 10.5
+  clip 1206.3333,184.73999 309.88538x31.589493 r 0
+    text "oriel" @1206.3333,197.33374 #1b2129 Inter 13
+    text "~/src/oriel · main" @1206.3333,213.17949 #717a86 JetBrains Mono 10.5
   pop
-  text "10m" @1528.2188,204.31474 #a3a9b1 JetBrains Mono 10.5
-  rect 1255.4668,241.12424 26x26 fill #e1e8e7 radius 6
+  text "10m" @1528.2186,204.31474 #a3a9b1 JetBrains Mono 10.5
+  rect 1168.3333,241.12424 26x26 fill #e1e8e7 radius 6
   path 7 segments stroke 1.2727273 #0a78a8
   path 2 segments stroke 1.2727273 #0a78a8
-  clip 1293.4668,238.3295 229.3457x31.589508 r 0
-    text "dotfiles" @1293.4668,250.92325 #1b2129 Inter 13
-    text "~/src/dotfiles · main" @1293.4668,266.76898 #717a86 JetBrains Mono 10.5
+  clip 1206.3333,238.3295 316.47913x31.589508 r 0
+    text "dotfiles" @1206.3333,250.92325 #1b2129 Inter 13
+    text "~/src/dotfiles · main" @1206.3333,266.76898 #717a86 JetBrains Mono 10.5
   pop
-  text "3d" @1534.8125,257.90424 #a3a9b1 JetBrains Mono 10.5
-  rect 1255.4668,294.71375 26x26 fill #e3dfd6 radius 6
+  text "3d" @1534.8124,257.90424 #a3a9b1 JetBrains Mono 10.5
+  rect 1168.3333,294.71375 26x26 fill #e3dfd6 radius 6
   path 7 segments stroke 1.2727273 #717a86
   path 2 segments stroke 1.2727273 #717a86
-  clip 1293.4668,291.919 229.3457x31.589478 r 0
-    text "notes" @1293.4668,304.51276 #1b2129 Inter 13
-    text "~/src/notes · not a git repo" @1293.4668,320.3585 #717a86 JetBrains Mono 10.5
+  clip 1206.3333,291.919 316.47913x31.589478 r 0
+    text "notes" @1206.3333,304.51276 #1b2129 Inter 13
+    text "~/src/notes · not a git repo" @1206.3333,320.3585 #717a86 JetBrains Mono 10.5
   pop
-  text "1w" @1534.8125,311.49374 #a3a9b1 JetBrains Mono 10.5
+  text "1w" @1534.8124,311.49374 #a3a9b1 JetBrains Mono 10.5
 pop
 rect 0,974 1600x26 fill #f3f1ec
 text "✕" @0,990.95996 #424b57 JetBrains Mono 11

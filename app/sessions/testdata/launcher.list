@@ -202,50 +202,47 @@ clip 233,50 1367x924 r 0
   rect 620.7438,196.2 47.9375x26 fill #ffd23f radius 6 stroke 1 #ffd23f
   text "Start" @630.7438,213.56523 #141006 Inter 12
   text "a PR link starts a review · a ticket key starts from its ticket · the launcher's agent and sandbox" @273,260.4 #7c7566 JetBrains Mono 10
-  rect 261,291.4 309.48895x54.05954 fill #0c0c0b radius 8 stroke 1 #24221d
-  text "REVIEWS WAITING ON YOU" @273,310.09 #b3ab99 JetBrains Mono 9.5
-  text "No review waiting on you." @273,332.565 #7c7566 Inter 12
-  rect 584.48895,291.4 309.48895x54.05954 fill #0c0c0b radius 8 stroke 1 #24221d
-  text "TICKETS ASSIGNED" @596.48895,310.09 #b3ab99 JetBrains Mono 9.5
-  text "No ticket assigned to you." @596.48895,332.565 #7c7566 Inter 12
-  rect 907.9779,291.4 309.4889x122.31998 fill #0c0c0b radius 8 stroke 1 #24221d
-  text "TODAY" @919.9779,310.41998 #b3ab99 JetBrains Mono 9.5
-  text "since 00:00" @966.6279,310.6 #4f4a40 JetBrains Mono 10
-  text "TOKENS" @919.9779,331.29 #7c7566 JetBrains Mono 9.5
-  text "0" @919.9779,356.82 #ece6d8 Space Grotesk 20
-  text "COST" @1018.47424,331.29 #7c7566 JetBrains Mono 9.5
-  text "$0" @1018.47424,356.82 #ece6d8 Space Grotesk 20
-  text ".00" @1046.5836,359.36002 #7c7566 JetBrains Mono 11
-  text "CACHE" @1116.9706,331.29 #7c7566 JetBrains Mono 9.5
-  text "0" @1116.9706,356.82 #ece6d8 Space Grotesk 20
-  text "%" @1132.8768,359.36002 #7c7566 JetBrains Mono 11
-  text "THREADS" @919.9779,372.35 #7c7566 JetBrains Mono 9.5
-  text "0" @919.9779,397.88 #ece6d8 Space Grotesk 20
-  rect 1231.4668,291.4 340.5332x223.50845 fill #0c0c0b radius 8 stroke 1 #24221d
-  text "PICK UP WHERE YOU LEFT OFF" @1243.4668,310.41998 #b3ab99 JetBrains Mono 9.5
-  text "↵ open · ⌫ forget" @1454.0469,310.6 #7c7566 JetBrains Mono 10
-  text "SESSIONS" @1255.4668,337.29 #7c7566 JetBrains Mono 9.5
-  rect 1255.4668,358.93475 26x26 fill #191815 radius 6
+  rect 261,291.4 427.66663x54.05954 fill #0c0c0b radius 8 stroke 1 #24221d
+  text "TICKETS ASSIGNED" @273,310.09 #b3ab99 JetBrains Mono 9.5
+  text "No ticket assigned to you." @273,332.565 #7c7566 Inter 12
+  rect 702.6666,291.4 427.66663x122.31998 fill #0c0c0b radius 8 stroke 1 #24221d
+  text "TODAY" @714.6666,310.41998 #b3ab99 JetBrains Mono 9.5
+  text "since 00:00" @761.31665,310.6 #4f4a40 JetBrains Mono 10
+  text "TOKENS" @714.6666,331.29 #7c7566 JetBrains Mono 9.5
+  text "0" @714.6666,356.82 #ece6d8 Space Grotesk 20
+  text "COST" @852.55554,331.29 #7c7566 JetBrains Mono 9.5
+  text "$0" @852.55554,356.82 #ece6d8 Space Grotesk 20
+  text ".00" @880.6649,359.36002 #7c7566 JetBrains Mono 11
+  text "CACHE" @990.4444,331.29 #7c7566 JetBrains Mono 9.5
+  text "0" @990.4444,356.82 #ece6d8 Space Grotesk 20
+  text "%" @1006.35065,359.36002 #7c7566 JetBrains Mono 11
+  text "THREADS" @714.6666,372.35 #7c7566 JetBrains Mono 9.5
+  text "0" @714.6666,397.88 #ece6d8 Space Grotesk 20
+  rect 1144.3333,291.4 427.66663x223.50845 fill #0c0c0b radius 8 stroke 1 #24221d
+  text "PICK UP WHERE YOU LEFT OFF" @1156.3333,310.41998 #b3ab99 JetBrains Mono 9.5
+  text "↵ open · ⌫ forget" @1454.0468,310.6 #7c7566 JetBrains Mono 10
+  text "SESSIONS" @1168.3333,337.29 #7c7566 JetBrains Mono 9.5
+  rect 1168.3333,358.93475 26x26 fill #191815 radius 6
   path 5 segments fill #4fe0a0
-  clip 1293.4668,356.14 229.3457x31.589478 r 0
-    text "pricing-rounding" @1293.4668,368.73376 #ece6d8 Inter 13
-    text "plan · pricing" @1293.4668,384.5795 #7c7566 JetBrains Mono 10.5
+  clip 1206.3333,356.14 316.47913x31.589478 r 0
+    text "pricing-rounding" @1206.3333,368.73376 #ece6d8 Inter 13
+    text "plan · pricing" @1206.3333,384.5795 #7c7566 JetBrains Mono 10.5
   pop
-  text "2h" @1534.8125,375.71475 #4f4a40 JetBrains Mono 10.5
-  rect 1255.4668,412.52423 26x26 fill #191815 radius 6
+  text "2h" @1534.8124,375.71475 #4f4a40 JetBrains Mono 10.5
+  rect 1168.3333,412.52423 26x26 fill #191815 radius 6
   path 5 segments fill #4fe0a0
-  clip 1293.4668,409.7295 229.3457x31.589478 r 0
-    text "sweep-deps" @1293.4668,422.32324 #ece6d8 Inter 13
-    text "job" @1293.4668,438.16898 #7c7566 JetBrains Mono 10.5
+  clip 1206.3333,409.7295 316.47913x31.589478 r 0
+    text "sweep-deps" @1206.3333,422.32324 #ece6d8 Inter 13
+    text "job" @1206.3333,438.16898 #7c7566 JetBrains Mono 10.5
   pop
-  text "1d" @1534.8125,429.30423 #4f4a40 JetBrains Mono 10.5
-  rect 1255.4668,466.11374 26x26 fill #191815 radius 6
+  text "1d" @1534.8124,429.30423 #4f4a40 JetBrains Mono 10.5
+  rect 1168.3333,466.11374 26x26 fill #191815 radius 6
   path 5 segments fill #4fe0a0
-  clip 1293.4668,463.319 229.3457x31.589508 r 0
-    text "auth-review" @1293.4668,475.91275 #ece6d8 Inter 13
-    text "review" @1293.4668,491.75848 #7c7566 JetBrains Mono 10.5
+  clip 1206.3333,463.319 316.47913x31.589508 r 0
+    text "auth-review" @1206.3333,475.91275 #ece6d8 Inter 13
+    text "review" @1206.3333,491.75848 #7c7566 JetBrains Mono 10.5
   pop
-  text "2d" @1534.8125,482.89374 #4f4a40 JetBrains Mono 10.5
+  text "2d" @1534.8124,482.89374 #4f4a40 JetBrains Mono 10.5
 pop
 rect 0,974 1600x26 fill #0c0c0b
 text "✕" @0,990.95996 #b3ab99 JetBrains Mono 11

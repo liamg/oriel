@@ -162,3 +162,25 @@ func TestNavSectionReplaces(t *testing.T) {
 		t.Errorf("a work session's sections: %q", got)
 	}
 }
+
+// An indicator whose Shown says no leaves its slot until it says yes; one without Shown is always there.
+func TestIndicatorsShown(t *testing.T) {
+	r := kindsReg(nil)
+	waiting := false
+	r.Contribute(uireg.Indicator{Name: "today", Slot: uireg.SlotNowSide, Order: 20})
+	r.Contribute(uireg.Indicator{Name: "needs", Slot: uireg.SlotNowSide, Order: 10, Shown: func() bool { return waiting }})
+	names := func() string {
+		var out []string
+		for _, i := range uireg.Indicators(r, uireg.SlotNowSide) {
+			out = append(out, i.Name)
+		}
+		return strings.Join(out, " ")
+	}
+	if got := names(); got != "today" {
+		t.Errorf("with nothing waiting, the slot holds %q", got)
+	}
+	waiting = true
+	if got := names(); got != "needs today" {
+		t.Errorf("with something waiting, the slot holds %q", got)
+	}
+}

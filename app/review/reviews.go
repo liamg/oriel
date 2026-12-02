@@ -99,7 +99,6 @@ func (x *Reviews) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(uireg.HomeSection{Name: reviewsSection, Title: "Reviews", Icon: "pullrequest", Order: 10, KeyMode: ReviewsKeyMode, Command: "reviews.open",
 		Count: func() (int, string) { return x.count(), tRailBadgeReview.Name() },
 		Build: func(c *ui.Ctx, _ uireg.ViewCtx) { x.pageView(c) }}))
-	x.Add(h.Contribute(x.nowReviews()))
 	for _, it := range x.menuItems() {
 		x.Add(h.Contribute(it))
 	}

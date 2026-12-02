@@ -2,6 +2,7 @@ package agentui
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/registry"
@@ -23,12 +24,18 @@ func (x *Needs) nowNeeds() uireg.Indicator {
 			}
 			return fmt.Sprintf("%d · oldest first", n)
 		},
+		Shown: func() bool { return len(x.h.State().Tabs) > 0 || len(x.nowRows()) > 0 }, // with no session open, only while something waits
 		Build: func(registry.Ctx) (ui.Node, error) { return &ui.Func{Key: "needs-now", Fn: x.nowList}, nil }}
+}
+
+// nowRows are the queue's rows Now lists: those not up in a dialog over the window, where they're answered.
+func (x *Needs) nowRows() []*needsRow {
+	return slices.DeleteFunc(x.queue(nil), func(r *needsRow) bool { return r.item.Dialog && !x.isPutOff(r.item.Key()) })
 }
 
 func (x *Needs) nowList(c *ui.Ctx) {
 	th := c.Theme()
-	rows := x.queue(nil)
+	rows := x.nowRows()
 	asleep := x.sleeping()
 	now := c.Now()
 	c.Column("needs", ui.Style{W: ui.Flex(1), Gap: 8, Role: ui.RoleList, Label: "Needs you"}, func(c *ui.Ctx) {
@@ -38,11 +45,17 @@ func (x *Needs) nowList(c *ui.Ctx) {
 		}
 		for _, r := range rows {
 			k := r.item.Key()
+			it := r.item
+			more := it.Draw != nil || it.Body != nil || it.Detail != "" || it.Code != ""
+			var trail func(c *ui.Ctx)
+			if !more && len(it.Actions) > 0 {
+				trail = func(c *ui.Ctx) { x.actionButtons(c, it) } // the row says it all: its actions go on it
+			}
 			c.Column(k, ui.Style{W: ui.Flex(1), Gap: 4}, func(c *ui.Ctx) {
-				if x.row(c, r, false, now) {
+				if x.rowWith(c, r, false, now, trail) {
 					kit.RunOrNotify(x.h, "needs", "needs.go.run", registry.Args{"id": k})
 				}
-				if it := r.item; it.Draw != nil || it.Body != nil || len(it.Actions) > 0 || it.Detail != "" || it.Code != "" {
+				if more {
 					c.Box("open", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 4, R: 4}}, func(c *ui.Ctx) { x.draw(c, r, uireg.ItemPlace{Listed: true, UnderRow: true}) })
 				}
 			})

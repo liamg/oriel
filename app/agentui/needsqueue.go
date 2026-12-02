@@ -153,6 +153,11 @@ func (x *Needs) queueList(c *ui.Ctx, rows []*needsRow) {
 
 // row is an item's line in the queue: its icon, title, where it's from and when, and its snooze. It reports a click.
 func (x *Needs) row(c *ui.Ctx, r *needsRow, on bool, now time.Time) bool {
+	return x.rowWith(c, r, on, now, nil)
+}
+
+// rowWith is row with trail drawn at its end, before snooze: an item's actions, where it has nothing more to show.
+func (x *Needs) rowWith(c *ui.Ctx, r *needsRow, on bool, now time.Time, trail func(c *ui.Ctx)) bool {
 	th := c.Theme()
 	tone := toneOf(th, r.item)
 	fill := render.Color{}
@@ -174,6 +179,9 @@ func (x *Needs) row(c *ui.Ctx, r *needsRow, on bool, now time.Time) bool {
 			widget.Ago(c, "when", r.when(), widget.AgoOpts{Now: now, Text: ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 9.5},
 				Color: th.C(theme.FgGhost)}})
 		}).Clicked
+		if trail != nil {
+			trail(c)
+		}
 		k := r.item.Key()
 		if widget.IconButton(c, "snooze", "z", widget.IconButtonOpts{Label: "Snooze " + r.item.Title, Tooltip: "Snooze until it changes (z); for an hour (⇧Z)",
 			Help: needsHelp + "#snooze", Size: 20}) {
