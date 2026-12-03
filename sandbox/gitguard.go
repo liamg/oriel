@@ -104,6 +104,11 @@ func (g *Guard) hostGitDirs(root, dir string) (gitDir, workTree string, err erro
 		}
 		return admin, proj, nil
 	}
+	for d := filepath.Clean(abs); d != filepath.Clean(root) && pathx.Inside(d, root); d = filepath.Dir(d) {
+		if _, err := os.Lstat(filepath.Join(d, ".git")); err == nil {
+			return "", "", fmt.Errorf("%s is a repository the sandbox doesn't hold", d)
+		}
+	}
 	gitDir = filepath.Join(root, ".git")
 	fi, err := os.Lstat(gitDir)
 	if err != nil || !fi.IsDir() {

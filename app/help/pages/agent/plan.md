@@ -55,7 +55,8 @@ Opens a dialog of how the plan becomes work; `⌘↵` starts, `esc` or Cancel cl
 - **Clear the plan's threads**: resolved threads go, and open or deferred ones go into what the agent is told, so
   nothing asked is lost. Off, they stay.
 - **Restart the agent with a fresh context**: a new agent starts from the plan docs and the work prompt. Off, the
-  plan's agent carries on with what it knows.
+  plan's agent carries on with what it knows; in a sandbox it starts again on its conversation, in a sandbox that
+  holds the worktrees.
 - **Branches**: each repo's branch, the ticket's id, or your name and the session's id; change it here.
 - **Sandbox**, **Open network**, and the **model** and **effort** for the work.
 
