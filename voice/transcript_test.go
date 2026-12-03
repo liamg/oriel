@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/voice"
 	"github.com/liamg/oriel/voice/voicetest"
 )
@@ -111,11 +112,7 @@ func TestDictationIntoATranscript(t *testing.T) {
 			seen = append(seen, f.text)
 		},
 		OnEnd: func(string, string, error) { close(done) }})
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the dictation never ended")
-	}
+	waitfor.Recv(t, "the dictation to end", done)
 	mu.Lock()
 	defer mu.Unlock()
 	if f.text != "Fix the bug." || f.live != 0 {

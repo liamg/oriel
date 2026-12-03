@@ -7,7 +7,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"time"
 )
 
 // The whisper.cpp built in (native/build.sh) transcribes a clip with a real model: ORIEL_WHISPER_MODEL, a ggml
@@ -27,12 +26,11 @@ func TestNativeWhisperTranscribes(t *testing.T) {
 	w := New(func() Settings { return Settings{Model: model} })
 	w.LookPath = func(string) (string, error) { return "", ErrNoBinary }
 	defer w.Close()
-	start := time.Now()
 	text, err := w.Transcribe(context.Background(), wav, "Oriel.")
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("%q in %s", text, time.Since(start))
+	t.Logf("heard %q", text)
 	if got := strings.ToLower(text); !strings.Contains(got, "fellow americans") {
 		t.Errorf("heard %q", text)
 	}
