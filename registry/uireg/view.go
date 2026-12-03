@@ -82,6 +82,12 @@ type Shown interface {
 	Shown(instance string) bool
 }
 
+// Showing is a view whose instances say what they show, as subjects others ask after (kit.OnScreen): a request's tab
+// names its thread, so a question asked there doesn't also come up over it.
+type Showing interface {
+	Showing(instance string) []string
+}
+
 // Persisted is a view whose instances come back when the app starts again on the same directory: the layout keeps
 // each one's state, and Revive makes a new instance from it, which takes the old one's place.
 type Persisted interface {
