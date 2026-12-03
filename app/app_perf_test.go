@@ -25,7 +25,7 @@ func TestMenuHoverWhileThePointerMovesBudget(t *testing.T) {
 	defer cancel()
 	b.win.WaitFrame(ctx, func(f headless.Frame) bool { return strings.Contains(f.Text(), "Close All") })
 	for n := len(b.win.Frames()); ; {
-		time.Sleep(200 * time.Millisecond)
+		time.Sleep(200 * time.Millisecond) //oriel:realtime a perf budget: the easing settles on the real clock the frames are drawn by
 		if m := len(b.win.Frames()); m == n || ctx.Err() != nil {
 			break
 		} else {
@@ -52,7 +52,7 @@ func TestMenuHoverWhileThePointerMovesBudget(t *testing.T) {
 		start := len(b.win.Frames())
 		for j := range int(stay / every) {
 			b.win.Send(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: row(i).X + float32(j%20), Y: row(i).Y}})
-			time.Sleep(every)
+			time.Sleep(every) //oriel:realtime a perf budget: the pointer moves at a person's pace, in real time
 		}
 		moving := b.win.Frames()[start:]
 		var got render.Color

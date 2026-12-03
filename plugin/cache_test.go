@@ -14,6 +14,7 @@ import (
 
 	"github.com/liamg/oriel/fswatch"
 	"github.com/liamg/oriel/internal/clock/clocktest"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/ui"
 	"github.com/liamg/oriel/watch"
 )
@@ -274,11 +275,7 @@ func TestCacheGetNeverBlocks(t *testing.T) {
 		}
 		close(done)
 	}()
-	select {
-	case <-done:
-	case <-time.After(10 * time.Second):
-		t.Fatal("Get waited on a fetch")
-	}
+	waitfor.Recv(t, "Get to answer without waiting on a fetch", done)
 }
 
 func TestFilesAndDirsCaches(t *testing.T) {

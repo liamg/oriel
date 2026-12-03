@@ -246,10 +246,9 @@ func TestGutterWaitsForTypingToStop(t *testing.T) {
 	keys(s, "ggO")
 	for _, k := range "typing" { // as quick as a person types: well inside the wait between keys
 		keys(s, string(k))
-		s.Frame()
+		s.QuietNow()
 		s.Advance(60 * time.Millisecond)
-		s.RunQueued()
-		s.Frame()
+		s.QuietNow()
 		if got := signsAt(s); got != before {
 			t.Fatalf("typing %q changed the signs to %q: the gutter diffed while typing, want %q until it stops", k, got, before)
 		}

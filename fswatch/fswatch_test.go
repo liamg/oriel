@@ -12,6 +12,7 @@ import (
 
 	"github.com/liamg/oriel/internal/clock/clocktest"
 	"github.com/liamg/oriel/internal/isolate" // TMPDIR as FSEvents names it
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 func start(t *testing.T) *Watcher {
@@ -44,15 +45,9 @@ func write(t *testing.T, p, s string) {
 // expect waits for an event for p: the OS's, which a busy machine (FSEvents especially) can be seconds delivering.
 func expect(t *testing.T, w *Watcher, p string) {
 	t.Helper()
-	deadline := time.After(10 * time.Second)
 	for {
-		select {
-		case ev := <-w.Events():
-			if ev.Path == p {
-				return
-			}
-		case <-deadline:
-			t.Fatalf("no event for %s", p)
+		if waitfor.Recv(t, "an event for "+p, w.Events()).Path == p {
+			return
 		}
 	}
 }
@@ -64,17 +59,12 @@ func before(t *testing.T, w *Watcher, marker string) []string {
 	t.Helper()
 	write(t, marker, "x")
 	var got []string
-	deadline := time.After(10 * time.Second)
 	for {
-		select {
-		case ev := <-w.Events():
-			if ev.Path == marker {
-				return got
-			}
-			got = append(got, ev.Path)
-		case <-deadline:
-			t.Fatalf("no event for %s", marker)
+		ev := waitfor.Recv(t, "an event for "+marker, w.Events())
+		if ev.Path == marker {
+			return got
 		}
+		got = append(got, ev.Path)
 	}
 }
 

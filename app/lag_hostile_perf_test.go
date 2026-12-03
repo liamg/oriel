@@ -102,5 +102,5 @@ func TestTerminalFloodBudget(t *testing.T) {
 	s := apptest.TermScene(t, registry.Args{"cmd": []string{"sh", "-c", "while :; do echo 'a line of output from a build that never stops talking 0123456789'; done"}})
 	s.Resize(render.Point{X: 1600, Y: 1000})
 	s.Until("the flood", func() bool { return strings.Contains(s.Text(), "never stops talking") })
-	s.HoldsFrameBudget("a terminal flood", apptest.HostileP99, 200, nil, func(int) { time.Sleep(time.Millisecond) })
+	s.HoldsFrameBudget("a terminal flood", apptest.HostileP99, 200, nil, func(int) { time.Sleep(time.Millisecond) }) //oriel:realtime a perf budget: the flood runs in real time between frames
 }
