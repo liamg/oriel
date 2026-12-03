@@ -92,7 +92,7 @@ func (x *Needs) prompt(c *ui.Ctx) *needsRow {
 			}
 		}
 	}
-	frontAt, promptUp := x.frontAt, x.promptUp
+	frontAt, promptUp, raise := x.frontAt, x.promptUp, x.raise == focus
 	var next *needsRow
 	for _, r := range rows {
 		if !r.item.Prompt || x.putOff[r.item.Key()] || r.item.Session != "" && r.item.Session != string(focus) {
@@ -112,14 +112,14 @@ func (x *Needs) prompt(c *ui.Ctx) *needsRow {
 	}
 	if next.shown.IsZero() {
 		last, pause := c.LastKey(), x.promptPause()
-		if !last.IsZero() && last.After(frontAt) && last.After(promptUp) && now.Sub(last) < pause {
+		if !raise && !last.IsZero() && last.After(frontAt) && last.After(promptUp) && now.Sub(last) < pause {
 			c.WakeAt(last.Add(pause))
 			return nil
 		}
 		next.shown = now
 	}
 	x.mu.Lock()
-	x.promptUp, x.prompted = now, next.item.Key()
+	x.promptUp, x.prompted, x.raise = now, next.item.Key(), ""
 	x.mu.Unlock()
 	return next
 }

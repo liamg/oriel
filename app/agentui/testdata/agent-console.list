@@ -54,8 +54,17 @@ clip 217.85938,64.73 1322.1406x16.54 r 0
 pop
 text "⋯" @1567.7969,77.752 #7c7566 JetBrains Mono 13.200001
 rect 0,96 1600x1 fill #24221d
-rect 0,97 300x877 fill #0c0c0b
-rect 6,103 30x28 fill #1f1c0f radius 6
+rect 0,97 1600x38 fill #b98aff1f stroke 1 #b98aff80
+rect 14,107 3x18 fill #b98aff radius 2
+text "WAITING ON YOU" @27,119.420006 #b98aff JetBrains Mono 9.5
+clip 139.62003,108.437744 1316.3488x15.124512 r 0
+  text "Permission: Bash(go test ./internal/api/... -run TestUsage -count=1)" @139.62003,120.54712 #ece6d8 Inter 12.5
+pop
+text "+1 more" @1465.9688,120.365234 #b3ab99 Inter 12
+rect 1521.3906,103 64.609375x26 fill #b98aff radius 6 stroke 1 #b98aff
+text "Answer" @1531.3906,120.365234 #141006 Inter 12
+rect 0,135 300x839 fill #0c0c0b
+rect 6,141 30x28 fill #1f1c0f radius 6
 path 7 segments stroke 1.3636364 #ffd23f
 path 6 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
@@ -85,44 +94,44 @@ path 3 segments stroke 1.3636364 #7c7566
 path 7 segments stroke 1.3636364 #7c7566
 path 3 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
-text "«" @278.10156,121.356 #7c7566 JetBrains Mono 12.1
-rect 0,137 299x1 fill #24221d
-clip 0,138 299x417 r 0
-  text "⌄" @10,156.729 #7c7566 Inter 13
-  text "REQUESTS" @26,155.42 #b3ab99 JetBrains Mono 9.5
-  clip 0,166 299x389 r 0
-    rect 0,166 299x389 fill #0c0c0b
-    rect 16,178 267x30 fill #060606 radius 6
-    clip 16,178 267x30 r 6
-      text "⌕ search requests…" @26,197.54712 #7c7566 Inter 12.5
+text "«" @278.10156,159.356 #7c7566 JetBrains Mono 12.1
+rect 0,175 299x1 fill #24221d
+clip 0,176 299x398 r 0
+  text "⌄" @10,194.729 #7c7566 Inter 13
+  text "REQUESTS" @26,193.42 #b3ab99 JetBrains Mono 9.5
+  clip 0,204 299x370 r 0
+    rect 0,204 299x370 fill #0c0c0b
+    rect 16,216 267x30 fill #060606 radius 6
+    clip 16,216 267x30 r 6
+      text "⌕ search requests…" @26,235.54712 #7c7566 Inter 12.5
     pop
-    rect 16,178 267x30 radius 6 stroke 1 #332f27
-    clip 0,218 299x290 r 0
-      text "WORKING" @16,239.69 #4cc9f0 JetBrains Mono 9.5
-      rect 0,248.54 299x70.109024 fill #1f1c0f
-      rect 0,248.54 2x70.109024 fill #ffd23f
-      rect 16,261.90472 7x7 fill #4cc9f0 radius 3.5
-      text "The 429 path never sets Retry-After. A…" @32,270.13373 #ece6d8 Inter 13
-      text "queued · sends when the current turn ends" @32,288.89447 #7c7566 Inter 12
-      text "handler.go:88" @32,306.499 #4f4a40 JetBrains Mono 10.5
-      text " · 1 msg" @117.71875,306.499 #4f4a40 JetBrains Mono 10.5
+    rect 16,216 267x30 radius 6 stroke 1 #332f27
+    clip 0,256 299x271 r 0
+      text "WORKING" @16,277.69 #4cc9f0 JetBrains Mono 9.5
+      rect 0,286.54 299x70.10904 fill #1f1c0f
+      rect 0,286.54 2x70.10904 fill #ffd23f
+      rect 16,299.90475 7x7 fill #4cc9f0 radius 3.5
+      text "The 429 path never sets Retry-After. A…" @32,308.13376 #ece6d8 Inter 13
+      text "queued · sends when the current turn ends" @32,326.8945 #7c7566 Inter 12
+      text "handler.go:88" @32,344.49902 #4f4a40 JetBrains Mono 10.5
+      text " · 1 msg" @117.71875,344.49902 #4f4a40 JetBrains Mono 10.5
     pop
-    rect 0,508 299x1 fill #24221d
-    rect 16,519 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
-    text "New request" @26,536.36523 #141006 Inter 12
-    text "⌘R · not anchored to a line" @119.921875,535.60004 #4f4a40 JetBrains Mono 10
+    rect 0,527 299x1 fill #24221d
+    rect 16,538 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
+    text "New request" @26,555.36523 #141006 Inter 12
+    text "⌘R · not anchored to a line" @119.921875,554.60004 #4f4a40 JetBrains Mono 10
   pop
 pop
-rect 0,555 299x1 fill #24221d
-clip 0,556 299x417 r 0
-  text "⌄" @10,574.729 #7c7566 Inter 13
-  text "REPOS" @26,573.42 #b3ab99 JetBrains Mono 9.5
-  clip 153.5,558 109.5x24 r 5
-    rect 222.15001,558 40.84999x24 fill #1f1c0f
-    text "CHANGED" @163.5,573.42 #7c7566 JetBrains Mono 9.5
-    text "ALL" @232.15001,573.42 #ffd23f JetBrains Mono 9.5
+rect 0,574 299x1 fill #24221d
+clip 0,575 299x398 r 0
+  text "⌄" @10,593.729 #7c7566 Inter 13
+  text "REPOS" @26,592.42 #b3ab99 JetBrains Mono 9.5
+  clip 153.5,577 109.5x24 r 5
+    rect 222.15001,577 40.84999x24 fill #1f1c0f
+    text "CHANGED" @163.5,592.42 #7c7566 JetBrains Mono 9.5
+    text "ALL" @232.15001,592.42 #ffd23f JetBrains Mono 9.5
   pop
-  rect 153.5,558 109.5x24 radius 5 stroke 1 #332f27
+  rect 153.5,577 109.5x24 radius 5 stroke 1 #332f27
   path 6 segments stroke 1.25 #7c7566
   path 6 segments stroke 1.25 #7c7566
   path 2 segments stroke 1.25 #7c7566
@@ -133,63 +142,54 @@ clip 0,556 299x417 r 0
   path 2 segments stroke 1.25 #7c7566
   path 2 segments stroke 1.25 #7c7566
   path 2 segments stroke 1.25 #7c7566
-  clip 0,584 299x389 r 0
-    text "▾" @10,600.22 #7c7566 JetBrains Mono 11
-    rect 25,592.26 8x8 fill #4cc9f0 radius 2
-    clip 39,589 234x14.52002 r 0
-      text "search-api" @39,600.22 #ece6d8 JetBrains Mono 11
+  clip 0,603 299x370 r 0
+    text "▾" @10,619.22 #7c7566 JetBrains Mono 11
+    rect 25,611.26 8x8 fill #4cc9f0 radius 2
+    clip 39,608 234x14.52002 r 0
+      text "search-api" @39,619.22 #ece6d8 JetBrains Mono 11
     pop
-    clip 10,605.52 263x13.200012 r 0
-      text "rethink/search-endpoint" @25,615.72003 #7c7566 JetBrains Mono 10
+    clip 10,624.52 263x13.200012 r 0
+      text "rethink/search-endpoint" @25,634.72003 #7c7566 JetBrains Mono 10
     pop
-    text "⋯" @284.10156,608.21594 #7c7566 JetBrains Mono 12.1
-    rect 0,623.72 299x349.28003 fill #0c0c0b
-    text "Not a git repository" @14,647.44995 #b3ab99 JetBrains Mono 11.5
-    text "Open a directory inside a work tree to s…" @14,667.61 #7c7566 JetBrains Mono 10.5
+    text "⋯" @284.10156,627.21594 #7c7566 JetBrains Mono 12.1
+    rect 0,642.72 299x330.28003 fill #0c0c0b
+    text "Not a git repository" @14,666.44995 #b3ab99 JetBrains Mono 11.5
+    text "Open a directory inside a work tree to s…" @14,686.61 #7c7566 JetBrains Mono 10.5
   pop
 pop
 rect 0,973 299x1 fill #24221d
-rect 299,97 1x877 fill #24221d
-rect 300,97 1300x877 fill #060606
-clip 300,97 1300x877 r 0
-  rect 300,97 1300x30 fill #0c0c0b
-  clip 300,97 1300x30 r 0
-    rect 300,97 127.71875x30 fill #121210
-    text "Agent · Codex" @314,115.365234 #ece6d8 Inter 12
-    text "✕" @408.42188,114.96 #7c7566 JetBrains Mono 11
-    rect 300,125 127.71875x2 fill #ffd23f
+rect 299,135 1x839 fill #24221d
+rect 300,135 1300x839 fill #060606
+clip 300,135 1300x839 r 0
+  rect 300,135 1300x30 fill #0c0c0b
+  clip 300,135 1300x30 r 0
+    rect 300,135 127.71875x30 fill #121210
+    text "Agent · Codex" @314,153.36523 #ece6d8 Inter 12
+    text "✕" @408.42188,152.96 #7c7566 JetBrains Mono 11
+    rect 300,163 127.71875x2 fill #ffd23f
   pop
-  rect 300,127 1300x1 fill #24221d
-  clip 300,128 1300x846 r 0
-    rect 300,128 1300x846 fill #060606
-    rect 316,139 22x22 fill #191815 radius 5
-    text "CO" @321.59375,153.23999 #ece6d8 JetBrains Mono 9
-    text "Codex" @348,154.729 #ece6d8 Inter 13
-    rect 398.6875,141.73 119.119995x16.539993 fill #b98aff12 radius 10 stroke 1 #b98aff59
-    text "WANTS PERMISSION" @405.6875,153.42 #b98aff JetBrains Mono 9.5
-    text "ENG-2231 · ENG-2231 search api · rethink/search-endpoint" @527.8075,153.96 #7c7566 JetBrains Mono 11
-    rect 1322.875,137 45.25x26 fill #191815 radius 6 stroke 1 #332f27
-    text "Fork" @1332.875,154.36523 #ece6d8 Inter 12
-    rect 1378.125,137 101.609375x26 fill #191815 radius 6 stroke 1 #332f27
-    text "Interrupt" @1388.125,154.36523 #ece6d8 Inter 12
-    rect 1443.7344,142.5 26x15 radius 3 stroke 1 #ece6d866
-    text "esc" @1447.7344,153.42 #ece6d8cc JetBrains Mono 9.5
-    rect 1489.7344,137 94.265625x26 fill #191815 radius 6 stroke 1 #332f27
-    text "Raw terminal" @1499.7344,154.36523 #ece6d8 Inter 12
-    rect 300,172 1300x1 fill #24221d
-    rect 334.5,185 900x35.12451 fill #0c0c0b radius 6 stroke 1 #24221d
-    text "THREAD · HANDLER.GO:88" @348.5,205.98225 #ff9b45 JetBrains Mono 9.5
-    text "The 429 path never sets Retry-After. Add it from the limiter's reset time and cover it in the handler test." @519.76,207.10938 #ece6d8 Inter 12.5
-    clip 300,220.12451 969x621.8159 r 0
-      rect 334.5,195.73132 900x32 fill #0c0c0b radius 6
-      clip 334.5,195.73132 900x32 r 6
-        text "✓" @347.6328,215.73279 #4fe0a0 Inter 11
-        text "Search" @366.5,216.27844 #ece6d8 Inter 12.5
-        text "\"Reserve(\" in internal/" @418.79688,215.87132 #b3ab99 JetBrains Mono 11.5
-        text "4 hits · 0.2s" @1118.5,215.33131 #4f4a40 JetBrains Mono 10
-        text "⤢" @1209.75,215.29533 #7c7566 JetBrains Mono 9.900001
-      pop
-      rect 334.5,195.73132 900x32 radius 6 stroke 1 #24221d
+  rect 300,165 1300x1 fill #24221d
+  clip 300,166 1300x808 r 0
+    rect 300,166 1300x808 fill #060606
+    rect 316,177 22x22 fill #191815 radius 5
+    text "CO" @321.59375,191.23999 #ece6d8 JetBrains Mono 9
+    text "Codex" @348,192.729 #ece6d8 Inter 13
+    rect 398.6875,179.73 119.119995x16.539993 fill #b98aff12 radius 10 stroke 1 #b98aff59
+    text "WANTS PERMISSION" @405.6875,191.42 #b98aff JetBrains Mono 9.5
+    text "ENG-2231 · ENG-2231 search api · rethink/search-endpoint" @527.8075,191.96 #7c7566 JetBrains Mono 11
+    rect 1322.875,175 45.25x26 fill #191815 radius 6 stroke 1 #332f27
+    text "Fork" @1332.875,192.36523 #ece6d8 Inter 12
+    rect 1378.125,175 101.609375x26 fill #191815 radius 6 stroke 1 #332f27
+    text "Interrupt" @1388.125,192.36523 #ece6d8 Inter 12
+    rect 1443.7344,180.5 26x15 radius 3 stroke 1 #ece6d866
+    text "esc" @1447.7344,191.42 #ece6d8cc JetBrains Mono 9.5
+    rect 1489.7344,175 94.265625x26 fill #191815 radius 6 stroke 1 #332f27
+    text "Raw terminal" @1499.7344,192.36523 #ece6d8 Inter 12
+    rect 300,210 1300x1 fill #24221d
+    rect 334.5,223 900x35.12451 fill #0c0c0b radius 6 stroke 1 #24221d
+    text "THREAD · HANDLER.GO:88" @348.5,243.98225 #ff9b45 JetBrains Mono 9.5
+    text "The 429 path never sets Retry-After. Add it from the limiter's reset time and cover it in the handler test." @519.76,245.10938 #ece6d8 Inter 12.5
+    clip 300,258.1245 969x583.8159 r 0
       rect 334.5,237.73132 900x28.519989 fill #0c0c0b radius 6
       clip 334.5,237.73132 900x28.519989 r 6
         text "▸ thinking" @346.5,255.95132 #4f4a40 JetBrains Mono 11
@@ -341,83 +341,83 @@ clip 300,97 1300x877 r 0
     rect 525.68,947.45996 138.83002x16.539978 fill #b3ab9912 radius 10 stroke 1 #b3ab9959
     text "CONTAINER · NET ASK" @532.68,959.14996 #b3ab99 JetBrains Mono 9.5
     text "@path names a file · ⏎ send · ⌘⏎ send now" @999,959.32996 #4f4a40 JetBrains Mono 10
-    rect 1269,173 1x801 fill #24221d
-    rect 1270,173 330x801 fill #0c0c0b
-    clip 1270,173 330x801 r 0
-      text "SESSION STATS" @1286,196.69 #7c7566 JetBrains Mono 9.5
-      text "codex" @1554,196.69 #4f4a40 JetBrains Mono 9.5
-      text "context" @1286,220.26999 #b3ab99 JetBrains Mono 11.5
-      text "118k / 400k" @1504.7656,220.26999 #ece6d8 JetBrains Mono 11.5
-      rect 1286,232.72 298x4 fill #24221d radius 2
-      rect 1286,232.72 87.910034x4 fill #ff9b45 radius 2
-      text "cache hit" @1286,257.45 #b3ab99 JetBrains Mono 11.5
-      text "87%" @1562.3906,257.45 #ece6d8 JetBrains Mono 11.5
-      text "turns · tool calls" @1286,281.63 #b3ab99 JetBrains Mono 11.5
-      text "14 · 63" @1533.5781,281.63 #ece6d8 JetBrains Mono 11.5
-      text "tokens in / out" @1286,305.81003 #b3ab99 JetBrains Mono 11.5
-      text "1.42M / 38k" @1504.7656,305.81003 #ece6d8 JetBrains Mono 11.5
-      text "cost (est.)" @1286,329.99002 #b3ab99 JetBrains Mono 11.5
-      text "$3.10 ›" @1533.5781,329.99002 #ffd23f JetBrains Mono 11.5
-      text "running" @1286,354.17 #b3ab99 JetBrains Mono 11.5
-      text "1h 12m" @1540.7812,354.17 #ece6d8 JetBrains Mono 11.5
-      rect 1270,371.62 330x1 fill #24221d
-      text "SUBAGENTS" @1286,396.31 #7c7566 JetBrains Mono 9.5
-      text "2 running" @1530,396.31 #4f4a40 JetBrains Mono 9.5
-      clip 1286,408.16 298x30.324524 r 0
-        clip 1286,408.16 298x15.124512 r 0
+    rect 1269,211 1x763 fill #24221d
+    rect 1270,211 330x763 fill #0c0c0b
+    clip 1270,211 330x763 r 0
+      text "SESSION STATS" @1286,234.69 #7c7566 JetBrains Mono 9.5
+      text "codex" @1554,234.69 #4f4a40 JetBrains Mono 9.5
+      text "context" @1286,258.27 #b3ab99 JetBrains Mono 11.5
+      text "118k / 400k" @1504.7656,258.27 #ece6d8 JetBrains Mono 11.5
+      rect 1286,270.72 298x4 fill #24221d radius 2
+      rect 1286,270.72 87.910034x4 fill #ff9b45 radius 2
+      text "cache hit" @1286,295.45 #b3ab99 JetBrains Mono 11.5
+      text "87%" @1562.3906,295.45 #ece6d8 JetBrains Mono 11.5
+      text "turns · tool calls" @1286,319.63 #b3ab99 JetBrains Mono 11.5
+      text "14 · 63" @1533.5781,319.63 #ece6d8 JetBrains Mono 11.5
+      text "tokens in / out" @1286,343.81003 #b3ab99 JetBrains Mono 11.5
+      text "1.42M / 38k" @1504.7656,343.81003 #ece6d8 JetBrains Mono 11.5
+      text "cost (est.)" @1286,367.99002 #b3ab99 JetBrains Mono 11.5
+      text "$3.10 ›" @1533.5781,367.99002 #ffd23f JetBrains Mono 11.5
+      text "running" @1286,392.17 #b3ab99 JetBrains Mono 11.5
+      text "1h 12m" @1540.7812,392.17 #ece6d8 JetBrains Mono 11.5
+      rect 1270,409.62 330x1 fill #24221d
+      text "SUBAGENTS" @1286,434.31 #7c7566 JetBrains Mono 9.5
+      text "2 running" @1530,434.31 #4f4a40 JetBrains Mono 9.5
+      clip 1286,446.16 298x30.324524 r 0
+        clip 1286,446.16 298x15.124512 r 0
           path 6 segments stroke 1.5 #232220
           path 25 segments stroke 1.5 #4cc9f0
-          text "Check the public API docs mention Retry-A…" @1306,420.26938 #ece6d8 Inter 12.5
+          text "Check the public API docs mention Retry-A…" @1306,458.26938 #ece6d8 Inter 12.5
         pop
-        clip 1286,425.28452 298x13.200012 r 0
-          text "docs · 0:12 · 3 tools" @1306,435.48453 #4f4a40 JetBrains Mono 10
+        clip 1286,463.28452 298x13.200012 r 0
+          text "docs · 0:12 · 3 tools" @1306,473.48453 #4f4a40 JetBrains Mono 10
         pop
       pop
-      clip 1286,447.4845 298x30.324524 r 0
-        clip 1286,447.4845 298x15.124512 r 0
+      clip 1286,485.4845 298x30.324524 r 0
+        clip 1286,485.4845 298x15.124512 r 0
           path 6 segments stroke 1.5 #232220
           path 25 segments stroke 1.5 #4cc9f0
-          text "Find every 429 path in the API and whether…" @1306,459.59387 #ece6d8 Inter 12.5
+          text "Find every 429 path in the API and whether…" @1306,497.59387 #ece6d8 Inter 12.5
         pop
-        clip 1286,464.609 298x13.200012 r 0
-          text "explorer · 0:38 · 11 tools" @1306,474.80902 #4f4a40 JetBrains Mono 10
+        clip 1286,502.609 298x13.200012 r 0
+          text "explorer · 0:38 · 11 tools" @1306,512.809 #4f4a40 JetBrains Mono 10
         pop
       pop
-      rect 1270,491.80902 330x1 fill #24221d
-      text "PLAN USAGE" @1286,516.499 #7c7566 JetBrains Mono 9.5
-      text "ChatGPT Pro" @1518,516.499 #4f4a40 JetBrains Mono 9.5
-      text "5h window" @1286,540.079 #b3ab99 JetBrains Mono 11.5
-      text "22% · resets 3h10m" @1454.3438,540.079 #ece6d8 JetBrains Mono 11.5
-      rect 1286,552.52905 298x4 fill #24221d radius 2
-      rect 1286,552.52905 65.56006x4 fill #ff9b45 radius 2
-      text "weekly" @1286,577.25903 #b3ab99 JetBrains Mono 11.5
-      text "48% · resets 2d2h" @1461.5469,577.25903 #ece6d8 JetBrains Mono 11.5
-      rect 1286,589.70905 298x4 fill #24221d radius 2
-      rect 1286,589.70905 143.04004x4 fill #ff9b45 radius 2
-      rect 1270,607.709 330x1 fill #24221d
-      text "CLAUDE MAX" @1286,632.399 #7c7566 JetBrains Mono 9.5
-      text "other sessions" @1500,632.399 #4f4a40 JetBrains Mono 9.5
-      text "5h window" @1286,655.97894 #b3ab99 JetBrains Mono 11.5
-      text "38%" @1562.3906,655.97894 #ece6d8 JetBrains Mono 11.5
-      rect 1286,668.42896 298x4 fill #24221d radius 2
-      rect 1286,668.42896 113.23999x4 fill #ff9b45 radius 2
-      text "weekly" @1286,693.15894 #b3ab99 JetBrains Mono 11.5
-      text "71%" @1562.3906,693.15894 #ece6d8 JetBrains Mono 11.5
-      rect 1286,705.609 298x4 fill #24221d radius 2
-      rect 1286,705.609 211.57996x4 fill #ff9b45 radius 2
-      rect 1270,723.609 330x1 fill #24221d
-      text "RULES IN FORCE" @1286,748.299 #7c7566 JetBrains Mono 9.5
-      rect 1286,760.149 92.839966x16.539978 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
-      text "TOOLS · AUTO" @1293,771.839 #4fe0a0 JetBrains Mono 9.5
-      rect 1384.84,760.149 73.130005x16.539978 fill #ff7ad612 radius 10 stroke 1 #ff7ad659
-      text "NET · ASK" @1391.84,771.839 #ff7ad6 JetBrains Mono 9.5
-      rect 1286,785.689 132.26001x16.539978 fill #ff7ad612 radius 10 stroke 1 #ff7ad659
-      text "GIT PUSH · GATEWAY" @1293,797.379 #ff7ad6 JetBrains Mono 9.5
-      rect 1424.26,785.689 105.97998x16.539978 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
-      text "BASH(GO VET:*)" @1431.26,797.379 #4fe0a0 JetBrains Mono 9.5
-      text "Permissions and connections ›" @1286,822.854 #ffd23f Inter 12
-      rect 1286,826.74854 176.46875x1 fill #ffd23fb3
-      rect 1270,841.74854 330x1 fill #24221d
+      rect 1270,529.809 330x1 fill #24221d
+      text "PLAN USAGE" @1286,554.499 #7c7566 JetBrains Mono 9.5
+      text "ChatGPT Pro" @1518,554.499 #4f4a40 JetBrains Mono 9.5
+      text "5h window" @1286,578.079 #b3ab99 JetBrains Mono 11.5
+      text "22% · resets 3h10m" @1454.3438,578.079 #ece6d8 JetBrains Mono 11.5
+      rect 1286,590.52905 298x4 fill #24221d radius 2
+      rect 1286,590.52905 65.56006x4 fill #ff9b45 radius 2
+      text "weekly" @1286,615.25903 #b3ab99 JetBrains Mono 11.5
+      text "48% · resets 2d2h" @1461.5469,615.25903 #ece6d8 JetBrains Mono 11.5
+      rect 1286,627.70905 298x4 fill #24221d radius 2
+      rect 1286,627.70905 143.04004x4 fill #ff9b45 radius 2
+      rect 1270,645.709 330x1 fill #24221d
+      text "CLAUDE MAX" @1286,670.399 #7c7566 JetBrains Mono 9.5
+      text "other sessions" @1500,670.399 #4f4a40 JetBrains Mono 9.5
+      text "5h window" @1286,693.97894 #b3ab99 JetBrains Mono 11.5
+      text "38%" @1562.3906,693.97894 #ece6d8 JetBrains Mono 11.5
+      rect 1286,706.42896 298x4 fill #24221d radius 2
+      rect 1286,706.42896 113.23999x4 fill #ff9b45 radius 2
+      text "weekly" @1286,731.15894 #b3ab99 JetBrains Mono 11.5
+      text "71%" @1562.3906,731.15894 #ece6d8 JetBrains Mono 11.5
+      rect 1286,743.609 298x4 fill #24221d radius 2
+      rect 1286,743.609 211.57996x4 fill #ff9b45 radius 2
+      rect 1270,761.609 330x1 fill #24221d
+      text "RULES IN FORCE" @1286,786.299 #7c7566 JetBrains Mono 9.5
+      rect 1286,798.149 92.839966x16.539978 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
+      text "TOOLS · AUTO" @1293,809.839 #4fe0a0 JetBrains Mono 9.5
+      rect 1384.84,798.149 73.130005x16.539978 fill #ff7ad612 radius 10 stroke 1 #ff7ad659
+      text "NET · ASK" @1391.84,809.839 #ff7ad6 JetBrains Mono 9.5
+      rect 1286,823.689 132.26001x16.539978 fill #ff7ad612 radius 10 stroke 1 #ff7ad659
+      text "GIT PUSH · GATEWAY" @1293,835.379 #ff7ad6 JetBrains Mono 9.5
+      rect 1424.26,823.689 105.97998x16.539978 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
+      text "BASH(GO VET:*)" @1431.26,835.379 #4fe0a0 JetBrains Mono 9.5
+      text "Permissions and connections ›" @1286,860.854 #ffd23f Inter 12
+      rect 1286,864.74854 176.46875x1 fill #ffd23fb3
+      rect 1270,879.74854 330x1 fill #24221d
     pop
   pop
 pop
@@ -426,8 +426,8 @@ text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
-clip 300,97 1300x877 r 0
-  clip 300,128 1300x846 r 0
+clip 300,135 1300x839 r 0
+  clip 300,166 1300x808 r 0
     clip 324,909.45996 921x30 r 6
       rect 1229.3334,920.45996 3.333374x6.25 radius 1.6666666 stroke 1.25 #7c7566
       path 5 segments stroke 1.25 #7c7566

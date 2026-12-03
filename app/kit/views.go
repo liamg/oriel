@@ -19,6 +19,8 @@ const (
 	TitleBarView = "app.title-bar"
 	// StripView is the session strip under the title bar: the session in front's kind, name, facts and next step.
 	StripView = "app.strip"
+	// WaitingView is under the strip: what holds the session in front's agent until you answer it, and the way to it.
+	WaitingView = "app.waiting"
 	// The status line's segments are views named for their side and place: status-line.left.00-mode,
 	// status-line.right.90-position. Any plugin adds one by registering a view so named; they sit in name order. A
 	// segment with nothing to show builds no node, and takes no room.
