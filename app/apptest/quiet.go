@@ -42,6 +42,30 @@ func (s *Scene) Quiet() {
 	}
 }
 
+// QuietNow runs frames and what the loop is handed until nothing is running or handed to the loop, two frames
+// running, leaving what waits on the scene's clock (a debounce) waiting. It's what a test of a debounce waits for
+// between moves of the clock, which Quiet would step past.
+func (s *Scene) QuietNow() {
+	s.T.Helper()
+	if s.midway {
+		return
+	}
+	deadline := time.Now().Add(Timeout)
+	for calm := 0; calm < 2; {
+		s.RunQueued()
+		s.Frame()
+		if !registry.RunningNow(s.Registry()) && s.clock.firing.Load() == 0 && !s.Queued() && !s.Poked() {
+			calm++
+			continue
+		}
+		calm = 0
+		if time.Now().After(deadline) {
+			s.T.Fatalf("the app's running work never ended: busy: %s%s", strings.Join(registry.BusyNow(s.Registry()), ", "), s.stuck())
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
 // Idle is Quiet, and more: no watched source (services.Watches) reading or due a read, no read a frame asked for
 // (kit.Reads) under way and no git tree reading, two frames running, as Window.Idle. It's what a test that counts
 // reads waits for before it counts, since a read's end can start another.

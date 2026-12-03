@@ -1,10 +1,8 @@
 package sessions_test
 
 import (
-	"context"
 	"encoding/json"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/registry"
@@ -26,8 +24,7 @@ func TestLuaGatewayTool(t *testing.T) {
 	if tool.Run == nil || !tool.ReadOnly || string(tool.InputSchema) == "" {
 		t.Fatalf("the tool: %+v", tool)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
+	ctx := t.Context()
 	type answer struct {
 		out string
 		err error

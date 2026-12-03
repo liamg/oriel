@@ -15,6 +15,7 @@ import (
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/core/eventstore"
 	"github.com/liamg/oriel/internal/isolate"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
@@ -81,7 +82,7 @@ func boot(t *testing.T, plugins ...plugin.Plugin) *booted {
 func bootIn(t *testing.T, configDir string, plugins ...plugin.Plugin) *booted {
 	t.Helper()
 	isolate.Test(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	be := headless.New()
 	b := &booted{store: eventstore.New(), done: make(chan error, 1)}
@@ -89,24 +90,26 @@ func bootIn(t *testing.T, configDir string, plugins ...plugin.Plugin) *booted {
 		// A directory is open: the start view keeps to its own keys (TestStartViewKeepsToItsOwnKeys).
 		b.done <- app.Run(ctx, be, app.Config{Window: app.Window{Store: b.store, Plugins: plugins, ConfigDir: configDir, StateDir: t.TempDir(), WorkDir: t.TempDir()}})
 	}()
-	select {
-	case b.win = <-be.Windows():
-	case err := <-b.done:
-		t.Fatalf("app exited before opening a window: %v", err)
-	case <-ctx.Done():
-		t.Fatal("no window opened")
-	}
+	b.win = b.window(t, be)
 	return b
+}
+
+// window waits for the app to open its window on be.
+func (b *booted) window(t *testing.T, be *headless.Backend) *headless.Window {
+	t.Helper()
+	return waitfor.RecvFor(t, apptest.Timeout, "a window", be.Windows(), func() string {
+		select {
+		case err := <-b.done:
+			return fmt.Sprintf("the app exited before opening one: %v", err)
+		default:
+			return "the app is running"
+		}
+	})
 }
 
 func (b *booted) waitText(t *testing.T, want string) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	f, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool { return strings.Contains(f.Text(), want) })
-	if err != nil {
-		t.Fatalf("no frame shows %q; last frame:\n%s", want, f.Text())
-	}
+	apptest.FrameOf(t, b.win, fmt.Sprintf("%q", want), func(f headless.Frame) bool { return strings.Contains(f.Text(), want) })
 }
 
 func (b *booted) close(t *testing.T) {
@@ -119,11 +122,7 @@ func (b *booted) close(t *testing.T) {
 
 func TestEmptyAppBoots(t *testing.T) {
 	b := boot(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if _, err := b.win.WaitFrame(ctx, func(headless.Frame) bool { return true }); err != nil {
-		t.Fatalf("no frame drawn: %v", err)
-	}
+	apptest.FrameOf(t, b.win, "anything drawn", func(headless.Frame) bool { return true })
 	b.close(t)
 }
 
@@ -181,9 +180,7 @@ func (lister) Deactivate(context.Context) error { return nil }
 
 func (b *booted) waitLine(t *testing.T, parts ...string) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	f, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool {
+	apptest.FrameOf(t, b.win, fmt.Sprintf("a line with %q", parts), func(f headless.Frame) bool {
 		for _, line := range strings.Split(f.Text(), "\n") {
 			if containsAll(line, parts) {
 				return true
@@ -191,9 +188,6 @@ func (b *booted) waitLine(t *testing.T, parts ...string) {
 		}
 		return false
 	})
-	if err != nil {
-		t.Fatalf("no frame has a line with %q; last frame:\n%s", parts, f.Text())
-	}
 }
 
 func containsAll(s string, parts []string) bool {
@@ -255,12 +249,7 @@ func (opener) Deactivate(context.Context) error { return nil }
 
 func (b *booted) waitGone(t *testing.T, s string) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	f, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool { return !strings.Contains(f.Text(), s) })
-	if err != nil {
-		t.Fatalf("%q never went; last frame:\n%s", s, f.Text())
-	}
+	apptest.FrameOf(t, b.win, fmt.Sprintf("no %q", s), func(f headless.Frame) bool { return !strings.Contains(f.Text(), s) })
 }
 
 // pointy is a plugin view with a box that asks for the pointer cursor.
@@ -277,11 +266,7 @@ func (pointy) Deactivate(context.Context) error { return nil }
 
 func TestPointerSetsTheCursor(t *testing.T) {
 	b := boot(t, pointy{})
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if _, err := b.win.WaitFrame(ctx, func(headless.Frame) bool { return true }); err != nil {
-		t.Fatal(err)
-	}
+	apptest.FrameOf(t, b.win, "anything drawn", func(headless.Frame) bool { return true })
 	// The root view sits under the titlebar.
 	b.win.Send(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 74, Y: kit.TitleH + 10}})
 	apptest.Poll(t, "the pointer cursor over the link", func() bool { return b.win.Cursor() == render.CursorPointer })
@@ -298,6 +283,13 @@ func (p themePicker) Activate(_ context.Context, h plugin.Host) error {
 	return h.Options().Set("ui.theme", registry.LayerUser, registry.At{}, string(p))
 }
 func (themePicker) Deactivate(context.Context) error { return nil }
+
+// waitBackground waits for a frame whose background is want.
+func waitBackground(t *testing.T, b *booted, want render.Color) {
+	t.Helper()
+	apptest.FrameOf(t, b.win, fmt.Sprintf("background %v", want), func(f headless.Frame) bool { return background(f) == want },
+		func(f headless.Frame) string { return fmt.Sprintf("its background is %v", background(f)) })
+}
 
 func background(f headless.Frame) render.Color {
 	if len(f.Ops) == 0 || f.Ops[0].Kind != render.OpRect {
@@ -322,11 +314,7 @@ func TestThemeFileReloadsLive(t *testing.T) {
 	b := bootIn(t, dir, themePicker("mine"))
 	wait := func(want render.Color) {
 		t.Helper()
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if f, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool { return background(f) == want }); err != nil {
-			t.Fatalf("background %v, want %v", background(f), want)
-		}
+		waitBackground(t, b, want)
 	}
 	wait(render.Color{R: 0x10, G: 0x20, B: 0x30, A: 255})
 	write("#405060")
@@ -339,11 +327,7 @@ func TestVariantFollowsTheOS(t *testing.T) {
 	b := boot(t)
 	wait := func(want render.Color) {
 		t.Helper()
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		if f, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool { return background(f) == want }); err != nil {
-			t.Fatalf("background %v, want %v", background(f), want)
-		}
+		waitBackground(t, b, want)
 	}
 	dark, light := render.Color{R: 6, G: 6, B: 6, A: 255}, render.Color{R: 0xfb, G: 0xfa, B: 0xf7, A: 255}
 	wait(dark)
@@ -363,11 +347,7 @@ func TestBrokenThemeFallsBackToTheBuiltIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := bootIn(t, dir, themePicker("bad"))
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if f, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool { return background(f) == render.Color{R: 6, G: 6, B: 6, A: 255} }); err != nil {
-		t.Fatalf("background %v; want the built-in bg.base", background(f))
-	}
+	waitBackground(t, b, render.Color{R: 6, G: 6, B: 6, A: 255}) // the built-in bg.base
 	b.close(t)
 }
 
@@ -433,23 +413,17 @@ func TestLayoutCommandsAndKeys(t *testing.T) {
 	// ⌃W Z zooms beta, the focused view: alpha goes.
 	b.win.Send(render.KeyEvent{Key: "w", Mods: render.ModCtrl})
 	b.win.Send(render.KeyEvent{Key: "Z", Mods: render.ModShift})
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if f, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool {
+	apptest.FrameOf(t, b.win, "beta alone after ⌃W Z", func(f headless.Frame) bool {
 		return strings.Contains(f.Text(), "content of beta") && !strings.Contains(f.Text(), "content of alpha")
-	}); err != nil {
-		t.Fatalf("after ⌃W Z:\n%s", f.Text())
-	}
+	})
 	seen := len(b.win.Frames())
 	b.win.Send(render.KeyEvent{Key: "w", Mods: render.ModCtrl})
 	b.win.Send(render.KeyEvent{Key: "Z", Mods: render.ModShift})
 	n := 0
-	if f, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool {
+	apptest.FrameOf(t, b.win, "both back after ⌃W Z again", func(f headless.Frame) bool {
 		n++
 		return n > seen && strings.Contains(f.Text(), "content of alpha") && strings.Contains(f.Text(), "content of beta")
-	}); err != nil {
-		t.Fatalf("after ⌃W Z again, both should be back:\n%s", f.Text())
-	}
+	})
 	b.close(t)
 }
 
@@ -478,17 +452,11 @@ func TestAccessTree(t *testing.T) {
 func TestSettingsFileReloadsLive(t *testing.T) {
 	dir := t.TempDir()
 	b := bootIn(t, dir)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if _, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool { return background(f) == render.Color{R: 6, G: 6, B: 6, A: 255} }); err != nil {
-		t.Fatal(err)
-	}
+	waitBackground(t, b, render.Color{R: 6, G: 6, B: 6, A: 255})
 	if err := os.WriteFile(filepath.Join(dir, "settings.toml"), []byte("[ui]\nvariant = \"light\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if f, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool { return background(f) == render.Color{R: 0xfb, G: 0xfa, B: 0xf7, A: 255} }); err != nil {
-		t.Fatalf("background %v after the file said light", background(f))
-	}
+	waitBackground(t, b, render.Color{R: 0xfb, G: 0xfa, B: 0xf7, A: 255}) // light, as the file says
 	b.close(t)
 }
 

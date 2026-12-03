@@ -2,11 +2,11 @@ package app_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/app"
 	"github.com/liamg/oriel/app/apptest"
@@ -26,7 +26,7 @@ import (
 func bootWith(t *testing.T, cfg app.Config) *booted {
 	t.Helper()
 	isolate.Test(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	be := headless.New()
 	if cfg.LanguageServers == nil {
@@ -46,13 +46,7 @@ func bootWith(t *testing.T, cfg app.Config) *booted {
 	}
 	b := &booted{store: cfg.Store, done: make(chan error, 1)}
 	go func() { b.done <- app.Run(ctx, be, cfg) }()
-	select {
-	case b.win = <-be.Windows():
-	case err := <-b.done:
-		t.Fatalf("app exited before opening a window: %v", err)
-	case <-ctx.Done():
-		t.Fatal("no window opened")
-	}
+	b.win = b.window(t, be)
 	return b
 }
 
@@ -174,13 +168,7 @@ func TestRepeatedNoticeIsOneRowAndOneToast(t *testing.T) {
 
 func (b *booted) lastFrame(t *testing.T, want string) headless.Frame {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	f, err := b.win.WaitFrame(ctx, func(f headless.Frame) bool { return strings.Contains(f.Text(), want) })
-	if err != nil {
-		t.Fatalf("no frame shows %q; last frame:\n%s", want, f.Text())
-	}
-	return f
+	return apptest.FrameOf(t, b.win, fmt.Sprintf("%q", want), func(f headless.Frame) bool { return strings.Contains(f.Text(), want) })
 }
 
 // Errors from a session you're not looking at don't toast: they put an error mark on that session's tab and wait
