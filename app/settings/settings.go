@@ -52,7 +52,7 @@ type settingsFile struct {
 	sub   watch.Sub[[]byte] // its contents, from the app's freshness manager
 
 	mu        sync.Mutex
-	wrote     time.Time // when the page last wrote it: a reading begun before is older than what it applied
+	wrote     int // reads begun when the page last wrote it (watch.Sub.Begun): one begun before is older than what it applied
 	loaded    bool
 	hash      [32]byte
 	applied   map[string]bool // the options it set
@@ -332,7 +332,7 @@ func (s *Settings) load(f *settingsFile) bool {
 	f.mu.Lock()
 	since := f.wrote
 	f.mu.Unlock()
-	src, err, ok := f.sub.Since(since)
+	src, err, ok := f.sub.After(since)
 	if !ok || err != nil {
 		return false // not read yet, or it couldn't be: the last good values stay
 	}
@@ -342,7 +342,7 @@ func (s *Settings) load(f *settingsFile) bool {
 // written applies src, just written to f by the page, without waiting for f's reading of it.
 func (s *Settings) written(f *settingsFile, src []byte) {
 	f.mu.Lock()
-	f.wrote = s.h.Clock().Now() // the clock its manager stamps readings by
+	f.wrote = f.sub.Begun()
 	f.mu.Unlock()
 	s.loadSrc(f, src)
 }

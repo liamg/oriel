@@ -49,7 +49,7 @@ type StateFile struct {
 	wrote   [][]byte          // the last few writes, not handed back as changes
 	handed  []byte            // the reading last handed to Load
 	hasRead bool              // one has been, for the file followed now
-	since   time.Time         // when it subscribed: only a reading read since is handed over
+	since   int               // reads begun when it subscribed (watch.Sub.Begun): only one begun after is handed over
 	known   map[string][]byte // each file's contents as last written or handed over
 }
 
@@ -181,10 +181,10 @@ func (f *StateFile) subscribe(gen int) {
 		f.mu.Unlock()
 		return
 	}
-	f.since = f.h.Clock().Now() // the clock the manager stamps its readings by
 	f.sub = watch.SubscribeFunc(f.m, watch.File(f.path), watch.Need{Background: watch.Keep}, f.o.Name, func() {
 		f.h.Do(func() { f.reading(gen) })
 	})
+	f.since = f.sub.Begun()
 	sub := f.sub
 	f.mu.Unlock()
 	sub.Refresh() // a reading kept from before may be older than the file: the first one handed over is read now
@@ -198,7 +198,7 @@ func (f *StateFile) reading(gen int) {
 		f.mu.Unlock()
 		return
 	}
-	data, _, ok := f.sub.Since(f.since)
+	data, _, ok := f.sub.After(f.since)
 	release := f.release
 	f.release = nil
 	same := ok && f.hasRead && (bytes.Equal(data, f.handed) || f.isMine(data))

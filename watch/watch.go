@@ -406,22 +406,15 @@ func (s *sub) reading() (any, time.Time, error, bool) {
 	return s.n.value, s.n.at, s.n.err, s.n.has
 }
 
-// Since is the latest reading, and whether there's one whose read began at t or after.
-func (s Sub[T]) Since(t time.Time) (T, error, bool) {
-	v, err, ok := s.s.since(t)
+// Begun is how many reads of the source have begun: a mark After takes, of what's read from now on.
+func (s Sub[T]) Begun() int { return s.s.begun() }
+
+// After is the latest reading, and whether there's one whose read began after the first k (Begun): by count, not
+// time, as a clock standing still stamps a read begun before a write and one after alike.
+func (s Sub[T]) After(k int) (T, error, bool) {
+	v, err, ok := s.s.after(k)
 	r, _ := v.(T)
 	return r, err, ok
-}
-
-// since is the latest reading, if its read began at t or after.
-func (s *sub) since(t time.Time) (any, error, bool) {
-	m := s.n.m
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if !s.n.has || s.n.from.Before(t) {
-		return nil, nil, false
-	}
-	return s.n.value, s.n.err, true
 }
 
 // begun is how many reads of the source have begun.
