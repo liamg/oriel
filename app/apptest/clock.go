@@ -34,9 +34,10 @@ func (t nowTimer) Stop() bool {
 }
 
 type sceneTimer struct {
-	c  *sceneClock
-	at time.Time
-	f  func()
+	c    *sceneClock
+	at   time.Time
+	f    func()
+	from string // where it was set
 }
 
 func (c *sceneClock) Now() time.Time { return c.now() }
@@ -51,7 +52,7 @@ func (c *sceneClock) AfterFunc(d time.Duration, f func()) clock.Timer {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	t := &sceneTimer{c: c, at: c.now().Add(d), f: f}
+	t := &sceneTimer{c: c, at: c.now().Add(d), f: f, from: timerFrom()}
 	c.timers = append(c.timers, t)
 	return t
 }
@@ -66,15 +67,39 @@ func (t *sceneTimer) Stop() bool {
 
 // next is when the first timer waiting is due, if one is.
 func (c *sceneClock) next() (time.Time, bool) {
+	t, ok := c.nextTimer()
+	if !ok {
+		return time.Time{}, false
+	}
+	return t.at, true
+}
+
+// waiting is the timers set, soonest first.
+func (c *sceneClock) waiting() []sceneTimer {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	var at time.Time
-	for i, t := range c.timers {
-		if i == 0 || t.at.Before(at) {
-			at = t.at
+	out := make([]sceneTimer, 0, len(c.timers))
+	for _, t := range c.timers {
+		out = append(out, *t)
+	}
+	slices.SortStableFunc(out, func(a, b sceneTimer) int { return a.at.Compare(b.at) })
+	return out
+}
+
+// nextTimer is the first timer waiting, if one is.
+func (c *sceneClock) nextTimer() (sceneTimer, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var first *sceneTimer
+	for _, t := range c.timers {
+		if first == nil || t.at.Before(first.at) {
+			first = t
 		}
 	}
-	return at, len(c.timers) > 0
+	if first == nil {
+		return sceneTimer{}, false
+	}
+	return *first, true
 }
 
 // due takes the first timer due by end, if one is.
