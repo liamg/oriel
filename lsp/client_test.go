@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/jsonrpc"
 	"github.com/liamg/oriel/lsp/protocol"
 	"github.com/liamg/oriel/text"
@@ -434,11 +435,7 @@ func TestDiagnosticsDuringInitialize(t *testing.T) {
 		defer cancel()
 		_ = c.Shutdown(ctx)
 	})
-	select {
-	case <-sets:
-	case <-time.After(5 * time.Second):
-		t.Fatal("no diagnostics")
-	}
+	waitfor.Recv(t, "diagnostics", sets)
 }
 
 // ref: lsp/language/publishDiagnostics.md#textDocument_publishDiagnostics
@@ -525,14 +522,7 @@ func TestProgressStatus(t *testing.T) {
 // waitFor waits for cond, looking again each time changed says something did.
 func waitFor(t *testing.T, changed <-chan struct{}, cond func() bool) {
 	t.Helper()
-	hung := time.After(10 * time.Second)
-	for !cond() {
-		select {
-		case <-changed:
-		case <-hung:
-			t.Fatal("timed out")
-		}
-	}
+	waitfor.Change(t, "the condition", cond, func() <-chan struct{} { return changed })
 }
 
 // ref: lsp/workspace/configuration.md#workspace_configuration
@@ -638,11 +628,7 @@ func TestCrash(t *testing.T) {
 	s := newServer(t, `{}`)
 	c := startClient(t, s, Options{OnStatus: func(st Status) { mu.Lock(); last = st; mu.Unlock() }})
 	s.crash()
-	select {
-	case <-c.Done():
-	case <-time.After(5 * time.Second):
-		t.Fatal("Done isn't closed after a crash")
-	}
+	waitfor.Recv(t, "Done closed after a crash", c.Done())
 	if c.Status().State != Crashed || c.Err() == nil {
 		t.Errorf("after a crash: %v, %v", c.Status().State, c.Err())
 	}
