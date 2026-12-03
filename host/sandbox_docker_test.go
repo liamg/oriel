@@ -3,12 +3,10 @@
 package host
 
 import (
-	"context"
 	"io"
 	"os/exec"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/host/sandboxhost"
 )
@@ -24,9 +22,7 @@ func TestSandboxRunsInDocker(t *testing.T) {
 	s.f.Backend = sandboxhost.Known().For
 	_, spec, b := s.sandboxed()
 	defer b.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
-	p, err := spec.Exec.Start(ctx, exec.Command("sh", "-c", `echo "$ORIEL_SANDBOX $HTTPS_PROXY"`))
+	p, err := spec.Exec.Start(t.Context(), exec.Command("sh", "-c", `echo "$ORIEL_SANDBOX $HTTPS_PROXY"`))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/host/hostapi"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/sandbox"
 )
 
@@ -140,13 +141,8 @@ func TestSweepRunsOnATimer(t *testing.T) {
 	defer cancel()
 	go s.w.SweepSandboxes(ctx, 20*time.Millisecond)
 	for range 2 {
-		select {
-		case attached := <-s.swept:
-			if !attached {
-				t.Error("the sweep didn't see the running session's sandbox as attached")
-			}
-		case <-time.After(waitTimeout):
-			t.Fatal("the sweep never ran")
+		if !waitfor.Recv(t, "the sweep", s.swept) {
+			t.Error("the sweep didn't see the running session's sandbox as attached")
 		}
 	}
 	if there(sandbox.Dir(orphan)) {

@@ -7,26 +7,21 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/agent/agenttest"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/host/hostapi"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 func nextUtility(t *testing.T, u hostapi.Utility) hostapi.UtilityEvent {
 	t.Helper()
-	select {
-	case ev, ok := <-u.Events():
-		if !ok {
-			t.Fatal("the utility agent's stream ended")
-		}
-		return ev
-	case <-time.After(waitTimeout):
-		t.Fatal("no event from the utility agent")
+	ev := waitfor.Recv(t, "an event from the utility agent", u.Events())
+	if ev.Type == "" { // every event has a type: none is the stream closed
+		t.Fatal("the utility agent's stream ended")
 	}
-	return hostapi.UtilityEvent{}
+	return ev
 }
 
 // Outside a session (the assistant …), a resident utility session: a hidden interactive claude in a PTY with the
@@ -157,12 +152,7 @@ func TestUtilityAgentThatPanicsFailsToStart(t *testing.T) {
 		_, err := r.w.utility.StartUtility(context.Background(), hostapi.UtilitySpec{Name: "assistant", Provider: "codex", Pack: "p", Prompt: "hi"})
 		done <- err
 	}()
-	select {
-	case err := <-done:
-		if err == nil {
-			t.Error("a utility agent whose start panicked started")
-		}
-	case <-time.After(waitTimeout):
-		t.Fatal("StartUtility is still waiting")
+	if err := waitfor.Recv(t, "StartUtility to return", done); err == nil {
+		t.Error("a utility agent whose start panicked started")
 	}
 }
