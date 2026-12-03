@@ -130,11 +130,17 @@ func View(c *ui.Ctx, key any, r *layout.Root, panes *Panes, content Content) boo
 		st.title, st.mark, st.lead, st.tip, st.strip, st.keep = panes.Title, panes.Mark, panes.Lead, panes.Tip, panes.Strip, panes.Keep
 	}
 	changed := false
-	if f := c.Focused(); f != st.held && sameRef(r.Focus, st.focus) {
+	// Input that moved keyboard focus into a pane came after a view focused meanwhile (a command between frames, the
+	// click made on the frame before): the pane it went into is the focused view, and the other takes no focus.
+	if f := c.Focused(); f != st.held && (sameRef(r.Focus, st.focus) || c.FocusMovedByInput()) {
 		for body, v := range st.bodies {
-			if c.FocusWithin(body) && (r.Focus == nil || *r.Focus != v) {
-				r.Focus, st.focus, changed = &v, &v, true
+			if !c.FocusWithin(body) {
+				continue
 			}
+			if r.Focus == nil || *r.Focus != v {
+				r.Focus, changed = &v, true
+			}
+			st.focus = &v
 		}
 	}
 	st.held = c.Focused()

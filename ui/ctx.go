@@ -301,6 +301,10 @@ func (c *Ctx) FocusNext(dir int) { c.u.FocusNext(dir) }
 // PressedWithin reports whether the primary button is down on id or on something inside it.
 func (c *Ctx) PressedWithin(id ID) bool { return c.u.in.active != 0 && c.u.within(c.u.in.active, id) }
 
+// FocusMovedByInput reports whether input (a press, a key) has moved keyboard focus to something since the last frame
+// was built: where it went was chosen after whatever the app changed meanwhile.
+func (c *Ctx) FocusMovedByInput() bool { return c.u.in.focus != 0 && c.u.in.focus != c.u.in.settled }
+
 // FocusWithin reports whether id or something inside it has keyboard focus, as last frame laid them out.
 func (c *Ctx) FocusWithin(id ID) bool { return c.u.in.focus != 0 && c.u.within(c.u.in.focus, id) }
 
