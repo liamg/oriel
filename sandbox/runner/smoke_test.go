@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/liamg/oriel/agent/claude"
 	"github.com/liamg/oriel/sandbox"
 	"github.com/liamg/oriel/term/pty"
 )
@@ -23,7 +24,8 @@ import (
 func TestClaudeStartsInSandbox(t *testing.T) {
 	f := newFixture(t, sandbox.Config{NoEgressProxy: true})
 	ctx := t.Context()
-	argv, err := Launch(ctx, f.root, f.root, []string{"claude"}, sandbox.LaunchOpts{Environ: os.Environ(), Config: f.cfg})
+	argv, _, err := Launch(ctx, f.root, f.root, []string{"claude"}, sandbox.LaunchOpts{Environ: os.Environ(), Config: f.cfg,
+		Provider: "claude", Agent: &claude.Provider{}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
