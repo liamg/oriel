@@ -21,8 +21,7 @@ func processManager(t *testing.T, ps *lsptest.ProcessServer) (*lsp.Manager, stri
 		t.Fatal(err)
 	}
 	m := lsp.NewManager(lsp.ManagerOpts{Servers: func() []lsp.ServerSpec { return []lsp.ServerSpec{ps.Spec} }})
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	if _, err := m.Warm(ctx, "go", root); err != nil {
 		t.Fatal(err)
 	}
@@ -43,8 +42,7 @@ func gone(t *testing.T, ps *lsptest.ProcessServer, d time.Duration, what string)
 func TestShutdownStopsTheServer(t *testing.T) {
 	ps := lsptest.NewProcessServer(t, "fake", []string{"go"}, []string{"go.mod"}, false)
 	m, _ := processManager(t, ps)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	if err := m.Shutdown(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -56,9 +54,9 @@ func TestShutdownStopsTheServer(t *testing.T) {
 func TestShutdownKillsAStuckServerAndWhatItStarted(t *testing.T) {
 	ps := lsptest.NewProcessServer(t, "fake", []string{"go"}, []string{"go.mod"}, true)
 	m, _ := processManager(t, ps)
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	_ = m.Shutdown(ctx) // its shutdown request times out
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_ = m.Shutdown(ctx) // the wait for its answer has run out
 	gone(t, ps, 10*time.Second, "the stuck server and its child to be killed")
 }
 
@@ -66,8 +64,7 @@ func TestShutdownKillsAStuckServerAndWhatItStarted(t *testing.T) {
 func TestStopUnderStopsTheServersInADirectory(t *testing.T) {
 	ps := lsptest.NewProcessServer(t, "fake", []string{"go"}, []string{"go.mod"}, false)
 	m, root := processManager(t, ps)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	m.StopUnder(ctx, filepath.Join(filepath.Dir(root), "elsewhere"))
 	if len(ps.Running()) != 2 {
 		t.Fatalf("stopping another directory's servers stopped this one's: running %v", ps.Running())

@@ -12,7 +12,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/dap"
 	"github.com/liamg/oriel/dap/daptest"
@@ -107,8 +106,7 @@ func TestTransports(t *testing.T) {
 		t.Run(string(tc.transport), func(t *testing.T) {
 			t.Setenv("ORIEL_DAP_FAKE", map[dap.Transport]string{dap.TransportStdio: "stdio", dap.TransportTCP: "tcp", dap.TransportReverse: "reverse"}[tc.transport])
 			spec := dap.AdapterSpec{Name: "fake", Type: "fake", Cmd: []string{self, "-test.run=^$", tc.last}, Transport: tc.transport}
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
+			ctx := t.Context()
 			out := make(chan dap.Output, 4)
 			c, err := dap.Start(ctx, spec, dap.LaunchConfig{Type: "fake"}, dap.Options{OnEvent: func(e dap.Event) {
 				if o, ok := e.(dap.Output); ok {
@@ -284,8 +282,7 @@ func TestFailedStartWaitsForTheAdapter(t *testing.T) {
 		}
 	}()
 	launch := func(context.Context, dap.AdapterSpec, string, io.Writer) (dap.Process, error) { return p, nil }
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	if _, err := dap.Start(ctx, dap.AdapterSpec{Name: "fake", Type: "fake"}, dap.LaunchConfig{}, dap.Options{Launch: launch}); err == nil {
 		t.Fatal("Start succeeded")
 	}

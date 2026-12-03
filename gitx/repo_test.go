@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/gitx/gittest"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // fixture is a repo with commits by two authors, an ignored file, an untracked one, and a branch one ahead of its
@@ -173,12 +174,20 @@ func TestCancelledGitLetsGoOfTheIndex(t *testing.T) {
 	r.Write(map[string]string{"a.txt": "a\n"})
 	r.Git("add", "a.txt")
 	hook := filepath.Join(r.Dir, ".git", "hooks", "pre-commit")
-	if err := os.WriteFile(hook, []byte("#!/bin/sh\nsleep 2\n"), 0o755); err != nil {
+	started := filepath.Join(t.TempDir(), "started")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\ntouch '"+started+"'\nexec sleep 30\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	if _, err := (Repo{Dir: r.Dir}).Commit(ctx, "a", CommitOpts{}); err == nil {
+	done := make(chan error, 1)
+	go func() {
+		_, err := (Repo{Dir: r.Dir}).Commit(ctx, "a", CommitOpts{})
+		done <- err
+	}()
+	waitfor.Poll(t, "the pre-commit hook to start", func() bool { _, err := os.Stat(started); return err == nil })
+	cancel()
+	if err := waitfor.Recv(t, "the stopped commit", done); err == nil {
 		t.Fatal("the commit finished before it was stopped")
 	}
 	if _, err := os.Stat(filepath.Join(r.Dir, ".git", "index.lock")); !errors.Is(err, fs.ErrNotExist) {
