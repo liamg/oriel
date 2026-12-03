@@ -240,7 +240,8 @@ clip 300,97 1300x877 r 0
       text "Review" @1380,450.90524 #4f4a40 Inter 12
       rect 1346,487.54 228x1 fill #24221d
       text "TICKET" @1346,520.23 #7c7566 JetBrains Mono 9.5
-      text "ENG-2231" @1346,542.81 #b98aff JetBrains Mono 11.5
+      text "ENG-2231" @1346,542.705 #ffd23f Inter 12
+      rect 1346,546.59955 57.78125x1 fill #ffd23fb3
       text "Across projects, the merge order and" @1346,929.0371 #7c7566 Inter 11
       text "\"raise all\" live in Ship." @1346,945.3467 #7c7566 Inter 11
     pop

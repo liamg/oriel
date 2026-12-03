@@ -1,6 +1,7 @@
 package ship_test
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"github.com/liamg/oriel/agent/prompts"
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/apptest/rig"
+	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/app/ship"
 	"github.com/liamg/oriel/core"
@@ -328,6 +330,23 @@ func TestShipShowsADraftSavedAfterTheCode(t *testing.T) {
 	agent.Call(t, "commit_draft", map[string]any{"project": "search-api", "message": "feat(api): two routes"})
 	shipSettle(s, t, "the draft", func() bool { return s.Node("Commit message").Value == "feat(api): two routes" })
 	s.WantFrame("DRAFTED BY FAKE")
+}
+
+// The session's ticket, under TICKET at the Ship page's side, is a link: a click opens it in a tab of its own.
+func TestShipTicketOpensTheTicket(t *testing.T) {
+	s, _, _, se, _ := shipScene(t)
+	s.Registry().Contribute(registry.TicketTracker{Name: "linear", Title: "Linear",
+		Lookup: func(_ context.Context, key string) (registry.Ticket, error) {
+			return registry.Ticket{Key: key, Title: "Return Retry-After on rate-limited usage", Description: "Clients back off blind."}, nil
+		}})
+	s.Run("ship.open", nil)
+	shipSettle(s, t, "the ticket at the side", func() bool { return s.Has("TICKET") && s.Find("The session's ticket") != nil })
+	s.Click(apptest.Centre(s.Within("The session's ticket", se.Ticket).Bounds), 0)
+	s.Quiet()
+	if !s.Showing(kit.TicketView) {
+		t.Fatal("the ticket's key didn't open its tab")
+	}
+	s.WantFrame("Return Retry-After on rate-limited usage", "Clients back off blind.")
 }
 
 // A project's Git panel, in a directory opened directly: its branch, the commit box, rename and push, with no

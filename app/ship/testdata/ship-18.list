@@ -503,7 +503,8 @@ clip 300,97 1300x877 r 0
       text "2 · web-dashboard → #812" @1306,576.04 #b3ab99 JetBrains Mono 11
       rect 1306,605.08 268x1 fill #24221d
       text "TICKET" @1306,637.77 #7c7566 JetBrains Mono 9.5
-      text "ENG-2231" @1306,660.35 #b98aff JetBrains Mono 11.5
+      text "ENG-2231" @1306,660.245 #ffd23f Inter 12
+      rect 1306,664.1395 57.78125x1 fill #ffd23fb3
       text "Commits, pushes and PRs run with your git and gh." @1306,929.0371 #7c7566 Inter 11
       text "The agent can draft, never send." @1306,945.3467 #7c7566 Inter 11
     pop
