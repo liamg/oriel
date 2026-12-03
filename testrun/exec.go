@@ -58,14 +58,8 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 	if err != nil {
 		return nil, err
 	}
-	for name, b := range cmd.Files {
-		p := filepath.Join(dir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(p, b, 0o644); err != nil {
-			return nil, err
-		}
+	if err := writeFiles(dir, cmd.Files); err != nil {
+		return nil, err
 	}
 	expand := func(s string) string { return strings.ReplaceAll(s, RunDir, dir) }
 	args := make([]string, len(cmd.Args))
@@ -155,20 +149,43 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 			run.Status = run.overall(werr)
 		}
 		if cmd.CoverFile != "" && req.Mode == ModeCoverage {
-			if cv, ok := req.Adapter.(Coverer); ok {
-				if f, err := os.Open(filepath.Join(dir, cmd.CoverFile)); err == nil {
-					run.Coverage, err = cv.Coverage(req.Workspace, f)
-					_ = f.Close()
-					if err != nil && x.err == nil {
-						x.err = err
-					}
-				}
-			}
+			x.readCoverage(req, filepath.Join(dir, cmd.CoverFile))
 		}
 		run.End = time.Now()
 		cancel()
 	}()
 	return x, nil
+}
+
+// writeFiles writes a command's files into dir, by their slash paths in it.
+func writeFiles(dir string, files map[string][]byte) error {
+	for name, b := range files {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(p, b, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// readCoverage reads the run's coverage from the file at path, if its adapter reads coverage.
+func (x *Exec) readCoverage(req Request, path string) {
+	cv, ok := req.Adapter.(Coverer)
+	if !ok {
+		return
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return
+	}
+	x.run.Coverage, err = cv.Coverage(req.Workspace, f)
+	_ = f.Close()
+	if err != nil && x.err == nil {
+		x.err = err
+	}
 }
 
 // Cancel stops the run.
