@@ -1,0 +1,40 @@
+name: Go
+description: >-
+  Go, and a build cache. warm.yml compiles main's suite after each push and saves it (save: true), a new cache each
+  commit; every other job only restores the latest, so pull requests build on main's and don't crowd it out of the
+  repository's cache. vendor/ is committed, so there's no module cache; test results aren't reused (the suite runs
+  shuffled).
+inputs:
+  cache:
+    description: the build cache to restore (warm.yml saves "main"); none when empty
+    default: ""
+  save:
+    description: "true to save the build cache after the job, as warm.yml does"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      with:
+        go-version: "1.26.11"
+        cache: false
+    - id: cache
+      if: inputs.cache != ''
+      shell: bash
+      env:
+        NAME: ${{ inputs.cache }}
+      run: |
+        echo "dir=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+        echo "prefix=go-build-$RUNNER_OS-$RUNNER_ARCH-$(go env GOVERSION)-$NAME-" >> "$GITHUB_OUTPUT"
+    - if: inputs.cache != '' && inputs.save == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.cache.outputs.dir }}
+        key: ${{ steps.cache.outputs.prefix }}${{ github.sha }}
+        restore-keys: ${{ steps.cache.outputs.prefix }}
+    - if: inputs.cache != '' && inputs.save != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.cache.outputs.dir }}
+        key: ${{ steps.cache.outputs.prefix }}${{ github.sha }}
+        restore-keys: ${{ steps.cache.outputs.prefix }}

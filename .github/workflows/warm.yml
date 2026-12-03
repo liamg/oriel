@@ -1,0 +1,55 @@
+name: warm
+
+# Fills the caches pull requests start from, after each push to main, which ci.yml doesn't run on: a pull request's
+# run can restore what main saves, never another pull request's. It compiles what ci.yml's test, framecheck and build
+# jobs do (the packages and their tests, compiled but not linked; vet; the native libraries and the binary), on top
+# of the last push's cache, so each run builds only what changed, and saves the Go build cache as "main"
+# (.github/actions/go) and the native libraries (.github/actions/native). It checks nothing: a failure here only
+# leaves the last cache in place.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time; a push while one runs waits, and only the newest waiting runs.
+concurrency:
+  group: warm
+  cancel-in-progress: false
+
+jobs:
+  warm:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      # Spotlight indexes the checkout, the caches and what the tests make, and on a three-core runner starves them.
+      - name: Turn Spotlight off
+        if: runner.os == 'macOS'
+        run: sudo mdutil -a -i off
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Restore the downloads (.github/fetch.sh), as ci.yml's build job does
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/oriel-ci
+          key: downloads-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('.github/workflows/*.yml') }}
+          restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-build-
+      - uses: ./.github/actions/go
+        with:
+          cache: main
+          save: "true"
+      - name: Install Gio's Linux deps
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev
+      # Compiled, not linked: the go command caches what it compiles, never a linked test binary.
+      - name: The suite's packages and tests (make test-shard's)
+        run: go list -export -test -deps ./... > /dev/null
+      - name: The framecheck build's (make test-framecheck's)
+        run: go list -export -test -deps -tags oriel_framecheck ./app/... ./internal/fsx/... > /dev/null
+      - run: make vet
+      - uses: ./.github/actions/native
+      - run: make build

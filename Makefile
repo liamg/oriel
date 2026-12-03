@@ -15,8 +15,9 @@ test:
 	go test -shuffle=on ./...
 
 # test-shard runs half the suite, SHARD=1 or SHARD=2, so CI can run the halves at once. Shard 1 is the slowest app
-# packages, listed; shard 2 is everything else, so a new package lands there without a change here.
-SHARD1 := ./app/ship ./app/agentui ./app/sessions ./app/shell ./app/lang ./app/explain ./app/review
+# packages, listed, chosen so the halves take about as long on CI's macOS runners; shard 2 is everything else, so a
+# new package lands there without a change here.
+SHARD1 := ./app/ship ./app/agentui ./app/sessions ./app/stats ./app/tickets ./app/lang ./app/shell ./app/review ./app/explain
 test-shard:
 	@case "$(SHARD)" in \
 		1) go test -shuffle=on $(SHARD1) ;; \
