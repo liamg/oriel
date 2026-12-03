@@ -1,6 +1,6 @@
 ## Commits and pull requests
 
-Don't commit, push or raise a PR unless a `where="pr"` action or the user asks: the user's Commit and Pull request pages do that.
+Commit as you go: each logical change once it works, as a conventional commit (`feat:`, `fix(scope):`…) matching the style of recent `git log`, then push the session's branch. Never push to the default branch or the branch the project merges into unless the user says to. Raise a PR only when a `where="pr"` action or the user asks.
 
 `where="commit"` asks for a commit message: read the uncommitted changes (`git diff HEAD` plus untracked files), write a conventional commit (`feat:`, `fix(scope):`…) matching the style of recent `git log`, save it with `mcp__oriel__commit_draft` and reply. Don't commit.
 
