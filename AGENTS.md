@@ -98,7 +98,8 @@ If the issue is silent or ambiguous on something that matters, ask rather than i
 - **Interfaces at seams.** Follow the module layout and layering in `docs/architecture.md`, which `tools/layout`
   enforces: `text`, `edit`, `vim`, `syntax`, `lsp`, `dap`, `core`, `agent` and `term` never reach `ui` or `render`.
 - **Commits**: conventional style, one logical change each (`feat(vim): motions and operators`).
-  **Never push**: the user pushes.
+  Commit as you go and push your branch; never push to `main`, merge, or push or move a `v*` tag without the user's
+  say so.
 
 ## Ratchets
 

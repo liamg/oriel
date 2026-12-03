@@ -9,9 +9,9 @@ related: [shell/navigator, agent/requests, files/explorer]
 Each project's way from uncommitted work to a merged pull request: **uncommitted → behind its base → unpushed → PR →
 checks**. Each project ships on its own, in any order: commit and raise a PR in one, then another, then the next PR in
 the first. The navigator's head has [Git](#git), every project's changes and commit box, and [Pull
-requests](#prs), every PR the session raised; the Ship page has every project side by side. Each repo's **⋯** in the
-navigator starts with its next step, **Commit…**, **Raise PR…** or **Push** ([Repos](shell/navigator#repos)), then
-Git and its **Pull request** panel. Every step runs with your own git and your code host's account: the agent can draft a commit
+requests](#prs), every PR the session raised; the Ship page has every project side by side. Each repo's node in the
+navigator carries its next step, **Commit…**, then **Push**, then **Raise PR…** ([Repos](shell/navigator#repos)); its
+**⋯** has that step, Git and its **Pull request** panel. Every step runs with your own git and your code host's account: the agent can draft a commit
 or a PR, never send one. The PR's steps work on any code
 host a plugin brings (GitHub is built in; GitLab and Azure DevOps are bundled), in its own words: **Raise MR** on GitLab.
 
@@ -92,8 +92,9 @@ the project's been read again and shows the commit; one git refuses says why, wi
 
 ## Drafts {#drafts}
 
-The agent saves a commit message (`commit_draft`) and a PR (`pr_draft`) for each project with changes when its work
-goes quiet, without being asked; they show here marked with who drafted them, and **stale** once the code has moved on
+The agent commits and pushes its work to the session's branch as it goes, never to the default branch unless you say
+so. When its work goes quiet it saves a PR (`pr_draft`) for each project with changes, and a commit message
+(`commit_draft`) for whatever it left uncommitted, without being asked; they show here marked with who drafted them, and **stale** once the code has moved on
 since. When a turn ends with a draft missing or stale, Oriel asks the agent once for that code. What you type into the
 commit box or the Raise PR tab is kept as yours ("written by you"): the agent isn't asked for it and can't overwrite
 it. **Redraft** hands it back and asks the agent for a new one.

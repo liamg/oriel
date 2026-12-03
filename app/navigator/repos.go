@@ -60,7 +60,7 @@ func (x *Navigator) repos(c *ui.Ctx, vc uireg.ViewCtx) {
 	}
 }
 
-// repoNode is a repo's two lines: ▾ or ▸, its colour, name and ⌃n, its menu; then its state. A click opens it, or folds
+// repoNode is a repo's two lines: ▾ or ▸, its colour, name and ⌃n, its next step and its menu; then its state. A click opens it, or folds
 // the open one's files.
 func (x *Navigator) repoNode(c *ui.Ctx, w kit.WindowProjects, p core.Project, i int, open bool) {
 	th := c.Theme()
@@ -104,6 +104,10 @@ func (x *Navigator) repoNode(c *ui.Ctx, w kit.WindowProjects, p core.Project, i 
 			x.clickRepo(w, p, open)
 		}
 		next, ok := uireg.RepoNext(x.h, p.Name, p.Dir)
+		if ok && !p.ReadOnly && widget.Button(c, "next", next.Label, widget.ButtonOpts{Ghost: true, Busy: next.Busy != "", BusyLabel: next.Busy,
+			Disabled: !x.h.Available(next.Command, next.Args), Help: navHelp + "#repos"}) {
+			kit.RunOrNotify(x.h, "navigator", next.Command, next.Args)
+		}
 		x.repoMenu(c, p, next, ok && !p.ReadOnly)
 	})
 }
@@ -141,7 +145,7 @@ func (x *Navigator) repoMenu(c *ui.Ctx, p core.Project, next uireg.RepoStep, has
 		reveal = "Reveal in Finder"
 	}
 	var items []item
-	if hasNext {
+	if hasNext && next.Busy == "" {
 		items = append(items, item{next.Label, next.Command, next.Args})
 	}
 	items = append(items, []item{
