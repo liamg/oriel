@@ -66,7 +66,7 @@ func (s *Scene) RunDone() {
 	deadline := time.Now().Add(60 * time.Second)
 	for x.Running() {
 		if time.Now().After(deadline) {
-			s.T.Fatal("the run didn't finish")
+			s.T.Fatalf("the run didn't finish%s", s.stuck())
 		}
 		s.RunQueued()
 		s.Frame()

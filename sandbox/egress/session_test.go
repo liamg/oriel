@@ -12,12 +12,13 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // cards is a scripted user: each card waits for an answer from the test.
@@ -161,9 +162,7 @@ func TestSharedCard(t *testing.T) {
 	for range 2 {
 		go func() { out <- allow(s, "one.example.com", 443) }()
 	}
-	for s.callers("one.example.com:443") < 2 {
-		runtime.Gosched() // the second joins the card the first opened
-	}
+	waitfor.Poll(t, "the second to join the card the first opened", func() bool { return s.callers("one.example.com:443") >= 2 })
 	c.answer(t, Answer{Key: Once})
 	if first, second := <-out, <-out; !first || !second {
 		t.Fatal("both connections to one destination allowed by one card")

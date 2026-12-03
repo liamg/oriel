@@ -2,7 +2,6 @@ package script
 
 import (
 	"errors"
-	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/liamg/oriel/internal/leaktest"
 	"github.com/liamg/oriel/internal/testhook"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 func TestLoadAndCall(t *testing.T) {
@@ -119,11 +119,7 @@ func TestCallFromAnotherGoroutineWaits(t *testing.T) {
 		_, err := vm.Call(fns[1].(*Fn))
 		other <- err
 	}()
-	for deadline := time.Now().Add(10 * time.Second); !leaktest.WaitingOnALock("lock"); runtime.Gosched() {
-		if time.Now().After(deadline) {
-			t.Fatal("the other call never waited on the VM")
-		}
-	}
+	waitfor.Poll(t, "the other call to wait on the VM", func() bool { return leaktest.WaitingOnALock("lock") })
 	if marked.Load() {
 		t.Error("a call from another goroutine ran while the VM was busy")
 	}

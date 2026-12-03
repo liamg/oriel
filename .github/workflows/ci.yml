@@ -139,6 +139,22 @@ jobs:
       - run: make native
       - run: make build
 
+  chaos:
+    # The tests a pull request touches, three runs each with the work off the loop slowed at random (make
+    # test-chaos-changed), so a test that passes only because that work was quick fails on the PR that wrote it.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the merge commit and its base, which HEAD^1 names
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: "1.26.11"
+      - name: Install Gio's Linux deps, Mesa and Xvfb
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
+      - run: xvfb-run -a make test-chaos-changed REVS="HEAD^1 HEAD"
+
   race:
     # The race detector on the packages where it's quick.
     runs-on: ubuntu-latest

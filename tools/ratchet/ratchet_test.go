@@ -40,7 +40,13 @@ var ceilings = map[string]int{
 	// What only a wall clock can measure runs behind the perf build tag (make perf), never in go test ./...
 	"wall-clock measures in tests": 3,
 	// A timer in a test either guards a hang or guesses how long work takes; a test waits for the work instead.
-	"timers in tests": 78,
+	"timers in tests": 68,
+	// A context with a deadline in a test is a timer by another name: a guess at how long the work takes, which a
+	// loaded runner gets wrong. A test waits for the work (internal/waitfor, apptest's waits) and passes t.Context().
+	"context timeouts in tests": 61,
+	// A loop that yields (runtime.Gosched) or keeps its own deadline (time.Now) until something happens hangs or
+	// guesses, and says nothing of what it waited for: internal/waitfor's Poll, Change and Recv do it once, right.
+	"spin-waits in tests": 0,
 	// A test frames and runs the loop's queue through apptest's waits (Until, Quiet), not a loop of its own.
 	"RunQueued in tests outside apptest": 2,
 	// Whether a path is in a directory is internal/pathx's (Inside, Rel), not a HasPrefix(rel, "..") that misreads a
@@ -169,6 +175,8 @@ func TestRatchets(t *testing.T) {
 		"go statements in app/":                GoStmts(without(app, "app/apptest/")),
 		"wall-clock measures in tests":         wallClock(Untagged(tests(withTests), "perf")),
 		"timers in tests":                      AnyPkgSelectors(Untagged(tests(withTests), "perf"), "time", "After", "Tick", "NewTimer", "NewTicker", "AfterFunc"),
+		"context timeouts in tests":            AnyPkgSelectors(Untagged(tests(withTests), "perf"), "context", "WithTimeout", "WithDeadline"),
+		"spin-waits in tests":                  SpinWaits(Untagged(tests(withTests), "perf")),
 		"RunQueued in tests outside apptest":   Calls(without(Untagged(tests(withTests), "perf"), "app/apptest/"), "RunQueued"),
 		"hand-written path containment":        DotDotPrefixes(without(all, "internal/pathx/", "catalog/lint.go", "vim/ex.go", "vim/vimtest/mine/")),
 	}

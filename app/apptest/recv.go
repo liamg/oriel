@@ -2,7 +2,6 @@ package apptest
 
 import (
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/internal/waitfor"
@@ -12,16 +11,7 @@ import (
 // guard on a channel, with the harness's one timeout rather than a guess of the test's own.
 func Recv[T any](t testing.TB, what string, ch <-chan T) T {
 	t.Helper()
-	timer := time.NewTimer(Timeout)
-	defer timer.Stop()
-	select {
-	case v := <-ch:
-		return v
-	case <-timer.C:
-		t.Fatalf("waiting for %s%s", what, rig.Stuck())
-	}
-	var zero T
-	return zero
+	return waitfor.RecvFor(t, Timeout, what, ch, rig.Stuck)
 }
 
 // Poll waits for ok, looking again every millisecond, and fails the test after Timeout, naming what. It's for what
@@ -35,18 +25,5 @@ func Poll(t testing.TB, what string, ok func() bool) {
 // say what the action met.
 func RecvIn[T any](w *Window, what string, ch <-chan T) T {
 	w.T.Helper()
-	timer := time.NewTimer(Timeout)
-	defer timer.Stop()
-	select {
-	case v := <-ch:
-		return v
-	case <-timer.C:
-		text := ""
-		if fs := w.Win.Frames(); len(fs) > 0 {
-			text = fs[len(fs)-1].Text()
-		}
-		w.T.Fatalf("waiting for %s; the frame:\n%s%s", what, text, rig.Stuck())
-	}
-	var zero T
-	return zero
+	return waitfor.RecvFor(w.T, Timeout, what, ch, w.stuck)
 }

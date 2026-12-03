@@ -1,6 +1,6 @@
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.9.0
 
-.PHONY: test test-shard test-race test-chaos perf test-framecheck test-vt test-voice vet helper build run app dmg native oracle check fmt-check depcheck refcheck leakcheck vendor-check notices notices-check vulncheck lint
+.PHONY: test test-shard test-race test-chaos test-chaos-changed perf test-framecheck test-vt test-voice vet helper build run app dmg native oracle check fmt-check depcheck refcheck leakcheck vendor-check notices notices-check vulncheck lint
 
 GOARCH ?= $(shell go env GOARCH)
 VERSION ?= dev
@@ -41,6 +41,12 @@ test-race:
 # not on a loaded CI runner.
 test-chaos:
 	ORIEL_TEST_CHAOS=60 go test -shuffle=on -count=1 ./...
+
+# test-chaos-changed is test-chaos for the tests a change touches, three runs each (tools/cmd/chaoschanged): those
+# whose lines changed, or that name a test helper that did. REVS is what git diff compares (CI: HEAD^1 HEAD).
+REVS ?= origin/main...HEAD
+test-chaos-changed:
+	go run ./tools/cmd/chaoschanged $(REVS)
 
 # perf runs the tests that measure the machine rather than the code: time, throughput and allocation budgets. Each
 # lives in a _perf_test.go file built only with the perf tag and is named …Budget. Run it on a quiet machine; CI

@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // pair is two connections joined by pipes.
@@ -91,13 +93,8 @@ func TestReplyLaterKeepsNotificationsFlowing(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"request", "one", "two"} {
-		select {
-		case m := <-got:
-			if m != want {
-				t.Fatalf("got %q, want %q", m, want)
-			}
-		case <-time.After(5 * time.Second):
-			t.Fatalf("waiting for %q", want)
+		if m := waitfor.Recv(t, fmt.Sprintf("%q", want), got); m != want {
+			t.Fatalf("got %q, want %q", m, want)
 		}
 	}
 	if err := r.Reply("ok", nil); err != nil {
@@ -204,13 +201,8 @@ func TestCloseFailsPendingCalls(t *testing.T) {
 	if err := c.Close(); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case err := <-errc:
-		if !errors.Is(err, ErrClosed) {
-			t.Errorf("err = %v", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("the call is still waiting")
+	if err := waitfor.Recv(t, "the call to end", errc); !errors.Is(err, ErrClosed) {
+		t.Errorf("err = %v", err)
 	}
 	if err := c.Call(context.Background(), "x", nil, nil); !errors.Is(err, ErrClosed) {
 		t.Errorf("after close, err = %v", err)
@@ -223,11 +215,7 @@ func TestEOFEndsTheConnection(t *testing.T) {
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case <-c.Done():
-	case <-time.After(5 * time.Second):
-		t.Fatal("not done")
-	}
+	waitfor.Recv(t, "the connection done", c.Done())
 	if !errors.Is(c.Err(), ErrClosed) {
 		t.Errorf("err = %v", c.Err())
 	}
@@ -253,13 +241,9 @@ func TestRequestsInFlightAreBounded(t *testing.T) {
 	}
 	var first *Request
 	for i := range maxRequests {
-		select {
-		case r := <-held:
-			if i == 0 {
-				first = r
-			}
-		case <-time.After(5 * time.Second):
-			t.Fatalf("only %d of %d requests reached the handler", i, maxRequests)
+		r := waitfor.Recv(t, fmt.Sprintf("request %d of %d at the handler", i+1, maxRequests), held)
+		if i == 0 {
+			first = r
 		}
 	}
 	var e *Error
@@ -309,21 +293,11 @@ func TestCancelEndsTheRequestContext(t *testing.T) {
 	if err := c.Call(ctx, "slow", nil, nil); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("err = %v", err)
 	}
-	select {
-	case err := <-ended:
-		if !errors.Is(err, context.Canceled) {
-			t.Errorf("the request's context ended with %v", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("the request's context didn't end")
+	if err := waitfor.Recv(t, "the request's context to end", ended); !errors.Is(err, context.Canceled) {
+		t.Errorf("the request's context ended with %v", err)
 	}
-	select {
-	case m := <-notes:
-		if m != cancel.Method {
-			t.Errorf("Notify got %q", m)
-		}
-	case <-time.After(5 * time.Second):
-		t.Error("Notify didn't get the cancel")
+	if m := waitfor.Recv(t, "Notify to get the cancel", notes); m != cancel.Method {
+		t.Errorf("Notify got %q", m)
 	}
 }
 
@@ -355,13 +329,8 @@ func TestCloseWritesWhatsQueued(t *testing.T) {
 	if err := c.Close(); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case line := <-got:
-		if line != `{"method":"bye"}`+"\n" {
-			t.Errorf("wrote %q", line)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("nothing written")
+	if line := waitfor.Recv(t, "a line written", got); line != `{"method":"bye"}`+"\n" {
+		t.Errorf("wrote %q", line)
 	}
 }
 

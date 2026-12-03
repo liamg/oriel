@@ -338,7 +338,13 @@ connects it to the platform:
 - Tests wait for work, never for a while. What a plugin does off the loop it reports as a `registry.Busy` (a
   `work.Busy` or `work.Work` (`app/kit/work`) counts it; a `work.Work.Loop` that runs as long as the plugin doesn't); `apptest`'s `Quiet`
   runs frames and the loop's queue until none is busy, and `ClickOn`, `ClickText`, `WantText` and `WantFrame` settle
-  so first. A test of what shows while work is under way looks inside `Midway`.
+  so first. A test of what shows while work is under way looks inside `Midway`. A Scene notes each read of the frame
+  (`Text`, `Access`, `List` and what's built on them: `Has`, `Find`, `Node`, `Count`…) taken outside a wait while
+  something is busy, the loop has work queued or a redraw is due, and a test that fails lists them with what was
+  busy: the frame such a read saw may be from before the work landed. `ORIEL_TEST_LOOKS=strict` fails the test at
+  each instead, to hunt them; it isn't on by default, as about a fifth of scene tests take one (most harmlessly).
+  Every wait that times out (`Until`, `UntilEach`, `Quiet`, `Idle`, `WaitFor`, `Run`, a Window's waits, `RecvIn`)
+  says where the app stood: its notices, what was busy, the last frame and the goroutines at work.
 - Code that times or stamps things takes an `internal/clock.Clock` (`watch.Options.Clock`, `work.Still.Clock`,
   `app.Config.Clock`, `ui.UI.SetClock`), never a `func() time.Time`, and reads it through `clock.Or`: nil is the
   system's. Its tests move an `internal/clock/clocktest` clock (`Advance`, or `Set` to put it anywhere), so what's
@@ -357,7 +363,12 @@ connects it to the platform:
   or watched source due, over frames. That something didn't happen is asserted after a barrier, not a while: a
   Window's `Drain` (what was sent taken, then idle), a marker sent after it, or a scripted file watcher's events
   taken in. What no frame shows is waited for with `apptest.Recv` (a channel) or `apptest.Poll`, which share the
-  harness's one `Timeout`; a move to a session's directory with `Scene.Follow`.
+  harness's one `Timeout`; a move to a session's directory with `Scene.Follow`. Below the app, `internal/waitfor`'s
+  `Recv`, `Poll` and `Change` do the same, never a `select` on a timer, a context with a deadline or a loop of the
+  test's own (each a ratchet in `tools/ratchet`).
+- `make test-chaos` runs the suite with the work off the loop slowed at random; `make test-chaos-changed`
+  (`tools/cmd/chaoschanged`, CI's `chaos` job on a pull request) runs only the tests a change touches, three times
+  each: a test whose lines changed, or that names a test helper that did.
 - A test that measures the machine rather than the code (a time, throughput or allocation budget, a latency, a while
   left idle) is named `…Budget` and lives in a `_perf_test.go` file behind the `perf` build tag (`//go:build
   perf`): out of `go test ./...`, `make test` and CI, run by `make perf` (`-tags perf -run 'Budget$'`) on a quiet
