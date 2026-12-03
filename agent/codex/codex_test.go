@@ -19,6 +19,7 @@ import (
 	"github.com/liamg/oriel/agent/agenttest"
 	"github.com/liamg/oriel/agent/price"
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/jsonrpc"
 )
 
@@ -463,13 +464,8 @@ func TestMCPServer(t *testing.T) {
 	if err := inW.Close(); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case c := <-code:
-		if c != 0 {
-			t.Errorf("exit = %d", c)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("MCPMain didn't return at EOF")
+	if c := waitfor.Recv(t, "MCPMain to return at EOF", code); c != 0 {
+		t.Errorf("exit = %d", c)
 	}
 }
 

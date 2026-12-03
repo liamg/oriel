@@ -13,6 +13,7 @@ import (
 	"github.com/liamg/oriel/agent/agenttest"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/host/hostapi"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 func loginCard(se core.SessionState) (core.Ask, bool) {
@@ -213,11 +214,7 @@ func TestALoginCheckOutlivesAFailedMark(t *testing.T) {
 	until(t, "the login's read", func() bool { return p.calls.Load() > 0 })
 	done := make(chan bool)
 	go func() { done <- r.w.run.CheckLogin("flaky", false) }()
-	select {
-	case <-done:
-	case <-time.After(waitTimeout):
-		t.Fatal("checkLogin is still waiting")
-	}
+	waitfor.Recv(t, "checkLogin to return", done)
 }
 
 // A provider that signs in from Oriel says so on its card; StartLogin opens its sign-in, and once it succeeds every
@@ -265,13 +262,8 @@ func TestCloseDoesNotWaitForASignInLeftOpen(t *testing.T) {
 	}
 	closed := make(chan error, 1)
 	go func() { closed <- r.w.Close() }()
-	select {
-	case err := <-closed:
-		if err != nil {
-			t.Fatal(err)
-		}
-	case <-time.After(waitTimeout): // a hang, not a wait: Close returns at once
-		t.Fatal("Close is still waiting for the sign-in")
+	if err := waitfor.Recv(t, "Close, not waiting for the sign-in", closed); err != nil {
+		t.Fatal(err)
 	}
 }
 

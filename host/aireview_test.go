@@ -5,13 +5,13 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/agent/agenttest"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/gitx/gittest"
 	"github.com/liamg/oriel/host/hostapi"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // changed starts a work session on the fake and gives its worktree a commit and uncommitted work: the change to
@@ -303,11 +303,7 @@ func TestCloseWaitsForAIReview(t *testing.T) {
 		_ = r.w.Close()
 		close(closed)
 	}()
-	select {
-	case <-codex.Closing:
-	case <-time.After(waitTimeout):
-		t.Fatal("the reviewer wasn't closed")
-	}
+	waitfor.Recv(t, "the reviewer to be closed", codex.Closing)
 	select {
 	case <-closed:
 		t.Error("Close returned while the review was still ending")

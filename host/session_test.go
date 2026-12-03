@@ -16,6 +16,7 @@ import (
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/host/agentrun"
 	"github.com/liamg/oriel/host/hostapi"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // workSession starts a work session with the fake agent, and returns it once the agent has its first batch.
@@ -509,7 +510,7 @@ func TestAForkRunsOnTheAskersContext(t *testing.T) {
 	a.WaitSent(t)
 	r.eventually(id, "the agent running", func(se core.SessionState) bool { return se.Agent.Running })
 	by := time.Now().Add(time.Hour)
-	ctx, cancel := context.WithDeadline(context.Background(), by)
+	ctx, cancel := context.WithDeadline(context.Background(), by) //oriel:realtime the asker's deadline is the value checked, an hour off and never reached
 	defer cancel()
 	if _, err := r.w.Fork(ctx, hostapi.ForkReq{Session: id, Prompt: "why?"}); err != nil {
 		t.Fatal(err)
@@ -737,13 +738,8 @@ func TestRunningProcessesDontHoldTheTurn(t *testing.T) {
 	running := []core.BackgroundTask{{ID: "1001", Kind: "terminal", Description: "npm run dev", PID: 4242}, {ID: "1002", Kind: "terminal", Description: "go run ./watch"}}
 	a.Emit(agent.TurnEnd{Running: running})
 	r.eventually(id, "the turn to end", func(se core.SessionState) bool { return se.Agent.Stats.Turns == 1 })
-	select {
-	case ev := <-idle:
-		if want := (core.ThreadBusy{Session: id, Thread: tid}); ev != want {
-			t.Errorf("the thread changed with %#v, want %#v", ev, want)
-		}
-	case <-time.After(waitTimeout):
-		t.Fatal("the thread stayed busy while the dev server ran")
+	if ev, want := waitfor.Recv(t, "the thread to go idle while the dev server runs", idle), (core.ThreadBusy{Session: id, Thread: tid}); ev != want {
+		t.Errorf("the thread changed with %#v, want %#v", ev, want)
 	}
 	if in := a.WaitSent(t); in.Text == "" {
 		t.Error("the agent wasn't told to carry on")

@@ -76,18 +76,13 @@ func (tl *tailer) start(t *testing.T, got chan agent.Event) {
 	})
 }
 
-// said waits for text to be read, for as long as a real watch may take.
+// said waits for text to be read.
 func said(t *testing.T, got <-chan agent.Event, text string) {
 	t.Helper()
-	hung := time.After(20 * time.Second)
 	for {
-		select {
-		case ev := <-got:
-			if m, ok := ev.(agent.Message); ok && m.Text == text {
-				return
-			}
-		case <-hung:
-			t.Fatalf("%q never read", text)
+		ev := waitfor.Recv(t, "\""+text+"\" to be read", got)
+		if m, ok := ev.(agent.Message); ok && m.Text == text {
+			return
 		}
 	}
 }

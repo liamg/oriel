@@ -7,10 +7,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/internal/isolate"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/jsonrpc"
 )
 
@@ -94,35 +94,17 @@ func (w *wire) call(method string, params any) <-chan json.RawMessage {
 
 func (w *wire) next() agent.Event {
 	w.t.Helper()
-	select {
-	case ev := <-w.s.events.Out():
-		return ev
-	case <-time.After(5 * time.Second):
-		w.t.Fatal("no event came")
-		return nil
-	}
+	return waitfor.Recv(w.t, "an event", w.s.events.Out())
 }
 
 func answered(t *testing.T, ch <-chan json.RawMessage) string {
 	t.Helper()
-	select {
-	case b := <-ch:
-		return string(b)
-	case <-time.After(5 * time.Second):
-		t.Fatal("the request wasn't answered")
-		return ""
-	}
+	return string(waitfor.Recv(t, "the request's answer", ch))
 }
 
 func (w *wire) steer() string {
 	w.t.Helper()
-	select {
-	case s := <-w.steers:
-		return s
-	case <-time.After(5 * time.Second):
-		w.t.Fatal("nothing was said to the turn")
-		return ""
-	}
+	return waitfor.Recv(w.t, "something said to the turn", w.steers)
 }
 
 const twoFiles = `{"threadId":"th","turnId":"tu","item":{"type":"fileChange","id":"fc","status":"%s",

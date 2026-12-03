@@ -24,6 +24,7 @@ import (
 	"github.com/liamg/oriel/host/agentrun"
 	"github.com/liamg/oriel/host/hostapi"
 	"github.com/liamg/oriel/host/sandboxhost"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/sandbox"
 	"github.com/liamg/oriel/sandbox/agentsock"
 	"github.com/liamg/oriel/sandbox/egress"
@@ -192,13 +193,8 @@ func TestSandboxBackendPerSession(t *testing.T) {
 	}
 	spec.Sandbox.Backend = "seatbelt"
 	id := s.start(spec)
-	select {
-	case got := <-chose:
-		if got != "seatbelt" {
-			t.Errorf("the session runs in %q", got)
-		}
-	case <-time.After(waitTimeout):
-		t.Fatal("no sandbox opened")
+	if got := waitfor.Recv(t, "a sandbox to open", chose); got != "seatbelt" {
+		t.Errorf("the session runs in %q", got)
 	}
 	if se, _ := s.w.session(id); se.Agent.Backend != "seatbelt" {
 		t.Errorf("the session keeps %q", se.Agent.Backend)
@@ -730,6 +726,8 @@ func TestStartDoesNotWaitForTheSandbox(t *testing.T) {
 	s := newSandboxRig(t)
 	s.fake.Launch = true
 	s.hold = make(chan struct{})
+	release := sync.OnceFunc(func() { close(s.hold) })
+	t.Cleanup(release) // a failure before the release mustn't leave the sandbox held
 	started := make(chan core.SessionID, 1)
 	go func() {
 		id, err := s.w.Start(context.Background(), core.SessionSpec{Kind: core.KindWork, Prompt: "Work", Provider: "fake",
@@ -739,13 +737,7 @@ func TestStartDoesNotWaitForTheSandbox(t *testing.T) {
 		}
 		started <- id
 	}()
-	var id core.SessionID
-	select {
-	case id = <-started:
-	case <-time.After(waitTimeout):
-		close(s.hold)
-		t.Fatal("Start waited for the sandbox")
-	}
+	id := waitfor.Recv(t, "Start, not waiting for the sandbox", started)
 	se := s.eventually(id, "the sandbox's step", func(se core.SessionState) bool {
 		return se.Agent.Starting != nil && se.Agent.Starting.Step == "Building the sandbox image" && se.Status == core.StatusWorking
 	})
@@ -755,7 +747,7 @@ func TestStartDoesNotWaitForTheSandbox(t *testing.T) {
 	if se.Status != core.StatusWorking {
 		t.Errorf("a session whose agent is starting is %s, want working", se.Status)
 	}
-	close(s.hold)
+	release()
 	a := s.agent()
 	if in := a.WaitSent(t); !strings.Contains(in.Text, "Work") {
 		t.Errorf("first input: %q", in.Text)

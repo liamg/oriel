@@ -14,6 +14,7 @@ import (
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/agent/agenttest"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/semver"
 )
 
@@ -321,13 +322,8 @@ func TestStartLogin(t *testing.T) {
 	if !strings.HasPrefix(l.URL, "https://auth.example/") {
 		t.Errorf("url = %q", l.URL)
 	}
-	select {
-	case err := <-l.Done:
-		if err != nil {
-			t.Error(err)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("the sign-in never ended")
+	if err := waitfor.Recv(t, "the sign-in to end", l.Done); err != nil {
+		t.Error(err)
 	}
 	if f := (&Provider{}).Features(); !f.Login || !f.Images || f.Terminal || !f.Fork {
 		t.Errorf("features = %+v", f)
