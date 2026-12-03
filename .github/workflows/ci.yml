@@ -29,9 +29,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: ./.github/actions/go
         with:
-          go-version: "1.26.11"
+          cache: lint
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
@@ -60,9 +60,9 @@ jobs:
           path: ~/.cache/oriel-ci
           key: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.github/workflows/*.yml') }}
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: ./.github/actions/go
         with:
-          go-version: "1.26.11"
+          cache: test-${{ matrix.shard }}
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
@@ -95,9 +95,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: ./.github/actions/go
         with:
-          go-version: "1.26.11"
+          cache: framecheck
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
@@ -125,9 +125,9 @@ jobs:
           path: ~/.cache/oriel-ci
           key: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.github/workflows/*.yml') }}
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: ./.github/actions/go
         with:
-          go-version: "1.26.11"
+          cache: build
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
@@ -154,9 +154,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2 # the merge commit and its base, which HEAD^1 names
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: ./.github/actions/go
         with:
-          go-version: "1.26.11"
+          cache: test-2
       - name: Install Gio's Linux deps, Mesa and Xvfb
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
       - run: xvfb-run -a make test-chaos-changed REVS="HEAD^1 HEAD"
@@ -168,9 +168,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: ./.github/actions/go
         with:
-          go-version: "1.26.11"
+          cache: race
       - run: go test -race -shuffle=on ./text/... ./toml/... ./semver/... ./regex/... ./update/... ./registry/... ./core/... ./lsp/... ./dap/... ./fswatch/... ./gitx/...
 
   oracle:
@@ -186,9 +186,9 @@ jobs:
           path: ~/.cache/oriel-ci
           key: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.github/workflows/*.yml') }}
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: ./.github/actions/go
         with:
-          go-version: "1.26.11"
+          cache: oracle
       - name: Install nvim
         run: |
           .github/fetch.sh nvim.tar.gz https://github.com/neovim/neovim/releases/download/v0.11.7/nvim-linux-x86_64.tar.gz 38a7c6317f94503841096c00e8fde05ef04b9472fc9d7d62b6e033cecd6f7991
@@ -264,9 +264,9 @@ jobs:
           name: oriel-vt-mismatch
           path: ${{ runner.temp }}/oriel-vt-built.wasm.gz
       - run: term/ghostty/native/build.sh linux_amd64
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: ./.github/actions/go
         with:
-          go-version: "1.26.11"
+          cache: ghostty
       - run: make test-vt
 
   whisper:
@@ -283,9 +283,9 @@ jobs:
           key: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.github/workflows/*.yml') }}
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
       - run: voice/native/build.sh linux_amd64
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: ./.github/actions/go
         with:
-          go-version: "1.26.11"
+          cache: whisper
       - name: Download the tiny.en model
         run: |
           .github/fetch.sh "$RUNNER_TEMP/ggml-tiny.en.bin" https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin 921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f
@@ -298,9 +298,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: ./.github/actions/go
         with:
-          go-version: "1.26.11"
+          cache: vulncheck
       - name: Install Gio's Linux deps, which loading its cgo packages needs
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev
       - run: make vulncheck

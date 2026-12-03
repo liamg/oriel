@@ -1,0 +1,35 @@
+name: Go
+description: >-
+  Go, and the job's build cache. The cache is restored on every run (main's latest for a pull request) and saved
+  only from a push to main, a new one each commit, so pull requests don't crowd main's out of the repository's
+  cache. vendor/ is committed, so there's no module cache; test results aren't reused (the suite runs shuffled).
+inputs:
+  cache:
+    description: the cache's name, the same from run to run for the same work (the job, and its shard)
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      with:
+        go-version: "1.26.11"
+        cache: false
+    - id: cache
+      shell: bash
+      env:
+        NAME: ${{ inputs.cache }}
+      run: |
+        echo "dir=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+        echo "prefix=go-build-$RUNNER_OS-$RUNNER_ARCH-$(go env GOVERSION)-$NAME-" >> "$GITHUB_OUTPUT"
+    - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.cache.outputs.dir }}
+        key: ${{ steps.cache.outputs.prefix }}${{ github.sha }}
+        restore-keys: ${{ steps.cache.outputs.prefix }}
+    - if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.cache.outputs.dir }}
+        key: ${{ steps.cache.outputs.prefix }}${{ github.sha }}
+        restore-keys: ${{ steps.cache.outputs.prefix }}
