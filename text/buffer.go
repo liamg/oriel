@@ -82,7 +82,7 @@ type subscriber struct {
 
 // New returns a buffer holding content, written by a.
 func New(content []byte, a Author) *Buffer {
-	root := replaceRoot(emptyLeaf, 0, 0, newPiece(slices.Clone(content), a))
+	root := replaceRoot(emptyLeaf(), 0, 0, newPiece(slices.Clone(content), a))
 	b := &Buffer{snap: Snapshot{root: root}, anchors: map[AnchorID]anchor{}}
 	b.undo.init()
 	return b

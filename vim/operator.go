@@ -48,7 +48,7 @@ func (e *Engine) operator(v *view, c cmd) {
 		_, last, _ = v.folded(last)
 		r = oprange{start: start, end: Pos{last, 0}, kind: linewise, curStart: start}
 	case c.obj != "":
-		s, ok := objects[c.obj](e, v, c.count1(), c.obj[0] == 'i')
+		s, ok := e.object(c.obj)(e, v, c.count1(), c.obj[0] == 'i')
 		if !ok {
 			e.rec = nil
 			e.failed = true
@@ -68,7 +68,7 @@ func (e *Engine) operator(v *view, c cmd) {
 			r = e.adjust(v, s.start, s.end, s.kind)
 		}
 	default:
-		t, ok := motions[c.key](e, v, motionCtx{count: c.count, arg: c.arg, op: c.op, key: c.key, search: c.searchTarget})
+		t, ok := e.motion(c.key)(e, v, motionCtx{count: c.count, arg: c.arg, op: c.op, key: c.key, search: c.searchTarget})
 		if !ok {
 			e.rec = nil
 			e.failed = true

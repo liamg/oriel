@@ -78,6 +78,8 @@ type Engine struct {
 	noremap      int
 	mapDepth     int
 	abbrs        map[byte]map[string]abbrev
+	ownMotions   map[string]motion // RegisterMotion's, over the built-ins
+	ownObjects   map[string]object // RegisterObject's, over the built-ins
 	noAbbr       int
 	lastExReg    rune
 	host         Host
@@ -197,7 +199,7 @@ func (e *Engine) inOpPending() bool {
 	if e.mode == Insert || e.mode == Replace || e.cmdline != nil || e.visual != nil {
 		return false
 	}
-	c, st := parse(e.pend, false)
+	c, st := e.parse(e.pend, false)
 	return st == incomplete && c.op != ""
 }
 
@@ -318,7 +320,7 @@ func (e *Engine) normalKey(k string) {
 		e.pend = nil
 		return
 	}
-	c, st := parse(e.pend, e.visual != nil)
+	c, st := e.parse(e.pend, e.visual != nil)
 	switch st {
 	case incomplete:
 		return
@@ -417,7 +419,7 @@ func mulCount(a, b int) int {
 	return a * b
 }
 
-func parse(keys []string, visual bool) (c cmd, st status) {
+func (e *Engine) parse(keys []string, visual bool) (c cmd, st status) {
 	i := 0
 	readCount := func() (int, bool) {
 		n, any := 0, false
@@ -482,7 +484,7 @@ func parse(keys []string, visual bool) (c cmd, st status) {
 				return c, incomplete
 			}
 			c.obj = k + keys[i]
-			if _, ok := objects[c.obj]; !ok {
+			if e.object(c.obj) == nil {
 				return c, invalid
 			}
 			return c, complete
@@ -525,18 +527,18 @@ func parse(keys []string, visual bool) (c cmd, st status) {
 			}
 			c.obj = m + keys[i]
 			c.body = append(c.body, keys[i])
-			if _, ok := objects[c.obj]; !ok {
+			if e.object(c.obj) == nil {
 				return c, invalid
 			}
 			return c, complete
 		}
 		k = m
-		if _, ok := motions[k]; !ok {
+		if e.motion(k) == nil {
 			return c, invalid
 		}
 	} else {
 		c.body = append(c.body, k)
-		if _, ok := motions[k]; !ok && !commands[k] {
+		if e.motion(k) == nil && !commands[k] {
 			return c, invalid
 		}
 	}
@@ -600,7 +602,7 @@ func (e *Engine) exec(c cmd) {
 	case c.op != "":
 		e.startChange(c)
 		e.operator(v, c)
-	case motions[c.key] != nil:
+	case e.motion(c.key) != nil:
 		e.move(v, c)
 	default:
 		if changes[c.key] {

@@ -133,7 +133,8 @@ type node struct {
 	kids   []*node // inner nodes
 }
 
-var emptyLeaf = &node{}
+// emptyLeaf is a leaf of no text.
+func emptyLeaf() *node { return &node{} }
 
 func newLeaf(p piece) *node { return &node{sum: measure(p.text), piece: p} }
 
@@ -253,7 +254,7 @@ func replaceRoot(root *node, from, to int, p piece) *node {
 		nodes = group(nodes)
 	}
 	if len(nodes) == 0 {
-		return emptyLeaf
+		return emptyLeaf()
 	}
 	r := nodes[0]
 	for r.height > 0 && len(r.kids) == 1 {

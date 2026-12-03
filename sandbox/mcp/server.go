@@ -51,7 +51,7 @@ func (s *Server) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		})
 	}
 	conn := jsonrpc.NewConn(struct{ io.Reader }{r}, struct{ io.Writer }{w}, jsonrpc.Handlers{Request: request},
-		jsonrpc.Options{Version: "2.0", Cancel: cancel, ParseErrors: true})
+		jsonrpc.Options{Version: "2.0", Cancel: cancelNote(), ParseErrors: true})
 	s.mu.Lock()
 	s.conn = conn
 	s.mu.Unlock()

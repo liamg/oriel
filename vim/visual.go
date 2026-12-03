@@ -172,8 +172,8 @@ func (e *Engine) execVisual(c cmd) {
 		}
 	case c.key == "/" || c.key == "?":
 		e.startCmdline(c.key[0], c, "")
-	case motions[c.key] != nil:
-		t, ok := motions[c.key](e, v, motionCtx{count: c.count, arg: c.arg, key: c.key})
+	case e.motion(c.key) != nil:
+		t, ok := e.motion(c.key)(e, v, motionCtx{count: c.count, arg: c.arg, key: c.key})
 		if !ok {
 			return
 		}

@@ -37,15 +37,17 @@ var ModelSHA256 = map[string]string{
 	"medium.en": "cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356",
 }
 
-// modelClient fetches models: bounded connect and header waits, and no overall
+// newModelClient fetches models: bounded connect and header waits, and no overall
 // timeout, since a model is hundreds of MB.
-var modelClient = &http.Client{Transport: &http.Transport{
-	Proxy:                 http.ProxyFromEnvironment,
-	DialContext:           (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
-	TLSHandshakeTimeout:   15 * time.Second,
-	ResponseHeaderTimeout: time.Minute,
-	IdleConnTimeout:       90 * time.Second,
-}}
+func newModelClient() *http.Client {
+	return &http.Client{Transport: &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		TLSHandshakeTimeout:   15 * time.Second,
+		ResponseHeaderTimeout: time.Minute,
+		IdleConnTimeout:       90 * time.Second,
+	}}
+}
 
 // stallAfter ends a download that has received nothing for this long.
 var stallAfter = time.Minute
@@ -248,7 +250,12 @@ func (w *Whisper) fetchTo(name string, d *download, src modelSource) error {
 		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", have))
 	}
 	useragent.Set(req)
-	res, err := cmp.Or(w.Net, modelClient).Do(req)
+	client := w.Net
+	if client == nil {
+		client = newModelClient()
+		defer client.CloseIdleConnections()
+	}
+	res, err := client.Do(req)
 	if err != nil {
 		return err
 	}

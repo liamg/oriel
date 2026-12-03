@@ -28,10 +28,10 @@ func (e *Engine) visualObject(v *view, c cmd) {
 			return
 		}
 	}
-	s, ok := objects[c.obj](e, v, c.count1(), inner)
+	s, ok := e.object(c.obj)(e, v, c.count1(), inner)
 	if ok && s.empty && kind == 't' {
 		// An empty tag block selects the tags themselves.
-		s, ok = objects["at"](e, v, c.count1(), false)
+		s, ok = e.object("at")(e, v, c.count1(), false)
 	}
 	if !ok || s.empty {
 		return

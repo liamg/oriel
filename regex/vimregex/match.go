@@ -43,11 +43,9 @@ type matcher struct {
 	next int
 }
 
-var noState State
-
 func (r *Regex) newMatcher(in Input, st *State) *matcher {
 	if st == nil {
-		st = &noState
+		st = &State{}
 	}
 	m := &matcher{re: r, in: in, st: st, n: in.Lines(), ic: r.ic, ncap: max(10, r.ncap)}
 	for i := range m.cache {
