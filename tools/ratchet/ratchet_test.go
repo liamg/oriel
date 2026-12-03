@@ -36,7 +36,7 @@ var ceilings = map[string]int{
 	"time.Sleep in tests": 0,
 	// Work started with a bare go statement is counted by nothing, so a test can't wait for it: plugin.Go, a
 	// plugin.Load, work.Busy or work.Work (whose Loop is for what runs as long as the plugin) count it.
-	"go statements in app/": 6,
+	"go statements in app/": 0,
 	// What only a wall clock can measure runs behind the perf build tag (make perf), never in go test ./...
 	"wall-clock measures in tests": 0,
 	// A timer in a test either guards a hang or guesses how long work takes; a test waits for the work instead.
@@ -44,8 +44,8 @@ var ceilings = map[string]int{
 	// A plugin reads time from h.Clock(), which a test moves: the wall clock is what a scene's never reaches, and
 	// timers on it run whatever the test does. What truly needs the real clock says why with "//oriel:realtime
 	// <reason>" on its line or the one above, and isn't counted, here or in the test timing ratchets.
-	"wall clock read in app/":   113,
-	"wall-clock timers in app/": 12,
+	"wall clock read in app/":   0,
+	"wall-clock timers in app/": 0,
 	// A context with a deadline in a test is a timer by another name: a guess at how long the work takes, which a
 	// loaded runner gets wrong. A test waits for the work (internal/waitfor, apptest's waits) and passes t.Context().
 	"context timeouts in tests": 0,
