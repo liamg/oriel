@@ -21,13 +21,13 @@ runs:
       run: |
         echo "dir=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
         echo "prefix=go-build-$RUNNER_OS-$RUNNER_ARCH-$(go env GOVERSION)-$NAME-" >> "$GITHUB_OUTPUT"
-    - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    - if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.head_ref == 'liam/ci-faster'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.cache.outputs.dir }}
         key: ${{ steps.cache.outputs.prefix }}${{ github.sha }}
         restore-keys: ${{ steps.cache.outputs.prefix }}
-    - if: github.event_name != 'push' || github.ref != 'refs/heads/main'
+    - if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && github.head_ref != 'liam/ci-faster'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.cache.outputs.dir }}
