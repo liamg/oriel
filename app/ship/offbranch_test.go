@@ -39,6 +39,7 @@ func TestGitPanelAdoptsTheAgentsBranch(t *testing.T) {
 	dir := shipDir(se, "search-api")
 	s.Run("navigator.tool.open", registry.Args{"name": "git", "project": "search-api"})
 	shipSettle(s, t, "the panel", func() bool { return strings.Contains(s.Text(), "ahead of main") })
+	shipQuiet(s) // each project's git read once before the agent moves it
 	checkout(t, s, dir, "-b", "agent/own")
 	writeFiles(t, dir, map[string]string{"internal/api/usage/handler.go": "package usage\n\nfunc Handle() { _ = 1 }\n"})
 	git(t, dir, "commit", "-qam", "feat: one")
@@ -62,6 +63,7 @@ func TestGitPanelSwitchesBackToTheSessionsBranch(t *testing.T) {
 	own := branchOfProject(s, se.ID, "search-api")
 	s.Run("navigator.tool.open", registry.Args{"name": "git", "project": "search-api"})
 	shipSettle(s, t, "the panel", func() bool { return strings.Contains(s.Text(), "ahead of main") })
+	shipQuiet(s) // each project's git read once before the agent moves it
 	checkout(t, s, dir, "-b", "agent/own")
 
 	back := "Switch back to " + own

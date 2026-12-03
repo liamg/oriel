@@ -33,7 +33,8 @@ func FileManager(r registry.Registry, name string, poll time.Duration) (m *watch
 	if w, ok := kit.WindowOf(r); ok {
 		start = w.FSWatch
 	}
-	m = watch.New(watch.Options{Name: name, Watch: start, Timing: watch.Timing{Fallback: poll}, Polls: kit.Polls(r)})
+	m = watch.New(watch.Options{Name: name, Watch: start, Timing: watch.Timing{Fallback: poll}, Polls: kit.Polls(r),
+		Clock: r.Clock()})
 	return m, m.Close
 }
 

@@ -91,7 +91,9 @@ func (s *Scene) WaitTerm(want string) string {
 		if time.Now().After(deadline) {
 			s.T.Fatalf("no %q in:\n%s", want, text)
 		}
-		time.Sleep(10 * time.Millisecond)
+		if len(registry.BusyNow(s.Registry())) == 0 || !s.step() {
+			time.Sleep(10 * time.Millisecond)
+		}
 	}
 }
 

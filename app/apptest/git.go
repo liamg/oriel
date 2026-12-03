@@ -7,6 +7,7 @@ import (
 	"github.com/liamg/oriel/app/editor"
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/internal/clock/clocktest"
+	"github.com/liamg/oriel/registry"
 
 	"github.com/liamg/oriel/gitx/gittest"
 )
@@ -74,7 +75,9 @@ func (s *Scene) SettleGit() {
 		if time.Now().After(deadline) {
 			s.T.Fatalf("the projects' git status never came%s", s.stuck())
 		}
-		time.Sleep(5 * time.Millisecond)
+		if len(registry.BusyNow(s.Registry())) == 0 || !s.step() {
+			time.Sleep(5 * time.Millisecond)
+		}
 	}
 }
 

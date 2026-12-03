@@ -24,13 +24,16 @@ func (s *Scene) SettleReads() {
 	if !ok {
 		return
 	}
-	for deadline := time.Now().Add(Timeout); ; time.Sleep(time.Millisecond) {
+	for deadline := time.Now().Add(Timeout); ; {
 		s.Frame()
 		if !rd.Busy() {
 			return
 		}
 		if time.Now().After(deadline) {
 			s.T.Fatalf("the window's reads never came in%s", s.stuck())
+		}
+		if !s.step() {
+			time.Sleep(time.Millisecond)
 		}
 	}
 }
@@ -89,7 +92,9 @@ func (s *Scene) arrived() {
 		if time.Now().After(deadline) {
 			s.T.Fatalf("the window never laid out the directory it moved onto%s", s.stuck())
 		}
-		time.Sleep(time.Millisecond)
+		if len(registry.BusyNow(s.Registry())) == 0 || !s.step() {
+			time.Sleep(time.Millisecond)
+		}
 	}
 }
 

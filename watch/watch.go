@@ -210,6 +210,35 @@ func (m *Manager) Idle() {
 	}
 }
 
+// Reading says a read is under way, or a subscription is being told of one.
+func (m *Manager) Reading() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.reading() {
+		return true
+	}
+	for _, n := range m.nodes {
+		for s := range n.subs {
+			if s.calls > 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Due says a source someone needs is being read, or waits on the manager's clock for its read: stale, or never read.
+func (m *Manager) Due() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, n := range m.nodes {
+		if n.busy() {
+			return true
+		}
+	}
+	return false
+}
+
 // reading says a read is under way; m.mu is held.
 func (m *Manager) reading() bool {
 	for _, n := range m.nodes {
@@ -272,12 +301,12 @@ func (s Sub[T]) Err() error {
 // Fresh reads the source again now, as Refresh does, and waits for that reading, or why it failed: a reading begun
 // after the call, never one kept from before (a file written just now). ctx gives up, and so does Close.
 func (s Sub[T]) Fresh(ctx context.Context) (T, error) {
-	since := s.s.n.m.opts.Clock.Now()
+	begun := s.s.begun()
 	s.Refresh()
 	tick := time.NewTicker(10 * time.Millisecond) // Changed may be drained by another reader of it
 	defer tick.Stop()
 	for {
-		if v, err, ok := s.s.since(since); ok {
+		if v, err, ok := s.s.after(begun); ok {
 			t, _ := v.(T)
 			return t, err
 		}
@@ -377,19 +406,31 @@ func (s *sub) reading() (any, time.Time, error, bool) {
 	return s.n.value, s.n.at, s.n.err, s.n.has
 }
 
-// Since is the latest reading, and whether there's one whose read began at t or after.
-func (s Sub[T]) Since(t time.Time) (T, error, bool) {
-	v, err, ok := s.s.since(t)
+// Begun is how many reads of the source have begun: a mark After takes, of what's read from now on.
+func (s Sub[T]) Begun() int { return s.s.begun() }
+
+// After is the latest reading, and whether there's one whose read began after the first k (Begun): by count, not
+// time, as a clock standing still stamps a read begun before a write and one after alike.
+func (s Sub[T]) After(k int) (T, error, bool) {
+	v, err, ok := s.s.after(k)
 	r, _ := v.(T)
 	return r, err, ok
 }
 
-// since is the latest reading, if its read began at t or after.
-func (s *sub) since(t time.Time) (any, error, bool) {
+// begun is how many reads of the source have begun.
+func (s *sub) begun() int {
 	m := s.n.m
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if !s.n.has || s.n.from.Before(t) {
+	return s.n.reads
+}
+
+// after is the latest reading if it's of a read begun after the first k: by count, as a clock may stand still.
+func (s *sub) after(k int) (any, error, bool) {
+	m := s.n.m
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !s.n.has || s.n.fromRead <= k {
 		return nil, nil, false
 	}
 	return s.n.value, s.n.err, true
@@ -481,6 +522,9 @@ type node struct {
 	has   bool
 	reads int
 	times []time.Time // when the last minute's reads began
+	// fromRead is which read, counting from 1, the latest reading is of: what's fresher by count, as a clock may
+	// stand still
+	fromRead int
 
 	active    bool      // some subscription wants it read
 	held      bool      // watched and holding its deps: active, or within grace
@@ -733,7 +777,7 @@ func (n *node) read() {
 			depErr = d.n.err
 		}
 	}
-	read, began := n.spec.read, n.lastStart
+	read, began, nth := n.spec.read, n.lastStart, n.reads
 	if depErr != nil {
 		read = func(Reader) (any, error) { return nil, depErr } // a source read from one that failed fails with it
 	}
@@ -758,7 +802,7 @@ func (n *node) read() {
 		if err == nil || !n.has {
 			n.value = v
 		}
-		n.err, n.at, n.from, n.has = err, m.opts.Clock.Now(), began, true
+		n.err, n.at, n.from, n.fromRead, n.has = err, m.opts.Clock.Now(), began, nth, true
 		if news {
 			for s := range n.subs {
 				if s.internal {

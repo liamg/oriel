@@ -119,9 +119,11 @@ func TestGitStatusPollsWithoutAWatch(t *testing.T) {
 	s, repo := gitScene(t, func(cfg *apptest.Config) {
 		cfg.FSWatch = func() (*fswatch.Watcher, error) { return nil, fswatch.ErrLimit }
 	})
+	s.Idle()
 	if err := os.WriteFile(filepath.Join(repo.Dir, "new.go"), []byte("package main\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	s.Advance(2 * time.Second) // the managers' poll of what they can't watch (watch.Timing.Fallback)
 	waitGit(t, s, "new.go", func() bool { _, ok := gitOf(s).State().File("new.go"); return ok })
 }
 

@@ -41,6 +41,10 @@ var ceilings = map[string]int{
 	"wall-clock measures in tests": 3,
 	// A timer in a test either guards a hang or guesses how long work takes; a test waits for the work instead.
 	"timers in tests": 68,
+	// A plugin reads time from h.Clock(), which a test moves: the wall clock is what a scene's never reaches, and
+	// timers on it run whatever the test does.
+	"wall clock read in app/":   113,
+	"wall-clock timers in app/": 12,
 	// A context with a deadline in a test is a timer by another name: a guess at how long the work takes, which a
 	// loaded runner gets wrong. A test waits for the work (internal/waitfor, apptest's waits) and passes t.Context().
 	"context timeouts in tests": 61,
@@ -177,6 +181,8 @@ func TestRatchets(t *testing.T) {
 		"timers in tests":                      AnyPkgSelectors(Untagged(tests(withTests), "perf"), "time", "After", "Tick", "NewTimer", "NewTicker", "AfterFunc"),
 		"context timeouts in tests":            AnyPkgSelectors(Untagged(tests(withTests), "perf"), "context", "WithTimeout", "WithDeadline"),
 		"spin-waits in tests":                  SpinWaits(Untagged(tests(withTests), "perf")),
+		"wall clock read in app/":              AnyPkgSelectors(without(app, "app/apptest/"), "time", "Now", "Since", "Until"),
+		"wall-clock timers in app/":            AnyPkgSelectors(without(app, "app/apptest/"), "time", "After", "Tick", "NewTimer", "NewTicker", "AfterFunc"),
 		"RunQueued in tests outside apptest":   Calls(without(Untagged(tests(withTests), "perf"), "app/apptest/"), "RunQueued"),
 		"hand-written path containment":        DotDotPrefixes(without(all, "internal/pathx/", "catalog/lint.go", "vim/ex.go", "vim/vimtest/mine/")),
 	}

@@ -171,7 +171,10 @@ func (r *Reads) note(st ui.LoadState) {
 
 // Busy says whether a read from disk the latest frame asked for is still under way, or one has landed it hasn't
 // shown. A remote picture's fetch doesn't count.
-func (r *Reads) Busy() bool { return r.asked == r.frame() || r.q.queued() || len(r.rereading()) > 0 }
+func (r *Reads) Busy() bool { return r.Running() || len(r.rereading()) > 0 }
+
+// Running says a read from disk is under way or asked for this frame, rather than a change waiting to be taken in.
+func (r *Reads) Running() bool { return r.asked == r.frame() || r.q.queued() }
 
 // rereading are the files and folders read whose change is being taken in.
 func (r *Reads) rereading() []string {

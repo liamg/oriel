@@ -21,6 +21,7 @@ import (
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/core/eventstore"
+	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/internal/isolate"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
@@ -86,9 +87,9 @@ func (g *grab) Activate(_ context.Context, h plugin.Host) error {
 }
 func (g *grab) Deactivate(context.Context) error { return nil }
 
-// windowNow is what a Window's hooks are timed by: it doesn't move, so how busy the machine is never makes a hook
-// over its budget a warning (a Scene's hooks are timed by its own clock).
-func windowNow() time.Time { return time.Time{} }
+// WindowHookBudget is a Window's hooks.budget: it runs on the real clock, and how busy the machine is never makes a
+// hook over it a warning (a Scene's hooks are timed by its own clock, on HookBudget).
+const WindowHookBudget = time.Minute
 
 // NewWindow runs the app on a headless window until the test ends.
 func NewWindow(t *testing.T, o WindowOpts) *Window {
@@ -107,7 +108,7 @@ func NewWindow(t *testing.T, o WindowOpts) *Window {
 	w := &Window{T: t, Store: eventstore.New(), Dir: o.WorkDir, done: make(chan error, 1), plugins: map[string]plugin.Plugin{}}
 	w.ConfigDir = t.TempDir()
 	cfg := app.Config{
-		Window: app.Window{Store: w.Store, Registry: testRegistry(nowClock(windowNow)), ConfigDir: w.ConfigDir, StateDir: o.State, WorkDir: o.WorkDir,
+		Window: app.Window{Store: w.Store, Registry: testRegistry(clock.Real(), WindowHookBudget), ConfigDir: w.ConfigDir, StateDir: o.State, WorkDir: o.WorkDir,
 			Files: o.Files, Plugins: append(o.Plugins, g), Net: isolate.Net(t), ImageNet: isolate.Net(t),
 			Logs: app.NewLogs(app.LogOpts{Level: slog.LevelDebug})},
 		LanguageServers: TestServers, SandboxBackends: Backends, Voice: app.VoiceConfig{Whisper: OfflineWhisper(t)},

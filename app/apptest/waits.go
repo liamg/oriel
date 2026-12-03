@@ -142,8 +142,42 @@ func (w *Window) look() (busy []string, built <-chan struct{}) {
 	return busy, done
 }
 
+// ReadDue runs the reads the watched sources (services.Watches) are due, moving the scene's clock on to each one's
+// time, until none is due: what a change to their files sets off as the clock passes, while other work is held (a
+// test inside Midway), which Quiet would wait for first. It fails the test if a source stays due after Timeout.
+func (s *Scene) ReadDue() {
+	s.T.Helper()
+	ws, ok := services.WatchesOf(s.Registry())
+	if !ok {
+		return
+	}
+	deadline := time.Now().Add(Timeout)
+	for {
+		ms := []*watch.Manager{ws.App()}
+		for _, se := range s.Store().State().Sessions {
+			if m := ws.For(se.ID); m != nil {
+				ms = append(ms, m)
+			}
+		}
+		for _, m := range ms {
+			m.Idle()
+		}
+		s.RunQueued()
+		if !slices.ContainsFunc(ms, (*watch.Manager).Due) {
+			return
+		}
+		if time.Now().After(deadline) {
+			s.T.Fatalf("the watched sources stayed due: %s%s", strings.Join(dueSources(s.Registry(), s.Store().State()), ", "), s.stuck())
+		}
+		if !s.stepClock() {
+			time.Sleep(time.Millisecond)
+		}
+	}
+}
+
 // dueSources are the keys of the sources the app's and each session's managers are reading, or would read now.
 func dueSources(r registry.Registry, st core.State) []string {
+	now := r.Clock().Now()
 	ws, ok := services.WatchesOf(r)
 	if !ok {
 		return nil
@@ -160,7 +194,7 @@ func dueSources(r registry.Registry, st core.State) []string {
 		for _, s := range m.Stats() {
 			active := s.State == "watching" || s.State == "polling"
 			// A stale source read within its MaxAge waits for it to pass: not due now.
-			due := s.LastRead.IsZero() || s.Stale && time.Since(s.LastRead) >= s.Need.MaxAge
+			due := s.Reads == 0 || s.Stale && now.Sub(s.LastRead) >= s.Need.MaxAge
 			if s.State == "reading" || active && due {
 				out = append(out, m.Name()+": "+s.Key)
 			}
@@ -169,11 +203,20 @@ func dueSources(r registry.Registry, st core.State) []string {
 	return out
 }
 
-// Until draws frames, running the work handed to the loop, until ok; it fails the test after Timeout.
+// Until draws frames, running the work handed to the loop, until ok; it fails the test after Timeout. What's busy
+// waiting on the scene's clock, with nothing running, moves the clock on to its next timer, as Quiet does.
 func (s *Scene) Until(what string, ok func() bool) {
 	s.T.Helper()
 	defer s.wait()()
-	if !s.Headless.Until(Timeout, ok) {
+	if !s.Headless.Until(Timeout, func() bool {
+		if ok() {
+			return true
+		}
+		if len(registry.BusyNow(s.Registry())) > 0 {
+			s.step()
+		}
+		return false
+	}) {
 		s.T.Fatalf("waiting for %s%s", what, s.stuck())
 	}
 }

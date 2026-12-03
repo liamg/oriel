@@ -112,7 +112,8 @@ If the issue is silent or ambiguous on something that matters, ask rather than i
 
 - `tools/ratchet` counts what the code is moving away from: kind special cases, `*shell` outside `app/shell` (at 0),
   `cfg.Store`/`cfg.Host`, long functions and files in `app/` and `host/` (both at 0) and long functions elsewhere, `Focus` calls (at 0),
-  multi-line `widget.Input`s outside `ui/`, and in tests `time.Sleep`, timers (`time.After`, `NewTimer`…), context
+  multi-line `widget.Input`s outside `ui/`, wall-clock reads and timers in `app/` (a plugin times by `h.Clock()`, which a
+  test moves), and in tests `time.Sleep`, timers (`time.After`, `NewTimer`…), context
   timeouts and spin-waits (a loop on `runtime.Gosched` or a `time.Now` deadline, at 0): a test waits for the work
   (`apptest`'s `Quiet`, a `registry.Busy`, `internal/waitfor`'s `Poll`, `Change` and `Recv`) or moves a clock of its
   own (`internal/clock/clocktest`), never for a while (`docs/architecture.md`, "Testing"). A count may only fall: never raise a ceiling; lower it when your change
