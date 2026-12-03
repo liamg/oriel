@@ -25,9 +25,9 @@ func TestAReReviewShowsYourEarlierThreads(t *testing.T) {
 	for a.Spec.Pack.Name != "review" {
 		a = lw.Fake.WaitStarted(t)
 	}
-	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Takes one whatever the cost."})
+	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Take ignores n: checked every caller.", "outgoing": "Takes one whatever the cost."})
 	sess, _ := s.Store().State().Session(id)
-	a.Call(t, "reply", map[string]any{"thread": string(sess.Snapshot().Threads[0].ID), "body": "**Request changes**\n\nThe cost isn't charged."})
+	a.Call(t, "reply", map[string]any{"thread": string(sess.Snapshot().Threads[0].ID), "body": "**Request changes**\n\nThe cost isn't charged.", "no_outgoing": true})
 	s.Until("the review to post", func() bool { return s.Has("Post: Request changes") })
 	s.ClickText("Post: Request changes")
 	s.Until("the review on GitHub", func() bool { return len(hub.ReviewComments("acme/api", pr.Number)) == 1 })
@@ -35,7 +35,7 @@ func TestAReReviewShowsYourEarlierThreads(t *testing.T) {
 	posted := func(st core.State) core.Thread {
 		sess, _ := st.Session(id)
 		for _, th := range sess.Snapshot().Threads {
-			if len(th.Comments) > 0 && th.Comments[0].Body == "Takes one whatever the cost." {
+			if len(th.Comments) > 0 && th.Comments[0].Outgoing == "Takes one whatever the cost." {
 				return th
 			}
 		}
@@ -77,7 +77,7 @@ func TestAReReviewShowsYourEarlierThreads(t *testing.T) {
 
 	// The agent thinks it's addressed: that's a suggestion on the thread, which you agree with.
 	a.Emit(agent.TurnEnd{})
-	a.Call(t, "reply", map[string]any{"thread": string(th.ID), "body": "**Looks addressed:** Take charges the cost it's given."})
+	a.Call(t, "reply", map[string]any{"thread": string(th.ID), "body": "**Looks addressed:** Take charges the cost it's given.", "no_outgoing": true})
 	s.Until("the agent's take, as a suggestion", func() bool {
 		return s.Has("AGENT: LOOKS ADDRESSED", "Take charges the cost it's given.", "Agree", "Takes one whatever the cost.")
 	})

@@ -48,8 +48,6 @@ var (
 	tReqUnbacked  = theme.Declare("requests.unbacked", "warn")
 	tReqThreadBg  = theme.Declare("requests.inline.bg", "bg.surface")
 	tReqThreadBd  = theme.Declare("requests.inline.border", "line.strong")
-	tReqDraftBg   = theme.Declare("requests.draft.bg", "alpha(violet, 4%)")
-	tReqDraftBd   = theme.Declare("requests.draft.border", "alpha(violet, 35%)")
 )
 
 var groupNames = []string{"Working", "Needs you", "Open", "Resolved"}

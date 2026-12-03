@@ -13,7 +13,7 @@ import (
 
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/icons"
-	"github.com/liamg/oriel/app/kit/markdown"
+	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
@@ -521,7 +521,7 @@ func (x *Requests) comment(c *ui.Ctx, se core.SessionState, t core.Thread, cm co
 					}
 				}
 			})
-			markdown.Text(c, x.h, "body", cm.Body, inner, widget.UIFont(13, th.C(theme.Fg)), markdown.ForThread(se, t))
+			prui.CommentBody(c, x.h, se, t, cm, inner, prui.CommentOpts{Font: widget.UIFont(13, th.C(theme.Fg))})
 			if cm.Author == core.AuthorAgent {
 				x.turnLine(c, se, t, cm)
 			}

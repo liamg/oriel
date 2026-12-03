@@ -171,8 +171,8 @@ func TestReviewSessionPRTab(t *testing.T) {
 	for a.Spec.Pack.Name != "review" {
 		a = lw.Fake.WaitStarted(t)
 	}
-	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Takes one whatever the cost."})
-	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 1, "severity": "nit", "category": "style", "body": "Name the package for what it limits."})
+	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Take ignores n: checked every caller.", "outgoing": "Takes one whatever the cost."})
+	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 1, "severity": "nit", "category": "style", "body": "The name says nothing of rate limits.", "outgoing": "Name the package for what it limits."})
 	s.Run("request.comment", registry.Args{"file": "bucket.go", "line": 2, "body": "Say why it's 1.", "outgoing": true})
 	s.Until("Submit review, with the comments", func() bool {
 		return s.Has("KEPT · 2 of 3 comments", "Takes one whatever", "0 of 3 findings triaged", "is still the PR's head", "AS THE AUTHOR WILL SEE IT")
@@ -181,7 +181,7 @@ func TestReviewSessionPRTab(t *testing.T) {
 	thread := func(st core.State, body string) core.Thread {
 		sess, _ := st.Session(id)
 		for _, th := range sess.Snapshot().Threads {
-			if len(th.Comments) > 0 && th.Comments[0].Body == body {
+			if len(th.Comments) > 0 && (th.Comments[0].Body == body || th.Comments[0].Outgoing == body) {
 				return th
 			}
 		}
@@ -273,7 +273,7 @@ func TestReviewSessionPRTab(t *testing.T) {
 	})
 	a.Emit(agent.TurnEnd{})
 	s.UntilState("the rework asked of the agent", func(st core.State) bool { return len(thread(st, "Takes one whatever the cost.").Undelivered()) == 0 })
-	a.Call(t, "reply", map[string]any{"thread": string(high.ID), "body": "Could Take charge the request's cost rather than 1?"})
+	a.Call(t, "reply", map[string]any{"thread": string(high.ID), "body": "Friendlier: it asks now.", "outgoing": "Could Take charge the request's cost rather than 1?"})
 	s.Until("the rewording", func() bool { return strings.Contains(s.Text(), "THE AGENT'S REWORDING") })
 	s.ClickText("Use it")
 	s.UntilState("the rewording used", func(core.State) bool {
@@ -304,11 +304,11 @@ func TestReviewSessionPRTab(t *testing.T) {
 		th, _ := sess.Snapshot().Thread(ask.ID)
 		return len(th.Undelivered()) == 0
 	})
-	a.Call(t, "reply", map[string]any{"thread": string(ask.ID), "body": "the cost isn't charged yet; the rest is optional."})
+	a.Call(t, "reply", map[string]any{"thread": string(ask.ID), "outgoing": "the cost isn't charged yet; the rest is optional."})
 	s.Until("the summary in the box", func() bool { return strings.Contains(s.Text(), "the cost isn't charged yet") })
 
 	// The agent's done; Request changes, the suggested verdict, previews the review, and Post sends it.
-	a.Call(t, "reply", map[string]any{"thread": string(se.Threads[0].ID), "body": "Looks fine bar the cost."})
+	a.Call(t, "reply", map[string]any{"thread": string(se.Threads[0].ID), "body": "Looks fine bar the cost.", "no_outgoing": true})
 	s.Until("the review done", func() bool {
 		for _, n := range s.Store().State().Notifications {
 			if n.Title == "Review done" && strings.Contains(n.Text, "3 comments to triage") {

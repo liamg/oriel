@@ -100,7 +100,7 @@ func TestReadingTheReviewInOrder(t *testing.T) {
 	s.Until("the bucket before it", selected("bucket.go"))
 
 	// ]t: the next thread on the diff's lines, the agent's finding on the test.
-	a.Call(t, "comment", map[string]any{"file": "bucket_test.go", "line": 3, "severity": "high", "category": "tests", "body": "Test an empty bucket."})
+	a.Call(t, "comment", map[string]any{"file": "bucket_test.go", "line": 3, "severity": "high", "category": "tests", "body": "No test covers a bucket at zero.", "outgoing": "Test an empty bucket."})
 	s.Until("the finding in the diff", func() bool { return s.Has("Test an empty bucket.") })
 	s.Press("]t")
 	s.Until("the finding's file", selected("bucket_test.go"))

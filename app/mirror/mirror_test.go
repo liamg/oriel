@@ -62,7 +62,8 @@ func TestGitHubReviewForward(t *testing.T) {
 	if batch := ag.WaitSent(t).Text; !strings.Contains(batch, "Can this return an error instead?") || !strings.Contains(batch, `origin="github"`) {
 		t.Fatalf("the agent was given %q", batch)
 	}
-	if out := ag.Call(t, "reply", map[string]any{"thread": string(tid), "body": "Agreed. `Handle` now returns an error."}); !strings.Contains(out, "drafted") {
+	if out := ag.Call(t, "reply", map[string]any{"thread": string(tid), "body": "Made `Handle` return an error; its two callers check it.",
+		"outgoing": "Agreed. `Handle` now returns an error."}); !strings.Contains(out, "drafted") {
 		t.Errorf("reply: %q", out)
 	}
 	rig.Answered(t, s.Store(), ag)
@@ -74,7 +75,7 @@ func TestGitHubReviewForward(t *testing.T) {
 		return strings.Contains(f, "Review") && strings.Contains(f, "↗ Forward to GitHub")
 	})
 	s.WantFrame("Review", "· L3 ·", "@PRIYA-K", "CHANGES REQUESTED", "synced", "priya-k", "Can this return an error instead?",
-		"draft · not sent", "Edit", "Fake's draft reaches GitHub when you forward it.", "PR 1 changes requested")
+		"its two callers check it.", "FOR @PRIYA-K", "draft · not sent", "Edit", "PR 1 changes requested")
 	s.Lint("a GitHub thread in the diff")
 	if o := s.UI().Overflowing(); len(o) > 0 {
 		t.Errorf("text drawn past its box:\n%s", strings.Join(o, "\n"))
@@ -91,15 +92,16 @@ func TestGitHubReviewForward(t *testing.T) {
 	s.Until("the edited draft", func() bool {
 		return strings.Contains(s.Text(), "Logged too.") && s.Count("Edit the draft reply") == 0
 	})
-	if d := s.Draft(se.ID, tid); d.Body != "Agreed. `Handle` now returns an error. Logged too." || !d.Draft {
+	if d := s.Draft(se.ID, tid); d.Outgoing != "Agreed. `Handle` now returns an error. Logged too." || !d.Draft ||
+		d.Body != "Made `Handle` return an error; its two callers check it." {
 		t.Errorf("the edited draft %+v", d)
 	}
 
-	// Forward: posted once, as the user, and shown as sent.
+	// Forward: the outgoing part alone is posted once, as the user, and shown as sent.
 	s.ClickOn("↗ Forward to GitHub")
 	s.Until("the forward", func() bool {
 		x.Wait()
-		return strings.Contains(s.Text(), "sent to github")
+		return strings.Contains(s.Text(), "✓ sent to GitHub")
 	})
 	if p := ghPosts(hub); len(p) != 1 || !strings.HasSuffix(p[0], "/replies") {
 		t.Fatalf("posts %q, want one reply", p)
@@ -349,7 +351,7 @@ func TestDoItOnAReviewThreadsDraft(t *testing.T) {
 		return tid != ""
 	})
 	ag.WaitSent(t)
-	ag.Call(t, "reply", map[string]any{"thread": string(tid), "body": "Good call: `Handle` could return an error for a bad config.", "proposes": true})
+	ag.Call(t, "reply", map[string]any{"thread": string(tid), "outgoing": "Good call: `Handle` could return an error for a bad config.", "proposes": true})
 	rig.Answered(t, s.Store(), ag)
 	ag.Emit(agent.TurnEnd{})
 

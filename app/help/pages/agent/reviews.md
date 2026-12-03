@@ -172,8 +172,24 @@ A dropped comment's thread is resolved, so Requests holds only what's left; keep
 the second opinion's findings don't offer **Fix**: the PR isn't yours to change.
 
 The selected comment shows **what the author gets**: the reviewer's words until you edit them or use the agent's
-rewording. A rework is asked in the comment's own thread; its answer shows under it with **Use it** and **Keep
-mine**. Your triage, edits and summary are kept in the session, so they survive a restart.
+rewording. A rework is asked in the comment's own thread; its answer shows under it, with the agent's line on what
+changed, and **Use it** and **Keep mine**. Your triage, edits and summary are kept in the session, so they survive a restart.
+
+### What's for you and what's for the author {#outgoing}
+
+Everything the agent writes is to you, except its **outgoing** part: the words for the PR's author, in a card of their
+own under its note, headed **FOR @author** (with the comment's badge on a review item, as the author will see it).
+
+- A finding's note says why it's real and what was checked; its outgoing part is what the author gets, and all they get.
+- When you ask the agent about a finding, its answer is a note to you, and may carry new words for the author. The
+  newest words on the thread are what the review sends, in place of the finding's, even over an edit of yours from
+  before them. The row on Submit review is then tagged *from reply*, or *reply after your edit*.
+- A rework's answer waits for you: **Use it** or **Keep original**, under it and on Submit review.
+- Each card's foot says where it stands: **✓ in your review** for the words that go (**Edit in review ↗** opens them on
+  Submit review), **replaced** once other words go, **dropped: not sent**, and **✓ sent in your review** once posted.
+- Submit review shows the note under the words the author gets, folded: unfold it to read why the agent thinks it's real.
+- On a GitHub thread, only the outgoing part is forwarded ([Forward to GitHub](git/github#forward)); a reply with none is
+  a note to you, with nothing to forward. An earlier thread's take with a reply for the author offers **↗ Forward reply**.
 
 ### Your own comments {#comments}
 

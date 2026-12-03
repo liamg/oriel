@@ -16,6 +16,7 @@ import (
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/registry/services"
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/render/typeset"
@@ -353,7 +354,12 @@ func itemTags(it reviewItem) []string {
 	case it.finding != "":
 		tags = append(tags, "second opinion")
 	}
-	if it.pick.Body != "" {
+	switch {
+	case it.curAt > 0 && it.pick.Body != "" && it.pick.From == "":
+		tags = append(tags, "reply after your edit")
+	case it.curAt > 0:
+		tags = append(tags, "from reply")
+	case it.cur.ID == "" && it.pick.Body != "":
 		tags = append(tags, "reworded")
 	}
 	if it.pick.Severity != "" {
@@ -429,8 +435,26 @@ func (x *PRReview) itemDetail(c *ui.Ctx, se core.SessionState, f *reviewForm, it
 				}
 			})
 		default:
-			c.Text("cap", "WHAT THE AUTHOR GETS", widget.MonoFont(9.5, th.C(theme.FgFaint)))
+			c.Row("cap", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
+				c.Text("t", "WHAT THE AUTHOR GETS", widget.MonoFont(9.5, th.C(theme.FgFaint)))
+				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+				if r := it.cur; it.curAt > 0 {
+					widget.AgoLine(c, "from", widget.AgoLineOpts{Text: widget.MonoFont(10, th.C(theme.FgFaint))},
+						widget.AgoPart{Text: "from " + services.ProviderTitle(x.h, cmp.Or(r.Name, se.Agent.Provider)) + "'s reply"}, widget.AgoPart{At: r.Time})
+				}
+			})
 			markdown.Text(c, x.h, "words", it.words(), width-60, widget.UIFont(12.5, th.C(theme.Fg)), markdown.Comment())
+		}
+		if it.note != "" {
+			label := strings.ToUpper(services.ProviderTitle(x.h, se.Agent.Provider)) + "'S NOTE TO YOU"
+			if widget.Clickable(c, "note", ui.Style{Pad: ui.PadXY(0, 2), Label: "The agent's note to you", Selected: f.showNote, Help: prReviewHelp}, func(c *ui.Ctx) {
+				c.Text("t", map[bool]string{true: "▾ ", false: "▸ "}[f.showNote]+label, widget.KickerFont(th.C(theme.FgFaint)))
+			}).Clicked {
+				f.showNote = !f.showNote
+			}
+			if f.showNote {
+				markdown.Text(c, x.h, "notetext", it.note, width-60, widget.UIFont(12, th.C(theme.FgMuted)), markdown.Comment())
+			}
 		}
 		if f.asking == it.id {
 			widget.Input(c, "ask", &f.ask, widget.InputOpts{Label: "How should it change?", Placeholder: "How should the agent reword it?", EnterSubmits: true,
@@ -442,13 +466,17 @@ func (x *PRReview) itemDetail(c *ui.Ctx, se core.SessionState, f *reviewForm, it
 		if it.pick.Rework == "" && f.sending != it.id {
 			return
 		}
-		text, ok := reworded(se, it.pick)
+		rc, ok := reworded(se, it.pick)
+		text, said := rewording(rc)
 		if !ok || it.pick.Rework == "" {
 			widget.Busy(c, "rework", widget.LoadState{Phase: widget.Pending, Since: se.Created}, widget.BusyOpts{Label: "The agent is rewording it", Size: 10,
 				Clock: -1, Help: prReviewHelp})
 			return
 		}
 		reviewCard(c, "reworded", "THE AGENT'S REWORDING", ui.Flex(1), func(c *ui.Ctx) {
+			if said != "" {
+				widget.Wrap(c, "said", said, width-84, widget.UIFont(11.5, th.C(theme.FgFaint)))
+			}
 			markdown.Text(c, x.h, "t", text, width-84, widget.UIFont(12.5, th.C(theme.Fg)), markdown.Comment())
 			c.Row("btns", ui.Style{Gap: 8, Main: ui.End, W: ui.Flex(1)}, func(c *ui.Ctx) {
 				if widget.Button(c, "keep", "Keep original", widget.ButtonOpts{Ghost: true, Help: prReviewHelp}) {

@@ -95,7 +95,7 @@ func TestMirrorReviewFromACodeHost(t *testing.T) {
 		return len(th.Undelivered()) == 0
 	})
 	a.Emit(agent.TurnStart{})
-	if out := a.Call(t, "reply", map[string]any{"thread": string(review.ID), "body": "Renamed to weeklyUsage."}); !strings.Contains(out, "drafted") {
+	if out := a.Call(t, "reply", map[string]any{"thread": string(review.ID), "body": "Renamed it in both files.", "outgoing": "Renamed to weeklyUsage."}); !strings.Contains(out, "drafted") {
 		t.Errorf("reply said %q", out)
 	}
 	a.Emit(agent.TurnEnd{})
@@ -218,7 +218,7 @@ func TestAForwardsEchoIsRecognisedMidPost(t *testing.T) {
 		return len(th.Undelivered()) == 0
 	})
 	a.Emit(agent.TurnStart{})
-	a.Call(t, "reply", map[string]any{"thread": string(review.ID), "body": "Renamed."})
+	a.Call(t, "reply", map[string]any{"thread": string(review.ID), "outgoing": "Renamed."})
 	a.Emit(agent.TurnEnd{})
 	th, _ := r.session(id).Thread(review.ID)
 	draft := th.Comments[len(th.Comments)-1]

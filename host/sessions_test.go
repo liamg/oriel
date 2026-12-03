@@ -224,7 +224,7 @@ func TestReviewComparesWithThePRBase(t *testing.T) {
 // ref: oracle git
 func TestReviewCommentsStayInTheDiff(t *testing.T) {
 	r := newRig(t)
-	r.tools = []string{"comment"}
+	r.tools = []string{"comment", "reply"}
 	ctx := context.Background()
 	origin := r.repo
 	long := strings.Repeat("// pad\n", 20)
@@ -276,7 +276,12 @@ func TestReviewCommentsStayInTheDiff(t *testing.T) {
 		!strings.Contains(err.Error(), "category") {
 		t.Errorf("a severity with no category: %v, want refused", err)
 	}
-	if _, err := a.CallErr("comment", map[string]any{"file": "long.go", "line": 10, "severity": "high", "category": "Security", "body": "Leaks it."}); err != nil {
+	if _, err := a.CallErr("comment", map[string]any{"file": "long.go", "line": 10, "severity": "high", "category": "security", "body": "Leaks it."}); err == nil ||
+		!strings.Contains(err.Error(), "a finding needs outgoing") {
+		t.Errorf("a finding with no words for the author: %v, want refused", err)
+	}
+	if _, err := a.CallErr("comment", map[string]any{"file": "long.go", "line": 10, "severity": "high", "category": "Security", "body": "Leaks it.",
+		"outgoing": "This logs the token."}); err != nil {
 		t.Fatal(err)
 	}
 	var got core.Comment
@@ -285,8 +290,38 @@ func TestReviewCommentsStayInTheDiff(t *testing.T) {
 			got = th.Comments[0]
 		}
 	}
-	if got.Severity != "high" || got.Category != "security" {
-		t.Errorf("the finding is %q, %q; want high, security", got.Severity, got.Category)
+	if got.Severity != "high" || got.Category != "security" || got.Outgoing != "This logs the token." {
+		t.Errorf("the finding is %q, %q, %q; want high, security, its words for the author", got.Severity, got.Category, got.Outgoing)
+	}
+
+	// Every reply in a review says whether part of it is for the author: outgoing, or no_outgoing; never both.
+	var req string
+	for _, th := range r.session(id).Threads {
+		if th.Anchor == nil && th.Comments[0].Author == core.AuthorYou {
+			req = string(th.ID)
+		}
+	}
+	for _, bad := range []map[string]any{
+		{"thread": req, "body": "**Comment**\n\nFine."},
+		{"thread": req, "body": "Fine.", "outgoing": "LGTM", "no_outgoing": true},
+		{"thread": req, "body": "Looking.", "working": true, "no_outgoing": true},
+	} {
+		if _, err := a.CallErr("reply", bad); err == nil {
+			t.Errorf("%v: replied, want refused", bad)
+		}
+	}
+	for _, ok := range []map[string]any{
+		{"thread": req, "body": "Looking.", "working": true},
+		{"thread": req, "body": "**Comment**\n\nFine.", "no_outgoing": true},
+		{"thread": req, "outgoing": "Thanks: this reads well."},
+	} {
+		if _, err := a.CallErr("reply", ok); err != nil {
+			t.Errorf("%v: %v", ok, err)
+		}
+	}
+	th, _ := r.session(id).Thread(core.ThreadID(req))
+	if last, _ := th.Last(); last.Outgoing != "Thanks: this reads well." || last.Body != "" || last.Draft {
+		t.Errorf("the reply with words for the author: %+v", last)
 	}
 }
 

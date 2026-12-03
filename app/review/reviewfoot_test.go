@@ -17,20 +17,20 @@ func TestYourReviewSitsUnderTheCommentInRequests(t *testing.T) {
 	for a.Spec.Pack.Name != "review" {
 		a = lw.Fake.WaitStarted(t)
 	}
-	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 1, "severity": "nit", "category": "style", "body": "Name the package for what it limits."})
+	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 1, "severity": "nit", "category": "style", "body": "The name says nothing of rate limits.", "outgoing": "Name the package for what it limits."})
 	var tid core.ThreadID
 	s.UntilState("the reviewer's comment", func(st core.State) bool {
 		sess, _ := st.Session(id)
 		for _, th := range sess.Snapshot().Threads {
-			if len(th.Comments) > 0 && th.Comments[0].Body == "Name the package for what it limits." {
+			if len(th.Comments) > 0 && th.Comments[0].Outgoing == "Name the package for what it limits." {
 				tid = th.ID
 			}
 		}
 		return tid != ""
 	})
 	s.Run("request.open", registry.Args{"thread": string(tid)})
-	s.Until("the comment and where it stands", func() bool { return s.Has("Name the package for what it limits.", "YOUR REVIEW") })
-	said, foot := lastRunX(s, "Name the package for what it limits."), lastRunX(s, "YOUR REVIEW") // the comment, not the thread's title over it
+	s.Until("the comment and where it stands", func() bool { return s.Has("The name says nothing of rate limits.", "YOUR REVIEW") })
+	said, foot := lastRunX(s, "The name says nothing of rate limits."), lastRunX(s, "YOUR REVIEW") // the comment, not the thread's title over it
 	if foot < said || foot > said+24 {
 		t.Errorf("YOUR REVIEW starts at x=%v, want it under the comment's text at x=%v", foot, said)
 	}

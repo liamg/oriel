@@ -92,10 +92,15 @@ func (x *PRReview) triageCommands() []registry.Command {
 					return nil
 				}
 				body := strings.TrimSpace(a.String("body"))
-				if body == strings.TrimSpace(it.body) {
-					body = ""
+				if body != strings.TrimSpace(it.words()) {
+					settled := it.settled(se)
+					x.setPick(se.ID, it.id, func(p *core.ReviewPick) {
+						p.Body, p.From, p.Upto = body, "", settled.Upto
+						if body == "" {
+							p.Upto = "" // the reviewer's: the thread's newest part
+						}
+					})
 				}
-				x.setPick(se.ID, it.id, func(p *core.ReviewPick) { p.Body = body })
 				x.form(se.ID).editing = ""
 				return nil
 			})},
@@ -109,16 +114,25 @@ func (x *PRReview) reworkCommands() []registry.Command {
 			Available: x.inReview, Args: []registry.Arg{registry.StringArg("ask"), registry.StringArg("how"), registry.StringArg("id"), registry.StringArg("item")}, Run: x.onItem(x.rework)},
 		{ID: "review.pr.rework.accept", Grant: registry.Open, Title: "Use the agent's rewording of the review's {item}", Available: x.inReview,
 			Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("item")}, Run: x.onItem(func(ctx registry.Ctx, se core.SessionState, it reviewItem, _ registry.Args) error {
-				text, ok := reworded(se, it.pick)
+				c, ok := reworded(se, it.pick)
 				if !ok {
 					return errors.New("the agent hasn't reworded it yet")
 				}
-				x.setPick(se.ID, it.id, func(p *core.ReviewPick) { p.Body, p.Rework, p.ReworkAt = text, "", 0 })
+				text, _ := rewording(c)
+				from := ""
+				if c.Outgoing != "" {
+					from = c.ID
+				}
+				upto := it.settled(se).Upto
+				x.setPick(se.ID, it.id, func(p *core.ReviewPick) { p.Body, p.From, p.Upto, p.Rework, p.ReworkAt = text, from, upto, "", 0 })
 				return x.endRework(ctx, se, it)
 			})},
 		{ID: "review.pr.rework.discard", Grant: registry.Open, Title: "Keep your words for the review's {item}, not the agent's rewording", Available: x.inReview,
 			Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("item")}, Run: x.onItem(func(ctx registry.Ctx, se core.SessionState, it reviewItem, _ registry.Args) error {
-				x.setPick(se.ID, it.id, func(p *core.ReviewPick) { p.Rework, p.ReworkAt = "", 0 })
+				settled := it.settled(se) // the rewording, if it's come, stays out
+				x.setPick(se.ID, it.id, func(p *core.ReviewPick) {
+					p.Body, p.From, p.Upto, p.Rework, p.ReworkAt = settled.Body, settled.From, settled.Upto, "", 0
+				})
 				return x.endRework(ctx, se, it)
 			})},
 		{ID: "review.pr.summary.ask", Grant: string(plugin.CapAgentPrompt), Title: "Ask session {id}'s agent to draft the review's summary from the comments kept; it fills the summary box",

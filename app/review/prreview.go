@@ -82,6 +82,7 @@ type reviewForm struct {
 	verdict      string // Submit review's, as picked; what's kept calls for until another is
 	verdictFrom  string // the verdict what's kept called for when verdict was set
 	showDropped  bool   // Submit review's dropped comments unfolded
+	showNote     bool   // the selected comment's note from the agent unfolded
 	showResolved bool   // the Brief's resolved earlier threads unfolded, when there are many
 }
 
@@ -95,7 +96,10 @@ type reviewItem struct {
 	sev     string // the reviewer's rating
 	cat     string // the finding's kind: security, correctness…
 	title   string
-	body    string // the reviewer's words
+	body    string       // the reviewer's words: what the author gets, unless the user or a later reply changed them
+	note    string       // the agent's note to the user about it, when its words are its outgoing part
+	cur     core.Comment // the comment on its thread whose outgoing part is its words, if one's is
+	curAt   int          // where cur is in the thread
 	at      core.Anchor
 	pick    core.ReviewPick
 }
@@ -106,8 +110,28 @@ func (it reviewItem) severity() string { return cmp.Or(it.pick.Severity, it.sev)
 // label is its kind and severity as its chip and badge say them: "security: critical".
 func (it reviewItem) label() string { return core.FindingLabel(it.cat, it.severity()) }
 
-// words are what the author gets: the user's, else the reviewer's.
-func (it reviewItem) words() string { return cmp.Or(it.pick.Body, it.body) }
+// words are what the author gets: the newest outgoing part on its thread, else the user's, else the reviewer's.
+func (it reviewItem) words() string {
+	if it.cur.ID != "" {
+		return it.cur.Outgoing
+	}
+	return cmp.Or(it.pick.Body, it.body)
+}
+
+// settled is the pick with the item's words as they are now settled, through the thread's last comment: an outgoing
+// part only a newer one would replace.
+func (it reviewItem) settled(se core.SessionState) core.ReviewPick {
+	p := it.pick
+	t, ok := se.Thread(it.thread)
+	if !ok || len(t.Comments) == 0 {
+		return p
+	}
+	if it.cur.ID != "" {
+		p.Body, p.From = it.cur.Outgoing, it.cur.ID
+	}
+	p.Upto = t.Comments[len(t.Comments)-1].ID
+	return p
+}
 
 // kept says it goes in the review: as the user decided, else when it's the user's own or worse than low.
 func (it reviewItem) kept() bool {
@@ -158,6 +182,7 @@ func (x *PRReview) Activate(_ context.Context, h plugin.Host) error {
 		h.Do(func() { x.watch(id) })
 	}))
 	x.Add(h.Contribute(uireg.ThreadFoot{Name: "review", Draw: x.foot}))
+	x.Add(h.Contribute(x.outgoingPart()))
 	front := func() (core.SessionState, bool) {
 		se, err := x.session(nil)
 		return se, err == nil && reviewPR(se) != ""
@@ -436,8 +461,15 @@ func reviewItems(se core.SessionState, d core.ReviewDraft) []reviewItem {
 		if c.Author != core.AuthorAgent && !t.Outgoing {
 			continue
 		}
-		out = append(out, reviewItem{id: string(t.ID), thread: t.ID, mine: t.Outgoing, sev: c.Severity, cat: c.Category, title: cmp.Or(t.Title, kit.FirstLine(c.Body)),
-			body: c.Body, at: *t.Anchor, pick: d.Picks[string(t.ID)]})
+		it := reviewItem{id: string(t.ID), thread: t.ID, mine: t.Outgoing, sev: c.Severity, cat: c.Category, title: cmp.Or(t.Title, kit.FirstLine(c.Outgoing), kit.FirstLine(c.Body)),
+			body: c.Body, at: *t.Anchor, pick: d.Picks[string(t.ID)]}
+		if c.Outgoing != "" {
+			it.body, it.note = c.Outgoing, c.Body
+		}
+		if i := it.pick.Current(t); i >= 0 && !t.Outgoing {
+			it.cur, it.curAt = t.Comments[i], i
+		}
+		out = append(out, it)
 	}
 	for _, f := range se.Findings {
 		if f.Thread != "" || !se.FindingOpen(f) || f.File == "" || f.Line == 0 || f.Repo != "" || !ours(f.Project) || !pending(f.ID) {
@@ -591,7 +623,7 @@ func (x *PRReview) watch(id core.SessionID) {
 	if d := x.draft(se); d.SummaryAsk != "" {
 		if t, ok := se.Thread(d.SummaryAsk); ok {
 			if c, ok := t.Last(); ok && len(t.Comments) > 1 && c.Author == core.AuthorAgent && !c.Progress {
-				text := strings.TrimSpace(c.Body)
+				text := strings.TrimSpace(cmp.Or(c.Outgoing, c.Body))
 				x.setDraft(id, func(d *core.ReviewDraft) { d.SummaryAsk, d.Summary = "", text })
 				f := x.form(id)
 				f.body, f.seen = text, text

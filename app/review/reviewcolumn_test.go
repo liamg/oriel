@@ -29,8 +29,8 @@ func TestReviewColumnListsTheAgentsComments(t *testing.T) {
 		t.Error("a review session shows the second opinion's own column")
 	}
 
-	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 1, "severity": "nit", "category": "style", "body": "Name the package for what it limits."})
-	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Takes one whatever the cost."})
+	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 1, "severity": "nit", "category": "style", "body": "The name says nothing of rate limits.", "outgoing": "Name the package for what it limits."})
+	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Take ignores n: checked every caller.", "outgoing": "Takes one whatever the cost."})
 	s.Until("the agent's comments in the column, worst first", func() bool {
 		return s.Has("2 comments · 0 triaged", "1 HIGH", "1 NIT", "CORRECTNESS: HIGH", "bucket.go:3", "STYLE: NIT", "bucket.go:1")
 	})
@@ -52,7 +52,7 @@ func TestReviewColumnListsTheAgentsComments(t *testing.T) {
 		sess, _ := st.Session(id)
 		se := sess.Snapshot()
 		for _, th := range se.Threads {
-			if len(th.Comments) > 0 && th.Comments[0].Body == "Takes one whatever the cost." {
+			if len(th.Comments) > 0 && th.Comments[0].Outgoing == "Takes one whatever the cost." {
 				return th.Status == core.ThreadResolved
 			}
 		}

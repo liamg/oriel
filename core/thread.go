@@ -63,10 +63,13 @@ type Reaction struct {
 
 // Comment is one message in a thread.
 type Comment struct {
-	ID        string     `json:"id"`
-	Author    Author     `json:"author"`
-	Name      string     `json:"name,omitempty"` // a display name: the user's, the agent's provider, a GitHub login
-	Body      string     `json:"body"`           // markdown
+	ID     string `json:"id"`
+	Author Author `json:"author"`
+	Name   string `json:"name,omitempty"` // a display name: the user's, the agent's provider, a GitHub login
+	Body   string `json:"body"`           // markdown
+	// Outgoing is the part of an agent's comment meant for the other side of the pull request, as markdown: the rest
+	// is a note to the user.
+	Outgoing  string     `json:"outgoing,omitempty"`
 	Time      time.Time  `json:"time,omitzero"`
 	Progress  bool       `json:"progress,omitempty"`  // an agent's "working on it" note, not an answer
 	Btw       bool       `json:"btw,omitempty"`       // a side question, or its answer from a fork
@@ -78,7 +81,7 @@ type Comment struct {
 	Category  string     `json:"category,omitempty"` // a rated finding's kind: one of Categories, or another word
 	Evidence  []Evidence `json:"evidence,omitempty"`
 	Unbacked  string     `json:"unbacked,omitempty"` // a claim with no evidence: "says tests pass, but ran none"
-	// Draft is an agent's reply not sent where the thread came from: the user forwards it (a code host's thread's).
+	// Draft is an agent's reply whose outgoing part isn't sent where the thread came from: the user forwards it.
 	Draft bool `json:"draft,omitempty"`
 	// HostID is the comment's id on its code host: one mirrored from there, or a draft once forwarded.
 	HostID    string     `json:"hostId,omitempty"`
@@ -91,6 +94,14 @@ type Comment struct {
 	// Proposes is an agent's reply offering a change it hasn't made: while it's the thread's last word, the thread
 	// offers Do it.
 	Proposes bool `json:"proposes,omitempty"`
+}
+
+// ToSend is what forwarding the comment posts: its outgoing part; a draft with none sends its body.
+func (c Comment) ToSend() string {
+	if c.Outgoing != "" || !c.Draft {
+		return c.Outgoing
+	}
+	return c.Body
 }
 
 // OriginCodeHost is a thread mirrored from a code host's pull request (HostThread.Host names it).

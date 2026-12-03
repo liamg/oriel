@@ -6,7 +6,6 @@
 package mirror
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -110,6 +109,7 @@ func (x *Mirror) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.Command(c))
 	}
 	x.Add(h.Contribute(uireg.ThreadSource{Origin: core.OriginCodeHost, Title: "Review", Head: x.head, Comment: x.comment, Badge: x.badge}))
+	x.Add(h.Contribute(uireg.OutgoingPart{Name: "mirror", Foot: x.outgoingFoot}))
 	x.Add(h.View(StatusView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "reviews", Fn: x.statusSegment} })))
 	x.Add(h.Subscribe(core.Filter{}, func(ev core.Event) {
 		switch ev := ev.(type) {
@@ -628,7 +628,7 @@ func (x *Mirror) edit(a registry.Args) error {
 		return err
 	}
 	if x.editing[cm.ID] == nil {
-		body := cm.Body
+		body := cm.ToSend()
 		x.editing[cm.ID] = &body
 	}
 	return nil
@@ -732,34 +732,56 @@ func syncedAgo(now, t time.Time) string {
 	return widget.AgoLabel(now, t) + " ago"
 }
 
-// comment is what goes under a draft reply: ↗ Forward, Edit, and when it's sent; or the draft being edited.
-func (x *Mirror) comment(c *ui.Ctx, session, thread, comment string, width float32) {
-	th := c.Theme()
+// comment is what goes under a mirrored thread's comment: its reactions.
+func (x *Mirror) comment(c *ui.Ctx, session, thread, comment string, _ float32) {
+	t, cm, ok := x.commentOf(session, thread, comment)
+	if ok && t.Hosted != nil && !cm.Draft {
+		x.reactions(c, registry.Args{"id": session, "thread": thread, "comment": comment}, t, cm)
+	}
+}
+
+func (x *Mirror) commentOf(session, thread, comment string) (core.Thread, core.Comment, bool) {
 	se, ok := x.h.Session(core.SessionID(session))
 	if !ok {
-		return
+		return core.Thread{}, core.Comment{}, false
 	}
 	t, ok := se.Snapshot().Thread(core.ThreadID(thread))
 	if !ok {
+		return t, core.Comment{}, false
+	}
+	for _, cm := range t.Comments {
+		if cm.ID == comment {
+			return t, cm, true
+		}
+	}
+	return t, core.Comment{}, false
+}
+
+// outgoingFoot is what goes under the outgoing part of an agent's reply on a mirrored thread: where it stands, and
+// ↗ Forward and Edit while it's a draft; or the draft being edited.
+func (x *Mirror) outgoingFoot(c *ui.Ctx, session, thread, comment string, width float32) {
+	th := c.Theme()
+	t, cm, ok := x.commentOf(session, thread, comment)
+	if !ok || t.Hosted == nil {
 		return
 	}
-	var cm core.Comment
-	for _, x := range t.Comments {
-		if x.ID == comment {
-			cm = x
-		}
+	host := hostLabel(x.h, t.Hosted)
+	state := widget.MonoFont(10, th.C(theme.FgFaint))
+	switch {
+	case !cm.Draft && !cm.Sent.IsZero():
+		widget.AgoLine(c, "mirror.sent", widget.AgoLineOpts{Text: widget.MonoFont(10, th.C(theme.OK))}, widget.AgoPart{Text: "✓ sent to " + host}, widget.AgoPart{At: cm.Sent})
+		return
+	case !cm.Draft:
+		return
+	case t.Superseded(comment):
+		c.Text("mirror.superseded", "not sent · superseded: a reply has gone to "+host+" since", state)
+		return
 	}
 	args := registry.Args{"id": session, "thread": thread, "comment": comment}
-	if !cm.Draft {
-		if t.Hosted != nil {
-			x.reactions(c, args, t, cm)
-		}
-		return
-	}
 	if e := x.editing[comment]; e != nil {
-		c.Column("edit", ui.Style{W: ui.Px(width), Gap: 6, Pad: ui.Insets{T: 6}}, func(c *ui.Ctx) {
+		c.Column("mirror.edit", ui.Style{W: ui.Px(width), Gap: 6}, func(c *ui.Ctx) {
 			r := widget.Prose(c, "draft", e, widget.ProseOpts{Label: "Edit the draft reply", Lines: 8, MinLines: 3, Help: "git/github#forward"})
-			c.Row("acts", ui.Style{Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
+			c.Row("mirror.acts", ui.Style{Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 				save := widget.Button(c, "save", "Save draft", widget.ButtonOpts{Primary: true, Tone: th.C(prui.TReviewAccent), Help: "git/github#forward"})
 				if save || r.Submitted {
 					a := registry.Args{"body": *e}
@@ -775,23 +797,18 @@ func (x *Mirror) comment(c *ui.Ctx, session, thread, comment string, width float
 		})
 		return
 	}
-	if t.Superseded(comment) {
-		c.Text("superseded", "A reply has gone to "+hostLabel(x.h, t.Hosted)+" since: nothing to forward.", widget.UIFont(11, th.C(theme.FgFaint)))
-		return
-	}
 	x.mu.Lock()
 	busy := x.forwarding[comment]
 	x.mu.Unlock()
-	c.Row("acts", ui.Style{Gap: 8, Cross: ui.Center, Pad: ui.Insets{T: 6}}, func(c *ui.Ctx) {
-		if widget.Button(c, "forward", "↗ Forward to "+hostLabel(x.h, t.Hosted), widget.ButtonOpts{Primary: true, Tone: th.C(prui.TReviewAccent), Busy: busy,
+	c.Row("mirror.acts", ui.Style{Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
+		c.Text("state", "draft · not sent", state)
+		if widget.Button(c, "forward", "↗ Forward to "+host, widget.ButtonOpts{Primary: true, Tone: th.C(prui.TReviewAccent), Busy: busy,
 			BusyLabel: "Forwarding", Help: "git/github#forward"}) {
 			x.run("review.draft.forward", args)
 		}
-		if widget.Button(c, "edit", "Edit", widget.ButtonOpts{Ghost: true, Disabled: busy, Help: "git/github#forward"}) {
+		if widget.Button(c, "mirror.edit", "Edit", widget.ButtonOpts{Ghost: true, Disabled: busy, Help: "git/github#forward"}) {
 			x.run("review.draft.edit", args)
 		}
-		c.Text("draft", services.ProviderTitle(x.h, cmp.Or(cm.Name, se.Snapshot().Agent.Provider))+"'s draft reaches "+hostLabel(x.h, t.Hosted)+" when you forward it.",
-			widget.UIFont(11, th.C(theme.FgFaint)))
 	})
 }
 

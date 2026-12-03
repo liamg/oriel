@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/theme"
@@ -190,10 +191,19 @@ func (x *PRReview) earlierTake(c *ui.Ctx, se core.SessionState, e earlierThread,
 			if widget.Button(c, "undo", "Undo", widget.ButtonOpts{Ghost: true, Help: earlierHelp}) {
 				x.run("review.pr.assessment.reset", a)
 			}
-			return
-		}
-		if widget.Button(c, "agree", "Agree", widget.ButtonOpts{Help: earlierHelp}) {
+		} else if widget.Button(c, "agree", "Agree", widget.ButtonOpts{Help: earlierHelp}) {
 			x.run("review.pr.assessment.accept", a)
+		}
+		switch {
+		case e.take.Outgoing != "" && !e.take.Sent.IsZero():
+			c.Text("sent", "reply sent", widget.MonoFont(10.5, th.C(theme.FgFaint)))
+		case e.take.Draft && !e.thread.Superseded(e.take.ID):
+			if widget.Button(c, "forward", "↗ Forward reply", widget.ButtonOpts{Tone: th.C(prui.TReviewAccent), Help: earlierHelp}) {
+				x.run("review.draft.forward", registry.Args{"id": string(se.ID), "thread": string(e.thread.ID), "comment": e.take.ID})
+			}
+		}
+		if e.agreed {
+			return
 		}
 		if widget.Button(c, "reply", "Reply…", widget.ButtonOpts{Ghost: true, Help: earlierHelp}) {
 			x.openEarlier(se, e)
@@ -269,8 +279,9 @@ func earlierBrief(items []earlierThread) string {
 			fmt.Fprintf(&b, "- `%s` (%s): %s\n", e.place(), state, firstWords(e.posted))
 		}
 	}
-	b.WriteString("\nReply on each of these threads, resolved ones included, with your take as its first line: `**Looks addressed:** <how the code " +
-		"now settles it, naming the commit>` or `**Still stands:** <why>`. It's a suggestion the user reads and confirms; resolve or dismiss none.\n")
+	b.WriteString("\nReply on each of these threads, resolved ones included, with your take as its body's first line: `**Looks addressed:** <how the code " +
+		"now settles it, naming the commit>` or `**Still stands:** <why>`. It's a suggestion the user reads and confirms; resolve or dismiss none. " +
+		"Where the author should hear back, put that reply in outgoing; else set no_outgoing: true.\n")
 	return b.String()
 }
 

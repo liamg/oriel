@@ -34,7 +34,7 @@ func (x *Ships) forward(r hostapi.ForwardReq, post func(t core.Thread, body stri
 	return x.forwarded(r.Session, t.ID, r.Comment, key)
 }
 
-// EditDraft rewrites a draft reply before it's forwarded.
+// EditDraft rewrites the words a draft reply forwards, before it's forwarded.
 func (x *Ships) EditDraft(r hostapi.DraftEditReq) (err error) {
 	defer x.env.Recover("EditDraft", &err)
 	body := strings.TrimSpace(r.Body)
@@ -47,7 +47,11 @@ func (x *Ships) EditDraft(r hostapi.DraftEditReq) (err error) {
 				if !t.Comments[i].Draft {
 					return errors.New("only a draft reply can be edited")
 				}
-				t.Comments[i].Body = body
+				if c := &t.Comments[i]; c.Outgoing != "" {
+					c.Outgoing = body
+				} else {
+					c.Body = body
+				}
 				return nil
 			}
 		}
