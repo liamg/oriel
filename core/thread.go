@@ -106,6 +106,7 @@ type HostThread struct {
 	URL      string `json:"url,omitempty"`
 	Resolved bool   `json:"resolved,omitempty"` // resolved there, as last mirrored
 	Outdated bool   `json:"outdated,omitempty"` // its line is gone from the PR's head
+	Line     int    `json:"line,omitempty"`     // the line it's on in the PR's head now, as its host says; 0 when outdated or not said
 }
 
 // UnmarshalJSON reads where a mirrored thread lives, taking one older logs kept as GitHub's alone (no host, its

@@ -14,7 +14,7 @@ import (
 
 // commands triage, reword, sum up and post a review session's comments.
 func (x *PRReview) commands() []registry.Command {
-	return slices.Concat(x.fetchCommands(), x.triageCommands(), x.reworkCommands(), x.moveCommands(), x.postCommands(), x.stepCommands(), x.briefCommands())
+	return slices.Concat(x.fetchCommands(), x.triageCommands(), x.reworkCommands(), x.moveCommands(), x.postCommands(), x.stepCommands(), x.briefCommands(), x.assessmentCommands())
 }
 
 // inReview is whether the session is reviewing a pull request.

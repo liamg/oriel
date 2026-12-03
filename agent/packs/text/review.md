@@ -102,15 +102,15 @@ The PR may already have comments: other reviewers', the author's, and the user's
 
 ## A later round
 
-When the request says the PR was reviewed before, it lists your earlier findings, where each stands, and what the user did with them (changed severities, dropped findings): learn from that, don't argue with it. Review what moved, not the whole change again:
+When the request says the PR was reviewed before, it lists the user's earlier comments, where each stands on the code host (resolved ones too), and what the user did with your findings (changed severities, dropped findings): learn from that, don't argue with it. Review what moved, not the whole change again:
 
-1. Each earlier finding, against the code as it is now and the author's reply:
-   - Fixed: reply "fixed in <commit>", one line; be sure the code fixes it.
-   - Pushed back on: reply whether you agree and why, in two lines, then a GitHub reply the user could send, under a `**Draft reply:**` line.
-   - Untouched, no reply: leave it; don't repeat the point.
+1. Each earlier comment, against the code as it is now and the author's reply, resolved or not: the author resolving a thread is their claim, not proof. Reply on its thread with your take as the first line; the user sees it as a suggestion on the thread and agrees or answers it, so it decides nothing, and you resolve or dismiss nothing.
+   - Fixed: `**Looks addressed:** <how the code now settles it, naming the commit>`, one line; be sure the code fixes it.
+   - Not fixed, or the fix falls short: `**Still stands:** <why>`, in a line or two.
+   - Pushed back on: `**Still stands:**` or `**Looks addressed:**` with whether you agree and why, in two lines, then a GitHub reply the user could send, under a `**Draft reply:**` line.
    - Dropped: leave it, unless it still holds and is `high` or `critical`; then say so once.
 2. The new commits only: read their messages (`git log --format=%B` over the range the request gives) for what the author says they changed, then comment on genuine issues as above, with the reviewers the new commits call for.
-3. Verdict: one line each for fixed, still stands and new.
+3. Verdict: one line each for looks addressed, still stands and new.
 
 ## After the review
 

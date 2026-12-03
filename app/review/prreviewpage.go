@@ -58,6 +58,7 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 			c.Column("main", ui.Style{W: ui.Flex(1), H: ui.Flex(1), ScrollY: true, Pad: ui.Insets{L: 32, R: 32, T: 24, B: 24}, Gap: 16}, func(c *ui.Ctx) {
 				x.pageHead(c, se, src, full, done, status)
 				x.sent(c, se, width)
+				x.earlier(c, se, width)
 				if x.tabStep(se.ID) == stepVerdict {
 					x.agentVerdict(c, se, width)
 					return
@@ -461,7 +462,7 @@ func (x *PRReview) itemDetail(c *ui.Ctx, se core.SessionState, f *reviewForm, it
 	})
 }
 
-// sent is what the review has posted, and where each comment stands on the host now.
+// sent is the reviews you have posted, and how many comments went; where each stands is under Earlier threads.
 func (x *PRReview) sent(c *ui.Ctx, se core.SessionState, width float32) {
 	d := x.draft(se)
 	if len(d.Sent) == 0 {
@@ -481,28 +482,6 @@ func (x *PRReview) sent(c *ui.Ctx, se core.SessionState, width float32) {
 				x.run("session.end", registry.Args{"id": string(se.ID), "how": "archive"})
 			}
 		})
-		for _, s := range items {
-			c.Row(s.thread.ID, ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-				state := sentState(s)
-				widget.Chip(c, "st", state, sentTone(th, state), prReviewHelp)
-				place := fmt.Sprintf("%s:%d", s.thread.Anchor.File, s.thread.Anchor.Line)
-				if widget.Link(c, "at", place, prReviewHelp) {
-					if s.linked {
-						x.run("request.open", registry.Args{"thread": string(s.thread.ID)})
-					} else {
-						x.run("diff.open", registry.Args{"root": reviewDir(se, s.thread.Anchor.Project), "file": s.thread.Anchor.File, "line": s.thread.Anchor.Line,
-							"side": s.thread.Anchor.Side})
-					}
-				}
-				c.Row("t", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
-					c.Text("t", cmp.Or(s.thread.Title, firstWords(s.posted)), widget.UIFont(12.5, th.C(theme.Fg)))
-				})
-				if widget.Button(c, "code", "Jump to code", widget.ButtonOpts{Ghost: true, Help: prReviewHelp}) {
-					x.run("diff.open", registry.Args{"root": reviewDir(se, s.thread.Anchor.Project), "file": s.thread.Anchor.File,
-						"line": s.thread.Anchor.Line, "side": s.thread.Anchor.Side})
-				}
-			})
-		}
 	})
 }
 
