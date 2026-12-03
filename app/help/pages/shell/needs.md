@@ -115,9 +115,10 @@ as this prompt, its code as the detail and its actions as the answers.
 ## Waiting on you {#waiting}
 
 While something holds the agent of the session in front, a bar under the session strip says so: **WAITING ON YOU**,
-what it is (**Claude asks: Which rounding do you want for halves?**), and how many more wait. It stays until each is
-answered, whether its prompt is up or put off, so a session stuck on you always says so. **Answer** brings its prompt
-up at once, those put off too (`needs.prompt.open`).
+what it is (**Claude asks: Which rounding do you want for halves?**), and how many more wait. That's any prompt (a
+permission, a gateway's call, a held connection, a question, a dialog on its terminal) and any banner of its own (a
+lost login, a security key's touch). It stays until each is answered, whether it's up or put off, so a session stuck
+on you always says so. **Answer** brings it up again at once, those put off too (`needs.prompt.open`).
 
 ## Adding items {#plugins}
 

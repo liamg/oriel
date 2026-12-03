@@ -70,9 +70,10 @@ rect 0,96 1600x1 fill #24221d
 rect 0,97 1600x38 fill #ff9b451f stroke 1 #ff9b4580
 rect 14,107 3x18 fill #ff9b45 radius 2
 text "WAITING ON YOU" @27,119.420006 #ff9b45 JetBrains Mono 9.5
-clip 139.62003,108.437744 1371.7706x15.124512 r 0
+clip 139.62003,108.437744 1316.3488x15.124512 r 0
   text "git push origin rethink/rounding" @139.62003,120.54712 #ece6d8 Inter 12.5
 pop
+text "+1 more" @1465.9688,120.365234 #b3ab99 Inter 12
 rect 1521.3906,103 64.609375x26 fill #ff9b45 radius 6 stroke 1 #ff9b45
 text "Answer" @1531.3906,120.365234 #141006 Inter 12
 rect 0,135 300x839 fill #0c0c0b

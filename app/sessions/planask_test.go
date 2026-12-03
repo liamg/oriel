@@ -7,6 +7,7 @@ import (
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/registry"
 )
 
 // A plan's agent asks with its own question tool, and the hook carrying the question gives up before you answer:
@@ -57,4 +58,26 @@ func TestAPutOffQuestionWaitsUnderTheStrip(t *testing.T) {
 		t.Errorf("the agent was answered %+v", d)
 	}
 	w.WaitGone("WAITING ON YOU")
+}
+
+// A lost login holds the agent as a question does: its banner put off, the bar under the strip still says so, and
+// Answer brings the banner back.
+func TestAPutOffLoginWaitsUnderTheStrip(t *testing.T) {
+	w, a, _ := planSession(t)
+	w.WaitFrame("the plan view", func(s string) bool { return apptest.HasAll(s, "DOCS", "SOURCE") })
+	a.LoseLogin("OAuth token revoked")
+	st := w.UntilState("the login asked", func(st core.State) bool {
+		se, ok := st.Session(apptest.Named(st, "rounding"))
+		return ok && len(se.Snapshot().Asks) == 1 && se.Snapshot().Asks[0].Kind == core.AskLogin
+	})
+	se, _ := st.Session(apptest.Named(st, "rounding"))
+	key := "asks/" + string(se.ID()) + "/" + se.Snapshot().Asks[0].ID
+	w.WaitAccess("the login's banner", func(w *apptest.Window) bool { return w.Access("Needs you now") != nil })
+	w.Run("needs.dismiss", registry.Args{"id": key})
+	w.WaitFrame("the bar, the banner put off", func(s string) bool {
+		return apptest.HasAll(s, "WAITING ON YOU", "Fake needs you to log in")
+	})
+	w.WaitAccess("the banner gone", func(w *apptest.Window) bool { return w.Access("Needs you now") == nil })
+	w.ClickAccessIn("Waiting on you", "Answer")
+	w.WaitAccess("the login's banner again", func(w *apptest.Window) bool { return w.Access("Needs you now") != nil })
 }

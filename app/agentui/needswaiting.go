@@ -10,8 +10,8 @@ import (
 	"github.com/liamg/oriel/ui/widget"
 )
 
-// waiting is the session in front's callout while a prompt of its own waits, up or put off: what holds its agent, and
-// Answer, which brings the prompt up at once.
+// waiting is the session in front's callout while something holds its agent, up or put off (a prompt, or a banner: a
+// lost login, a key touch): what it is, and Answer, which brings it up again at once.
 func (x *Needs) waiting(c *ui.Ctx, vc uireg.ViewCtx) {
 	if vc.Session == nil {
 		return
@@ -30,10 +30,10 @@ func (x *Needs) waiting(c *ui.Ctx, vc uireg.ViewCtx) {
 	}
 }
 
-// waitingIn is the first prompt waiting in session, snoozed ones left out, and how many wait.
+// waitingIn is the first item holding session's agent, snoozed ones left out, and how many there are.
 func (x *Needs) waitingIn(session string) (first *needsRow, n int) {
 	for _, r := range x.queue(nil) {
-		if r.item.Prompt && r.item.Session == session {
+		if holds(r.item) && r.item.Session == session {
 			if first == nil {
 				first = r
 			}
@@ -43,7 +43,11 @@ func (x *Needs) waitingIn(session string) (first *needsRow, n int) {
 	return first, n
 }
 
-// raisePrompts brings up session's prompts (the one in front for ""), those put off too, with no pause.
+// holds says item holds its session's agent until it's answered: a prompt, or a banner.
+func holds(it uireg.NeedsItem) bool { return it.Prompt || it.Banner }
+
+// raisePrompts brings up what holds session's agent (the one in front for ""), what was put off too, a prompt with no
+// pause.
 func (x *Needs) raisePrompts(session core.SessionID) error {
 	if session == "" {
 		session = x.h.State().Focus
