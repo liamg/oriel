@@ -34,7 +34,8 @@ func TestDiffRemakePaceBudget(t *testing.T) {
 		last = fmt.Sprintf("// write %d", i)
 		os.WriteFile(file, []byte("package pricing\n\nfunc Round() {}\n"+last+"\n"), 0o644)
 		s.Quiet()
-		time.Sleep(20 * time.Millisecond) // the pace of the writes
+		//oriel:realtime a perf budget: the writes are paced in real time, as an editor saves
+		time.Sleep(20 * time.Millisecond)
 	}
 	remakes := 0
 	for _, rec := range s.Logs.Ring.Records() {

@@ -38,7 +38,7 @@ func TestOverviewBigRepoBudget(t *testing.T) {
 		if time.Now().After(deadline) {
 			t.Fatalf("not done within the panels' budget:\n%s", s.Text())
 		}
-		time.Sleep(2 * time.Millisecond)
+		time.Sleep(2 * time.Millisecond) //oriel:realtime a perf budget: frames paced in real time while the panels' work runs
 	}
 	times := frames.Times()
 	slices.Sort(times)
