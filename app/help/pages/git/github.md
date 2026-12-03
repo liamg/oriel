@@ -30,6 +30,12 @@ Under the agent's draft reply: **↗ Forward to GitHub** posts it as you, with y
 once; it then shows as sent and doesn't come back from GitHub as a new comment. **Edit** changes the draft first
 (**Save draft**, or ⌘⏎). `review.draft.forward {thread, comment}` and `review.draft.edit` do the same from keys or Lua.
 
+A thread needs one answer per reviewer comment. Once a reply has gone to the reviewer since their comment (one of the
+agent's drafts forwarded, or a reply you wrote on GitHub yourself, seen at the next sync) the thread's other drafts
+are **superseded**: they stay to read, marked "not sent · superseded", but offer no Forward, and the
+[Ship](git/ship) page's PR tab no longer counts them among the drafts to forward. A new comment from the reviewer
+starts the count again.
+
 On another code host the thread's header is **Review**, with the host's name on **↗ Forward to GitLab**; the reply
 goes through that host's plugin, as you.
 
