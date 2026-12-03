@@ -315,7 +315,8 @@ func (x *PRReview) detail(s registry.HostSite, url string) *reviewDetail {
 		defer cancel()
 		got, err := registry.LookupReview(ctx, s, url)
 		x.mu.Lock()
-		d.d, d.done, d.read = got, true, time.Now()
+		d.d, d.done, d.read = got, true, x.h.Clock().Now()
+		d.reads++
 		if err != nil {
 			d.err = err.Error()
 		}
@@ -354,7 +355,8 @@ func (x *PRReview) refresh(url string) {
 		x.mu.Lock()
 		d.refreshing = false
 		if err == nil {
-			d.d, d.err, d.read, d.mine = got, "", time.Now(), ""
+			d.d, d.err, d.read, d.mine = got, "", x.h.Clock().Now(), ""
+			d.reads++
 		}
 		again := d.again
 		d.again = false

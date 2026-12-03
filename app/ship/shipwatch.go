@@ -113,7 +113,7 @@ func (x *Ship) localSources(se core.SessionState) []watch.Source[time.Time] {
 				x.busy.Add(1) // a read the watch runs is work under way like any other (Busy)
 				defer x.busy.Done()
 				x.readProject(id, name, !looked.Swap(true))
-				return time.Now(), nil
+				return x.h.Clock().Now(), nil
 			}})
 	}
 	return out
@@ -131,7 +131,7 @@ func (x *Ship) prSource(id core.SessionID) watch.Source[time.Time] {
 		x.busy.Add(1)
 		defer x.busy.Done()
 		x.readPRs(r.Context(), id)
-		return time.Now(), nil
+		return x.h.Clock().Now(), nil
 	}}
 }
 
@@ -169,7 +169,7 @@ func (x *Ship) readPRs(ctx context.Context, id core.SessionID) {
 		x.mu.Unlock()
 		return // a whole read is under way, with the PRs too; or a fixture's in place
 	}
-	r.ships, r.read = ships, time.Now()
+	r.ships, r.read = ships, x.h.Clock().Now()
 	seen, merged, asks := x.newPRs(id, ships)
 	x.mu.Unlock()
 	x.fire(id, seen, merged, asks)
