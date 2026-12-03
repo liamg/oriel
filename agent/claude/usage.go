@@ -206,6 +206,9 @@ func (p *Provider) probe(ctx context.Context) (core.ProviderUsage, error) {
 			case agent.AuthExpired:
 				return core.ProviderUsage{}, e
 			case agent.Exited:
+				if ctx.Err() != nil { // killed because the probe's time was up: say that, not the kill
+					return core.ProviderUsage{}, probeEnded(ctx, s, typed, logs)
+				}
 				return core.ProviderUsage{}, fmt.Errorf("claude: the /usage session exited: %s", e.Err)
 			}
 		case <-ask:
@@ -214,10 +217,14 @@ func (p *Provider) probe(ctx context.Context) (core.ProviderUsage, error) {
 				s.queueCmd(waitOut{Kind: "usage"})
 			}
 		case <-ctx.Done():
-			return core.ProviderUsage{}, &ProbeError{Hello: typed, Screen: s.lastScreen(), Usage: s.usageFailure(),
-				Log: latestLog(logs), Err: context.Cause(ctx)}
+			return core.ProviderUsage{}, probeEnded(ctx, s, typed, logs)
 		}
 	}
+}
+
+// probeEnded is the error of a probe whose context ended: what was on screen, why usage failed, and the cause.
+func probeEnded(ctx context.Context, s *session, typed bool, logs string) error {
+	return &ProbeError{Hello: typed, Screen: s.lastScreen(), Usage: s.usageFailure(), Log: latestLog(logs), Err: context.Cause(ctx)}
 }
 
 // latestLog is the debug log claude wrote last in dir, which it links as latest; dir when there's no link.
