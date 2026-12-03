@@ -67,8 +67,8 @@ func TestABrowserLoginFromTheCard(t *testing.T) {
 	r.WaitGone("needs you to log in")
 }
 
-// A login that signs in on the host (a sandboxed agent's, whose sign-in is the host's): the card's Log in runs the
-// provider's command in a terminal on this machine.
+// A login that signs in on the host (a sandboxed agent's, whose sign-in is the host's): the card says so, and its Log
+// in on this machine runs the provider's command in a terminal on this machine.
 func TestAHostLoginFromTheCard(t *testing.T) {
 	lw := rig.NewHost(t)
 	r, a, _ := apptest.AgentWindowWith(t, lw, apptest.WindowOpts{})
@@ -76,8 +76,8 @@ func TestAHostLoginFromTheCard(t *testing.T) {
 	a.Emit(agent.AuthExpired{Provider: "fake", Detail: "fake is signed out", Shell: "fake login",
 		HostCommand: []string{"sh", "-c", "echo signing-in-on-the-host; exec cat"}})
 	r.WaitFrame("the card", func(s string) bool {
-		return apptest.HasAll(s, "Fake needs you to log in", "signs in on this machine", "Log in", "Check again")
+		return apptest.HasAll(s, "Fake needs you to log in", "signs in on this machine, not the sandbox", "Log in on this machine", "Check again")
 	})
-	r.ClickText("Log in")
+	r.ClickText("Log in on this machine")
 	r.WaitText("signing-in-on-the-host")
 }

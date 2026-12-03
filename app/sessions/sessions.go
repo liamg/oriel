@@ -238,6 +238,9 @@ func (x *Sessions) loginNotices(signedOut, was []core.Login) {
 		case l.Terminal != "":
 			n.Text += " Log in opens its terminal with " + l.Terminal + " typed."
 			n.Actions = []core.Action{{Title: "Log in", Command: "agent.login.start", Args: map[string]any{"provider": l.Provider}}}
+		case len(l.HostCommand) > 0:
+			n.Text += " Log in runs " + strings.Join(l.HostCommand, " ") + " on this machine; the sandboxes use its sign-in."
+			n.Actions = []core.Action{{Title: "Log in on this machine", Command: "agent.login.start", Args: map[string]any{"provider": l.Provider}}}
 		case l.Shell != "":
 			n.Text += " Run " + l.Shell + " in a terminal."
 		}

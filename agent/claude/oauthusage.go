@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/core"
 )
 
@@ -26,29 +28,59 @@ func (p *Provider) apiUsage(ctx context.Context, client *http.Client, url string
 	if !ok || l.AccessToken() == "" || time.Until(l.Expiry()) < time.Minute {
 		return core.ProviderUsage{}, false, nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	status, b, err := askUsageAPI(ctx, client, url, l.AccessToken())
 	if err != nil {
 		return core.ProviderUsage{}, true, err
 	}
-	req.Header.Set("Authorization", "Bearer "+l.AccessToken())
-	req.Header.Set("anthropic-beta", "oauth-2025-04-20")
-	resp, err := client.Do(req)
-	if err != nil {
-		return core.ProviderUsage{}, true, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	b, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if err != nil {
-		return core.ProviderUsage{}, true, err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return core.ProviderUsage{}, true, fmt.Errorf("claude: the usage API answered %s", resp.Status)
+	if status != http.StatusOK {
+		return core.ProviderUsage{}, true, fmt.Errorf("claude: the usage API answered %d %s", status, http.StatusText(status))
 	}
 	u, err = parseAPIUsage(b)
 	return u, true, err
 }
+
+// askUsageAPI asks the usage API at url with an OAuth access token, and says what it answered.
+func askUsageAPI(ctx context.Context, client *http.Client, url, token string) (status int, body []byte, err error) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return 0, nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("anthropic-beta", "oauth-2025-04-20")
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err = io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	return resp.StatusCode, body, err
+}
+
+// VerifyLogin asks the usage API, which asks no model, whether this machine's sign-in (read afresh: the Keychain's
+// may have just been renewed) works. A token past its end is refused; one the API answers 401 or 403 is refused.
+func (p *Provider) VerifyLogin(ctx context.Context) agent.LoginVerdict {
+	l, ok := p.box.FreshHostLogin()
+	if !ok || l.AccessToken() == "" {
+		return agent.LoginUnknown // no sign-in in Claude's files: an API key, or the state file alone
+	}
+	if !l.Expiry().IsZero() && time.Until(l.Expiry()) <= 0 {
+		return agent.LoginRefused
+	}
+	status, _, err := askUsageAPI(ctx, cmp.Or(p.HTTP, http.DefaultClient), cmp.Or(p.UsageURL, UsageAPI), l.AccessToken())
+	switch {
+	case err != nil:
+		return agent.LoginUnknown
+	case status == http.StatusOK:
+		return agent.LoginAccepted
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		return agent.LoginRefused
+	}
+	return agent.LoginUnknown
+}
+
+var _ agent.LoginVerifier = (*Provider)(nil)
 
 // parseAPIUsage reads the usage API's answer: a window per kind, its utilization a percentage.
 func parseAPIUsage(b []byte) (core.ProviderUsage, error) {
