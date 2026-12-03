@@ -85,7 +85,9 @@ type gitTree struct {
 func (g *Git) Manifest() plugin.Manifest { return plugin.Manifest{ID: "git"} }
 
 func (g *Git) Activate(ctx context.Context, h plugin.Host) error {
-	g.Add(h.Contribute(registry.Busy{Name: "git", Busy: func() bool { return gitTrees{g}.Busy() || g.busy.Busy() || g.told.Busy() }}))
+	running := func() bool { return g.running.Load() > 0 || g.busy.Busy() || g.told.Busy() }
+	g.Add(h.Contribute(registry.Busy{Name: "git", Busy: func() bool { return gitTrees{g}.Busy() || running() },
+		Waiting: func() bool { return !running() }})) // its trees' reads are the watches', which say when they run
 	g.h = h
 	g.others, g.parked, g.roots = map[string]*gitTree{}, map[string]*parkedTree{}, map[string]string{}
 	g.gitTree = gitTree{g: g, held: true}
@@ -602,7 +604,7 @@ func (t *gitTree) sync(sub watch.Sub[*gitx.State], status *gitx.Status) {
 		t.mu.Unlock()
 		return
 	}
-	newer := at.After(t.setAt)
+	newer := !at.Before(t.setAt) // stamped alike, it came after: a clock standing still (a test's) stamps them alike
 	if newer {
 		t.setAt, t.failed = at, nil
 	}

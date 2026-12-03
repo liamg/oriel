@@ -30,16 +30,15 @@ func (s *Scene) Quiet() {
 			continue
 		}
 		calm = 0
-		if !s.Queued() && !s.Poked() && s.stepClock() {
-			continue
-		}
 		if time.Now().After(deadline) {
 			if s.Poked() {
 				busy = append(busy, "a redraw asked for each frame")
 			}
 			s.T.Fatalf("the app never settled: still busy: %s%s", strings.Join(busy, ", "), s.stuck())
 		}
-		time.Sleep(time.Millisecond)
+		if s.Poked() || !s.step() { // a redraw asked for is drawn first
+			time.Sleep(time.Millisecond)
+		}
 	}
 }
 
@@ -69,7 +68,9 @@ func (s *Scene) Idle() {
 		if time.Now().After(deadline) {
 			s.T.Fatalf("the app never went idle: still at work: %s%s", strings.Join(busy, ", "), s.stuck())
 		}
-		time.Sleep(time.Millisecond)
+		if s.Poked() || !s.step() { // a redraw asked for is drawn first
+			time.Sleep(time.Millisecond)
+		}
 	}
 }
 
@@ -89,8 +90,16 @@ func (s *Scene) UntilEach(what string, check func(frame int), ok func() bool) {
 		if time.Now().After(deadline) {
 			s.T.Fatalf("waiting for %s%s", what, s.stuck())
 		}
-		time.Sleep(time.Millisecond)
+		if len(registry.BusyNow(s.Registry())) == 0 || !s.step() {
+			time.Sleep(time.Millisecond)
+		}
 	}
+}
+
+// step moves the scene's clock to its next timer, and runs it, when no work is running and nothing is handed to the
+// loop: what's left waits on the clock (a debounce, a watched source's settle or poll).
+func (s *Scene) step() bool {
+	return !s.Queued() && s.clock.firing.Load() == 0 && !registry.RunningNow(s.Registry()) && s.stepClock()
 }
 
 // Midway runs fn with the app looked at as it is, without settling it first: a test of what shows while work is

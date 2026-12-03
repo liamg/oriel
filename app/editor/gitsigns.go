@@ -124,7 +124,8 @@ func (g *GitSigns) watch(tree string, st *gitx.Status) {
 }
 
 func (g *GitSigns) Activate(_ context.Context, h plugin.Host) error {
-	g.Add(h.Contribute(registry.Busy{Name: "git-signs", Busy: func() bool { return g.busy.Busy() || g.typing.Held() }}))
+	g.Add(h.Contribute(registry.Busy{Name: "git-signs", Busy: func() bool { return g.busy.Busy() || g.typing.Held() },
+		Waiting: func() bool { return !g.busy.Busy() }}))
 	g.h = h
 	g.typing = work.Still[any]{Wait: signsQuiet, Wake: func() { h.RefreshDecorations("git.hunks") }, Clock: h.Clock()}
 	g.bases, g.blames, g.hunks, g.previews = map[gitSource]*gitBase{}, map[gitFile]*gitBlame{}, map[bufAgainst]*bufHunks{}, map[gitFile]int{}

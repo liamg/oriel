@@ -43,11 +43,10 @@ var Timeout = 15 * time.Second
 // running alongside isn't a warning in the frame. TestSlowHookWarns holds the real one.
 const HookBudget = 10 * time.Millisecond
 
-// testRegistry is the registry a test's app starts with, timing its work on c: a hook's time is the scene's clock's,
-// not how busy the machine running the test is.
-func testRegistry(c clock.Clock) uireg.Registry {
+// testRegistry is the registry a test's app starts with, timing its work on c, a hook's within budget.
+func testRegistry(c clock.Clock, budget time.Duration) uireg.Registry {
 	r := uireg.NewWith(registry.Config{Clock: c})
-	r.Option(registry.OptionSpec{Name: "hooks.budget", Type: registry.Duration, Default: HookBudget, Scopes: registry.ScopeUser,
+	r.Option(registry.OptionSpec{Name: "hooks.budget", Type: registry.Duration, Default: budget, Scopes: registry.ScopeUser,
 		Source: "builtin:apptest", Help: "How long a hook may take, on two calls running, before it's a warning: hooks run on the hot path."})
 	return r
 }
@@ -134,11 +133,14 @@ func New(t testing.TB, o Options) *Scene {
 			t.Fatal(err)
 		}
 	}
+	if o.Now.IsZero() {
+		o.Now = start()
+	}
 	s := &Scene{T: t, Desktop: &Desktop{}, ConfigDir: conf, now: o.Now, strictLooks: strictLooksFromEnv()}
 	t.Cleanup(s.reportLooks)
 	s.clock = &sceneClock{now: s.Now}
 	cfg := app.Config{
-		Window: app.Window{Store: eventstore.New(), Registry: testRegistry(s.clock), Logs: app.NewLogs(app.LogOpts{}),
+		Window: app.Window{Store: eventstore.New(), Registry: testRegistry(s.clock, HookBudget), Logs: app.NewLogs(app.LogOpts{}),
 			ConfigDir: conf, CrashDir: o.CrashDir, Version: "v0.4.2", WorkDir: o.WorkDir, Desktop: s.Desktop, Net: isolate.Net(t),
 			ImageNet: cmp.Or(o.ImageNet, isolate.Net(t))},
 		LanguageServers: TestServers, SandboxBackends: Backends, Voice: app.VoiceConfig{Whisper: OfflineWhisper(t)},
@@ -220,3 +222,7 @@ func HostScene(t *testing.T, change ...func(*Config)) (*Scene, *rig.Host) {
 
 // Day is the mockups' day, in UTC.
 var Day = time.Date(2026, 10, 13, 0, 0, 0, 0, time.UTC)
+
+// start is a scene's clock when its Options give none: a moment past the zero time, which what's timed by the clock
+// takes for never (a reading not taken yet, a timer not set).
+func start() time.Time { return time.Time{}.Add(time.Nanosecond) }

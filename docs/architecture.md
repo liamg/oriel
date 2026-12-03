@@ -356,8 +356,12 @@ connects it to the platform:
   `app.Config.Clock`, `ui.UI.SetClock`), never a `func() time.Time`, and reads it through `clock.Or`: nil is the
   system's. Its tests move an `internal/clock/clocktest` clock (`Advance`, or `Set` to put it anywhere), so what's
   timed happens exactly when they say. A plugin times its work by the window's (`registry.Registry.Clock`) and reads
-  the frames' time as `UIView.Clock`. A Scene's is its `Now` (`Scene.Clock`), and what's timed on it waits for the
-  scene to move on: `Scene.Advance`, or `Quiet`, which steps to the next timer when that's all it would wait for.
+  the frames' time as `UIView.Clock`; the watch managers (`services.Watches`) run on it too. A Scene's is its `Now`
+  (`Scene.Clock`), and what's timed on it waits for the scene to move on: `Scene.Advance`, or a wait (`Quiet`, `Idle`,
+  `Until`), which steps to the next timer when something is busy but nothing is running: a `registry.Busy` is work
+  running unless its `Waiting` says it only waits on the clock (a debounce, a watched source due a read). What's timed
+  for now runs at once, as on the system's clock. Inside `Midway`, with work held, `Scene.ReadDue` moves the clock on
+  for the watched sources alone.
   `fswatch.NewScripted` is a file watcher whose events are the test's: the watch manager's tests send them, and
   only `fswatch`'s own test the OS's. A scene with `ScriptedFiles` (every `ShipScene`) gives the app such watchers:
   `Scene.WriteFiles` writes and says what changed, returning once every manager has taken it in, so the OS's late

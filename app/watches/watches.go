@@ -68,7 +68,21 @@ func (x *Watches) Activate(ctx context.Context, h plugin.Host) error {
 		x.Add(x.Register(n))
 	}
 	x.Add(h.Contribute(registry.Service{Name: services.WatchesService, Impl: x}))
+	x.Add(h.Contribute(registry.Busy{Name: "watches", Busy: x.any((*watch.Manager).Due),
+		Waiting: func() bool { return !x.any((*watch.Manager).Reading)() }}))
 	return nil
+}
+
+// any says whether f holds of one of the managers.
+func (x *Watches) any(f func(*watch.Manager) bool) func() bool {
+	return func() bool { return slices.ContainsFunc(x.managers(), f) }
+}
+
+// managers are the app's manager and each session's.
+func (x *Watches) managers() []*watch.Manager {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	return append([]*watch.Manager{x.app}, slices.Collect(maps.Values(x.sessions))...)
 }
 
 func (x *Watches) Deactivate(ctx context.Context) error {
@@ -91,7 +105,8 @@ func (x *Watches) manager(name string) *watch.Manager {
 		start = w.FSWatch
 	}
 	log := x.h.Log()
-	m := watch.New(watch.Options{Name: name, Watch: start, Timing: x.Timing, Log: log.Debug, Polls: kit.Polls(x.h)})
+	m := watch.New(watch.Options{Name: name, Watch: start, Timing: x.Timing, Log: log.Debug, Polls: kit.Polls(x.h),
+		Clock: x.h.Clock()})
 	on, _ := x.h.WindowFocus()
 	m.SetFocused(on)
 	return m
@@ -133,10 +148,7 @@ func (x *Watches) sync(st core.State) {
 func (x *Watches) follow(ctx context.Context) {
 	for {
 		on, changed := x.h.WindowFocus()
-		x.mu.Lock()
-		ms := append([]*watch.Manager{x.app}, slices.Collect(maps.Values(x.sessions))...)
-		x.mu.Unlock()
-		for _, m := range ms {
+		for _, m := range x.managers() {
 			m.SetFocused(on)
 		}
 		select {

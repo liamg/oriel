@@ -3,17 +3,34 @@ package apptest
 import (
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/liamg/oriel/internal/clock"
 )
 
 // sceneClock is a scene's clock (registry.Registry.Clock): it reads the scene's Now, and what's timed on it waits
-// until the scene's time passes it, with Advance, or Quiet when it's all there is to wait for.
+// until the scene's time passes it, with Advance, or Quiet when it's all there is to wait for. What's timed for now
+// runs at once, on a goroutine of its own, as on the system's clock: work waiting for it needn't wait for the test.
 type sceneClock struct {
 	now    func() time.Time
 	mu     sync.Mutex
 	timers []*sceneTimer
+	firing atomic.Int32 // what's timed for now, not run yet
+}
+
+// nowTimer is what's timed for now on a sceneClock, counted until it has run or is stopped.
+type nowTimer struct {
+	c *sceneClock
+	t clock.Timer
+}
+
+func (t nowTimer) Stop() bool {
+	if !t.t.Stop() {
+		return false
+	}
+	t.c.firing.Add(-1)
+	return true
 }
 
 type sceneTimer struct {
@@ -25,6 +42,13 @@ type sceneTimer struct {
 func (c *sceneClock) Now() time.Time { return c.now() }
 
 func (c *sceneClock) AfterFunc(d time.Duration, f func()) clock.Timer {
+	if d <= 0 {
+		c.firing.Add(1)
+		return nowTimer{c, clock.Real().AfterFunc(0, func() {
+			defer c.firing.Add(-1)
+			f()
+		})}
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	t := &sceneTimer{c: c, at: c.now().Add(d), f: f}
@@ -45,12 +69,12 @@ func (c *sceneClock) next() (time.Time, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	var at time.Time
-	for _, t := range c.timers {
-		if at.IsZero() || t.at.Before(at) {
+	for i, t := range c.timers {
+		if i == 0 || t.at.Before(at) {
 			at = t.at
 		}
 	}
-	return at, !at.IsZero()
+	return at, len(c.timers) > 0
 }
 
 // due takes the first timer due by end, if one is.

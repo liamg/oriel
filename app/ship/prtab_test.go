@@ -366,6 +366,7 @@ func TestARaisedPRStaysThoughAReadFromBeforeAnswersFirst(t *testing.T) {
 		<-own
 		writeFiles(t, dir, map[string]string{"y.go": "package x\n"})
 		s.FilesChanged(filepath.Join(dir, "y.go"))
+		s.ReadDue()
 		s.Until("the project read again", func() bool {
 			sh, _ := x.ShipOf(se.ID, "search-api")
 			return len(sh.Files) == 1 && sh.Files[0].Path == "y.go"

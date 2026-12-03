@@ -35,7 +35,7 @@ func TestJobFormWaitsForAgents(t *testing.T) {
 	x := jobsOf(s)
 	x.Submit(true)
 	s.Frame()
-	s.WantFrame("To save: still loading.")
+	s.Midway(func() { s.WantFrame("To save: still loading.") }) // the probe is held: settling would wait it out
 	if len(jr.W.Jobs()) != 0 {
 		t.Error("a job was saved before its agents were read")
 	}
