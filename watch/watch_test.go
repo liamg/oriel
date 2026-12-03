@@ -1,7 +1,6 @@
 package watch
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -391,8 +390,7 @@ func TestFreshIsReadAfterItsAsked(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "settings.toml")
 	write(t, p, "a = 1")
 	s := Subscribe(m, File(p), Need{}, "test")
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	if b, err := s.Fresh(ctx); err != nil || string(b) != "a = 1" {
 		t.Fatalf("Fresh = %q, %v", b, err)
 	}
@@ -409,9 +407,9 @@ func TestFreshEndsWithItsSubscription(t *testing.T) {
 	write(t, p, "a = 1")
 	s := Subscribe(m, File(p), Need{}, "test")
 	s.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if _, err := s.Fresh(ctx); !errors.Is(err, ErrClosed) {
+	fresh := make(chan error, 1)
+	go func() { _, err := s.Fresh(t.Context()); fresh <- err }()
+	if err := waitfor.Recv(t, "Fresh on a closed subscription to answer", fresh); !errors.Is(err, ErrClosed) {
 		t.Fatalf("Fresh on a closed subscription = %v, want ErrClosed", err)
 	}
 }
