@@ -212,3 +212,39 @@ func TestLoadTimeoutAndPanic(t *testing.T) {
 		t.Errorf("panic: %v", err)
 	}
 }
+
+// ReloadThen runs its fn in the turn the new value lands, with the value set: not before, and not for an older fetch
+// a later Reload dropped, whose fn waits for the latest.
+func TestLoadReloadThenRunsAsTheValueLands(t *testing.T) {
+	lp := newLoop()
+	calls := make(chan chan int, 2)
+	l := NewLoad(lp, func(ctx context.Context, _ func(string, float64)) (int, error) {
+		ch := make(chan int)
+		calls <- ch
+		return <-ch, nil
+	}, LoadOpts{})
+	var saw []int
+	l.ReloadThen(func() { v, _ := l.Value(); saw = append(saw, v) })
+	first := <-calls
+	l.Reload()
+	second := <-calls
+	first <- 1
+	lp.wait(t, lp.queuedAll(1))
+	lp.drain()
+	if len(saw) != 0 {
+		t.Fatalf("ran for a fetch a later Reload dropped: %v", saw)
+	}
+	second <- 2
+	lp.until(t, func() bool { return len(saw) > 0 })
+	if len(saw) != 1 || saw[0] != 2 {
+		t.Errorf("ran with %v, want once with the latest value", saw)
+	}
+	ran := false
+	l.ReloadThen(func() { ran = true })
+	third := <-calls
+	l.Set(3)
+	if !ran {
+		t.Error("Set left a ReloadThen waiting")
+	}
+	third <- 0
+}
