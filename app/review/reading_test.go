@@ -221,6 +221,41 @@ func TestBriefShowsTheTicketThePRNames(t *testing.T) {
 	})
 }
 
+// A word that only looks like a ticket's key (GPT-4) is no ticket: a tracker that takes every key, as Linear's does,
+// hasn't got it, so the Brief lists only the ticket it found, with no error, and its key opens it.
+func TestBriefListsOnlyTicketsATrackerFinds(t *testing.T) {
+	s, _, hub, pr, id, _ := prReviewScene(t, false)
+	s.Registry().Contribute(registry.TicketTracker{Name: "linear", Title: "Linear", Keys: regexp.MustCompile(`^[A-Z][A-Z0-9]*-[0-9]+$`),
+		Lookup: func(_ context.Context, key string) (registry.Ticket, error) {
+			if key != "ENG-2231" {
+				return registry.Ticket{}, fmt.Errorf("Entity not found: Issue - Could not find referenced Issue %s.", key)
+			}
+			return registry.Ticket{Key: key, Title: "Rate-limit search per API key", State: "In Progress", Stage: registry.TicketStarted,
+				Description: "One key sends most of search's traffic."}, nil
+		}})
+	s.Until("the Brief", func() bool { return s.Showing(prui.PRView) && s.Has("Adds a token bucket") })
+	hub.EditPR("acme/api", pr.Number, func(p *gh.PR) {
+		p.Title = "Compare GPT-4 with the bucket"
+		p.Body = "Adds a token bucket per API key, as GPT-4 suggested.\n\nFixes ENG-2231."
+	})
+	s.Run("review.pr.fetch", registry.Args{"id": string(id)})
+	s.Until("the ticket on the Brief", func() bool { return s.Has("TICKET", "Rate-limit search per API key") })
+	s.Quiet()
+	card := s.TextIn("Tickets the PR names")
+	if !strings.Contains(card, "ENG-2231") || strings.Contains(card, "GPT-4") {
+		t.Errorf("the ticket card lists more than the ticket found:\n%s", card)
+	}
+	if text := s.Text(); strings.Contains(text, "Entity not found") {
+		t.Errorf("a word no tracker has shows an error:\n%s", text)
+	}
+	s.Click(apptest.Centre(s.Within("Tickets the PR names", "ENG-2231").Bounds), 0)
+	s.Quiet()
+	if !s.Showing(kit.TicketView) {
+		t.Fatal("the ticket's key didn't open its tab")
+	}
+	s.WantFrame("Rate-limit search per API key", "One key sends most of search's traffic.")
+}
+
 // A link to a pull request shows its card: its host, number, state and author, its title, size and branches.
 func TestALinkToAPullRequestShowsItsCard(t *testing.T) {
 	s, _, hub, pr, id, _ := prReviewScene(t, false)
