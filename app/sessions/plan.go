@@ -24,11 +24,11 @@ import (
 	"github.com/liamg/oriel/text"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
+	"github.com/liamg/oriel/ui/layout"
 	"github.com/liamg/oriel/ui/widget"
 )
 
-// Plan mode's views: a plan doc rendered, with its threads in the margin, and the docs beside it with the
-// plan's source, projects and readiness.
+// Plan mode's views: a plan doc rendered, with its threads in the margin, and its docs, which the navigator shows.
 const (
 	PlanView = "plan"
 )
@@ -105,7 +105,7 @@ func (x *Plan) commands() []registry.Command {
 		return ok && se.StartWork
 	}
 	return []registry.Command{
-		{ID: "plan.open", Grant: registry.Open, Title: "Open the plan of the session in front: its docs ({doc}, PLAN.md first), threads and readiness", Available: hasPlan,
+		{ID: "plan.open", Grant: registry.Open, Title: "Open the plan of the session in front: its doc {doc}, PLAN.md first", Available: hasPlan,
 			Args: []registry.Arg{registry.StringArg("doc")}, Run: func(ctx registry.Ctx, a registry.Args) error { return x.open(ctx, a.String("doc")) }},
 		{ID: "plan.work.start", Grant: registry.Open, Title: "Start work on the plan in front: a dialog of how, which runs session.work.start",
 			Available: func(registry.Args) bool { se, ok := x.front(); return ok && se.Planning() },
@@ -143,7 +143,8 @@ func (x *Plan) state(id core.SessionID) *planState {
 	return st
 }
 
-// open shows the plan's views: the doc in the main area, the docs docked at the left.
+// open shows the doc in the main area, and its docs in the left edge's host (the navigator's Docs); never in a dock of
+// their own beside it.
 func (x *Plan) open(ctx context.Context, doc string) error {
 	se, ok := x.front()
 	if !ok {
@@ -153,17 +154,11 @@ func (x *Plan) open(ctx context.Context, doc string) error {
 	if doc != "" {
 		st.doc, st.picked = doc, true
 	}
-	shown := map[string]bool{}
-	for _, v := range x.h.Layout().Visible() {
-		shown[v.ID] = true
-	}
-	if !shown[kit.PlanDocsView] {
-		if err := x.h.Run(ctx, "view.open", planDocsArgs()); err != nil {
-			return err
-		}
+	if edge, ok := uireg.EdgeHostOf(x.h, "left"); ok && edge.Open != nil && (edge.Shown == nil || !edge.Shown(kit.PlanDocsView, "", "")) {
+		edge.Open(kit.PlanDocsView, "", "", "Plan docs")
 	}
 	st.focus = true
-	if shown[PlanView] {
+	if slices.ContainsFunc(x.h.Layout().Visible(), func(v layout.ViewRef) bool { return v.ID == PlanView }) {
 		return nil
 	}
 	return x.h.Run(ctx, "view.open", registry.Args{"id": PlanView, "place": "tab"})
@@ -372,7 +367,6 @@ func readiness(se core.SessionState) (open int, frac float64) {
 	return open, float64(done) / float64(open+done)
 }
 
-// docsView is the left side: the plan's docs with their threads, its source, its projects, and readiness.
 // docsView is the plan's docs and where it came from; on its own, also its repos and readiness, which a navigator's
 // Repos and the strip show beside it bare.
 func (x *Plan) docsView(c *ui.Ctx, bare bool) {
@@ -415,11 +409,10 @@ func (x *Plan) docsView(c *ui.Ctx, bare bool) {
 				x.run("plan.open", registry.Args{"doc": docs[st.docSel].name})
 			}
 		}
-		widget.Rule(c, "rule2")
-		c.Column("source", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(16, 14), Gap: 9, Role: ui.RoleGroup, Label: "Source"}, func(c *ui.Ctx) {
-			c.Text("k", "SOURCE", widget.KickerFont(th.C(theme.FgFaint)))
-			if se.Ticket != "" {
-				// The ticket opens in a tab of its own: the prompt it started with is its text, too long for this column.
+		if se.Ticket != "" { // a prompt is the plan's own thread, under On the whole plan
+			widget.Rule(c, "rule2")
+			c.Column("source", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(16, 14), Gap: 9, Role: ui.RoleGroup, Label: "Source"}, func(c *ui.Ctx) {
+				c.Text("k", "SOURCE", widget.KickerFont(th.C(theme.FgFaint)))
 				if widget.Clickable(c, "ticket", ui.Style{Dir: ui.Row, W: ui.Flex(1), Pad: ui.PadXY(8, 6), Gap: 8, Cross: ui.Center, Radius: 4,
 					Label: "Ticket " + se.Ticket, Help: "agent/plan#docs"}, func(c *ui.Ctx) {
 					icons.Icon(c, x.h, "i", "doc", 12, th.C(theme.Accent))
@@ -428,18 +421,8 @@ func (x *Plan) docsView(c *ui.Ctx, bare bool) {
 				}).Clicked {
 					x.run("ticket.open", registry.Args{"ticket": se.Ticket})
 				}
-				return
-			}
-			prompt := se.Prompt
-			if t, ok := se.Thread(se.PlanThread()); ok && prompt == "" {
-				if len(t.Comments) > 0 {
-					prompt = t.Comments[0].Body
-				}
-			}
-			if prompt = strings.TrimSpace(core.PlainMarkdown(prompt)); prompt != "" {
-				widget.Wrap(c, "p", strings.Join(strings.Fields(prompt), " "), 220, widget.UIFont(12, th.C(theme.FgFaint)))
-			}
-		})
+			})
+		}
 		x.wholePlan(c, se)
 		if bare {
 			return
@@ -685,11 +668,6 @@ func (x *Plan) openDoc(ctx registry.Ctx, session, path string, line int) error {
 		st.present[name].ScrollTo(line - 1)
 	}
 	return nil
-}
-
-// planDocsArgs are view.open's args for the Plan docs panel: in the sidebar, alone and fixed.
-func planDocsArgs() registry.Args {
-	return kit.SidebarArgs("view.open", registry.Args{"id": kit.PlanDocsView, "place": "dock", "edge": "left", "size": 260, "title": "Plan docs"})
 }
 
 // markdownTitle is src's first level-1 heading as the window's markdown service reads it.
