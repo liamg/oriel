@@ -1,6 +1,7 @@
 package ship_test
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -139,10 +140,10 @@ func TestPROverviewSnapshot(t *testing.T) {
 		web.PR.Reviewers = []string{"mchen"}
 		web.PR.Body = "## What\n\nThe search page backs off when the API answers 429, for as long as `Retry-After` says.\n\n" +
 			"## Why\n\nENG-2231: the retries were hammering the API.\n\n- unit tests for the backoff\n- e2e on chromium\n"
+		web.CodeHost = withTimeline(web.CodeHost, fixtureTimeline(s.Now(), false))
 		return ships
 	})
 	said := s.Now().Add(-2 * time.Hour)
-	x.FixTimeline("https://github.com/acme/web-dashboard/pull/812", fixtureTimeline(s.Now(), false))
 	se.Threads = append(se.Threads,
 		core.Thread{ID: "gh1", Origin: core.OriginCodeHost, Status: core.ThreadOpen,
 			Anchor: &core.Anchor{Project: "web-dashboard", File: "src/search/backoff.ts", Line: 42},
@@ -273,12 +274,19 @@ func TestPROverviewMergedSnapshot(t *testing.T) {
 		web := &ships[1]
 		web.PR.URL = "https://github.com/acme/web-dashboard/pull/812"
 		web.PR.State, web.PR.Merged, web.PR.Draft = "closed", true, false
+		web.CodeHost = withTimeline(web.CodeHost, fixtureTimeline(s.Now(), true))
 		return ships
 	})
-	x.FixTimeline("https://github.com/acme/web-dashboard/pull/812", fixtureTimeline(s.Now(), true))
 	s.Run("ship.pr.open", registry.Args{"project": "web-dashboard"})
 	s.Until("the merged badge", func() bool { return s.Find("Pull request: Merged") != nil })
 	s.Golden("ship-pr-merged")
+}
+
+// withTimeline is h with a Timeline answering events, as a code host that tells a PR's history does.
+func withTimeline(h *registry.CodeHost, events []registry.PREvent) *registry.CodeHost {
+	c := *h
+	c.Timeline = func(context.Context, registry.Site, string) ([]registry.PREvent, error) { return events, nil }
+	return &c
 }
 
 // fixtureTimeline is the fixture's PR's history to now, merged at the end or not.

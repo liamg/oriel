@@ -27,20 +27,12 @@ type Timelines struct {
 }
 
 type timeline struct {
-	load  *plugin.Load[[]registry.PREvent]
-	read  time.Time // the PR's read the timeline was asked for with
-	fixed bool      // a Fix's: never read
+	load *plugin.Load[[]registry.PREvent]
+	read time.Time // the PR's read the timeline was asked for with
 }
 
 // NewTimelines are timelines read through h's code hosts.
 func NewTimelines(h plugin.Host) *Timelines { return &Timelines{h: h, loads: map[string]*timeline{}} }
-
-// Fix makes url's timeline events, never read from its code host: a fixture's.
-func (t *Timelines) Fix(url string, events []registry.PREvent) {
-	l := plugin.NewLoad(t.h, func(context.Context, func(string, float64)) ([]registry.PREvent, error) { return events, nil }, plugin.LoadOpts{})
-	l.Set(registry.GroupPREvents(events))
-	t.loads[url] = &timeline{load: l, fixed: true}
-}
 
 // For is url's timeline on hs, read again when read (when the PR was last read) has moved on since it was asked for.
 // It's called on the loop.
@@ -54,7 +46,7 @@ func (t *Timelines) For(hs registry.HostSite, url string, read time.Time) *plugi
 		tl.read = read
 		tl.load.Start()
 	}
-	if !tl.fixed && !read.Equal(tl.read) {
+	if !read.Equal(tl.read) {
 		tl.read = read
 		tl.load.Reload()
 	}
