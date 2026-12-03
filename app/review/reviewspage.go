@@ -60,6 +60,7 @@ type reviewDetail struct {
 	done       bool
 	since      time.Time
 	read       time.Time            // when the source last answered
+	reads      int                  // how many times it has
 	refreshing bool                 // asked again, keeping d until the answer
 	again      bool                 // asked again while a read was under way: it's read once more after
 	stale      bool                 // to be asked again when next shown
@@ -167,12 +168,14 @@ func (x *Reviews) detail(s registry.HostSite, url string) *reviewDetail {
 		x.mu.Lock()
 		switch {
 		case !d.done:
-			d.d, d.done, d.read = got, true, time.Now()
+			d.d, d.done, d.read = got, true, x.h.Clock().Now()
+			d.reads++
 			if err != nil {
 				d.err = err.Error()
 			}
 		case err == nil:
-			d.d, d.err, d.read = got, "", time.Now()
+			d.d, d.err, d.read = got, "", x.h.Clock().Now()
+			d.reads++
 		}
 		d.refreshing = false
 		x.mu.Unlock()

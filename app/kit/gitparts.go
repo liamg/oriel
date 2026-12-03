@@ -58,11 +58,12 @@ const StatFresh = time.Second
 type FileStat struct {
 	Size, MTime int64
 	Read        time.Time
+	In          bool // read at all: a clock may stand at the zero time
 }
 
-// StatNow is the file at path's stat, read now.
-func StatNow(path string) FileStat {
-	st := FileStat{Read: time.Now()}
+// StatNow is the file at path's stat, read at now.
+func StatNow(path string, now time.Time) FileStat {
+	st := FileStat{Read: now, In: true}
 	if fi, err := os.Stat(path); err == nil {
 		st.Size, st.MTime = fi.Size(), fi.ModTime().UnixNano()
 	}

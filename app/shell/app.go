@@ -168,7 +168,7 @@ func Run(ctx context.Context, be render.Backend, cfg Config, builtins Builtins) 
 	defer unsubscribe()
 	defer contributeFonts(cfg.Registry, be.Shaper(), poke)()
 	probed := make(chan struct{}) // rg, off the loop, so the search panel finds the answer waiting
-	go func() { sh.tools.Ripgrep(); close(probed) }()
+	plugin.Go(&sh.inflight, "probing rg", func() { sh.tools.Ripgrep(); close(probed) })
 	defer func() { <-probed }()
 	if sh.recents == nil {
 		sh.recents = &recents{path: filepath.Join(cfg.StateDir, "recent.json")}
@@ -311,14 +311,14 @@ func (sh *shell) move(ctx context.Context, to reopenTo) {
 	}
 	m := sh.moving
 	if m != nil {
-		m.left = time.Now()
+		m.left = time.Now() //oriel:realtime a move's trace logs where the machine's time went
 	}
 	sh.cfg.WorkDir, sh.cfg.Files, sh.openedFor = to.dir, nil, to.session
 	dir := to.dir
 	sh.dir.Store(&dir)
 	sh.cfg.Registry.Fire(ctx, registry.EventName[kit.DirChanged](), to.dir, &kit.DirChanged{Dir: to.dir, Was: was, Session: string(to.session)})
 	if m != nil {
-		m.fired = time.Now()
+		m.fired = time.Now() //oriel:realtime a move's trace logs where the machine's time went
 	}
 	sh.arriveWhenReady()
 }
@@ -333,7 +333,7 @@ type arrival struct {
 	n     int
 	gen   int
 	done  bool
-	timer *time.Timer
+	timer clock.Timer
 }
 
 // hold keeps the window from laying out its directory until release, called once from any goroutine.
@@ -369,7 +369,7 @@ func (sh *shell) arriveWhenReady() {
 		sh.moving.held = held
 	}
 	if held {
-		a.timer = time.AfterFunc(holdLongest, func() { sh.do(func() { sh.arrived(g) }) })
+		a.timer = windowClock{sh}.AfterFunc(holdLongest, func() { sh.do(func() { sh.arrived(g) }) })
 	}
 	a.mu.Unlock()
 	if !held {
@@ -395,7 +395,7 @@ func (sh *shell) arrived(g int) {
 	sh.heading.Store(nil)
 	m := sh.moving
 	if m != nil {
-		m.arrived = time.Now()
+		m.arrived = time.Now() //oriel:realtime a move's trace logs where the machine's time went
 	}
 	if sh.layout != nil && sh.layout.h != nil {
 		sh.layout.arrive()

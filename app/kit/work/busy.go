@@ -9,9 +9,10 @@ import (
 // Busy counts work running off the loop, like a sync.WaitGroup that may be waited on while more is added: a test
 // waits for a plugin's work as frames start more.
 type Busy struct {
-	mu   sync.Mutex
-	cond *sync.Cond
-	n    int
+	mu    sync.Mutex
+	cond  *sync.Cond
+	n     int
+	spawn sync.WaitGroup // starts Go's goroutines; n counts them, as Wait may run while more start
 }
 
 // Add counts n more.
@@ -53,9 +54,9 @@ func (b *Busy) Busy() bool {
 // Go runs f on a goroutine of its own, counted while it runs.
 func (b *Busy) Go(f func()) {
 	b.Add(1)
-	go func() {
+	b.spawn.Go(func() {
 		defer b.Done()
 		plugin.Chaos()
 		f()
-	}()
+	})
 }

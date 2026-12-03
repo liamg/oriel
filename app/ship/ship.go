@@ -139,7 +139,7 @@ func (x *Ship) Activate(_ context.Context, h plugin.Host) error {
 	x.activateMerge(h)
 	x.commands()
 	x.views()
-	x.budget.PerHour = prBudget
+	x.budget.PerHour, x.budget.Clock = prBudget, h.Clock()
 	x.budget.Strain = func() float64 { return statefile.CodeHostStrain(x.ctx, x.h) }
 	x.Add(h.Subscribe(core.Filter{}, func(ev core.Event) {
 		switch ev := ev.(type) {
@@ -383,7 +383,7 @@ func (x *Ship) readAs(id core.SessionID, r *shipReport, n, seq int, fresh bool) 
 		r.err = err
 	} else {
 		ships = r.keepNewer(ships, seq)
-		r.ships, r.err, r.read = ships, nil, time.Now()
+		r.ships, r.err, r.read = ships, nil, x.h.Clock().Now()
 	}
 	seen, merged, asks := x.newPRs(id, ships)
 	x.mu.Unlock()

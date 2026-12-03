@@ -9,6 +9,7 @@ import (
 
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/explain"
+	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/gitx/gittest"
 )
 
@@ -31,6 +32,7 @@ func TestChangedUnitsFollowTheDisk(t *testing.T) {
 	if err := os.Chtimes(path, later, later); err != nil {
 		t.Fatal(err)
 	}
+	s.Advance(kit.StatFresh) // the panel's files are stat'd again once their last stat is this old
 	s.Until("the panel to show the file as rewritten", func() bool {
 		apptest.PluginOf[*explain.Explain](s, "explain").Wait()
 		return strings.Contains(s.Text(), "func C")

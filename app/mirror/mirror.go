@@ -124,7 +124,7 @@ func (x *Mirror) Activate(_ context.Context, h plugin.Host) error {
 			h.Do(func() { x.resolveHost(ev.Session, ev.Thread) })
 		}
 	}))
-	x.budget.PerHour = syncBudget
+	x.budget.PerHour, x.budget.Clock = syncBudget, h.Clock()
 	x.budget.Strain = func() float64 { return statefile.CodeHostStrain(x.ctx, x.h) }
 	x.follow()
 	return nil
@@ -195,7 +195,7 @@ func (x *Mirror) follow() {
 		}
 		keep[key] = true
 		x.subs.Hold(key, m, need, func() statefile.Closer {
-			src := statefile.Every(key, func(ctx context.Context) error { return x.syncWait(ctx, id) }, func(maxAge time.Duration) time.Duration {
+			src := statefile.Every(key, x.h.Clock(), func(ctx context.Context) error { return x.syncWait(ctx, id) }, func(maxAge time.Duration) time.Duration {
 				if maxAge < reviewPoll {
 					return x.budget.Paced(maxAge)
 				}

@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/liamg/oriel/internal/pathx"
 	"github.com/liamg/oriel/internal/words"
@@ -618,7 +617,7 @@ func (x *Requests) threadsSource() uireg.PickerSource {
 				return nil
 			}
 			var out []uireg.PickerItem
-			now := time.Now()
+			now := kit.WindowNow(x.h)
 			for _, t := range searched(se, "") {
 				g := kit.GroupOf(t)
 				detail := threadPlace(t)

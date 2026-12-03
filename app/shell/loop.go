@@ -106,7 +106,7 @@ type turn struct {
 // serve runs the loop until the window closes or ctx is done: a frame when something changed, then the next input.
 func (l *loop) serve(ctx context.Context, p *running, dirty <-chan struct{}) error {
 	sh, w := l.sh, l.win
-	timer := time.NewTimer(0)
+	timer := time.NewTimer(0) //oriel:realtime the loop sleeps until its next work against the screen's clock
 	<-timer.C
 	if v := sh.cfg.Version; v == "" || v == "dev" || l.debug {
 		l.dog = diag.StartWatchdog(l.log, slowLoop, sh.cfg.WatchdogClock)
@@ -217,7 +217,7 @@ func (l *loop) owed(t *turn, dirty <-chan struct{}) bool {
 		t.pace.Ask()
 	default:
 	}
-	_, at := t.pace.Due(time.Now())
+	_, at := t.pace.Due(time.Now()) //oriel:realtime frames are paced against the screen's refresh
 	return !at.IsZero() && !l.hidden
 }
 
@@ -241,7 +241,7 @@ func (l *loop) frame(ctx context.Context, t *turn, dirty <-chan struct{}) (drawn
 	if !l.takeWaiting(ctx, t, dirty) {
 		return false, nil // closed: the loop sees it next
 	}
-	if due, _ := t.pace.Due(time.Now()); !due || l.hidden {
+	if due, _ := t.pace.Due(time.Now()); !due || l.hidden { //oriel:realtime frames are paced against the screen's refresh
 		return false, nil
 	}
 	if !t.pace.Full() {
@@ -249,8 +249,8 @@ func (l *loop) frame(ctx context.Context, t *turn, dirty <-chan struct{}) (drawn
 		if err != nil {
 			return false, err
 		}
-		t.pace.Drew(time.Now())
-		sh.frames.Add(time.Now(), l.frameTime, 0, l.ui.WokenBy())
+		t.pace.Drew(time.Now())                                   //oriel:realtime frames are paced against the screen's refresh
+		sh.frames.Add(time.Now(), l.frameTime, 0, l.ui.WokenBy()) //oriel:realtime frame times are the machine's
 		return true, nil
 	}
 	sh.seeNav(l.reg, l.ui.Now())
@@ -258,7 +258,7 @@ func (l *loop) frame(ctx context.Context, t *turn, dirty <-chan struct{}) (drawn
 	if err != nil {
 		return false, err
 	}
-	t.pace.Drew(time.Now())
+	t.pace.Drew(time.Now()) //oriel:realtime frames are paced against the screen's refresh
 	sh.framed.Fire()
 	moved := !l.input.oldest.IsZero()
 	if l.input.built() {
@@ -268,9 +268,9 @@ func (l *loop) frame(ctx context.Context, t *turn, dirty <-chan struct{}) (drawn
 	if moved {
 		lag = l.input.drawn
 	}
-	sh.frames.Add(time.Now(), l.frameTime, lag, l.ui.WokenBy())
+	sh.frames.Add(time.Now(), l.frameTime, lag, l.ui.WokenBy()) //oriel:realtime frame times are the machine's
 	// Keys typed behind ones the editor has taken in the frame: looked up, or passed on raw while it's mid-command.
-	if acts := l.keys.Pump(sh.keyModes(), time.Now()); len(acts) > 0 || l.keys.Queued() {
+	if acts := l.keys.Pump(sh.keyModes(), sh.now()); len(acts) > 0 || l.keys.Queued() {
 		l.run(ctx, acts)
 		sh.poke()
 	}
@@ -287,7 +287,7 @@ func (l *loop) frame(ctx context.Context, t *turn, dirty <-chan struct{}) (drawn
 // arm sets timer for when the loop next has work without input: a pending chord's timeout, a frame the UI wants
 // (a spring, a tooltip's delay) or one the pacer is holding; or stops it. A hidden window wants no frames.
 func (l *loop) arm(timer *time.Timer, t *turn) {
-	now := time.Now()
+	now := time.Now() //oriel:realtime the loop wakes for the screen: frames, and the pacer, are on its clock
 	d := l.keys.Deadline()
 	if u := l.ui.NextFrame(); !u.IsZero() && !l.hidden {
 		if u.After(now) {
@@ -303,7 +303,7 @@ func (l *loop) arm(timer *time.Timer, t *turn) {
 		timer.Stop()
 		return
 	}
-	timer.Reset(time.Until(d))
+	timer.Reset(time.Until(d)) //oriel:realtime as now
 }
 
 // ask asks for the frame the UI wants at now: painted again when it only steps decorative loops and paint is all that
@@ -360,7 +360,7 @@ func (in *inputLag) built() bool {
 	if in.oldest.IsZero() {
 		return false
 	}
-	in.drawn = time.Since(in.oldest)
+	in.drawn = time.Since(in.oldest) //oriel:realtime input lag is from the OS's event time to the frame
 	in.oldest = time.Time{}
 	return in.drawn > lagWarn
 }
@@ -371,12 +371,12 @@ const slowLoop = 50 * time.Millisecond
 // timed runs fn, a turn's work, and traces a stall when it holds the loop up past slowLoop; in a dev build the
 // watchdog logs where it's held up meanwhile. The work is in a frame for fsx's check.
 func (l *loop) timed(fn func()) {
-	start := time.Now()
+	start := time.Now() //oriel:realtime a stall is the loop held up on the machine's clock
 	l.dog.Enter()
 	defer l.dog.Leave()
 	defer fsx.Enter()()
 	fn()
-	if time.Since(start) > slowLoop {
+	if time.Since(start) > slowLoop { //oriel:realtime as start
 		l.stalls.Stalled()
 	}
 }
@@ -478,13 +478,13 @@ func (l *loop) dispatch(ctx context.Context, ev render.Event) bool {
 		l.ui.KeyDown()
 		k := kit.Notation(ev)
 		if p := l.keys.Pending(); len(p) > 0 && k == "<CR>" && l.keys.Complete() != nil && acceptKey(l.sh.cfg.Registry, l.keys.Modes(), p) {
-			l.run(ctx, l.keys.Accept(time.Now()))
+			l.run(ctx, l.keys.Accept(l.sh.now()))
 			return true
 		}
 		if p := l.keys.Pending(); len(p) > 0 && (k == "<BS>" || k == "<Esc>" || k == "?") {
 			switch k {
 			case "<BS>":
-				l.keys.BackUp(time.Now())
+				l.keys.BackUp(l.sh.now())
 			case "?":
 				// Which-key's ?: every keymap under the prefix, in the keymaps picker.
 				l.keys.Cancel()
@@ -619,14 +619,14 @@ func (l *loop) draw() error {
 	defer func() { l.win.SetCursor(l.ui.Cursor()) }()
 	return l.win.Frame(func(f render.Frame) {
 		f.Rect(render.Rect{Max: size}, render.Style{Fill: l.theme.C(theme.BgBase)})
-		start := time.Now()
+		start := time.Now() //oriel:realtime frame times are the machine's
 		l.ui.Frame(f, size, func(c *ui.Ctx) {
 			buildWindow(c, l.reg, size, frameWindow(l.store.State(), l.sh.cfg.WorkDir))
 			if l.debug {
 				frameOverlay(c, l.frameTime, l.input.drawn)
 			}
 		})
-		l.frameTime = time.Since(start)
+		l.frameTime = time.Since(start) //oriel:realtime frame times are the machine's
 		l.built = start
 	})
 }
@@ -636,9 +636,9 @@ func (l *loop) repaint() error {
 	size := l.win.Size()
 	return l.win.Frame(func(f render.Frame) {
 		f.Rect(render.Rect{Max: size}, render.Style{Fill: l.theme.C(theme.BgBase)})
-		start := time.Now()
+		start := time.Now() //oriel:realtime frame times are the machine's
 		l.ui.Repaint(f)
-		l.frameTime = time.Since(start)
+		l.frameTime = time.Since(start) //oriel:realtime frame times are the machine's
 	})
 }
 

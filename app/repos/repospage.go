@@ -361,7 +361,7 @@ func (x *Repos) repoHead(c *ui.Ctx, r core.Repo, d *repoDetail) {
 		if d.busy == "" && d.note != "" {
 			line = append(line, widget.AgoPart{Text: d.note})
 		}
-		widget.AgoLine(c, "l2", widget.AgoLineOpts{Text: widget.MonoFont(10.5, th.C(theme.FgMuted)), Now: time.Now()}, line...)
+		widget.AgoLine(c, "l2", widget.AgoLineOpts{Text: widget.MonoFont(10.5, th.C(theme.FgMuted)), Now: c.Now()}, line...)
 	})
 }
 
@@ -527,7 +527,7 @@ func housekeepBranch(c *ui.Ctx, b hostapi.StaleBranch, d *repoDetail) {
 		})
 		housekeepCol(c, "t", ui.Flex(1.4), cmp.Or(kit.TildePath(b.Worktree), "none"), widget.MonoFont(11, th.C(theme.FgMuted)))
 		c.Row("a", ui.Style{W: ui.Px(80), Clip: true}, func(c *ui.Ctx) {
-			widget.Ago(c, "t", b.When, widget.AgoOpts{Text: widget.MonoFont(11, th.C(theme.FgMuted)), Long: true, Now: time.Now()})
+			widget.Ago(c, "t", b.When, widget.AgoOpts{Text: widget.MonoFont(11, th.C(theme.FgMuted)), Long: true, Now: c.Now()})
 		})
 		c.Row("n", ui.Style{W: ui.Flex(1.6), Gap: 6, Cross: ui.Center, Clip: true}, func(c *ui.Ctx) {
 			res, done := d.results[b.Name]

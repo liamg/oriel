@@ -197,11 +197,11 @@ func (x *Lua) Reload(toast bool) {
 		x.h.Dismiss("lua.load")
 		return
 	}
-	start := time.Now()
+	start := time.Now() //oriel:realtime how long init.lua took to run, shown in the reload's notice, is the machine's time
 	if err == nil {
 		err = vm.Load(script.Chunk{Name: "init.lua", Source: src})
 	}
-	took := time.Since(start)
+	took := time.Since(start) //oriel:realtime as start
 	apis.ApplyPending()
 	x.err = err
 	if err != nil {
@@ -221,7 +221,7 @@ func (x *Lua) Reload(toast bool) {
 		before = x.apis.Registered()
 	}
 	x.swap(vm, apis)
-	x.good, x.took, x.loadedAt = true, took, time.Now()
+	x.good, x.took, x.loadedAt = true, took, x.h.Clock().Now()
 	x.h.Dismiss("lua.load")
 	if toast {
 		x.h.Notify(core.Notice{ID: "lua.reload", Severity: core.SevInfo, Title: "Config",

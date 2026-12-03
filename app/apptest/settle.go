@@ -32,6 +32,9 @@ func (s *Scene) SettleDrawn() {
 		if time.Now().After(deadline) {
 			s.T.Fatalf("what the frame shows never settled: reads busy %v, explain busy %v%s", ok && rd.Busy(), e != nil && e.Busy(), s.stuck())
 		}
+		if e != nil && e.Busy() && e.Waiting() && (!ok || !rd.Busy()) {
+			s.stepClock() // units held back wait on the clock; what the test queued stays queued
+		}
 	}
 	s.Frame()
 	s.Frame()

@@ -136,12 +136,12 @@ func (x *Perf) want() func() {
 
 // run samples every while until ctx ends, calling sampled after each sample is in.
 func (x *Perf) run(ctx context.Context, frames *kit.FrameLog, dir string, sampled func()) {
-	tick := time.NewTicker(x.every())
+	tick := time.NewTicker(x.every()) //oriel:realtime samples the processes' CPU, which is spent by the machine's clock
 	defer tick.Stop()
 	var prev []sysload.Proc
 	var prevAt time.Time
 	for {
-		now := time.Now()
+		now := time.Now() //oriel:realtime CPU per second is over the machine's seconds
 		s := perfSnap{at: now}
 		fam, err := sysload.Family(os.Getpid())
 		if err != nil {
@@ -460,7 +460,7 @@ func (x *Perf) watches(c *ui.Ctx, s perfSnap, width float32) {
 		}
 		last := "—"
 		if !w.LastRead.IsZero() {
-			last = widget.AgoLong(time.Now(), w.LastRead)
+			last = widget.AgoLong(x.h.Clock().Now(), w.LastRead)
 		}
 		if w.Err != nil {
 			last = "failed: " + w.Err.Error()

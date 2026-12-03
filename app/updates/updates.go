@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/app/kit/work"
+	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/registry/services"
 
 	"github.com/liamg/oriel/app/kit"
@@ -247,7 +248,7 @@ func (x *Update) openChangelog() {
 	x.card, x.log.open = true, true
 	reading := x.log.loading
 	if !reading {
-		x.log.loading, x.log.since, x.log.failed = true, time.Now(), ""
+		x.log.loading, x.log.since, x.log.failed = true, x.h.Clock().Now(), ""
 	}
 	x.mu.Unlock()
 	x.h.Redraw()
@@ -317,17 +318,9 @@ func (x *Update) startup() {
 
 // watch checks now and then, unless updates are manual.
 func (x *Update) watch(ctx context.Context, first, every time.Duration) {
-	t := time.NewTimer(first)
-	defer t.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-t.C:
-			if x.mode() != updateManual {
-				x.check(false)
-			}
-			t.Reset(every)
+	for d := first; clock.Sleep(ctx, x.h.Clock(), d); d = every {
+		if x.mode() != updateManual {
+			x.check(false)
 		}
 	}
 }
@@ -411,7 +404,7 @@ func (x *Update) begin(what string) bool {
 	if x.busy != "" {
 		return false
 	}
-	x.busy, x.since = what, time.Now()
+	x.busy, x.since = what, x.h.Clock().Now()
 	x.refresh()
 	return true
 }
@@ -453,18 +446,18 @@ func (x *Update) progress(s update.Step) {
 	if n := len(r.lines); n > 0 && r.lines[n-1].stage == s.Stage && r.lines[n-1].state == lineRunning {
 		r.lines[n-1].text = text
 	} else {
-		r.say(s.Stage, text)
+		r.say(x.h.Clock().Now(), s.Stage, text)
 	}
 	x.mu.Unlock()
 	x.h.Redraw()
 }
 
 // say ends the line running and starts another.
-func (r *updateRun) say(stage, text string) {
+func (r *updateRun) say(now time.Time, stage, text string) {
 	if n := len(r.lines); n > 0 && r.lines[n-1].state == lineRunning {
 		r.lines[n-1].state = lineOK
 	}
-	r.lines = append(r.lines, updateLine{stage: stage, text: text, at: time.Now()})
+	r.lines = append(r.lines, updateLine{stage: stage, text: text, at: now})
 }
 
 func stepText(s update.Step) string {
@@ -510,7 +503,7 @@ func (x *Update) update(o updateOpts) error {
 		return errors.New("an update is already running")
 	}
 	r := &updateRun{from: u.Version, to: m.Version, restart: o.restart}
-	r.say("found", fmt.Sprintf("Found Oriel %s on the %s channel: you have %s", m.Version, x.channel(), u.Version))
+	r.say(x.h.Clock().Now(), "found", fmt.Sprintf("Found Oriel %s on the %s channel: you have %s", m.Version, x.channel(), u.Version))
 	x.mu.Lock()
 	x.run = r
 	if o.page {
@@ -542,7 +535,7 @@ func (x *Update) installed(r *updateRun, version string, err error) {
 		return
 	}
 	r.installed = true
-	r.say("installed", "Oriel "+version+" is installed")
+	r.say(x.h.Clock().Now(), "installed", "Oriel "+version+" is installed")
 	if !r.restart {
 		r.lines[len(r.lines)-1].state = lineOK
 	}
@@ -579,10 +572,10 @@ func (x *Update) restart() error {
 	if r := x.run; r == nil || r.to != v {
 		u := x.updater()
 		x.run = &updateRun{from: u.Version, to: v, restart: true, installed: true}
-		x.run.say("installed", "Oriel "+v+" is installed")
+		x.run.say(x.h.Clock().Now(), "installed", "Oriel "+v+" is installed")
 	}
 	x.run.restart = true
-	x.run.say("drain", "Handing the sessions over: their agents resume in Oriel "+v)
+	x.run.say(x.h.Clock().Now(), "drain", "Handing the sessions over: their agents resume in Oriel "+v)
 	x.page = true
 	x.mu.Unlock()
 	x.h.Redraw()

@@ -277,7 +277,7 @@ func (x *Verify) send(q *quiz, text string) error {
 func (x *Verify) record(q *quiz, result string) {
 	q.result = result
 	v := core.Verification{Result: result, Projects: q.projects, By: q.by, Questions: append([]core.QuizQuestion(nil), q.qs[:q.at]...),
-		At: time.Now()}
+		At: x.h.Clock().Now()}
 	log := x.h.Log().With("session", string(q.session))
 	log.Info("verification "+result, "right", v.Count(core.VerdictRight), "partly", v.Count(core.VerdictPartly), "wrong", v.Count(core.VerdictWrong))
 	c, err := sessionkit.ShipCalls(x.h)

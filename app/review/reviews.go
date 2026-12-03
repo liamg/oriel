@@ -229,7 +229,7 @@ func (x *Reviews) poll() {
 	}
 	need := watch.Need{MaxAge: reviewsCheck, Background: watch.Slow, Slow: work.UnfocusedPoll}
 	x.subs.Hold("reviews", m, need, func() statefile.Closer {
-		src := statefile.Every("reviews.requested", func(ctx context.Context) error {
+		src := statefile.Every("reviews.requested", x.h.Clock(), func(ctx context.Context) error {
 			for _, s := range kit.Sites(x.h).ReviewSources() {
 				kit.Sites(x.h).Warm(ctx, s)
 				x.fresh(s, x.pollEvery())
@@ -246,11 +246,7 @@ func (x *Reviews) tooOld(r registry.ReviewRequest) bool {
 	if d <= 0 || r.Asked.IsZero() {
 		return false
 	}
-	now := time.Now()
-	if u := x.h.UI(); u != nil {
-		now = u.Now()
-	}
-	return now.Sub(r.Asked) > d
+	return kit.WindowNow(x.h).Sub(r.Asked) > d
 }
 
 func (x *Reviews) pollEvery() time.Duration {

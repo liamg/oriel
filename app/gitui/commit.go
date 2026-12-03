@@ -61,7 +61,7 @@ func (g *Git) activateCommit(h plugin.Host) {
 				if err != nil {
 					return err
 				}
-				return g.commit(root, a, time.Now())
+				return g.commit(root, a, g.h.Clock().Now())
 			}},
 		{ID: "git.commit.confirm", Grant: string(plugin.CapGit), Title: "Commit with the message written", Available: open,
 			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { return g.confirm() }},
@@ -92,7 +92,7 @@ func (g *Git) resume(more registry.Args) error {
 	for k, v := range more {
 		args[k] = v
 	}
-	return g.commit(a.root, args, time.Now())
+	return g.commit(a.root, args, g.h.Clock().Now())
 }
 
 // commitFiles are the files a commit takes: what's staged, or with all every uncommitted file.
@@ -112,7 +112,7 @@ func (g *Git) commit(root string, a registry.Args, started time.Time) error {
 	t := g.tree(root)
 	st := t.State()
 	later := func() error {
-		if time.Since(started) > commitWait {
+		if g.h.Clock().Now().Sub(started) > commitWait {
 			return fmt.Errorf("%s's status didn't settle; try again", filepath.Base(root))
 		}
 		g.busy.Go(func() {

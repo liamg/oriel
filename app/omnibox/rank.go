@@ -87,9 +87,10 @@ func (r *rankings) rank(s uireg.PickerSource, q string, limit int, moving bool) 
 			return group{}, false
 		}
 	}
+	now := r.h.Clock().Now()
 	stale := k.items == nil || key != k.key
 	if s.Key == nil {
-		stale = stale || k.asked != q || !moving && time.Since(k.at) >= rankFresh
+		stale = stale || k.asked != q || !moving && now.Sub(k.at) >= rankFresh
 	}
 	r.mu.Unlock()
 	if stale {
@@ -98,7 +99,7 @@ func (r *rankings) rank(s uireg.PickerSource, q string, limit int, moving bool) 
 			return group{}, false
 		}
 		r.mu.Lock()
-		k.refresh(items, q)
+		k.refresh(items, q, r.h.Clock().Now())
 		k.key = key
 		r.mu.Unlock()
 	}
@@ -106,7 +107,7 @@ func (r *rankings) rank(s uireg.PickerSource, q string, limit int, moving bool) 
 	defer r.mu.Unlock()
 	if s.Key == nil && !stale && !k.recheck {
 		k.recheck = true // what changed since the items were asked for shows when they go stale
-		time.AfterFunc(time.Until(k.at.Add(rankFresh)), func() {
+		r.h.Clock().AfterFunc(k.at.Add(rankFresh).Sub(now), func() {
 			r.mu.Lock()
 			k.recheck = false
 			r.mu.Unlock()
@@ -144,8 +145,8 @@ func (r *rankings) rank(s uireg.PickerSource, q string, limit int, moving bool) 
 
 // refresh takes a source's items as asked for again; when they show the same, the ranking made of the old ones
 // stands, with the new ones in it.
-func (k *ranking) refresh(items []uireg.PickerItem, q string) {
-	k.at, k.asked = time.Now(), q
+func (k *ranking) refresh(items []uireg.PickerItem, q string, now time.Time) {
+	k.at, k.asked = now, q
 	if len(items) > 0 && len(items) == len(k.items) && &items[0] == &k.items[0] {
 		return
 	}

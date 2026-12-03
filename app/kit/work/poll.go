@@ -3,6 +3,8 @@ package work
 import (
 	"sync"
 	"time"
+
+	"github.com/liamg/oriel/internal/clock"
 )
 
 // UnfocusedPoll is how often network polls run while the window hasn't focus: a watch.Need's Slow.
@@ -60,19 +62,51 @@ func (p *PollSet) FastestSince() time.Duration {
 	return p.fastest
 }
 
-// Ticker is a time.Ticker noted in polls.
+// Ticker is a time.Ticker on a clock, noted in polls: C has the time every d, a tick dropped when the last isn't
+// taken yet.
 type Ticker struct {
-	*time.Ticker
-	stop func()
+	C <-chan time.Time
+
+	c       chan time.Time
+	clk     clock.Clock
+	d       time.Duration
+	mu      sync.Mutex
+	timer   clock.Timer
+	stopped bool
+	stop    func()
 }
 
-// NewTicker is a ticker every d, noted in polls.
-func NewTicker(polls *PollSet, d time.Duration) *Ticker {
-	return &Ticker{time.NewTicker(d), polls.Start(d)}
+// NewTicker is a ticker every d on c (the system's when nil), noted in polls.
+func NewTicker(c clock.Clock, polls *PollSet, d time.Duration) *Ticker {
+	ch := make(chan time.Time, 1)
+	t := &Ticker{C: ch, c: ch, clk: clock.Or(c), d: d, stop: polls.Start(d)}
+	t.mu.Lock()
+	t.timer = t.clk.AfterFunc(d, t.tick)
+	t.mu.Unlock()
+	return t
+}
+
+func (t *Ticker) tick() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.stopped {
+		return
+	}
+	select {
+	case t.c <- t.clk.Now():
+	default:
+	}
+	t.timer = t.clk.AfterFunc(t.d, t.tick)
 }
 
 func (t *Ticker) Stop() {
-	t.Ticker.Stop()
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.stopped {
+		return
+	}
+	t.stopped = true
+	t.timer.Stop()
 	t.stop()
 }
 

@@ -260,7 +260,7 @@ clip 674,93 926x881 r 0
     pop
     rect 692,321.5495 288.66663x1 fill #24221d
     clip 692,322.5495 288.66663x23.200012 r 0
-      text "checked just now" @702,337.7495 #7c7566 JetBrains Mono 10
+      text "checked 1s ago" @702,337.7495 #7c7566 JetBrains Mono 10
     pop
   pop
   rect 692,267.0095 288.66663x78.74002 radius 6 stroke 1 #332f27

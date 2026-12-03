@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/internal/words"
 	"github.com/liamg/oriel/registry/services"
 
@@ -188,7 +189,7 @@ const unitsQuiet = 250 * time.Millisecond
 // heldUnits is a working out of a buffer's units held back while it's typed in: due once it has been still long
 // enough, for the next frame to take up.
 type heldUnits struct {
-	timer *time.Timer
+	timer clock.Timer
 	due   time.Time
 }
 
@@ -220,14 +221,15 @@ func (x *Explain) bufferUnits(path string, buf *text.Buffer, fileBytes func() []
 	// While it's typed in, a buffer isn't parsed again until it has been still for unitsQuiet: each is a full parse,
 	// and the marks it had do meanwhile.
 	if seen := x.seen[buf]; seen.version != snap.Version() {
-		x.seen[buf] = seenVersion{snap.Version(), time.Now()}
+		x.seen[buf] = seenVersion{snap.Version(), x.h.Clock().Now()}
 	}
-	if wait := unitsQuiet - time.Since(x.seen[buf].at); fu != nil && wait > 0 {
+	if wait := unitsQuiet - x.h.Clock().Now().Sub(x.seen[buf].at); fu != nil && wait > 0 {
 		l := &heldUnits{}
-		l.timer = time.AfterFunc(wait, func() {
+		l.timer = x.h.Clock().AfterFunc(wait, func() {
 			x.mu.Lock()
-			l.due = time.Now()
-			x.dueCount++ // in the decorations' key, so the next frame asks for them, and works the units out
+			l.due = x.h.Clock().Now()
+			x.dueCount++                                             // in the decorations' key, so the next frame asks for them, and works the units out
+			l.timer = x.h.Clock().AfterFunc(time.Second, x.h.Redraw) // untaken by then, it's a buffer no longer drawn
 			x.mu.Unlock()
 			x.h.Redraw()
 		})
@@ -320,7 +322,7 @@ func (x *Explain) openChanged(st *gitx.State) uint64 {
 // changed since; the panel is worked out again when one has. x.mu is held.
 func (x *Explain) restatPanel() {
 	p := &x.panel
-	if p.statting || p.loading || len(p.stats) == 0 || time.Since(p.statted) < kit.StatFresh {
+	if p.statting || p.loading || len(p.stats) == 0 || x.h.Clock().Now().Sub(p.statted) < kit.StatFresh {
 		return
 	}
 	p.statting = true
@@ -328,14 +330,14 @@ func (x *Explain) restatPanel() {
 	x.busy.Go(func() {
 		changed := false
 		for path, was := range stats {
-			if now := kit.StatNow(path); now.Size != was.Size || now.MTime != was.MTime {
+			if now := kit.StatNow(path, x.h.Clock().Now()); now.Size != was.Size || now.MTime != was.MTime {
 				changed = true
 				break
 			}
 		}
 		x.h.Do(func() {
 			x.mu.Lock()
-			x.panel.statting, x.panel.statted = false, time.Now()
+			x.panel.statting, x.panel.statted = false, x.h.Clock().Now()
 			if changed {
 				x.panel.disk++
 			}
@@ -388,7 +390,7 @@ func (x *Explain) changedFiles() ([]changedFile, bool) {
 			src, ok := srcs[p]
 			file := writes[p]
 			if !ok {
-				stats[p] = kit.StatNow(p)
+				stats[p] = kit.StatNow(p, x.h.Clock().Now())
 				var err error
 				if src, err = os.ReadFile(p); err != nil {
 					continue
@@ -408,7 +410,7 @@ func (x *Explain) changedFiles() ([]changedFile, bool) {
 		x.h.Do(func() {
 			x.mu.Lock()
 			p := &x.panel
-			p.key, p.files, p.stats, p.loading, p.statted = key, files, stats, false, time.Now()
+			p.key, p.files, p.stats, p.loading, p.statted = key, files, stats, false, x.h.Clock().Now()
 			p.gen++
 			x.mu.Unlock()
 			x.h.Redraw()

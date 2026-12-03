@@ -203,7 +203,7 @@ func (x *Tickets) fresh(tr registry.TicketTracker, refresh bool) <-chan struct{}
 		l.ask.Begin(refresh) // a refresh: the ask under way may have started before what it's for
 		return busy
 	}
-	if !l.at.IsZero() && time.Since(l.at) < ticketsStale {
+	if !l.at.IsZero() && x.h.Clock().Now().Sub(l.at) < ticketsStale {
 		return nil
 	}
 	done, _ := l.ask.Begin(false)
@@ -221,7 +221,7 @@ func (x *Tickets) fresh(tr registry.TicketTracker, refresh bool) <-chan struct{}
 			}
 			x.mu.Unlock()
 		}
-		l.at, l.answered = time.Now(), true
+		l.at, l.answered = x.h.Clock().Now(), true
 		if err != nil {
 			l.err = err.Error()
 		} else {

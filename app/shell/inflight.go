@@ -49,6 +49,9 @@ func (f *inflight) what() []string {
 	return out
 }
 
+// Begin counts the window's own work, what, as under way until end (plugin.Tracker).
+func (f *inflight) Begin(what string) (end func()) { return f.begin("window: " + what) }
+
 // Begin counts what as under way until end (plugin.Tracker).
 func (h *pluginHost) Begin(what string) (end func()) {
 	return h.sh.inflight.begin(h.source + ": " + what)
