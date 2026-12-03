@@ -1,6 +1,6 @@
 ---
 id: agent/reviews
-covers: [Reviews, reviews.open, reviews.refresh, reviews.start, reviews.browse, reviews.filter, reviews.scope.set, review.pr.fetch, review.pr.recheck, review.pr.include, review.pr.submit, review.pr.pick, review.pr.severity.set, review.pr.edit, review.pr.rework, review.pr.rework.accept, review.pr.rework.discard, review.pr.summary.ask, review.pr.next, review.pr.item.reveal, review.pr.preview, review.severity_badges, review.auto_rereview, review.brief.open, review.send.open, review.reading.start, review.brief.toggle, diff.top.10-brief, diff.header.10-reading]
+covers: [Reviews, reviews.open, reviews.refresh, reviews.start, reviews.browse, reviews.filter, reviews.scope.set, review.pr.fetch, review.pr.recheck, review.pr.include, review.pr.submit, review.pr.pick, review.pr.severity.set, review.pr.edit, review.pr.rework, review.pr.rework.accept, review.pr.rework.discard, review.pr.summary.ask, review.pr.next, review.pr.item.reveal, review.pr.assessment.accept, review.pr.assessment.reset, review.pr.preview, review.severity_badges, review.auto_rereview, review.brief.open, review.send.open, review.reading.start, review.brief.toggle, diff.top.10-brief, diff.header.10-reading]
 related: [agent/launcher, plugins/secrets, files/ai-review]
 ---
 
@@ -205,12 +205,26 @@ again.
 
 ### After it's sent {#after}
 
-The comments come back from GitHub as its review threads, each in the thread it was posted from, and **Sent** lists
-them with where each stands: *waiting on author*, *author replied*, *code changed* or *resolved*, each with
-**Jump to code**. The author's
-replies reach the agent, which can draft an answer for you to forward. Resolving a thread in Oriel
+The comments come back from GitHub as its review threads, each in the thread it was posted from. **Sent** says which
+reviews you posted and how many comments went, and **Earlier threads** lists the comments ([below](#earlier)). The
+author's replies reach the agent, which can draft an answer for you to forward. Resolving a thread in Oriel
 resolves it on GitHub too, and reopening it reopens it there (a code host plugin's `resolve` does the same for its
 host).
+
+### Earlier threads {#earlier}
+
+Under **Earlier threads** on the Brief are your comments from earlier rounds: those this review posted, and those you
+left on the pull request's lines before it began. Each says where it stands (*waiting on author*, *author replied*,
+*code changed* or *resolved*), its line in the PR's head now as the code host gives it, what you said, and the
+author's latest reply; its place opens the whole thread, and **Jump to code** its line in the diff. Resolved ones are
+never hidden: they come after the rest, and past three they fold under one line (**Show 4 resolved**), a click from
+showing. Other reviewers' threads are under Conversation instead.
+
+In a later round the agent gives its take on each, resolved or not, as the first line of a reply on the thread:
+*looks addressed* or *still stands*, and why. It's a suggestion, shown on the thread under Earlier threads: **Agree**
+keeps your agreement in the review (`review.pr.assessment.accept`; **Undo**, `review.pr.assessment.reset`), and
+**Reply…** opens the thread, to answer or reopen it. Agreeing sends nothing and changes nothing on the code host; the
+agent never resolves or dismisses a thread itself.
 
 Comments other people left on the pull request come in too, for the agent to read, not to answer: it reads them
 before it comments, so it doesn't repeat a point someone made. Another reviewer's comment nobody but you has replied
@@ -219,8 +233,8 @@ author writes in it or someone replies to another reviewer, and then says what t
 
 Open review sessions are synced with their pull requests every two minutes, and the one in front every 30 seconds.
 When the author pushes, the checkout moves to the new head, and with `review.auto_rereview` on (the default) the
-agent is asked to review what changed once its last review is done (`review.pr.recheck`): where each earlier comment
-stands, closing those the new commits fixed. **Fetch latest** (`review.pr.fetch`) does it now.
+agent is asked to review what changed once its last review is done (`review.pr.recheck`), with each earlier comment
+and where it stands, to give its take on each under [Earlier threads](#earlier). **Fetch latest** (`review.pr.fetch`) does it now.
 
 When the author replies on a comment you posted, a notice says so, with the first line of the reply. Once the PR is
 merged or closed, the tab says so, nothing more can be posted, and syncing stops; **Archive this review** (there, or

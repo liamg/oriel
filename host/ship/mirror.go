@@ -196,6 +196,9 @@ func (x *Ships) MirrorReview(ctx context.Context, r hostapi.MirrorReviewReq) (er
 	for _, rt := range r.Threads {
 		m := mirrored{ref: core.HostThread{Project: r.Project, Repo: r.Repo, PR: r.PR, Key: rt.Key, Reviewer: rt.Reviewer, State: rt.State,
 			URL: cmp.Or(rt.URL, r.URL), Outdated: rt.Outdated}, res: rt.Resolved}
+		if !rt.Outdated {
+			m.ref.Line = rt.Line
+		}
 		if rt.Key != "" && rt.Path != "" {
 			a := &core.Anchor{Project: r.Project, File: rt.Path, Line: max(rt.Line, 1)}
 			if rt.Old {
