@@ -11,18 +11,21 @@ import (
 // its foot while it has no login; an API error under a prompt says "… · Please run /login", which the log has too.
 // Its /login dialog ends "Login successful. Press Enter to continue…" (from its source; not recorded). A dialog
 // that waits on the keyboard (2.1.318, testdata/external-imports.pty) ends with a line of its own, dialogFooter,
-// under the question it asks.
+// under the question it asks. Its numbered choices (2.1.335: AskUserQuestion's, the plan's approval and a tool's
+// permission, testdata/ask-user-question.pty, plan-approval.pty and bash-permission.pty) are each a line, the one under
+// the cursor marked "❯ 1. Red", under their question.
 const dialogFooter = "Enter to confirm · Esc to cancel"
 
 var (
 	signedOutLine = regexp.MustCompile(`\p{L}[\p{L} ]* · Run /login\b`)
 	signedInLine  = regexp.MustCompile(`Login successful\. Press Enter to continue`)
+	choiceLine    = regexp.MustCompile(`^❯ \d+\. \S`)
 )
 
 // needsLogin is an API error that says the fix is a new login.
 func needsLogin(text string) bool { return strings.Contains(text, "Please run /login") }
 
-// screen reads Claude Code's terminal output for its login state.
+// screen reads Claude Code's terminal output for its login state and its dialogs.
 type screen struct {
 	carry    []byte // the end of what was read last, so a line split between reads is still found
 	cut      bool   // carry starts part way through what was read
@@ -32,7 +35,7 @@ type screen struct {
 type screenSays struct {
 	signedOut string // the signed-out line
 	signedIn  bool
-	dialog    bool   // a dialog's footer
+	dialog    bool   // a dialog: its footer, or its choices
 	title     string // the dialog's question
 }
 
@@ -50,7 +53,7 @@ func (s *screen) read(p []byte) (screenSays, bool) {
 		l = strings.TrimSpace(l)
 		switch {
 		case i == 0 && s.cut, i == len(lines)-1: // may be part of a line
-		case l == dialogFooter:
+		case l == dialogFooter, choiceLine.MatchString(l):
 			out.dialog, out.title, s.question = true, s.question, ""
 		case strings.HasSuffix(l, "?"):
 			s.question = l

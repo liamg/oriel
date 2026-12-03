@@ -115,9 +115,11 @@ login is then started again on this machine's sign-in, in the same conversation,
 ## Terminal
 
 The agent's own terminal shows a dialog that no hook passes on to Oriel, such as Claude's "Allow external CLAUDE.md
-file imports?", and the agent waits until someone answers it there. The card shows what the dialog asks. **Go to
-terminal** (`t`) opens the agent's raw terminal: answer the dialog with the arrow keys and `⏎`, or `Esc`. The card
-goes once you do.
+file imports?", and the agent waits until someone answers it there. A question or permission left unanswered until
+the agent stops waiting on Oriel (Claude's hooks give up after ten minutes) goes the same way: its card goes, and the
+agent asks again in its terminal (its question's choices, the plan's approval, a tool's permission), which this card
+then shows. The card shows what the dialog asks. **Go to terminal** (`t`) opens the agent's raw terminal: answer the
+dialog with the arrow keys and `⏎`, or `Esc`. The card goes once you do.
 
 ## Security key {#key}
 
