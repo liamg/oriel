@@ -402,7 +402,7 @@ func (x *Debug) toolResume(run func() error) func(registry.Ctx, registry.Args) (
 			select {
 			case <-ctx.Done():
 				return still, nil
-			case <-time.After(20 * time.Millisecond):
+			case <-time.After(20 * time.Millisecond): //oriel:realtime paces a poll of the debug adapter, a process outside the app, while the call runs
 			}
 		}
 	}

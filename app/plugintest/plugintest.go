@@ -47,7 +47,7 @@ func New(t testing.TB, o Options) *App {
 		o.Size = render.Point{X: 1600, Y: 1000}
 	}
 	if o.Now.IsZero() {
-		o.Now = time.Now().Truncate(time.Second)
+		o.Now = time.Now().Truncate(time.Second) //oriel:realtime the test's clock starts at today, for an author's fixtures dated now; the test moves it from there
 	}
 	home := t.TempDir()
 	t.Setenv("HOME", home)

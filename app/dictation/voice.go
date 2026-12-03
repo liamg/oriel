@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/liamg/oriel/app/kit/work"
+	"github.com/liamg/oriel/internal/clock"
 
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/core"
@@ -359,10 +360,8 @@ func (x *Voice) download(model string) error {
 				}
 				return
 			}
-			select {
-			case <-ctx.Done():
+			if !clock.Sleep(ctx, x.h.Clock(), time.Second) {
 				return
-			case <-time.After(time.Second):
 			}
 		}
 	})
