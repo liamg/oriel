@@ -344,7 +344,9 @@ func (c *conventions) searchable(names []string) []string {
 }
 
 // due reports whether it's time to look at the files again.
-func (c *conventions) due() bool { return c.h.Clock().Now().Sub(c.last) >= conventionsEvery }
+func (c *conventions) due() bool {
+	return c.last.IsZero() || c.h.Clock().Now().Sub(c.last) >= conventionsEvery
+}
 
 // readOnly says why a file opens read-only by its conventions: .gitattributes calls it binary.
 func (c *conventions) readOnly(path string) string {
