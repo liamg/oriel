@@ -442,6 +442,7 @@ func TestReviewsIsAHomeSection(t *testing.T) {
 func TestHomeNowListsAReviewOnce(t *testing.T) {
 	s, _, _, _ := reviewScene(t)
 	s.Run("home.open", registry.Args{"section": "now"})
+	<-reviewsOf(s).Fresh(kit.Sites(s.Registry()).ReviewSources()[0])
 	const title = "Rate-limit the search endpoint per API key"
 	s.Until("the review in Needs you", func() bool { return strings.Contains(s.Text(), title) })
 	s.Frame()
