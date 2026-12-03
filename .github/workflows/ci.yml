@@ -1,8 +1,7 @@
 name: ci
 
+# A merge to main doesn't run it again: its pull request already did, and a release runs it on what it builds.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_call: # release.yml runs it before building
     inputs:
