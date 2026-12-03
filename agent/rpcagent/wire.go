@@ -451,6 +451,8 @@ func eventOf(ev agent.Event) (event, error) {
 		return event{Type: "permission", ID: e.ID, Tool: e.Tool, Summary: e.Summary, Input: e.Input, Rule: e.Rule, Diff: e.Diff}, nil
 	case agent.Question:
 		return event{Type: "question", ID: e.ID, Questions: e.Questions, Thread: e.Thread}, nil
+	case agent.AskWithdrawn:
+		return event{Type: "askWithdrawn", ID: e.ID}, nil
 	case agent.Subagent:
 		return event{Type: "subagent", ID: e.ID, Description: e.Description, Kind: e.Type, Prompt: e.Prompt, Done: e.Done, Result: e.Result}, nil
 	case agent.TurnEnd:
@@ -492,6 +494,8 @@ func (w event) agentEvent() (agent.Event, error) {
 		return agent.Permission{ID: w.ID, Tool: w.Tool, Summary: w.Summary, Input: w.Input, Rule: w.Rule, Diff: w.Diff}, nil
 	case "question":
 		return agent.Question{ID: w.ID, Questions: w.Questions, Thread: w.Thread}, nil
+	case "askWithdrawn":
+		return agent.AskWithdrawn{ID: w.ID}, nil
 	case "subagent":
 		return agent.Subagent{ID: w.ID, Description: w.Description, Type: w.Kind, Prompt: w.Prompt, Done: w.Done, Result: w.Result}, nil
 	case "turnEnd":

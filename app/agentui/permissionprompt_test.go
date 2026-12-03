@@ -248,7 +248,7 @@ func TestAStackedCardWaitsForTypingToStop(t *testing.T) {
 	for _, k := range []string{"u", "n", "d"} {
 		s.SetNow(s.Now().Add(time.Second))
 		s.Type(k)
-		if strings.Contains(s.Text(), "Touch your security key") {
+		if strings.Contains(s.Text(), "git push origin round") { // the card's; the bar under the strip names it only
 			t.Fatalf("the card went over the window while typing:\n%s", s.Text())
 		}
 	}

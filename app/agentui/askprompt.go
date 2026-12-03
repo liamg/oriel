@@ -33,7 +33,7 @@ var (
 // forAll is ask.answer's {for} for an always that makes a rule every session meets.
 const forAll = "all"
 
-// decision is an ask that holds the agent until you allow or deny it (asksYou), as its prompt and its card show it:
+// decision is an ask that holds the agent until you allow or deny it (decides), as its prompt and its card show it:
 // what it is, where, why, its detail, and its answers.
 type decision struct {
 	title, where, why string

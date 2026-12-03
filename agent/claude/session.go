@@ -60,9 +60,13 @@ type session struct {
 	shown    string    // the end of the terminal's text, for saying what was on screen
 	usageErr string    // why $.session.usage() last failed; "" when it didn't
 	out      bool      // its login has been said to be gone, and not seen back
-	dialog   bool      // its terminal has been said to show a dialog, not since answered
 	heard    time.Time // the mod's last call: it long-polls, so it calls at least each waitPoll
 	once     sync.Once
+
+	dmu    sync.Mutex // orders deciding what the terminal's dialog is said to be, and saying it; taken before mu
+	dialog bool       // its terminal has been said to show a dialog, not since answered
+	drawn  bool       // its terminal draws a dialog not since answered, said or not: an ask may carry it
+	title  string     // what the dialog drawn asks
 
 	unattendedWait time.Duration // how long an unattended agent's ask waits for an answer
 }
@@ -286,14 +290,45 @@ func (s *session) watchScreen(p []byte) {
 		s.push(agent.AuthRestored{Provider: "claude"})
 	}
 	if says.dialog {
-		s.mu.Lock()
-		shown := s.dialog
-		s.dialog = true
-		s.mu.Unlock()
-		if !shown {
-			s.push(agent.Dialog{Title: says.title, Shown: true})
+		s.dmu.Lock()
+		if !s.drawn || says.title != "" { // a redraw of the same dialog (its cursor moved) may not repeat its question
+			s.title = says.title
 		}
+		s.drawn = true
+		s.sayDialog()
+		s.dmu.Unlock()
 	}
+}
+
+// sayDialog says the dialog the terminal draws, once, while no permission or question carries it: Claude Code draws
+// its dialog while the PermissionRequest hook that put it to Oriel runs, and falls back on it when a hook gives up.
+// Callers hold dmu.
+func (s *session) sayDialog() {
+	s.mu.Lock()
+	asking := len(s.asks) > 0
+	s.mu.Unlock()
+	if s.drawn && !s.dialog && !asking {
+		s.dialog = true
+		s.push(agent.Dialog{Title: s.title, Shown: true})
+	}
+}
+
+// askOpened unsays the terminal's dialog for an ask that carries it.
+func (s *session) askOpened() {
+	s.dmu.Lock()
+	defer s.dmu.Unlock()
+	if s.dialog {
+		s.dialog = false
+		s.push(agent.Dialog{})
+	}
+}
+
+// askGone takes down ask id, which its hook gave up on, and says the dialog the terminal draws in its place.
+func (s *session) askGone(id string) {
+	s.dmu.Lock()
+	defer s.dmu.Unlock()
+	s.push(agent.AskWithdrawn{ID: id})
+	s.sayDialog()
 }
 
 // typed sees what's typed into the terminal: Enter or Esc answers a dialog it shows.
@@ -315,11 +350,11 @@ func answersDialog(p []byte) bool {
 
 // dialogGone says a dialog the terminal showed is answered.
 func (s *session) dialogGone() {
-	s.mu.Lock()
-	shown := s.dialog
-	s.dialog = false
-	s.mu.Unlock()
-	if shown {
+	s.dmu.Lock()
+	defer s.dmu.Unlock()
+	s.drawn = false
+	if s.dialog {
+		s.dialog = false
 		s.push(agent.Dialog{})
 	}
 }
@@ -684,6 +719,7 @@ func (s *session) ask(ctx context.Context, id string, ev agent.Event) (agent.Dec
 	s.mu.Lock()
 	s.asks[id] = ch
 	s.mu.Unlock()
+	s.askOpened()
 	s.push(ev)
 	var unanswered <-chan time.Time
 	if s.spec.Unattended {
@@ -696,14 +732,19 @@ func (s *session) ask(ctx context.Context, id string, ev agent.Event) (agent.Dec
 		delete(s.asks, id)
 		s.mu.Unlock()
 	}
+	// An answer, Oriel's or the refusal, closes the dialog the terminal drew for the ask.
 	select {
 	case d := <-ch:
+		s.dialogGone()
 		return d, true
 	case <-unanswered:
 		forget()
+		s.push(agent.AskWithdrawn{ID: id})
+		s.dialogGone()
 		return agent.Decision{Note: agent.UnattendedRefusal}, true
 	case <-ctx.Done():
 		forget()
+		s.askGone(id)
 		return agent.Decision{}, false
 	}
 }
