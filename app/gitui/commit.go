@@ -192,8 +192,11 @@ func (g *Git) commitView(c *ui.Ctx) {
 			c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(52), Pad: ui.PadXY(20, 0), Gap: 14, Cross: ui.Center}, func(c *ui.Ctx) {
 				c.Text("title", title, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Display, Size: 14, Weight: typeset.Bold, Tracking: .24},
 					Color: th.C(theme.Fg)})
-				c.Text("repo", filepath.Base(a.root), widget.MonoFont(10.5, th.C(theme.FgFaint)))
-				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+				if st := g.tree(a.root).State(); st != nil {
+					kit.CommitPlace(c, "repo", filepath.Base(a.root), st.OnBranch(), st.DefaultBranch(), 10.5)
+				} else {
+					c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+				}
 				if widget.Button(c, "close", "esc", widget.ButtonOpts{Ghost: true, Help: commitHelp}) {
 					g.ask = nil
 				}

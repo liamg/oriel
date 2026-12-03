@@ -130,9 +130,7 @@ func (x *Ship) prHeader(c *ui.Ctx, se core.SessionState, s shipRead, f *prForm) 
 			Color: th.C(theme.Fg)})
 		c.Box("sq", ui.Style{W: ui.Px(9), H: ui.Px(9), Radius: 2, Fill: kit.TokenColour(th, se.ProjectColour(s.Project), th.C(theme.Accent))}, nil)
 		c.Text("p", s.Project, widget.Mono(12, typeset.SemiBold, th.C(theme.Fg)))
-		c.Row("meta", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
-			c.Text("m", fmt.Sprintf("%s → %s · %s", s.Branch, cmp.Or(s.Base, "?"), words.Counted(s.Commits, "commit")), widget.MonoFont(11, th.C(theme.FgFaint)))
-		})
+		c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 		step := func(step string, o widget.ButtonOpts) widget.ButtonOpts { return x.stepOpts(se.ID, s.Project, step, o) }
 		if s.PR != nil && widget.Button(c, "cancel", "Cancel", step("", widget.ButtonOpts{Ghost: true, Help: "git/ship#raise"})) {
 			x.run("ship.pr.open", registry.Args{"project": s.Project, "edit": false})
@@ -167,7 +165,7 @@ func (x *Ship) overviewHeader(c *ui.Ctx, se core.SessionState, s shipRead) {
 		c.Text("p", s.Project, widget.Mono(12, typeset.SemiBold, th.C(theme.Fg)))
 		x.prBadge(c, se, s)
 		c.Row("meta", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
-			c.Text("m", fmt.Sprintf("%s → %s · %s", s.Branch, cmp.Or(s.Base, "?"), words.Counted(s.Commits, "commit")), widget.MonoFont(11, th.C(theme.FgFaint)))
+			c.Text("m", kit.HeadIntoBase(s.Branch, s.Base)+" · "+words.Counted(s.Commits, "commit"), widget.MonoFont(11, th.C(theme.FgFaint)))
 		})
 		x.readyButton(c, se, s)
 		x.mergeButton(c, se, s)
@@ -330,6 +328,7 @@ func (x *Ship) prFields(c *ui.Ctx, se core.SessionState, s shipRead, f *prForm) 
 			c.Text("t", what, widget.UIFont(12.5, th.C(theme.FgMuted)))
 		})
 	}
+	branches(c, s)
 	x.remotePickers(c, se, s, locked)
 	prui.SectionCap(c, "TITLE")
 	first := !f.edited
@@ -444,6 +443,19 @@ func remove(xs []string, s string) []string {
 
 // remotePickers pick where the branch is pushed and where its PR is raised, when the checkout has more than one remote
 // to pick from. A raised PR's are shown as they are: its head and base repo can't move.
+// branches is the form's first line: the branch the PR merges and the one it merges into, as the code host puts them.
+func branches(c *ui.Ctx, s shipRead) {
+	th := c.Theme()
+	c.Row("branches", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center, Clip: true}, func(c *ui.Ctx) {
+		prui.SectionCap(c, "MERGES")
+		c.Row("b", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center, Clip: true, Role: ui.RoleText, Label: kit.HeadIntoBaseLabel(s.Branch, s.Base)}, func(c *ui.Ctx) {
+			c.Text("t", kit.HeadIntoBase(s.Branch, s.Base), widget.Mono(11.5, typeset.SemiBold, th.C(theme.Fg)))
+			c.Text("n", words.Counted(s.Commits, "commit"), widget.MonoFont(11, th.C(theme.FgFaint)))
+		})
+	})
+	c.Box("sp-branches", ui.Style{H: ui.Px(4)}, nil)
+}
+
 func (x *Ship) remotePickers(c *ui.Ctx, se core.SessionState, s shipRead, locked bool) {
 	if len(s.Targets) < 2 {
 		return

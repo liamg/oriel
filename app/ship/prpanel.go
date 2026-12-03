@@ -58,7 +58,7 @@ func (x *Ship) panelHeader(c *ui.Ctx, se core.SessionState, s shipRead) {
 		}
 	})
 	c.Row("branch", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
-		c.Text("b", s.Branch+" → "+cmp.Or(s.Base, "?"), widget.MonoFont(10.5, th.C(theme.FgFaint)))
+		c.Text("b", kit.HeadIntoBase(s.Branch, s.Base), widget.MonoFont(10.5, th.C(theme.FgFaint)))
 	})
 }
 

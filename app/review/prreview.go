@@ -78,9 +78,10 @@ type reviewForm struct {
 	summing bool   // the summary's ask is on its way to the agent, until the draft names its thread
 	focus   bool   // the selected comment takes focus when next drawn: the tab's just come into view
 
-	verdict     string // Submit review's, as picked; what's kept calls for until another is
-	verdictFrom string // the verdict what's kept called for when verdict was set
-	showDropped bool   // Submit review's dropped comments unfolded
+	verdict      string // Submit review's, as picked; what's kept calls for until another is
+	verdictFrom  string // the verdict what's kept called for when verdict was set
+	showDropped  bool   // Submit review's dropped comments unfolded
+	showResolved bool   // the Brief's resolved earlier threads unfolded, when there are many
 }
 
 // reviewItem is a comment the review can post: the agent's thread on a line, the AI review's finding (or both, where

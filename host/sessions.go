@@ -187,6 +187,13 @@ func (w *Host) StartWork(ctx context.Context, r hostapi.StartWorkReq) (err error
 	if err := w.run.WorkAgent(se.ID, r, "start work"); err != nil {
 		return err
 	}
+	if w.run.Sandbox(se.ID) != nil {
+		// A sandbox holds the projects it started with: the kept agent comes back, resumed, in one with the worktrees.
+		w.run.Stop(se.ID, "start work", "")
+	}
+	if err := w.boxes.ProjectsChanged(se.ID); err != nil {
+		return err
+	}
 	_, err = w.run.Comment(ctx, hostapi.CommentReq{Session: se.ID, Thread: se.PlanThread(), Title: "Start work", Body: prompt})
 	return err
 }
@@ -215,6 +222,9 @@ func (w *Host) AddRepo(ctx context.Context, r hostapi.AddRepoReq) (err error) {
 	}
 	repo, p, err := w.work.AddRepo(ctx, se, ref)
 	if err != nil {
+		return err
+	}
+	if err := w.boxes.ProjectsChanged(id); err != nil {
 		return err
 	}
 	w.run.WriteNotes(id)

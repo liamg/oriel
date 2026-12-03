@@ -11,8 +11,8 @@ import (
 )
 
 // Closing the tab of a session whose PRs are all merged, with nothing uncommitted or unpushed, offers to end it,
-// its local branches ticked to go; ⌘↵ archives it and deletes them. While its PR is open, closing it warns that the PR
-// stays open.
+// starting on Delete, its local branches ticked to go; ⌘↵ deletes it and them. While its PR is open, closing it warns
+// that the PR stays open, starting on Delete too: nothing pushed is lost with it.
 func TestClosingAShippedSessionOffersToEndIt(t *testing.T) {
 	s, lw, hub, se, pr := raisedScene(t)
 	x := shipOf(s)
@@ -36,6 +36,14 @@ func TestClosingAShippedSessionOffersToEndIt(t *testing.T) {
 	if s.Has("Every pull request is merged") {
 		t.Fatal("a session with an open PR is called done")
 	}
+	startsOn := func(how string) {
+		t.Helper()
+		s.Quiet()
+		if !s.Within("How to end it", how).Selected {
+			t.Fatalf("the End session dialog doesn't start on %s", how)
+		}
+	}
+	startsOn("Delete")
 	s.ClickText("Cancel")
 	s.Until("the dialog closed", func() bool { return !s.Has("END SESSION") })
 
@@ -48,12 +56,9 @@ func TestClosingAShippedSessionOffersToEndIt(t *testing.T) {
 	if b := s.Node("Delete the local branches too (remote branches stay)"); b.Checked == nil || !*b.Checked {
 		t.Error("deleting the local branches isn't ticked")
 	}
-	s.WantFrame("Archive")
+	startsOn("Delete")
 	s.Press("<D-CR>")
-	s.UntilState("the session archived", func(st core.State) bool {
-		sess, ok := st.Session(se.ID)
-		return ok && sess.Snapshot().Archived
-	})
+	s.UntilState("the session deleted", func(st core.State) bool { _, ok := st.Session(se.ID); return !ok })
 	repo := ""
 	for _, p := range se.Projects {
 		if p.Name == "search-api" {

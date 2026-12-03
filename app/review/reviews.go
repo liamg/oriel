@@ -319,19 +319,17 @@ func (x *Reviews) fresh(s registry.HostSite, stale time.Duration) <-chan struct{
 		defer cancel()
 		var rs []registry.ReviewRequest
 		var err error
+		var refused bool
 		for {
 			rs, err = registry.RequestedReviews(ctx, s)
+			refused = kit.Sites(x.h).Refuse(s, err)
 			x.mu.Lock()
-			again := l.ask.Again() && err == nil && ctx.Err() == nil
-			x.mu.Unlock()
-			if !again {
-				break
+			if !l.ask.Answered(err == nil && ctx.Err() == nil) {
+				break // still held: a refresh from here on asks again
 			}
+			x.mu.Unlock()
 		}
-		refused := kit.Sites(x.h).Refuse(s, err)
-		x.mu.Lock()
 		before, had := l.reqs, l.answered
-		l.ask.End()
 		l.at, l.answered = x.now(), true
 		if refused {
 			l.at = time.Time{}

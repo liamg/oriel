@@ -77,7 +77,7 @@ func (x *PRReview) briefBar(c *ui.Ctx, root string, width float32) {
 	r := full.Request
 	note := r.Author
 	if head, base := cmp.Or(full.Head, r.Head), cmp.Or(full.Base, r.Base); head != "" && base != "" {
-		note = strings.TrimPrefix(note+" · "+head+" → "+base, " · ")
+		note = strings.TrimPrefix(note+" · "+kit.HeadIntoBase(head, base), " · ")
 	}
 	open := x.briefOpen[se.ID]
 	widget.Pinned(c, "brief", &open, widget.PinnedOpts{Kicker: prui.PRLabel(reviewPR(se)), Line: cmp.Or(r.Title, kit.Label(se)), Note: note, Key: "gb",

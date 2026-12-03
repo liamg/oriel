@@ -37,6 +37,9 @@ type ReviewPick struct {
 	Rework   ThreadID `json:"rework,omitempty"`
 	ReworkAt int      `json:"reworkAt,omitempty"`
 	Sent     string   `json:"sent,omitempty"` // the text posted, once it's gone
+	// Agreed is the agent's comment on an earlier thread (its take on whether the author has addressed it) the user
+	// agreed with: the take stays a suggestion until they do.
+	Agreed string `json:"agreed,omitempty"`
 }
 
 // SentReview is a review the user submitted.

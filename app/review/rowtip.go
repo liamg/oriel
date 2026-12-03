@@ -74,7 +74,7 @@ func rowTipLines(q registry.ReviewRequest, now time.Time) []string {
 	}
 	add(opened, updated)
 	if q.Head != "" && q.Base != "" {
-		add(q.Head + " → " + q.Base)
+		add(kit.HeadIntoBase(q.Head, q.Base))
 	}
 	size := ""
 	if q.Adds+q.Dels > 0 {

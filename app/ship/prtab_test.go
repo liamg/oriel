@@ -389,3 +389,19 @@ func TestANewPROverAClosedOneShowsOnceRaised(t *testing.T) {
 		t.Errorf("raised again, the closed PR's overview is back:\n%s", s.Text())
 	}
 }
+
+// The Raise PR form names both branches in the code host's order, head into base, whole and apart from the header's
+// buttons: in a window too narrow for the header to hold them too.
+func TestRaisePRFormShowsHeadIntoBase(t *testing.T) {
+	s, _ := apptest.ShipSession(t)
+	s.Resize(render.Point{X: 1000, Y: 800})
+	s.Run("ship.open", nil)
+	s.SettleGit()
+	s.Run("view.close", registry.Args{"id": prui.ShipView})
+	s.Run("ship.pr.open", registry.Args{"project": "search-api"})
+	s.Until("the Raise PR tab", func() bool { return strings.Contains(s.Text(), "RAISE PR") })
+	s.WantFrame("rethink/search-endpoint → main")
+	if n := s.Find("Merges rethink/search-endpoint into main"); n == nil {
+		t.Error("the form doesn't say which branch merges into which")
+	}
+}

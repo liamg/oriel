@@ -375,7 +375,7 @@ func TestGitPanelInAnOpenedDirectory(t *testing.T) {
 
 	s.Run("navigator.tool.open", registry.Args{"name": "git"})
 	shipSettle(s, t, "the Git panel", func() bool { return strings.Contains(s.Text(), "Nothing uncommitted.") })
-	s.WantFrame("main", "→ main", "Rebase on main", "Push", "Rename…")
+	s.WantFrame("main", "the default branch", "Rebase on main", "Push", "Rename…")
 
 	writeFiles(t, blog, map[string]string{"post.md": "# Two\n"})
 	s.Run("ship.refresh", nil)

@@ -968,6 +968,10 @@ func (u *UI) Cursor() render.Cursor {
 // SetClock sets the clock the UI reads; nil is the system's.
 func (u *UI) SetClock(c clock.Clock) { u.clock = c }
 
+// InputShown says the latest frame shows what the input so far did: none waits for a frame to read it, and the latest
+// read none. A frame that reads input is drawn as it was before the input took effect; the next shows what it did.
+func (u *UI) InputShown() bool { return !u.read && !u.in.pending() }
+
 // Frames is how many frames have been built.
 func (u *UI) Frames() int { return u.frame }
 

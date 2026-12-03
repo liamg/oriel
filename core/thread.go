@@ -2,6 +2,7 @@ package core
 
 import (
 	"encoding/json"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -84,6 +85,7 @@ type Comment struct {
 	Redacted  bool       `json:"redacted,omitempty"`  // its author isn't trusted, so the agent isn't given its text
 	Edited    bool       `json:"edited,omitempty"`    // changed where it came from since it was first mirrored
 	Mine      bool       `json:"mine,omitempty"`      // mirrored, and written there by the user: not the agent's to answer
+	ByYou     bool       `json:"byYou,omitempty"`     // mirrored, and written there by the user, in any session
 	Reactions []Reaction `json:"reactions,omitempty"` // mirrored: the emoji people reacted with where it came from
 	// Proposes is an agent's reply offering a change it hasn't made: while it's the thread's last word, the thread
 	// offers Do it.
@@ -106,6 +108,7 @@ type HostThread struct {
 	URL      string `json:"url,omitempty"`
 	Resolved bool   `json:"resolved,omitempty"` // resolved there, as last mirrored
 	Outdated bool   `json:"outdated,omitempty"` // its line is gone from the PR's head
+	Line     int    `json:"line,omitempty"`     // the line it's on in the PR's head now, as its host says; 0 when outdated or not said
 }
 
 // UnmarshalJSON reads where a mirrored thread lives, taking one older logs kept as GitHub's alone (no host, its
@@ -258,15 +261,38 @@ func (t Thread) WaitsOnAgent() bool {
 	return c.Author == AuthorYou || c.Author == AuthorHost && !c.Mine
 }
 
-// Drafts are the agent's replies waiting for the user to forward them.
+// Drafts are the agent's replies waiting for the user to forward them: not those Superseded.
 func (t Thread) Drafts() []Comment {
 	var out []Comment
-	for _, c := range t.Comments {
-		if c.Draft {
+	for i, c := range t.Comments {
+		if c.Draft && !t.answered(i) {
 			out = append(out, c)
 		}
 	}
 	return out
+}
+
+// Superseded reports whether comment id is a draft with nothing left to forward: a reply has gone to the code host
+// since the reviewer's comment it answers, a forwarded draft or the user's own reply there.
+func (t Thread) Superseded(id string) bool {
+	i := slices.IndexFunc(t.Comments, func(c Comment) bool { return c.ID == id })
+	return i >= 0 && t.Comments[i].Draft && t.answered(i)
+}
+
+// answered reports whether a reply went to the code host between the reviewer's comment before comment i (else the
+// thread's start) and their next.
+func (t Thread) answered(i int) bool {
+	reviewer := func(c Comment) bool { return c.Author == AuthorHost && !c.ByYou && !c.Mine }
+	from, to := i, i+1
+	for from > 0 && !reviewer(t.Comments[from]) {
+		from--
+	}
+	for to < len(t.Comments) && !reviewer(t.Comments[to]) {
+		to++
+	}
+	return slices.ContainsFunc(t.Comments[from:to], func(c Comment) bool {
+		return c.Author == AuthorAgent && (c.HostID != "" || !c.Sent.IsZero()) || c.Author == AuthorHost && (c.ByYou || c.Mine)
+	})
 }
 
 // Project is the project the thread is on: its anchor's, else the one whose pull request it was mirrored from; ""

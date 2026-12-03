@@ -2,7 +2,9 @@ package sandbox
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -32,5 +34,33 @@ func TestGuardVetsConfigUntilItChanges(t *testing.T) {
 	}
 	if err := g.CheckConfig(filepath.Join(t.TempDir(), "missing")); err != nil {
 		t.Errorf("a missing config: %v", err)
+	}
+}
+
+// Host git in a sandboxed workspace runs on "the git directories oriel set up": a repository in the workspace that
+// its manifest doesn't name is refused, never read as the workspace's own repo (whose status would show the plan
+// docs at its root as that repository's changes).
+func TestGuardRefusesARepositoryTheManifestDoesntName(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	root := t.TempDir()
+	if _, err := Create(root, ModeSandbox); err != nil {
+		t.Fatal(err)
+	}
+	if err := SaveManifest(root, Manifest{}); err != nil {
+		t.Fatal(err)
+	}
+	wt := filepath.Join(root, "repos", "billing")
+	for _, dir := range []string{root, wt} {
+		if out, err := exec.Command("git", "init", "-q", dir).CombinedOutput(); err != nil {
+			t.Fatalf("git init: %v\n%s", err, out)
+		}
+	}
+	if _, err := GitEnv(filepath.Join(wt, "internal")); err == nil || !strings.Contains(err.Error(), wt) {
+		t.Errorf("a repository the manifest doesn't name: %v", err)
+	}
+	env, err := GitEnv(root)
+	if err != nil || !slices.Contains(env, "GIT_WORK_TREE="+root) {
+		t.Errorf("the workspace's own repo: %v %v", env, err)
 	}
 }

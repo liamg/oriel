@@ -118,6 +118,7 @@ type UIView interface {
 	Now() time.Time              // the window's clock: what the frames are drawn at, a test's fixed time
 	Clock() clock.Clock          // the same clock, as a clock.Clock
 	Frames() int                 // how many frames have been built, to tell one frame from the next
+	InputShown() bool            // the frame on screen shows what the input so far did (ui.UI.InputShown)
 }
 
 // Pending is a key sequence waiting for more (services.Pending).

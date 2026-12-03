@@ -60,10 +60,12 @@ commits not pushed, an open pull request of its own (it stays open on its host),
 tasks and processes it's still running (they stop with it), a running sandbox.
 
 - **Archive**: the worktrees go; threads, transcript and test runs stay, searchable, and opening it again makes its
-  worktrees again on their branches. It's the choice to start on once anything was pushed or raised.
+  worktrees again on their branches. It's the choice to start on while a project has commits not pushed, which
+  deleting its branch would lose.
 - **Delete**: the worktrees, workspace and log go, with everything in them. The repos themselves stay. Its id isn't
-  given to another session: one started later with the same name is `name-2`. A direct session's directory isn't
-  Oriel's, so it can only be archived.
+  given to another session: one started later with the same name is `name-2`. It's the choice to start on otherwise,
+  however the dialog opened; `session.end_default` set to `archive` starts it on Archive instead. A direct session's
+  directory isn't Oriel's, so it can only be archived.
 - With uncommitted work, Archive becomes **Discard and archive**.
 - **Delete the local branches too** deletes each project's local branch; remote branches, a pull request's included, stay.
   It's ticked on Delete and clear on Archive, until you tick or clear it yourself; commits that would go with a branch
@@ -76,7 +78,7 @@ page once every pull request is merged.
 
 Closing a session's tab (its `✕`, **Close tab**, `session.close`) archives it. When nothing would be lost it does so
 without asking, and its notice offers **Undo**. When something would be (any of the list above but a sandbox), the
-dialog opens first, on Archive. A session that looks finished opens the dialog too, with **Delete the local branches
+dialog opens first, starting where End session… would. A session that looks finished opens the dialog too, with **Delete the local branches
 too** ticked: a review whose last review you sent approved the pull request, or a session whose pull requests are all
 merged with nothing uncommitted or unpushed in any of its projects. Closing a pull request review deletes it, its
 local branch too: there's nothing of it to keep (a kind of session says so with `deletes-on-end` in its `can`). It
