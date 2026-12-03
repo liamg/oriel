@@ -36,6 +36,7 @@ type mirrorMsg struct {
 	at        time.Time
 	trusted   bool // the agent may read its text
 	own       bool // the user's own: not given to the agent as theirs to answer
+	byYou     bool // written by the user, in any session
 	aside     bool // another's, for the agent to read but not to answer: in a review, see asides
 	reactions []core.Reaction
 }
@@ -164,11 +165,12 @@ func mergeMsgs(t *core.Thread, msgs []mirrorMsg) {
 		i := slices.IndexFunc(t.Comments, func(c core.Comment) bool { return is(c, m) })
 		if i < 0 {
 			t.Comments = append(t.Comments, core.Comment{ID: hostcore.NewID(6), Author: core.AuthorHost, Name: m.user, Body: m.body, Time: m.at.UTC(),
-				HostID: m.key, Redacted: !m.trusted, Delivered: m.own || m.aside, Mine: m.own, Reactions: m.reactions})
+				HostID: m.key, Redacted: !m.trusted, Delivered: m.own || m.aside, Mine: m.own, ByYou: m.byYou, Reactions: m.reactions})
 			continue
 		}
 		c := &t.Comments[i]
 		c.Mine = c.Mine || m.own
+		c.ByYou = c.ByYou || m.byYou
 		c.Reactions = m.reactions
 		if c.Author == core.AuthorHost && c.Body != m.body {
 			c.Body, c.Edited, c.Delivered = m.body, true, m.own || m.aside
@@ -210,7 +212,7 @@ func (x *Ships) MirrorReview(ctx context.Context, r hostapi.MirrorReviewReq) (er
 		}
 		review := reviewedPR(se) != ""
 		for _, c := range rt.Comments {
-			m.msgs = append(m.msgs, mirrorMsg{key: c.Key, user: c.User, body: c.Body, at: c.At, trusted: c.Trusted, own: review && c.Mine, reactions: c.Reactions})
+			m.msgs = append(m.msgs, mirrorMsg{key: c.Key, user: c.User, body: c.Body, at: c.At, trusted: c.Trusted, own: review && c.Mine, byYou: c.Mine, reactions: c.Reactions})
 		}
 		if review {
 			asides(m.msgs, r.Author, rt.Key == "")
@@ -255,6 +257,8 @@ func (x *Ships) DraftOf(r hostapi.ForwardReq) (_ core.Thread, _ string, err erro
 		return t, "", errors.New("this reply is already posted")
 	case !t.Comments[i].Draft:
 		return t, "", errors.New("only a draft reply can be forwarded")
+	case t.Superseded(r.Comment):
+		return t, "", errors.New("a reply has gone to the reviewer since this draft: nothing to forward")
 	}
 	body := strings.TrimSpace(t.Comments[i].Body)
 	if body == "" {

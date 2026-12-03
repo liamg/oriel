@@ -480,7 +480,7 @@ func inlineThreadCard(c *ui.Ctx, h plugin.Host, se core.SessionState, t core.Thr
 								name = kit.ProviderNameIn(c, cm.Name)
 							}
 							c.Text("n", name, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.UI, Size: 12, Weight: typeset.SemiBold}, Color: th.C(theme.Fg)})
-							commentWhen(c, cm, t.From(), widget.MonoFont(9.5, th.C(theme.FgGhost)))
+							commentWhen(c, t, cm, widget.MonoFont(9.5, th.C(theme.FgGhost)))
 							if cm.Redacted {
 								widget.Chip(c, "redacted", "hidden from the agent", th.C(theme.FgFaint), "git/github#trusted")
 							}
@@ -514,11 +514,14 @@ func inlineThreadCard(c *ui.Ctx, h plugin.Host, se core.SessionState, t core.Thr
 	})
 }
 
-// commentWhen is the small text after a comment's author: how long ago, where it came from, and whether it was sent.
-// originOf is where a thread's comments came from, as a comment says it: its code host's name, else its origin.
-func commentWhen(c *ui.Ctx, cm core.Comment, origin string, ts ui.TextStyle) {
+// commentWhen is the small text after a comment of thread t's author: how long ago, where it came from, and whether it
+// was sent; a draft a reply has superseded says so.
+func commentWhen(c *ui.Ctx, t core.Thread, cm core.Comment, ts ui.TextStyle) {
+	origin := t.From()
 	var parts []widget.AgoPart
 	switch {
+	case t.Superseded(cm.ID):
+		parts = append(parts, widget.AgoPart{Text: "draft · not sent · superseded"})
 	case cm.Draft:
 		parts = append(parts, widget.AgoPart{Text: "draft · not sent"})
 	case !cm.Time.IsZero():
