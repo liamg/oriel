@@ -8,7 +8,7 @@ name: warm
 # leaves the last cache in place.
 on:
   push:
-    branches: [main]
+    branches: [main, liam/ci-faster] # liam/ci-faster: to measure (to revert)
   workflow_dispatch:
 
 permissions:
