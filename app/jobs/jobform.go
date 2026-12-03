@@ -174,14 +174,18 @@ func (x *Jobs) submit(run bool) {
 			if x.form != f {
 				return
 			}
-			f.busy = false
 			if err != nil {
-				f.err = err.Error()
+				f.busy, f.err = false, err.Error()
 				return
 			}
-			x.closeForm()
-			x.selKey = jobKey(saved)
-			_ = kit.OpenHome(x.h, jobsSection)
+			x.loads.ReloadThen(func() { // the form stays, busy, until the page can show the job as saved
+				if x.form != f {
+					return
+				}
+				x.closeForm()
+				x.selKey = jobKey(saved)
+				_ = kit.OpenHome(x.h, jobsSection)
+			})
 		})
 		x.h.Redraw()
 	})

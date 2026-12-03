@@ -77,7 +77,8 @@ func (x *Catalog) fetch() {
 	})
 }
 
-// act runs a plugin's command off the loop, its button busy until it answers.
+// act runs a plugin's command off the loop, its button busy until it answers and the sync it asked for is applied:
+// the row shows what it did, never the button again first.
 func (x *Catalog) act(id, cmd, title string, a registry.Args) {
 	if x.page.running[id] != "" {
 		return
@@ -88,6 +89,12 @@ func (x *Catalog) act(id, cmd, title string, a registry.Args) {
 	x.page.running[id] = cmd
 	x.work.Go(func(ctx context.Context) {
 		err := x.h.Run(ctx, cmd, a)
+		if err == nil {
+			select {
+			case <-x.kickWait():
+			case <-ctx.Done():
+			}
+		}
 		x.h.Do(func() { delete(x.page.running, id) })
 		if err != nil {
 			x.h.Notify(noticeErr("plugins", title, err, false))

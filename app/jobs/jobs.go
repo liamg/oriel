@@ -72,6 +72,7 @@ type Jobs struct {
 	runSel    int    // the runs list's selection
 	confirm   string // what a Delete asks "Sure?" about: a job's key or a run's session
 	err       string
+	pending   map[string]string // job name → the command on it under way, until the jobs are read after it
 
 	form *jobForm // the New job and Edit dialog, while it's open
 
@@ -404,15 +405,32 @@ func (x *Jobs) deleteJob(ctx context.Context, a registry.Args) error {
 	return nil
 }
 
-// runInBackground is run off the loop, as a click asks: what went wrong shows on the page.
+// runInBackground is run off the loop, as a click asks: what went wrong shows on the page. A command on a job keeps
+// the job's pending until the jobs are read again after it, so its button stays busy until the page shows what it did.
 func (x *Jobs) runInBackground(id string, a registry.Args) {
+	job := ""
+	if strings.HasPrefix(id, "jobs.") {
+		job = a.String("name")
+		if x.pending == nil {
+			x.pending = map[string]string{}
+		}
+		x.pending[job] = id
+	}
 	plugin.Go(x.h, "jobs: "+id, func() {
 		err := x.h.Run(context.Background(), id, a)
 		x.h.Do(func() {
-			x.err = ""
-			if err != nil {
-				x.err = err.Error()
+			done := func() {
+				delete(x.pending, job)
+				x.err = ""
+				if err != nil {
+					x.err = err.Error()
+				}
 			}
+			if job == "" {
+				done()
+				return
+			}
+			x.loads.ReloadThen(done)
 		})
 		x.h.Redraw()
 	})

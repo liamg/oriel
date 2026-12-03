@@ -74,7 +74,9 @@ type reviewForm struct {
 	edit    string
 	asking  string // the item a rework is being asked for in the user's words
 	ask     string
-	focus   bool // the selected comment takes focus when next drawn: the tab's just come into view
+	sending string // the item whose rework ask is on its way to the agent, until its thread is the pick's
+	summing bool   // the summary's ask is on its way to the agent, until the draft names its thread
+	focus   bool   // the selected comment takes focus when next drawn: the tab's just come into view
 
 	verdict     string // Submit review's, as picked; what's kept calls for until another is
 	verdictFrom string // the verdict what's kept called for when verdict was set

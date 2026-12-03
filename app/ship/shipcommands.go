@@ -384,12 +384,8 @@ func (x *Ship) raise(ctx registry.Ctx, se core.SessionState, p string, a registr
 				return err
 			}
 		}
-		if err := x.raisePR(cx, se, s, req); err != nil {
-			return err
-		}
-		x.h.Do(func() { x.editPR(se.ID, p, false) })
-		return nil
-	})
+		return x.raisePR(cx, se, s, req)
+	}, func() { x.editPR(se.ID, p, false) })
 }
 
 // raiseAll raises each project with commits, one after another in merge order, so each PR links the ones before it.

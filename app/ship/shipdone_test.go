@@ -1,6 +1,7 @@
 package ship_test
 
 import (
+	"github.com/liamg/oriel/agent"
 	"strings"
 	"testing"
 
@@ -13,8 +14,16 @@ import (
 // its local branches ticked to go; ⌘↵ archives it and deletes them. While its PR is open, closing it warns that the PR
 // stays open.
 func TestClosingAShippedSessionOffersToEndIt(t *testing.T) {
-	s, _, hub, se, pr := raisedScene(t)
+	s, lw, hub, se, pr := raisedScene(t)
 	x := shipOf(s)
+	// The agent mid-turn, so the merge doesn't start the next PR by itself (TestMergedOnGitHubStartsTheNextPR) and the
+	// session stays on this one.
+	a := lw.Fake.WaitStarted(t)
+	a.Emit(agent.TurnStart{})
+	s.UntilState("the agent working", func(st core.State) bool {
+		sess, ok := st.Session(se.ID)
+		return ok && sess.Snapshot().Agent.Working
+	})
 	closeTab := func() {
 		t.Helper()
 		s.Until("its tab", func() bool { return s.FindRole(render.RoleTab, se.Name) != nil })

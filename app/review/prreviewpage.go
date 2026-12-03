@@ -438,11 +438,11 @@ func (x *PRReview) itemDetail(c *ui.Ctx, se core.SessionState, f *reviewForm, it
 				x.run("review.pr.rework", registry.Args{"id": string(se.ID), "item": it.id, "ask": f.ask})
 			}
 		}
-		if it.pick.Rework == "" {
+		if it.pick.Rework == "" && f.sending != it.id {
 			return
 		}
 		text, ok := reworded(se, it.pick)
-		if !ok {
+		if !ok || it.pick.Rework == "" {
 			widget.Busy(c, "rework", widget.LoadState{Phase: widget.Pending, Since: se.Created}, widget.BusyOpts{Label: "The agent is rewording it", Size: 10,
 				Clock: -1, Help: prReviewHelp})
 			return
