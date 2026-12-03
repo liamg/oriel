@@ -342,7 +342,7 @@ func (s *Settings) load(f *settingsFile) bool {
 // written applies src, just written to f by the page, without waiting for f's reading of it.
 func (s *Settings) written(f *settingsFile, src []byte) {
 	f.mu.Lock()
-	f.wrote = time.Now()
+	f.wrote = s.h.Clock().Now() // the clock its manager stamps readings by
 	f.mu.Unlock()
 	s.loadSrc(f, src)
 }

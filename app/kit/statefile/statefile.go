@@ -181,7 +181,7 @@ func (f *StateFile) subscribe(gen int) {
 		f.mu.Unlock()
 		return
 	}
-	f.since = time.Now()
+	f.since = f.h.Clock().Now() // the clock the manager stamps its readings by
 	f.sub = watch.SubscribeFunc(f.m, watch.File(f.path), watch.Need{Background: watch.Keep}, f.o.Name, func() {
 		f.h.Do(func() { f.reading(gen) })
 	})
