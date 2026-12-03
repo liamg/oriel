@@ -661,13 +661,17 @@ func (x *Ship) previous(c *ui.Ctx, se core.SessionState, project string) {
 	c.Box("sp", ui.Style{H: ui.Px(6)}, nil)
 }
 
+// ticket is the session's ticket; a click opens it in a tab of its own.
 func (x *Ship) ticket(c *ui.Ctx, se core.SessionState) {
 	if se.Ticket == "" {
 		return
 	}
-	th := c.Theme()
-	prui.SectionCap(c, "TICKET")
-	c.Text("t", se.Ticket, widget.MonoFont(11.5, th.C(tShipLink)))
+	c.Column("ticket", ui.Style{W: ui.Flex(1), Gap: 8, Role: ui.RoleGroup, Label: "The session's ticket"}, func(c *ui.Ctx) {
+		prui.SectionCap(c, "TICKET")
+		if widget.Link(c, "t", se.Ticket, "git/ship#page") {
+			x.run("ticket.open", registry.Args{"ticket": se.Ticket})
+		}
+	})
 }
 
 // --- the dock: Pull request (01h) and Git ---

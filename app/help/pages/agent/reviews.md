@@ -93,7 +93,9 @@ A click on a step goes to it, and `⌘⏎` takes the review a step on from what'
 from the diff to **Submit review…**, and from there it posts (the strip's last button is the same step).
 
 The session opens on its **Brief**, the review tab: the PR's title and who wants it merged, its description in its
-author's words, and the ticket it names. **The agent's verdict** (approve, request changes or comment, and why) has a
+author's words, and under **Ticket** the tickets it names (in its branch's name, title or description) that one of
+your trackers finds: a word that only looks like a key (GPT-4) and that no tracker has isn't a ticket and isn't
+listed. A ticket's key opens it in a tab of its own (`ticket.open`), and **Open in Linear** (or its tracker's name) in the browser. **The agent's verdict** (approve, request changes or comment, and why) has a
 page of its own on the tab (`review.verdict.open`), with **Reply…** to answer it in the request's thread. Its side has
 the PR's checks, state, reviewers and activity. Its
 header has a badge of where the PR stands: **Merged** (purple) or **Closed** (red) over anything a reviewer said, then

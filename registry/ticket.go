@@ -109,6 +109,36 @@ func TrackerFor(r Contributions, key string) (TicketTracker, bool) {
 	return TicketTracker{}, false
 }
 
+// ticketWord is a word that may be a ticket's key: ENG-2198, or eng-2198 in a branch's name.
+var ticketWord = regexp.MustCompile(`(?i)\b[a-z][a-z0-9]{1,9}-[0-9]{1,6}\b`)
+
+// TicketKeysIn are the words in text that may be tickets' keys, upper-cased, each once, in order. They are only
+// candidates (GPT-4 reads like one): a key is a ticket once FindTicket finds it.
+func TicketKeysIn(text string) []string {
+	var out []string
+	for _, w := range ticketWord.FindAllString(text, -1) {
+		if w = strings.ToUpper(w); !slices.Contains(out, w) {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// FindTicket asks each tracker that takes key for its ticket, in order, and gives the first found; ok is false when
+// none takes it or none answers with it, whether it said not found or failed.
+func FindTicket(ctx context.Context, r Contributions, key string) (Ticket, bool) {
+	for _, t := range TicketTrackers(r) {
+		if t.Lookup == nil || !t.Takes(key) {
+			continue
+		}
+		if tk, err := LookupTicket(ctx, t, key); err == nil && (tk.Key != "" || tk.Title != "") {
+			tk.Key = cmp.Or(tk.Key, key)
+			return tk, true
+		}
+	}
+	return Ticket{}, false
+}
+
 // LookupTicket asks t for key's ticket, its Tracker filled in.
 func LookupTicket(ctx context.Context, t TicketTracker, key string) (Ticket, error) {
 	var tk Ticket

@@ -20,7 +20,7 @@ host a plugin brings (GitHub is built in; GitLab and Azure DevOps are bundled), 
 **Ship page ⇉** on the Pull requests tool (`ship.open`) opens it. One column per project, its steps numbered down the left: a step that's done is ticked and folded to a line, the next
 one to do is open. The chip by a project's name says where it stands: needs you (uncommitted work or conflicts), CI
 running, CI failing, ready, merged. At the right: what has to happen before it ships, the order the PRs merge in, and
-the ticket. `ship.refresh` reads every project again, fetching and asking GitHub.
+the session's ticket, whose key opens it in a tab of its own (`ticket.open`). `ship.refresh` reads every project again, fetching and asking GitHub.
 
 More columns than fit scroll sideways. A project with nothing to ship (nothing uncommitted, no commits on its
 branch, no pull request) gets no column: the line over the columns names them, and **Show** brings their columns
