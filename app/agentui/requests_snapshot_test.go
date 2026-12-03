@@ -45,6 +45,7 @@ func TestRequestsSnapshot(t *testing.T) {
 // goes over the window.
 func TestAQuestionInItsThreadSnapshot(t *testing.T) {
 	s := requestsScene(t)
+	s.HoldClock() // its ages stay as drawn while slow work settles
 	focus := s.Store().State().Focus
 	if err := s.Store().Apply(core.AskOpened{Session: focus, Ask: core.Ask{ID: "q1", Kind: core.AskQuestion, Thread: "7d45e1a0",
 		Questions: []core.Question{{Question: "Should the negative cases round away from zero, or half to even like the positive ones?",
@@ -55,7 +56,6 @@ func TestAQuestionInItsThreadSnapshot(t *testing.T) {
 	s.Run("request.open", registry.Args{"thread": "7d45e1a0"})
 	s.Frame()
 	s.Until("the question in the thread", func() bool { return strings.Contains(s.Text(), "Away from zero") })
-	s.Run("needs.dismiss", nil) // its prompt put off: it waits in its thread, and the bar under the strip
 	s.Lint("a question in its thread")
 	s.Golden("question-in-requests")
 	if n := strings.Count(s.FullText(), "Away from zero"); n != 1 {

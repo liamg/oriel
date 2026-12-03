@@ -216,7 +216,9 @@ L.navigator.section{ name = "saves", icon = "◆", title = "Saves", view = "save
   as the Explorer's scope switch sits on Repos. A tool's view that's `uireg.Headed` is drawn bare too, its controls on
   the tool's heading beside ‹, as Pull requests has **Ship page ⇉** there. A Go view docked in the drawer says how it looks shrunk to the
   drawer's strip (`uireg.Shrinkable`: its icon and count, or a line of its own, as the agent console's ticker); one
-  that's `uireg.Wide` takes the main area's whole width, its companion folding behind it, as Ship does.
+  that's `uireg.Wide` takes the main area's whole width, its companion folding behind it, as Ship does. One that's
+  `uireg.Showing` names the subjects it shows, which `kit.OnScreen` asks after: a request's tab names its thread, so
+  a question asked there isn't prompted over it.
 
 Other places to add things: `oriel.home.section` (a section of Home, for what no session owns), `oriel.start.add`
 (Home › Now), `oriel.menu.add` (right-click), `oriel.editor.action` (the editor's breadcrumb), `oriel.picker.source`

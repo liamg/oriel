@@ -43,8 +43,8 @@ func (x *Console) askItems() []uireg.NeedsItem {
 			// What holds the agent until you answer it (its own gate, the gateway's call, a connection the egress proxy
 			// holds, its question, its terminal's dialog) comes up as a prompt; a key touch or a lost login comes at the top
 			// of the window, where it's seen.
-			// A question in the console in front is answered where it shows.
-			card.Prompt = asksYou(a.Kind) && !(a.Kind == core.AskQuestion && console && se.ID == st.Focus)
+			// A question in the console in front, or in its thread on screen, is answered where it shows.
+			card.Prompt = asksYou(a.Kind) && !(a.Kind == core.AskQuestion && x.showsQuestion(console, st.Focus, se.ID, a))
 			card.Banner = a.Kind == core.AskKey || a.Kind == core.AskLogin
 			card.TakesKeys = a.Kind == core.AskKey
 			if a.Thread != "" { // asked in a thread, it's answered there
@@ -56,6 +56,11 @@ func (x *Console) askItems() []uireg.NeedsItem {
 		}
 	}
 	return out
+}
+
+// showsQuestion says question a of session id is on screen already: in the console in front, or in its thread.
+func (x *Console) showsQuestion(console bool, front, id core.SessionID, a core.Ask) bool {
+	return console && id == front || a.Thread != "" && kit.OnScreen(x.h, kit.ThreadSubject(id, a.Thread))
 }
 
 // asksYou says asks of kind k come up as prompts in the middle of the window: those that hold the agent until you

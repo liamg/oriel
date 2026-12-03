@@ -54,6 +54,23 @@ func questionsPrompted(t *testing.T, r *apptest.Window, qs ...string) {
 	}
 }
 
+// questionsInThread waits for the queue to count the agent's questions qs, asked in the thread on screen, and checks
+// none comes up over it: they're answered where they show.
+func questionsInThread(t *testing.T, r *apptest.Window, qs ...string) {
+	t.Helper()
+	count := fmt.Sprintf("%d need you", len(qs))
+	if len(qs) == 1 {
+		count = "1 needs you"
+	}
+	r.WaitAccess("the queue counting the questions", func(r *apptest.Window) bool { return r.Access(count) != nil })
+	r.Idle()
+	for _, q := range qs {
+		if r.Access("Fake asks: "+q) != nil {
+			t.Errorf("%q comes up over the thread that shows it", q)
+		}
+	}
+}
+
 // outsideItsThread says text q is drawn outside a thread: Requests' conversation, or a thread's card between the lines.
 func outsideItsThread(r *apptest.Window, q string) bool {
 	var find func(n *render.AccessNode, in bool) bool
@@ -119,7 +136,7 @@ func TestAQuestionIsAnsweredInItsThread(t *testing.T) {
 	if asks := asked(r, 1); asks[0].Thread != th.ID {
 		t.Errorf("the question is in thread %q, want %q", asks[0].Thread, th.ID)
 	}
-	questionsPrompted(t, r, "Which rounding?")
+	questionsInThread(t, r, "Which rounding?")
 
 	r.Run("needs.open", nil)
 	r.WaitText("Fake asks: Which rounding?")
@@ -140,6 +157,27 @@ func TestAQuestionIsAnsweredInItsThread(t *testing.T) {
 	if text := f.Text(); strings.Contains(text, "Which rounding? → ") {
 		t.Errorf("the answer repeats the question:\n%s", text)
 	}
+}
+
+// A question asked in the thread open in Requests is answered there: it doesn't also come up over it. Once you leave
+// the thread, it does.
+func TestAQuestionInTheThreadOnScreenIsntPrompted(t *testing.T) {
+	r, a, _ := apptest.AgentWindow(t)
+	r.Run("request.comment", registry.Args{"body": "Round half to even?"})
+	a.WaitSent(t)
+	th := threadWith(t, r, "Round half to even?")
+	r.Run("request.open", registry.Args{"thread": string(th.ID)})
+	r.WaitAccess("the thread in Requests", func(r *apptest.Window) bool { return r.Access("Conversation") != nil })
+	askIn(t.Context(), a, th.ID, "Which rounding?", "banker's", "away from zero")
+	asked(r, 1)
+	r.WaitAccess("the question in its thread", func(r *apptest.Window) bool { return inThread(r, "Conversation", "banker's") })
+	r.Idle()
+	if r.Access("Fake asks: Which rounding?") != nil {
+		t.Fatal("the question comes up over the thread that shows it")
+	}
+
+	r.Run("request.new", nil)
+	r.WaitAccess("the question's prompt, its thread left", func(r *apptest.Window) bool { return r.Access("Fake asks: Which rounding?") != nil })
 }
 
 // cardGone waits for the question card offering option to leave within: the question, answered, reads on as comments.
@@ -188,11 +226,12 @@ func TestAQuestionStaysInItsResolvedThread(t *testing.T) {
 		t, _ := se.Snapshot().Thread(th.ID)
 		return t.Status == core.ThreadResolved
 	})
-	questionsPrompted(t, r, "Which way should it go?")
+	questionsInThread(t, r, "Which way should it go?")
 
 	if err := r.Do(func() error { return r.Host.Run(context.Background(), "editor.open", registry.Args{"path": path}) }); err != nil {
 		t.Fatal(err)
 	}
+	questionsPrompted(t, r, "Which way should it go?") // its thread left, it comes up
 	r.WaitFrame("the question in its resolved thread between the lines", func(s string) bool {
 		return apptest.HasAll(s, "floor := scaled.Floor()", "Floor goes the wrong way.", "Which way should it go?", "down")
 	})
@@ -231,10 +270,11 @@ func TestAnInlineAnswerOutlastsTheFileChanging(t *testing.T) {
 	th := threadWith(t, r, "Floor goes the wrong way.")
 	got := askIn(context.Background(), a, th.ID, "Which way should it go?", "up", "down")
 	asked(r, 1)
-	questionsPrompted(t, r, "Which way should it go?")
+	questionsInThread(t, r, "Which way should it go?")
 	if err := r.Do(func() error { return r.Host.Run(context.Background(), "editor.open", registry.Args{"path": path}) }); err != nil {
 		t.Fatal(err)
 	}
+	questionsPrompted(t, r, "Which way should it go?") // its thread left, it comes up
 	pickInThread(t, r, "Thread Floor goes the wrong way.", "Your own answer")
 	r.WaitFocused("Your own answer")
 	r.TypeText("half to even")
@@ -271,8 +311,9 @@ func TestAnAnswerInTheChangesOutlastsTheFileChanging(t *testing.T) {
 	th := threadWith(t, r, "Floor goes the wrong way.")
 	got := askIn(context.Background(), a, th.ID, "Which way should it go?", "up", "down")
 	asked(r, 1)
-	questionsPrompted(t, r, "Which way should it go?")
+	questionsInThread(t, r, "Which way should it go?")
 	r.Run("editor.open", registry.Args{"path": path})
+	questionsPrompted(t, r, "Which way should it go?") // its thread left, it comes up
 	var field *render.AccessNode
 	r.WaitAccess("the answer field in the Changes", func(r *apptest.Window) bool {
 		field = accessUnder(r.Win.Access(), "Changes", "Your own answer")
@@ -339,7 +380,7 @@ func TestSeveralQuestionsWaitInAThread(t *testing.T) {
 	asked(r, 1)
 	second := askIn(context.Background(), a, th.ID, "Which currency first?", "JPY", "EUR")
 	asks := asked(r, 2)
-	questionsPrompted(t, r, "Which rounding?", "Which currency first?")
+	questionsInThread(t, r, "Which rounding?", "Which currency first?")
 	r.Run("request.open", registry.Args{"thread": string(th.ID)})
 	for _, opt := range []string{"banker's", "away from zero", "JPY", "EUR"} {
 		r.WaitAccess(opt+" in the thread", func(r *apptest.Window) bool { return inThread(r, "Conversation", opt) })
@@ -372,7 +413,7 @@ func TestAWithdrawnQuestionLeavesItsThread(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	got := askIn(ctx, a, th.ID, "Which rounding?", "banker's", "away from zero")
 	asked(r, 1)
-	questionsPrompted(t, r, "Which rounding?")
+	questionsInThread(t, r, "Which rounding?")
 	r.Run("request.open", registry.Args{"thread": string(th.ID)})
 	r.WaitAccess("the question in the thread", func(r *apptest.Window) bool { return inThread(r, "Conversation", "away from zero") })
 	cancel()
@@ -400,11 +441,12 @@ func TestAQuestionWithNoThreadLandsInTheActiveThread(t *testing.T) {
 	if asks := asked(r, 1); asks[0].Thread != th.ID {
 		t.Errorf("the question is in thread %q, want the active %q", asks[0].Thread, th.ID)
 	}
-	questionsPrompted(t, r, "Use math.Round?")
+	questionsInThread(t, r, "Use math.Round?")
 
 	if err := r.Do(func() error { return r.Host.Run(context.Background(), "editor.open", registry.Args{"path": path}) }); err != nil {
 		t.Fatal(err)
 	}
+	questionsPrompted(t, r, "Use math.Round?") // its thread left, it comes up
 	r.WaitFrame("the question in the thread between the lines", func(s string) bool {
 		return apptest.HasAll(s, "floor := scaled.Floor()", "Floor goes the wrong way.", "Use math.Round?", "Keep Floor")
 	})
@@ -423,7 +465,7 @@ func TestAQuestionsOptionsAnswerByKeyboard(t *testing.T) {
 	th := threadWith(t, r, "Round half to even?")
 	got := askIn(context.Background(), a, th.ID, "Which rounding?", "banker's", "away from zero")
 	asked(r, 1)
-	questionsPrompted(t, r, "Which rounding?")
+	questionsInThread(t, r, "Which rounding?")
 	r.Run("request.open", registry.Args{"thread": string(th.ID)})
 	pickInThread(t, r, "Conversation", "Your own answer")
 	r.WaitFocused("Your own answer")
@@ -499,7 +541,7 @@ func TestAQuestionShowsInItsThreadInTheDiff(t *testing.T) {
 	got := askIn(context.Background(), a, th.ID, "Toward zero or away?", "toward zero", "away")
 	asked(r, 1)
 	r.Run("request.resolve", registry.Args{"thread": string(th.ID)})
-	questionsPrompted(t, r, "Toward zero or away?")
+	questionsInThread(t, r, "Toward zero or away?")
 	if err := r.Do(func() error {
 		return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir, "file": "round.go"})
 	}); err != nil {
@@ -533,7 +575,7 @@ func TestAnAnsweredQuestionStaysInItsThread(t *testing.T) {
 	th := threadWith(t, r, "Round half to even?")
 	got := askIn(context.Background(), a, th.ID, "Which rounding?", "banker's", "away from zero")
 	asked(r, 1)
-	questionsPrompted(t, r, "Which rounding?")
+	questionsInThread(t, r, "Which rounding?")
 	r.Run("request.open", registry.Args{"thread": string(th.ID)})
 	pickInThread(t, r, "Conversation", "away from zero")
 	apptest.Recv(t, "the ask tool's answer", got)

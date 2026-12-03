@@ -46,6 +46,17 @@ func (v requestView) Title(string) string {
 	return "New request"
 }
 func (v requestView) EdgeToEdge() {}
+
+func (v requestView) Showing(string) []string {
+	se, ok := v.x.front()
+	if !ok {
+		return nil
+	}
+	if t, ok := v.x.selection(se, v.x.state(se.ID)); ok {
+		return []string{kit.ThreadSubject(se.ID, t.ID)}
+	}
+	return nil
+}
 func (v requestView) Build(vc uireg.ViewCtx) ui.Node {
 	return &ui.Func{Key: "request", Fn: func(c *ui.Ctx) { v.x.requestView(c, vc) }}
 }

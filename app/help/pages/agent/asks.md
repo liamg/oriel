@@ -87,7 +87,7 @@ The agent asks something with options: click one to answer. Where it takes sever
 
 A question holds the agent until you answer it, so it comes up as a [prompt](shell/needs#prompts) in the middle of
 the window, its options numbered (`1`, `2`… pick one) over a field for an answer of your own, unless the agent console
-in front shows it already. Put off, it waits in the [bar under the strip](shell/needs#waiting) until it's answered.
+in front, or its thread open in Requests, shows it already: then it comes up once you leave. Put off, it waits in the [bar under the strip](shell/needs#waiting) until it's answered.
 It's asked in a thread, and waits there too: at the foot of the thread's card,
 between the editor's or the diff's lines and in Requests, as well as in the agent console. The agent says which thread
 with `mcp__oriel__ask`; a question tool of its own that names none (Claude's) asks in the thread it's on (the one it's
