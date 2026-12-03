@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/luaconfig"
@@ -18,6 +19,8 @@ reads, seen = 0, nil
 oriel.source{ name = "demo.count", poll = 0.05, read = function(args) reads = reads + 1; return { n = reads, who = args.who } end }
 sub = oriel.subscribe("demo.count", { session = "app", who = "ada", max_age = 0.05, on_change = function(v) seen = v end })
 `)
+	s.Until("the first reading", func() bool { return luaconfig.Show(s.Lua(`seen ~= nil`)[0]) == "true" })
+	s.Advance(50 * time.Millisecond) // its next poll, on the scene's clock
 	s.Until("two readings", func() bool { return luaconfig.Show(s.Lua(`seen and seen.n >= 2`)[0]) == "true" })
 	if got := luaconfig.Show(s.Lua(`sub:get().who`)[0]); got != `"ada"` {
 		t.Errorf("the reading's args: %s", got)
