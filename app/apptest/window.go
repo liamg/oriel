@@ -388,27 +388,37 @@ func (w *Window) clicksOn(what string, find func(headless.Frame) (render.Point, 
 	for deadline := time.Now().Add(Timeout); ; {
 		Settled(w, what, find)
 		sent := false
-		if err := w.Do(func() error {
-			fs := w.Win.Frames()
-			if p, ok := find(fs[len(fs)-1]); ok {
-				w.Win.Send(render.PointerEvent{Kind: render.PointerMove, Pos: p})
-				for range n {
-					w.Win.Send(render.PointerEvent{Kind: render.PointerPress, Pos: p, Buttons: button, Mods: mods})
-					w.Win.Send(render.PointerEvent{Kind: render.PointerRelease, Pos: p, Buttons: button, Mods: mods})
-				}
-				sent = true
-			}
-			return nil
-		}); err != nil {
+		if err := w.Do(func() error { sent = w.aim(find, button, n, mods); return nil }); err != nil {
 			w.T.Fatal(err)
 		}
 		if sent {
 			return
 		}
 		if time.Now().After(deadline) {
-			w.T.Fatalf("%s: gone from screen whenever it was aimed at%s", what, rig.Stuck())
+			w.T.Fatalf("%s: gone from screen, or the screen not yet showing what input did, whenever it was aimed at%s", what, rig.Stuck())
 		}
 	}
+}
+
+// aim clicks what find finds in the frame on screen, n times, and says whether it did; it runs on the loop, which
+// takes the click before it builds another frame. A frame that read input is drawn as it was before the input took
+// effect (a popover a click chose from, still over the window), and goes at once: it isn't aimed at, as a person
+// can't see it in time to, but the next is.
+func (w *Window) aim(find func(headless.Frame) (render.Point, bool), button render.Buttons, n int, mods render.Mods) bool {
+	if u := w.Host.UI(); u != nil && !u.InputShown() {
+		return false
+	}
+	fs := w.Win.Frames()
+	p, ok := find(fs[len(fs)-1])
+	if !ok {
+		return false
+	}
+	w.Win.Send(render.PointerEvent{Kind: render.PointerMove, Pos: p})
+	for range n {
+		w.Win.Send(render.PointerEvent{Kind: render.PointerPress, Pos: p, Buttons: button, Mods: mods})
+		w.Win.Send(render.PointerEvent{Kind: render.PointerRelease, Pos: p, Buttons: button, Mods: mods})
+	}
+	return true
 }
 
 // enabledAt is find, but not while what's at its point is disabled: a greyed-out control isn't clicked, it's waited
