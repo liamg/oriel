@@ -519,6 +519,21 @@ func Settled[T comparable](w *Window, what string, find func(headless.Frame) (T,
 // first: what shows on hover goes when the thing under the pointer slides away, as a list still settling moves it.
 func (w *Window) Hover(text, until string) {
 	w.T.Helper()
+	w.hoverUntil(text, fmt.Sprintf("%q", until), func() bool {
+		fs := w.Win.Frames()
+		return len(fs) > 0 && strings.Contains(fs[len(fs)-1].Text(), until)
+	})
+}
+
+// HoverAccess moves the pointer onto the first run of text, following it as it moves, until the control named label
+// is on screen: what shows under the pointer, as a comment's actions do.
+func (w *Window) HoverAccess(text, label string) {
+	w.T.Helper()
+	w.hoverUntil(text, fmt.Sprintf("the control %q", label), func() bool { return w.Access(label) != nil })
+}
+
+func (w *Window) hoverUntil(text, what string, shown func() bool) {
+	w.T.Helper()
 	deadline := time.Now().Add(Timeout)
 	var at render.Point
 	for {
@@ -526,11 +541,11 @@ func (w *Window) Hover(text, until string) {
 			at = p
 			w.Win.Send(render.PointerEvent{Kind: render.PointerMove, Pos: at})
 		}
-		if fs := w.Win.Frames(); len(fs) > 0 && strings.Contains(fs[len(fs)-1].Text(), until) {
+		if shown() {
 			return
 		}
 		if time.Now().After(deadline) {
-			w.T.Fatalf("hovering %q never showed %q%s", text, until, rig.Stuck())
+			w.T.Fatalf("hovering %q never showed %s%s", text, what, rig.Stuck())
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
@@ -566,6 +581,24 @@ func (w *Window) Access(label string) *render.AccessNode {
 	var find func(n *render.AccessNode)
 	find = func(n *render.AccessNode) {
 		if found == nil && n.Name == label {
+			found = n
+		}
+		for _, k := range n.Children {
+			find(k)
+		}
+	}
+	if tr := w.Win.Access(); tr != nil {
+		find(tr)
+	}
+	return found
+}
+
+// Focused is the node of the accessibility tree on screen that holds keyboard focus, or nil.
+func (w *Window) Focused() *render.AccessNode {
+	var found *render.AccessNode
+	var find func(n *render.AccessNode)
+	find = func(n *render.AccessNode) {
+		if n.Focused {
 			found = n
 		}
 		for _, k := range n.Children {
@@ -687,10 +720,15 @@ func ConsoleWindow(t *testing.T) (*Window, *agenttest.FakeSession, *rig.Host) {
 // WaitAccess polls ok, for up to Timeout, while the window draws: what the accessibility tree says, say.
 func (w *Window) WaitAccess(what string, ok func(w *Window) bool) {
 	w.T.Helper()
+	w.waitAccess(func() string { return what }, ok)
+}
+
+func (w *Window) waitAccess(what func() string, ok func(w *Window) bool) {
+	w.T.Helper()
 	deadline := time.Now().Add(Timeout)
 	for !ok(w) {
 		if time.Now().After(deadline) {
-			w.T.Fatalf("never: %s%s", what, rig.Stuck())
+			w.T.Fatalf("never: %s%s", what(), rig.Stuck())
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
@@ -700,9 +738,15 @@ func (w *Window) WaitAccess(what string, ok func(w *Window) bool) {
 // just moved focus to only once it has.
 func (w *Window) WaitFocused(label string) {
 	w.T.Helper()
-	w.WaitAccess(label+" focused", func(w *Window) bool {
-		n := w.Access(label)
-		return n != nil && n.Focused
+	var holder string
+	w.waitAccess(func() string { return fmt.Sprintf("%s focused (focus is on %s)", label, holder) }, func(w *Window) bool {
+		n := w.Focused()
+		if n == nil {
+			holder = "nothing"
+			return false
+		}
+		holder = fmt.Sprintf("%q", n.Name)
+		return n.Name == label
 	})
 }
 
@@ -748,6 +792,12 @@ func ReviewWindow(t *testing.T) (*Window, *agenttest.FakeSession, *agenttest.Fak
 	}); err != nil {
 		t.Fatal(err)
 	}
+	// The diff as wide as the main area, room for its second opinion's column beside it once one's asked for.
+	if err := r.Do(func() error {
+		return r.Host.Options().Set("layout.companion", registry.LayerUser, registry.At{}, "tabs")
+	}); err != nil {
+		t.Fatal(err)
+	}
 	se, _ := r.Store.Session(r.Session)
 	p, _ := se.Snapshot().Primary()
 	dir := p.Dir
@@ -764,8 +814,8 @@ func ReviewWindow(t *testing.T) (*Window, *agenttest.FakeSession, *agenttest.Fak
 	if err := r.Do(func() error { return r.Host.Run(context.Background(), "diff.open", registry.Args{"root": dir}) }); err != nil {
 		t.Fatal(err)
 	}
-	r.WaitFrame("the diff with the second opinion's column", func(s string) bool {
-		return HasAll(s, "func roundHalfEven", "SECOND OPINION", "No second opinion yet.", "REVIEWER", "Codex", "Get a second opinion", "Prompt…")
+	r.WaitFrame("the diff, a second opinion to ask for in its header", func(s string) bool {
+		return HasAll(s, "func roundHalfEven", "Get a second opinion") && !strings.Contains(s, "SECOND OPINION")
 	})
 	return r, a, codex, lw
 }

@@ -377,7 +377,7 @@ func (g Agent) Pack(spec script.Table, where string) error {
 //oriel:api name=session cap=session.control
 type Session struct{ a *APIs }
 
-//oriel:api doc="A kind of session, shadowing a built-in of the same name: { name, title, desc, about, from (prompt, pr, name or dir), pack, worktrees (now, start-work, pr, none or init), needs_repo, launcher, order, prompt_file, agent_gate (the agent's own gate: ask, light, auto or bypass; ask by default), opens = { { command, args } }, can = { capabilities: add-projects, ships, owns-changes, next-pr, delete, owns-branch, comments-in-diff, restarts-agent, deletes-on-end }, gates = { ship gate names }, label = fn(session), chips = fn(session), prepare = fn(spec) }. label returns how a session of it reads; chips a list of texts or { text, help } for its card; prepare returns the fields of the spec to change before it starts (name, title, prompt, context, branch, base)."
+//oriel:api doc="A kind of session, shadowing a built-in of the same name: { name, title, desc, about, from (prompt, pr, name or dir), pack, worktrees (now, start-work, pr, none or init), needs_repo, launcher, order, prompt_file, agent_gate (the agent's own gate: ask, light, auto or bypass; ask by default), tone (the theme token its badge is drawn in: violet), layout = { main, companion, drawer = { { command, args } }, drawer_open } (how its sessions lay out the first time they're in front: what lands in the main area, the companion beside it and the drawer along the bottom, shrunk to its ticker unless drawer_open; a view.open there is placed in its part), can = { capabilities: add-projects, ships, owns-changes, next-pr, delete, owns-branch, comments-in-diff, restarts-agent, deletes-on-end }, gates = { ship gate names }, label = fn(session), chips = fn(session), actions = fn(session), steps = fn(session), prepare = fn(spec) }. label returns how a session of it reads; chips a list of texts or { text, help, link, command, args } for its card (oriel.session.chips); actions a list of { label, command, args, primary, off, note, note_tone } for its strip, the primary one drawn big at the right and off saying why it can't run now; steps its lifecycle in its strip, a list of { label, count, state (done, current or ahead), command, args, off }; prepare returns the fields of the spec to change before it starts (name, title, prompt, context, branch, base)."
 func (s Session) Kind(spec script.Table, where string) error {
 	name := str(spec, "name")
 	if name == "" {
@@ -391,7 +391,7 @@ func (s Session) Kind(spec script.Table, where string) error {
 	return nil
 }
 
-//oriel:api doc="Chips for every session, after its kind's, wherever a session is described: fn(session) returns a list of texts or { text, help, link }. Takes its spec too: { name, run = fn }." optional=fn
+//oriel:api doc="Chips for every session, after its kind's, wherever a session is described: fn(session) returns a list of texts or { text, help, link, command, args }. A click on a chip in the session's strip runs its command with args, else opens its link; the command must be one the plugin could run itself with oriel.run. Takes its spec too: { name, run = fn }." optional=fn
 func (s Session) Chips(spec any, fn *script.Fn, where string) error {
 	name, fn, err := specOr(spec, fn, "name")
 	if err != nil {
@@ -403,7 +403,7 @@ func (s Session) Chips(spec any, fn *script.Fn, where string) error {
 		if err != nil || len(out) == 0 {
 			return nil
 		}
-		return chipsOf(out[0])
+		return s.a.chipsOf(out[0])
 	}}))
 	return nil
 }
@@ -476,7 +476,7 @@ func (s Session) id(id string) core.SessionID {
 //oriel:api name=hud cap=ui
 type HUD struct{ a *APIs }
 
-//oriel:api doc="An indicator in a slot: title-bar.right, status-line.left, status-line.right, hud (a panel of the HUD), or hud.today. build is fn() returning oriel.ui nodes, or the nodes. opts { slot, order, every = '30s' or seconds, on = { event names }, title, note, span, help }. It's built again every `every`, on each event named in `on`, and by oriel.hud.set or oriel.hud.refresh." optional=opts
+//oriel:api doc="An indicator in a slot: title-bar.right, status-line.left, status-line.right, hud (a panel of the HUD), or hud.today. build is fn() returning oriel.ui nodes, or the nodes. opts { slot, order, every = '30s' or seconds, on = { event names }, title, note, span, help, shown = fn() returning whether it's drawn now (a panel with nothing to show leaves its slot) }. It's built again every `every`, on each event named in `on`, and by oriel.hud.set or oriel.hud.refresh." optional=opts
 func (h HUD) Indicator(spec any, build any, opts script.Table, where string) error {
 	name, build, opts, err := indicatorSpec(spec, build, opts)
 	if err != nil {
@@ -513,6 +513,12 @@ func (h HUD) Indicator(spec any, build any, opts script.Table, where string) err
 	}
 	if note := str(opts, "note"); note != "" {
 		ind.Note = func() string { return note }
+	}
+	if shown, ok := opts["shown"].(*script.Fn); ok {
+		ind.Shown = func() bool {
+			out, err := h.a.VM.Call(shown)
+			return err == nil && len(out) > 0 && out[0] == true
+		}
 	}
 	h.a.own(h.a.Host.Contribute(ind))
 	return nil

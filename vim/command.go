@@ -27,6 +27,9 @@ func (e *Engine) command(v *view, c cmd) {
 		e.windowCmd(k, c.count)
 		return
 	}
+	if changesText(c.key) && e.refuseChange() {
+		return
+	}
 	switch c.key {
 	case "x", "<Del>":
 		if v.lineLen(e.cur.Line) == 0 {

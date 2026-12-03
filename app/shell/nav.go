@@ -111,11 +111,11 @@ func (x *navPlugin) move(ctx context.Context, dir int) error {
 	}
 	var then []kit.Call
 	if to.place != "" && to.place != from.place {
-		p, _ := uireg.PlaceByName(x.h, to.place)
-		then = []kit.Call{{Command: p.Command, Args: p.Args}}
+		p, args, _ := uireg.PlaceByName(x.h, to.place)
+		then = []kit.Call{{Command: p.Command, Args: args}}
 	}
 	if to.place == "" && from.place != "" {
-		if p, ok := uireg.PlaceByName(x.h, from.place); ok && p.Close != nil {
+		if p, _, ok := uireg.PlaceByName(x.h, from.place); ok && p.Close != nil {
 			registry.IgnorePanic(func() { p.Close() })
 		}
 	}
@@ -146,7 +146,7 @@ func (x *navPlugin) reachable(s navStop) bool {
 		}
 	}
 	if s.place != "" {
-		if _, ok := uireg.PlaceByName(x.h, s.place); !ok {
+		if _, _, ok := uireg.PlaceByName(x.h, s.place); !ok {
 			return false
 		}
 	}

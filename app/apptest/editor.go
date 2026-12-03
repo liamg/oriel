@@ -87,8 +87,8 @@ func EditorScene(t *testing.T) *Scene {
 	dir := t.TempDir()
 	rig.WriteFiles(t, dir, map[string]string{"internal/pricing/round.go": rig.RoundGo()})
 	s := New(t, Options{WorkDir: dir, Size: render.Point{X: float32(EditorColumn().Dx()), Y: float32(EditorColumn().Dy())}})
-	s.Registry().View(kit.TitleBarView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return ui.ColumnNode() })) // the column starts under it
-	s.Registry().View(kit.RailView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return ui.ColumnNode() }))     // and right of the rail
+	s.Registry().View(kit.TitleBarView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return ui.ColumnNode() }))  // the column starts under it
+	s.Registry().View(kit.NavigatorView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return ui.ColumnNode() })) // and right of the navigator
 	s.Run("editor.open", registry.Args{"path": "internal/pricing/round.go"})
 	s.Frame()
 	s.Frame()

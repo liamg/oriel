@@ -621,11 +621,11 @@ rect 180,108 1240x720 fill #0b1620 radius 10
 clip 180,108 1240x720 r 10
   text "PICK" @194,130.42 #7c7566 JetBrains Mono 9.5
   clip 230.56,118.73 1074.6199x16.54 r 0
-    text "PAGES" @203.93007,130.42 #7c7566 JetBrains Mono 9.5
-    text "COMMANDS ␣:" @261.63007,130.42 #7c7566 JetBrains Mono 9.5
-    text "FILES ␣␣" @362.17004,130.42 #7c7566 JetBrains Mono 9.5
-    text "GREP ␣/" @441.29004,130.42 #7c7566 JetBrains Mono 9.5
-    text "BUFFERS ␣," @513.27,130.42 #7c7566 JetBrains Mono 9.5
+    text "HOME" @211.06996,130.42 #7c7566 JetBrains Mono 9.5
+    text "COMMANDS ␣:" @261.62994,130.42 #7c7566 JetBrains Mono 9.5
+    text "FILES ␣␣" @362.16995,130.42 #7c7566 JetBrains Mono 9.5
+    text "GREP ␣/" @441.28995,130.42 #7c7566 JetBrains Mono 9.5
+    text "BUFFERS ␣," @513.26996,130.42 #7c7566 JetBrains Mono 9.5
     text "THREADS ␣r" @606.67,130.42 #7c7566 JetBrains Mono 9.5
     text "SYMBOLS ␣S" @700.07,130.42 #7c7566 JetBrains Mono 9.5
     text "SYMBOLS HERE ␣s" @793.47003,130.42 #7c7566 JetBrains Mono 9.5

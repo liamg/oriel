@@ -19,7 +19,7 @@ func luaKind(a *APIs, name string, spec script.Table) (registry.Kind, error) {
 	k := registry.Kind{KindSpec: core.KindSpec{Kind: core.Kind(name), Title: cmp.Or(str(spec, "title"), name), Desc: str(spec, "desc"),
 		About: str(spec, "about"), From: core.From(str(spec, "from")), Pack: cmp.Or(str(spec, "pack"), name),
 		Worktrees:  core.Worktrees(cmp.Or(str(spec, "worktrees"), string(core.WorktreesNow))),
-		PromptFile: str(spec, "prompt_file"), AgentGate: str(spec, "agent_gate"), Order: 100}, GateNames: plugin.Strings(spec["gates"])}
+		PromptFile: str(spec, "prompt_file"), AgentGate: str(spec, "agent_gate"), Order: 100, Tone: str(spec, "tone")}, GateNames: plugin.Strings(spec["gates"])}
 	k.NeedsRepo, _ = spec["needs_repo"].(bool)
 	k.Launcher, _ = spec["launcher"].(bool)
 	if o, ok := spec["order"].(float64); ok {
@@ -28,12 +28,19 @@ func luaKind(a *APIs, name string, spec script.Table) (registry.Kind, error) {
 	for _, c := range plugin.Strings(spec["can"]) {
 		k.Caps = append(k.Caps, core.Capability(c))
 	}
-	if opens, ok := spec["opens"].([]any); ok {
-		for _, o := range opens {
-			if t, ok := o.(script.Table); ok && str(t, "command") != "" {
-				k.Opens = append(k.Opens, core.KindCall{Command: str(t, "command"), Args: tableOf(t["args"])})
+	if l, ok := spec["layout"].(script.Table); ok {
+		calls := func(v any) []core.KindCall {
+			var out []core.KindCall
+			list, _ := v.([]any)
+			for _, o := range list {
+				if t, ok := o.(script.Table); ok && str(t, "command") != "" {
+					out = append(out, core.KindCall{Command: str(t, "command"), Args: tableOf(t["args"])})
+				}
 			}
+			return out
 		}
+		k.Layout = core.KindLayout{Main: calls(l["main"]), Companion: calls(l["companion"]), Drawer: calls(l["drawer"])}
+		k.Layout.DrawerOpen, _ = l["drawer_open"].(bool)
 	}
 	if fn, ok := spec["label"].(*script.Fn); ok {
 		k.LabelFunc = func(se core.SessionState) string {
@@ -53,7 +60,27 @@ func luaKind(a *APIs, name string, spec script.Table) (registry.Kind, error) {
 			if err != nil || len(out) == 0 {
 				return nil
 			}
-			return chipsOf(out[0])
+			return a.chipsOf(out[0])
+		}
+	}
+	if fn, ok := spec["actions"].(*script.Fn); ok {
+		k.ActionsFunc = func(se core.SessionState) []registry.SessionAction {
+			out, err := a.VM.Call(fn, sessionTable(se))
+			a.Host.Report(registry.KindView, "session.kind."+name, err)
+			if err != nil || len(out) == 0 {
+				return nil
+			}
+			return actionsOf(out[0])
+		}
+	}
+	if fn, ok := spec["steps"].(*script.Fn); ok {
+		k.StepsFunc = func(se core.SessionState) []registry.Step {
+			out, err := a.VM.Call(fn, sessionTable(se))
+			a.Host.Report(registry.KindView, "session.kind."+name, err)
+			if err != nil || len(out) == 0 {
+				return nil
+			}
+			return stepsOf(out[0])
 		}
 	}
 	if fn, ok := spec["prepare"].(*script.Fn); ok {
@@ -76,8 +103,9 @@ func luaKind(a *APIs, name string, spec script.Table) (registry.Kind, error) {
 	return k, nil
 }
 
-// chipsOf are a Lua list of texts or { text, help, link } as chips.
-func chipsOf(v any) []registry.Chip {
+// chipsOf are a Lua list of texts or { text, help, link, command, args } as chips; a command the plugin couldn't run
+// itself is left off its chip.
+func (a *APIs) chipsOf(v any) []registry.Chip {
 	list, _ := v.([]any)
 	var chips []registry.Chip
 	for _, c := range list {
@@ -85,10 +113,51 @@ func chipsOf(v any) []registry.Chip {
 		case string:
 			chips = append(chips, registry.Chip{Text: c})
 		case script.Table:
-			chips = append(chips, registry.Chip{Text: str(c, "text"), Help: str(c, "help"), Link: str(c, "link")})
+			ch := registry.Chip{Text: str(c, "text"), Help: str(c, "help"), Link: str(c, "link")}
+			if id, args := str(c, "command"), tableOf(c["args"]); id != "" && a.bindable(id, args) == nil {
+				ch.Command, ch.Args = id, args
+			}
+			chips = append(chips, ch)
 		}
 	}
 	return chips
+}
+
+// actionsOf are a Lua list of { label, command, args, primary, off, note, note_tone } as strip actions.
+func actionsOf(v any) []registry.SessionAction {
+	list, _ := v.([]any)
+	var out []registry.SessionAction
+	for _, it := range list {
+		t, ok := it.(script.Table)
+		if !ok || str(t, "label") == "" {
+			continue
+		}
+		act := registry.SessionAction{Label: str(t, "label"), Command: str(t, "command"), Args: tableOf(t["args"]), Off: str(t, "off"),
+			Note: str(t, "note"), NoteTone: str(t, "note_tone"), Help: str(t, "help")}
+		act.Primary, _ = t["primary"].(bool)
+		out = append(out, act)
+	}
+	return out
+}
+
+// stepsOf are a Lua list of { label, count, state, command, args, off } as lifecycle steps; state is done, current or
+// ahead (the default).
+func stepsOf(v any) []registry.Step {
+	list, _ := v.([]any)
+	var out []registry.Step
+	for _, it := range list {
+		t, ok := it.(script.Table)
+		if !ok || str(t, "label") == "" {
+			continue
+		}
+		st := registry.StepState(str(t, "state"))
+		if st != registry.StepDone && st != registry.StepCurrent {
+			st = registry.StepAhead
+		}
+		out = append(out, registry.Step{Label: str(t, "label"), Count: str(t, "count"), State: st, Command: str(t, "command"), Args: tableOf(t["args"]),
+			Off: str(t, "off"), Help: str(t, "help")})
+	}
+	return out
 }
 
 // sessionTable is a session as Lua reads it: its fields, and its kind's own data under data.

@@ -6,7 +6,9 @@ related: [shell/help]
 
 # Theme editor
 
-`:Theme` opens the editor: every token on the left, a preview in the middle, and the one you picked on the right.
+`:Theme` opens the editor, a window over whatever is in front, so what it changes shows on the real thing as you go:
+every token on the left, a preview in the middle, and the one you picked on the right. Drag it by its title bar;
+`✕` or `esc` closes it.
 Edits are overrides: each writes the smallest change into your theme file, and the window repaints. To switch
 themes, `:Themes` (`␣T`) previews each as you move through them.
 

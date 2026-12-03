@@ -4,8 +4,12 @@ rect 0,0 1200x800 fill #060606
 rect 0,0 250x800 fill #0c0c0b
 clip 0,0 250x800 r 0
   rect 0,0 250x30 fill #0c0c0b
+  rect 0,0 196x30 fill #0c0c0b
   text "EXPLORER" @14,17.6 #7c7566 JetBrains Mono 10
-  text "✕" @230.70312,17.96 #7c7566 JetBrains Mono 11
+  text "✕" @176.70312,17.96 #7c7566 JetBrains Mono 11
+  text "«" @207.10156,19.355999 #7c7566 JetBrains Mono 12.1
+  rect 233,10 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 0,30 250x1 fill #24221d
   clip 0,31 250x769 r 0
     text "explorer" @0,42.625 #ece6d8 Inter 12
@@ -31,8 +35,12 @@ rect 0,0 1200x800 fill #060606
 rect 0,0 250x800 fill #0c0c0b
 clip 0,0 250x800 r 0
   rect 0,0 250x30 fill #0c0c0b
+  rect 0,0 196x30 fill #0c0c0b
   text "EXPLORER" @14,17.6 #7c7566 JetBrains Mono 10
-  text "✕" @230.70312,17.96 #7c7566 JetBrains Mono 11
+  text "✕" @176.70312,17.96 #7c7566 JetBrains Mono 11
+  text "«" @207.10156,19.355999 #7c7566 JetBrains Mono 12.1
+  rect 233,10 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 0,30 250x1 fill #24221d
   clip 0,31 250x769 r 0
     text "explorer" @0,42.625 #ece6d8 Inter 12
@@ -58,8 +66,12 @@ rect 0,0 1200x800 fill #060606
 rect 0,0 250x800 fill #0c0c0b
 clip 0,0 250x800 r 0
   rect 0,0 250x30 fill #0c0c0b
+  rect 0,0 196x30 fill #0c0c0b
   text "EXPLORER" @14,17.6 #7c7566 JetBrains Mono 10
-  text "✕" @230.70312,17.96 #7c7566 JetBrains Mono 11
+  text "✕" @176.70312,17.96 #7c7566 JetBrains Mono 11
+  text "«" @207.10156,19.355999 #7c7566 JetBrains Mono 12.1
+  rect 233,10 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 0,30 250x1 fill #24221d
   clip 0,31 250x769 r 0
     text "explorer" @0,42.625 #ece6d8 Inter 12
@@ -85,8 +97,12 @@ rect 0,0 1200x800 fill #060606
 rect 0,0 250x800 fill #0c0c0b
 clip 0,0 250x800 r 0
   rect 0,0 250x30 fill #0c0c0b
+  rect 0,0 196x30 fill #0c0c0b
   text "EXPLORER" @14,17.6 #7c7566 JetBrains Mono 10
-  text "✕" @230.70312,17.96 #7c7566 JetBrains Mono 11
+  text "✕" @176.70312,17.96 #7c7566 JetBrains Mono 11
+  text "«" @207.10156,19.355999 #7c7566 JetBrains Mono 12.1
+  rect 233,10 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 0,30 250x1 fill #24221d
   clip 0,31 250x769 r 0
     text "explorer" @0,42.625 #ece6d8 Inter 12
@@ -109,12 +125,16 @@ pop
 rect 250,600 950x200 fill #0c0c0b
 clip 250,600 950x200 r 0
   rect 250,600 950x30 fill #0c0c0b
-  clip 250,600 950x30 r 0
+  rect 250,600 896x30 fill #0c0c0b
+  clip 250,600 896x30 r 0
     text "problems" @264,618.36523 #7c7566 Inter 12
     rect 350.15625,600 105.0625x30 fill #121210
     text "terminal#1" @364.15625,618.36523 #ece6d8 Inter 12
     text "✕" @435.92188,617.95996 #7c7566 JetBrains Mono 11
   pop
+  text "⌄" @1157.1016,619.35596 #7c7566 JetBrains Mono 12.1
+  rect 1183,610 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 250,630 950x1 fill #24221d
   clip 250,631 950x169 r 0
     text "terminal#1" @250,642.625 #ece6d8 Inter 12
@@ -126,8 +146,12 @@ rect 0,0 1200x800 fill #060606
 rect 0,0 250x800 fill #0c0c0b
 clip 0,0 250x800 r 0
   rect 0,0 250x30 fill #0c0c0b
+  rect 0,0 196x30 fill #0c0c0b
   text "EXPLORER" @14,17.6 #7c7566 JetBrains Mono 10
-  text "✕" @230.70312,17.96 #7c7566 JetBrains Mono 11
+  text "✕" @176.70312,17.96 #7c7566 JetBrains Mono 11
+  text "«" @207.10156,19.355999 #7c7566 JetBrains Mono 12.1
+  rect 233,10 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 0,30 250x1 fill #24221d
   clip 0,31 250x769 r 0
     text "explorer" @0,42.625 #ece6d8 Inter 12
@@ -150,12 +174,16 @@ pop
 rect 250,600 950x200 fill #0c0c0b
 clip 250,600 950x200 r 0
   rect 250,600 950x30 fill #0c0c0b
-  clip 250,600 950x30 r 0
+  rect 250,600 896x30 fill #0c0c0b
+  clip 250,600 896x30 r 0
     text "problems" @264,618.36523 #7c7566 Inter 12
     rect 350.15625,600 105.0625x30 fill #121210
     text "terminal#1" @364.15625,618.36523 #ece6d8 Inter 12
     text "✕" @435.92188,617.95996 #7c7566 JetBrains Mono 11
   pop
+  text "⌄" @1157.1016,619.35596 #7c7566 JetBrains Mono 12.1
+  rect 1183,610 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 250,630 950x1 fill #24221d
   clip 250,631 950x169 r 0
     text "terminal#1" @250,642.625 #ece6d8 Inter 12
@@ -167,8 +195,12 @@ rect 0,0 1200x800 fill #060606
 rect 0,0 250x800 fill #0c0c0b
 clip 0,0 250x800 r 0
   rect 0,0 250x30 fill #0c0c0b
+  rect 0,0 196x30 fill #0c0c0b
   text "EXPLORER" @14,17.6 #7c7566 JetBrains Mono 10
-  text "✕" @230.70312,17.96 #7c7566 JetBrains Mono 11
+  text "✕" @176.70312,17.96 #7c7566 JetBrains Mono 11
+  text "«" @207.10156,19.355999 #7c7566 JetBrains Mono 12.1
+  rect 233,10 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 0,30 250x1 fill #24221d
   clip 0,31 250x769 r 0
     text "explorer" @0,42.625 #ece6d8 Inter 12
@@ -191,12 +223,16 @@ pop
 rect 250,600 950x200 fill #0c0c0b
 clip 250,600 950x200 r 0
   rect 250,600 950x30 fill #0c0c0b
-  clip 250,600 950x30 r 0
+  rect 250,600 896x30 fill #0c0c0b
+  clip 250,600 896x30 r 0
     text "problems" @264,618.36523 #7c7566 Inter 12
     rect 350.15625,600 105.0625x30 fill #121210
     text "terminal#1" @364.15625,618.36523 #ece6d8 Inter 12
     text "✕" @435.92188,617.95996 #7c7566 JetBrains Mono 11
   pop
+  text "⌄" @1157.1016,619.35596 #7c7566 JetBrains Mono 12.1
+  rect 1183,610 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 250,630 950x1 fill #24221d
   clip 250,631 950x169 r 0
     text "terminal#1" @250,642.625 #ece6d8 Inter 12

@@ -1,18 +1,18 @@
 ---
 id: agent/repos
-covers: [repos.open, repos.new, repos.add, repos.clone, repos.remove, repos.scan, repos.fetch, repos.housekeep, repos.tag, app.overlay.repos, app.overlay.repos.new]
+covers: [repos.open, repos.new, repos.add, repos.clone, repos.remove, repos.scan, repos.fetch, repos.housekeep, repos.tag, app.overlay.repos.new]
 related: [agent/launcher, agent/jobs, agent/stats]
 ---
 
 # Repos
 
 Your checkouts, registered once, in `~/.oriel/repos.json`. Sessions make worktrees of them and never write to the
-checkouts themselves; the Repos page does, when you press a button and confirm.
+checkouts themselves; Repos does, when you press a button and confirm.
 
-## The Repos page {#page}
+## The Repos section {#page}
 
-`:Repos`, or **Repos** in the sidebar or on the start view: the repos on the left, the selected one on the right.
-**+ Add repo** (`a`) adds one, **Scan for repos** looks for more, `esc` or **Close** closes it.
+A section of [Home](shell/home): `:Repos`, or **Repos** in Home's column. The repos on the left, the selected one on
+the right. **+ Add repo** (`a`) adds one, **Scan for repos** looks for more; `esc` goes back to the session behind Home.
 
 ## The list {#list}
 
@@ -49,7 +49,7 @@ again**.
 
 ## Add repo {#add}
 
-From the Repos page, the launcher's **+ Add repo**, the sidebar's `+` ("Add a new repo…"), or `repos.new`. **Existing directory** takes a checkout or a worktree of one (it adds the checkout), and says what it
+From Home's Repos, the launcher's **+ Add repo**, the sidebar's `+` ("Add a new repo…"), or `repos.new`. **Existing directory** takes a checkout or a worktree of one (it adds the checkout), and says what it
 found as you type. **Clone from URL** shows where the clone goes before it starts: a parent folder (where most of
 your repos are, else `repos.dir`), the folder name (from the URL) and **Clones into**. It clones with this machine's
 git credentials; `esc` stops it and takes away what it made. Added from the launcher, the repo comes back ticked.

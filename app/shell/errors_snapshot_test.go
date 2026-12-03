@@ -243,6 +243,31 @@ func TestTimedToastCloses(t *testing.T) {
 	s.Until("the toast gone", func() bool { return !s.Has("Saved the thing") })
 }
 
+// A notice that asks you something is a toast until it's answered, past any toast's time, and waits in the queue
+// meanwhile; answering it on its toast takes it from both. One that confirms is the queue's dialog, not a toast.
+func TestAQuestionToastsUntilItsAnswered(t *testing.T) {
+	s := apptest.New(t, apptest.Options{})
+	ask := "a.txt changed on disk, and has unsaved changes here."
+	s.Host().Notify(core.Notice{ID: "editor.changed-on-disk.a.txt", Severity: core.SevQuestion, Source: "editor", Title: "Changed on disk",
+		Text: ask, Actions: []core.Action{{Title: "Reload", Command: "about.toggle"}}})
+	s.Until("the question's toast", func() bool { return s.Has(ask) })
+	s.Advance(time.Minute)
+	s.Frame()
+	if !s.Has(ask, "1 needs you") {
+		t.Fatalf("a minute on, the question isn't both a toast and in the queue:\n%s", s.Text())
+	}
+	s.Click(apptest.Centre(s.Within("Notifications", "Reload").Bounds), 0)
+	s.Until("the question answered", func() bool { return !s.Has(ask) && s.Has("nothing needs you") })
+
+	confirm := "Discard the changes to 2 files?"
+	s.Host().Notify(core.Notice{ID: "git.discard", Severity: core.SevQuestion, Confirm: true, Source: "git", Title: "Discard changes?", Text: confirm,
+		Actions: []core.Action{{Title: "Discard", Command: "about.toggle"}}})
+	s.Until("the confirm's dialog", func() bool { return s.Has(confirm) })
+	if toasts := s.Find("Notifications"); toasts != nil && strings.Contains(toasts.Dump(), confirm) {
+		t.Errorf("a question that confirms is a toast as well as a dialog:\n%s", toasts.Dump())
+	}
+}
+
 // pickLogScope clicks the log's scope tab at index i (shell.LogScopeOriel…).
 func pickLogScope(s *apptest.Scene, i int) {
 	s.T.Helper()

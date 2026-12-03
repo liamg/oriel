@@ -15,23 +15,116 @@ import (
 	"github.com/liamg/oriel/ui/widget"
 )
 
-// gitPanel is a project's Git panel (01h): its branch and what to do with it, what's uncommitted with the commit
-// box, and what's left to push. It reads the session's projects as the Ship page does.
+// gitPanel is the Git tool: a project's branch and what to do with it, what's uncommitted with the commit box, and
+// what's left to push. A session of several projects has a section for each, open while it has something to do or is
+// the one asked for; the others fold to their heading.
 func (x *Ship) gitPanel(c *ui.Ctx, project string) {
 	se, p, ok := x.here(project)
+	if ok && len(se.Projects) > 1 {
+		x.gitRepos(c, se, p)
+		return
+	}
 	c.Column("git", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Pad: ui.PadXY(12, 10), Gap: 6, ScrollY: true}, func(c *ui.Ctx) {
 		if !ok {
 			prui.EmptyNote(c, "Git is a session's project's: open a directory or a session.")
 			return
 		}
-		widget.Async(c, "load", x.loadState(c, se.ID, p), widget.AsyncOpts{Label: "Reading " + p, Retry: func() { x.refresh(se.ID, true) },
-			Help: "git/ship#git"}, func(c *ui.Ctx) {
-			c.Column("body", ui.Style{W: ui.Flex(1), Gap: 6}, func(c *ui.Ctx) { x.gitPanelBody(c, se, p) })
-		})
+		x.gitRepo(c, se, p)
 	})
 }
 
-// gitPanelBody is the Git panel once the project's been read.
+// gitRepos is the Git tool's sections, a project each, its heading saying its branch and what's to push and pull.
+func (x *Ship) gitRepos(c *ui.Ctx, se core.SessionState, asked string) {
+	x.askGit(se.ID, asked)
+	reads, _ := x.sessionShips(se)
+	sections := make([]widget.OutlineSection, len(reads))
+	for i, s := range reads {
+		open := x.gitOpen(se.ID, s, asked)
+		sections[i] = widget.OutlineSection{Key: s.Project, Title: s.Project, Count: len(s.Files), Open: open,
+			Control: func(c *ui.Ctx) { gitHeading(c, s, open) },
+			Body: func(c *ui.Ctx) {
+				c.Column("repo", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 12, R: 12, T: 2, B: 12}, Gap: 6}, func(c *ui.Ctx) { x.gitRepo(c, se, s.Project) })
+			}}
+	}
+	c.Column("git", ui.Style{W: ui.Flex(1), H: ui.Flex(1), ScrollY: true}, func(c *ui.Ctx) {
+		if r := widget.Outline(c, "repos", sections, widget.OutlineOpts{Label: "Repos", Help: "git/ship#git"}); r.Toggled >= 0 {
+			if x.gitShut == nil {
+				x.gitShut = map[string]bool{}
+			}
+			x.gitShut[formKey(se.ID, reads[r.Toggled].Project)] = sections[r.Toggled].Open
+		}
+	})
+}
+
+// askGit notes the project the Git tool was asked for: one asked for anew opens, however it was left.
+func (x *Ship) askGit(id core.SessionID, project string) {
+	if x.gitAsked[id] == project {
+		return
+	}
+	if x.gitAsked == nil {
+		x.gitAsked = map[core.SessionID]string{}
+	}
+	x.gitAsked[id] = project
+	delete(x.gitShut, formKey(id, project))
+}
+
+// gitOpen says a project's section of the Git tool is open: as it was left by hand, else while it has something to
+// do or a step running or failed, or is the one asked for.
+func (x *Ship) gitOpen(id core.SessionID, s shipRead, asked string) bool {
+	key := formKey(id, s.Project)
+	if shut, ok := x.gitShut[key]; ok {
+		return !shut
+	}
+	return s.Project == asked || gitToDo(s) || x.doing(id, s.Project) != "" || x.failed(id, s.Project) != "" || x.renaming[key] != nil
+}
+
+// gitToDo says a project has something to do in Git: changes to commit, commits to push, a base to catch up with, or
+// a branch to get back on.
+func gitToDo(s shipRead) bool {
+	return !s.ReadOnly && (len(s.Files) > 0 || len(s.Unpushed) > 0 || s.Behind > 0 || len(s.Conflicts) > 0 || s.Off != nil || s.GitError != "")
+}
+
+// gitHeading is what a project's heading in the Git tool says: its branch while it's folded, then how many commits
+// are to push (↑) and to pull from its base (↓).
+func gitHeading(c *ui.Ctx, s shipRead, open bool) {
+	var parts []string
+	switch {
+	case s.ReadOnly:
+		parts = []string{"read-only"}
+	case s.GitRead.IsZero() && s.GitError == "":
+		parts = []string{"…"}
+	case !open:
+		parts = []string{cmp.Or(s.Branch, "detached")}
+	}
+	if n := len(s.Unpushed); n > 0 {
+		parts = append(parts, fmt.Sprintf("↑%d", n))
+	}
+	if s.Behind > 0 {
+		parts = append(parts, fmt.Sprintf("↓%d", s.Behind))
+	}
+	c.Text("state", strings.Join(parts, " "), widget.MonoFont(10.5, c.Theme().C(theme.FgFaint)))
+}
+
+// gitCount is the Git tool's figure: how many of the session's projects have changes to commit.
+func (x *Ship) gitCount(id core.SessionID) (int, string) {
+	n := 0
+	for _, s := range x.report(id).ships {
+		if !s.ReadOnly && len(s.Files) > 0 {
+			n++
+		}
+	}
+	return n, ""
+}
+
+// gitRepo is a project in the Git tool, once it's been read.
+func (x *Ship) gitRepo(c *ui.Ctx, se core.SessionState, p string) {
+	widget.Async(c, "load", x.loadState(c, se.ID, p), widget.AsyncOpts{Label: "Reading " + p, Retry: func() { x.refresh(se.ID, true) },
+		Help: "git/ship#git"}, func(c *ui.Ctx) {
+		c.Column("body", ui.Style{W: ui.Flex(1), Gap: 6}, func(c *ui.Ctx) { x.gitPanelBody(c, se, p) })
+	})
+}
+
+// gitPanelBody is a project in the Git tool once it's been read.
 func (x *Ship) gitPanelBody(c *ui.Ctx, se core.SessionState, p string) {
 	th := c.Theme()
 	s, _ := x.ship(se.ID, p)
@@ -117,10 +210,11 @@ func (x *Ship) gitBranch(c *ui.Ctx, se core.SessionState, s shipRead) {
 			x.run("ship.refresh", nil)
 		}
 	})
+	raise, raisable := x.raiseStep(se, s)
 	c.Row("steps", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 		why := cantPushWhy(s)
 		if widget.Button(c, "push", pushLabel(s), x.stepOpts(se.ID, s.Project, "Pushing", widget.ButtonOpts{Help: "git/ship#push",
-			Disabled: why != "", Why: why, Primary: len(s.Unpushed) > 0 && s.Behind == 0})) {
+			Disabled: why != "", Why: why, Primary: len(s.Unpushed) > 0 && s.Behind == 0 && !raisable})) {
 			x.run("ship.push", registry.Args{"project": s.Project})
 		}
 		if x.renaming[key] == nil && widget.Button(c, "rename", "Rename…", x.stepOpts(se.ID, s.Project, "Renaming", widget.ButtonOpts{Help: "git/ship#branch",
@@ -130,6 +224,14 @@ func (x *Ship) gitBranch(c *ui.Ctx, se core.SessionState, s shipRead) {
 		c.Row("gap", ui.Style{W: ui.Flex(1)}, nil)
 		x.gitMore(c, se, s)
 	})
+	if raisable {
+		c.Row("raise", ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) {
+			if widget.Button(c, "raise", raise.Label, x.stepOpts(se.ID, s.Project, nextPRStep, widget.ButtonOpts{Primary: len(s.Files) == 0,
+				Help: "git/ship#raise"})) {
+				x.run(raise.Command, raise.Args)
+			}
+		})
+	}
 	if x.doing(se.ID, s.Project) == mergeStep {
 		widget.Busy(c, "merging", widget.LoadState{Phase: widget.Pending}, widget.BusyOpts{Label: "Merging into " + s.Default, Help: "git/ship#merge-default"})
 	}

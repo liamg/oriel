@@ -53,9 +53,18 @@ type endAsk struct {
 	how          int // into endHows
 	picked       bool
 	deleteBranch bool
+	branchSet    bool // the branches box ticked or cleared by hand
 	focus        bool
 	closing      bool   // its tab was closed: with nothing to lose and not done, it's archived without asking
 	done         string // why it looks finished, when closing its tab opened the dialog
+}
+
+// branches says the local branches go too: as ticked by hand, else on a delete or for a session that looks done.
+func (a *endAsk) branches() bool {
+	if a.branchSet {
+		return a.deleteBranch
+	}
+	return a.deleteBranch || a.how == 1
 }
 
 func (x *End) Manifest() plugin.Manifest { return plugin.Manifest{ID: "session-end"} }
@@ -246,7 +255,7 @@ func (x *End) confirm(ctx registry.Ctx) error {
 		ships = s.For(se)
 	}
 	x.ask = nil
-	return x.end(ctx, hostapi.EndReq{Session: a.id, Delete: a.how == 1, Discard: a.how == 0 && prui.Uncommitted(ships) > 0, DeleteBranch: a.deleteBranch})
+	return x.end(ctx, hostapi.EndReq{Session: a.id, Delete: a.how == 1, Discard: a.how == 0 && prui.Uncommitted(ships) > 0, DeleteBranch: a.branches()})
 }
 
 // end closes the session's tab, then ends it off the loop; an archive offers Undo while its branches stay.
@@ -296,7 +305,7 @@ func (x *End) view(c *ui.Ctx) {
 	se := s.Snapshot()
 	ships, st := x.preview(c, se)
 	deletes := registry.Can(x.h, se.Kind, core.DeletesOnEnd) && registry.Can(x.h, se.Kind, core.Delete)
-	if a.closing && (a.done == "" || deletes) && st.Phase == widget.Ready && !slices.ContainsFunc(x.lossesOf(se, ships, a.deleteBranch), loss.matters) {
+	if a.closing && (a.done == "" || deletes) && st.Phase == widget.Ready && !slices.ContainsFunc(x.lossesOf(se, ships, a.branches()), loss.matters) {
 		x.ask = nil
 		x.h.Do(func() {
 			if err := x.end(context.Background(), hostapi.EndReq{Session: a.id, Delete: deletes, DeleteBranch: deletes}); err != nil {
@@ -384,9 +393,9 @@ func (x *End) body(c *ui.Ctx, a *endAsk, se core.SessionState, ships []services.
 		}}, func(c *ui.Ctx) {
 		c.Column("losses", ui.Style{W: ui.Flex(1), Gap: 6}, func(c *ui.Ctx) { x.losses(c, a, se, ships, width) })
 	})
-	if registry.Can(x.h, se.Kind, core.OwnsBranch) && widget.Check(c, "branch", widget.CheckStateOf(a.deleteBranch), widget.CheckOpts{Text: "Delete the local branches too (remote branches stay)", Help: kit.EndHelp,
+	if registry.Can(x.h, se.Kind, core.OwnsBranch) && widget.Check(c, "branch", widget.CheckStateOf(a.branches()), widget.CheckOpts{Text: "Delete the local branches too (remote branches stay)", Help: kit.EndHelp,
 		Tooltip: "Each project's local branch; the remote's stays"}) {
-		a.deleteBranch = !a.deleteBranch
+		a.deleteBranch, a.branchSet = !a.branches(), true
 	}
 }
 
@@ -471,7 +480,7 @@ func (x *End) losses(c *ui.Ctx, a *endAsk, se core.SessionState, ships []service
 			widget.Wrap(c, "t", text, width-24, widget.UIFont(12.5, th.C(theme.FgMuted)))
 		})
 	}
-	ls := x.lossesOf(se, ships, a.deleteBranch)
+	ls := x.lossesOf(se, ships, a.branches())
 	for _, l := range ls {
 		glyph, tone := "·", th.C(theme.FgFaint)
 		if l.alarm {

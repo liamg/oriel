@@ -25,6 +25,10 @@ editor completes and type-checks it from `script/types/oriel.d.lua`.
 
 {{api "oriel.diagnostics"}}
 
+## oriel.home
+
+{{api "oriel.home"}}
+
 ## oriel.http
 
 {{api "oriel.http"}}
@@ -53,9 +57,13 @@ editor completes and type-checks it from `script/types/oriel.d.lua`.
 
 {{api "oriel.overview"}}
 
-## oriel.rail
+## oriel.navigator
 
-{{api "oriel.rail"}}
+{{api "oriel.navigator"}}
+
+## oriel.repo
+
+{{api "oriel.repo"}}
 
 ## oriel.regex
 

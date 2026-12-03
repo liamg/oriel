@@ -97,9 +97,10 @@ func Uncommitted(ships []services.ProjectShip) int {
 
 // The views.
 const (
-	ShipView        = "ship"         // the session's page: every project side by side
-	PullRequestView = "pull-request" // a project's compact checklist, in the dock
-	GitView         = "git"          // a project's branch, changes and commit box, in the dock
+	ShipView        = "ship"          // the session's page: every project side by side
+	PullRequestView = "pull-request"  // a project's compact checklist, in the dock
+	GitView         = "git"           // every project's branch, changes and commit box, in the navigator
+	PRsView         = "pull-requests" // the session's pull requests by project, in the navigator
 )
 
 // PrSeen is the PrSeen hook's event: a session's pull request, the first time the app reads it, whoever raised it

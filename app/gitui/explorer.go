@@ -21,7 +21,7 @@ import (
 	"github.com/liamg/oriel/gitx"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
-	"github.com/liamg/oriel/registry/uireg"
+	"github.com/liamg/oriel/registry/services"
 	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/render/typeset"
 	"github.com/liamg/oriel/theme"
@@ -45,6 +45,8 @@ type Explorer struct {
 	changedOnly bool
 	hidden      bool   // All shows dot files that haven't changed
 	selected    string // the selected row's id: a repo path, a directory "dir/", or a section
+	reveal      string // a file to select in All once it's drawn, by its absolute path
+	bare        bool   // drawn in the navigator: a file it opens goes beside what's in front
 	hunks       explorerHunks
 	work        *gitTree // the work tree of the project last drawn
 	index       *explorerIndex
@@ -65,6 +67,7 @@ type explorerRowsKey struct {
 	th                             *theme.Resolved
 	root                           string
 	changedOnly, hidden, statusCol bool
+	bare                           bool      // drawn in the navigator: All's files without the root its repo's node is
 	layout                         string    // Changed's
 	hunks                          hunksMark // the hunks Uncommitted shows
 }
@@ -198,6 +201,7 @@ func (e *Explorer) Activate(_ context.Context, h plugin.Host) error {
 			Desc: "Explorer: " + s}))
 	}
 	e.Add(h.Keymap(registry.Keymap{Mode: "global", Keys: "<M-c>", Command: "explorer.changed_only.toggle", Desc: "Explorer: changed only"}))
+	e.Add(h.Keymap(registry.Keymap{Mode: "global", Keys: "<D-E>", Command: "explorer.file.reveal", Desc: "Repos and files: the open file"}))
 	for _, k := range []registry.Keymap{
 		{Keys: "s", Command: "explorer.stage", Desc: "Stage or unstage"},
 		{Keys: "u", Command: "explorer.unstage", Desc: "Unstage"},
@@ -228,22 +232,41 @@ func (e *Explorer) Activate(_ context.Context, h plugin.Host) error {
 func (e *Explorer) commands() []registry.Command {
 	h := e.h
 	show := func(ctx registry.Ctx) error {
-		for _, v := range h.Layout().Visible() {
-			if v.ID == kit.ExplorerView {
-				return nil
-			}
+		if kit.Showing(h, kit.ExplorerView, "") {
+			return nil
 		}
-		return h.Run(ctx, "project.panel.toggle", registry.Args{"name": "explorer"})
+		return h.Run(ctx, "view.open", kit.ViewArgs(kit.ExplorerView, "Explorer", 0))
 	}
 	return []registry.Command{
-		{ID: "explorer.scope.set", Grant: registry.Open, Title: "Show the Explorer in a {scope}: changed, uncommitted or all", Args: []registry.Arg{registry.StringArg("scope")}, Run: func(ctx registry.Ctx, a registry.Args) error {
-			i := slices.Index(explorerScopes, a.String("scope"))
-			if i < 0 {
-				return fmt.Errorf("no scope %q: changed, uncommitted or all", a.String("scope"))
-			}
-			e.keep(func(k *explorerKept) { k.Scope = explorerScopes[i] })
-			return show(ctx)
-		}},
+		{ID: "explorer.scope.set", Grant: registry.Open, Title: "Show the Explorer in a {scope}: changed, uncommitted or all; on a {project} of the session",
+			Args: []registry.Arg{registry.StringArg("project"), registry.StringArg("scope")}, Run: func(ctx registry.Ctx, a registry.Args) error {
+				i := slices.Index(explorerScopes, a.String("scope"))
+				if i < 0 {
+					return fmt.Errorf("no scope %q: changed, uncommitted or all", a.String("scope"))
+				}
+				if p := a.String("project"); p != "" {
+					if err := h.Run(ctx, "project.open", registry.Args{"project": p}); err != nil {
+						return err
+					}
+				}
+				e.keep(func(k *explorerKept) { k.Scope = explorerScopes[i] })
+				return show(ctx)
+			}},
+		{ID: "explorer.file.reveal", Grant: registry.Open, Title: "Show the open file in the Explorer: its repo's tree on All, the file picked", Args: registry.NoArgs,
+			Run: func(ctx registry.Ctx, _ registry.Args) error {
+				e.keep(func(k *explorerKept) { k.Scope = "all" })
+				if eds, ok := services.EditorsOf(h); ok {
+					if b, ok := eds.Current(); ok && b.Path != "" {
+						e.reveal = b.Path
+						if p, ok := kit.ProjectsHere(h).ProjectOf(b.Path); ok {
+							if err := h.Run(ctx, "project.open", registry.Args{"project": p.Name}); err != nil {
+								return err
+							}
+						}
+					}
+				}
+				return h.Run(ctx, "view.open", kit.ViewArgs(kit.ExplorerView, "Explorer", 0))
+			}},
 		{ID: "explorer.changed_only.toggle", Grant: registry.Open, Title: "Show only changed files in All (toggle)", Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error {
 			e.changedOnly = !e.changedOnly
 			return nil
@@ -416,21 +439,9 @@ func (e *Explorer) openDiff(ctx registry.Ctx, p string) error {
 	return e.h.Run(ctx, "editor.open", registry.Args{"path": e.git().abs(p)})
 }
 
-type explorerView struct{ e *Explorer }
-
-func (v explorerView) Title(string) string { return "Explorer" }
-func (v explorerView) EdgeToEdge()         {}
-func (v explorerView) Build(vc uireg.ViewCtx) ui.Node {
-	return &ui.Func{Key: "explorer", Fn: func(c *ui.Ctx) {
-		v.e.work = nil
-		if vc.Project != "" {
-			v.e.work = v.e.Git.tree(kit.ProjectsHere(v.e.h).Dir(vc.Project))
-		}
-		v.e.build(c)
-	}}
-}
-
-func (e *Explorer) build(c *ui.Ctx) {
+// build draws the Explorer; bare, its host's heading has its scopes and options (Heading).
+func (e *Explorer) build(c *ui.Ctx, bare bool) {
+	e.bare = bare
 	th := c.Theme()
 	sc := e.scope()
 	st := e.shown()
@@ -457,21 +468,23 @@ func (e *Explorer) build(c *ui.Ctx) {
 			})
 			return
 		}
-		c.Row("scopes", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 10, R: 8, T: 10, B: 6}, Gap: 6, Cross: ui.Center}, func(c *ui.Ctx) {
-			chg, unc, all := x.scope(gitx.Changed).count, x.uncommitted, x.scope(gitx.All).count
-			labels := []string{fmt.Sprintf("CHANGED %d", chg), fmt.Sprintf("UNCOMMITTED %d", unc), fmt.Sprintf("ALL %d", all)}
-			i := int(sc)
-			short := []string{fmt.Sprintf("CHG %d", chg), fmt.Sprintf("UNC %d", unc), fmt.Sprintf("ALL %d", all)}
-			if widget.Segmented(c, "seg", labels, &i, widget.SegmentedOpts{Help: "files/explorer#scopes", Label: "Explorer scope", Short: short}) {
-				e.keep(func(k *explorerKept) { k.Scope = explorerScopes[i] })
-				sc = gitx.Scope(i)
-			}
-			e.options(c)
-		})
+		if !bare {
+			c.Row("scopes", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 10, R: 8, T: 10, B: 6}, Gap: 6, Cross: ui.Center}, func(c *ui.Ctx) {
+				chg, unc, all := x.scope(gitx.Changed).count, x.uncommitted, x.scope(gitx.All).count
+				labels := []string{fmt.Sprintf("CHANGED %d", chg), fmt.Sprintf("UNCOMMITTED %d", unc), fmt.Sprintf("ALL %d", all)}
+				i := int(sc)
+				short := []string{fmt.Sprintf("CHG %d", chg), fmt.Sprintf("UNC %d", unc), fmt.Sprintf("ALL %d", all)}
+				if widget.Segmented(c, "seg", labels, &i, widget.SegmentedOpts{Help: "files/explorer#scopes", Label: "Explorer scope", Short: short}) {
+					e.keep(func(k *explorerKept) { k.Scope = explorerScopes[i] })
+					sc = gitx.Scope(i)
+				}
+				e.options(c)
+			})
+		}
 		e.subheader(c, st, sc)
-		items := e.items(c, st, sc)
+		items := e.items(c, st, sc, bare)
 		res := widget.Tree(c, fmt.Sprint("tree.", sc), items, widget.TreeOpts{Help: "files/explorer", Label: "Files", KeyMode: ExplorerKeyMode,
-			Trailing: func(c *ui.Ctx, it widget.TreeItem, _ bool) { e.trailing(c, x.scope(sc), sc, it) }})
+			DefaultFocus: true, Select: e.revealed(sc), Trailing: func(c *ui.Ctx, it widget.TreeItem, _ bool) { e.trailing(c, x.scope(sc), sc, it) }})
 		e.selected = res.Selected
 		if res.Activated != "" {
 			e.activate(res.Activated, sc)
@@ -484,7 +497,9 @@ func (e *Explorer) build(c *ui.Ctx) {
 				widget.Async(c, "wait", s, widget.AsyncOpts{Label: "Reading " + filepath.Base(e.hunks.path) + "'s hunks", Help: "files/explorer#keys"}, nil)
 			})
 		}
-		e.footer(c, sc)
+		if !bare || sc != gitx.All { // the navigator's repo node and heading say what All's hint would
+			e.footer(c, sc)
+		}
 	})
 }
 
@@ -560,7 +575,11 @@ func (e *Explorer) activate(id string, sc gitx.Scope) {
 	if sc == gitx.Changed || sc == gitx.Uncommitted {
 		err = e.openDiff(ctx, p)
 	} else {
-		err = e.h.Run(ctx, "editor.open", registry.Args{"path": e.git().abs(p)})
+		args := registry.Args{"path": e.git().abs(p)}
+		if e.bare {
+			args["place"] = "companion" // from the navigator: beside the conversation, or the plan's doc
+		}
+		err = e.h.Run(ctx, "editor.open", args)
 	}
 	if err != nil {
 		e.h.Notify(core.Notice{ID: "explorer.open", Severity: core.SevWarning, AutoClear: true, Text: err.Error()})
@@ -569,9 +588,9 @@ func (e *Explorer) activate(id string, sc gitx.Scope) {
 
 // items are a scope's rows: Uncommitted's in sections, Changed's flat or as a tree, All's as a tree under the
 // project's root.
-func (e *Explorer) items(c *ui.Ctx, st *gitx.State, sc gitx.Scope) []widget.TreeItem {
+func (e *Explorer) items(c *ui.Ctx, st *gitx.State, sc gitx.Scope, bare bool) []widget.TreeItem {
 	key := explorerRowsKey{st: st, sc: sc, th: c.Theme(), root: e.git().Root(), changedOnly: e.changedOnly, hidden: e.hidden, layout: e.layout(),
-		statusCol: e.cols.status}
+		statusCol: e.cols.status, bare: bare}
 	switch sc {
 	case gitx.Uncommitted:
 		if f, ok := e.selectedFile(); ok && f.Area != gitx.Untracked && f.Code != 'D' {
@@ -585,7 +604,7 @@ func (e *Explorer) items(c *ui.Ctx, st *gitx.State, sc gitx.Scope) []widget.Tree
 		key.hunks = e.hunks.mark()
 	}
 	if e.rows.key != key || e.rows.items == nil {
-		e.rows.key, e.rows.items = key, e.buildItems(c.Theme(), st, sc)
+		e.rows.key, e.rows.items = key, e.buildItems(c.Theme(), st, sc, bare)
 	}
 	if it, ok := e.scratchRoot(c, sc); ok {
 		return append(slices.Clip(e.rows.items), it)
@@ -593,7 +612,7 @@ func (e *Explorer) items(c *ui.Ctx, st *gitx.State, sc gitx.Scope) []widget.Tree
 	return e.rows.items
 }
 
-func (e *Explorer) buildItems(th *theme.Resolved, st *gitx.State, sc gitx.Scope) []widget.TreeItem {
+func (e *Explorer) buildItems(th *theme.Resolved, st *gitx.State, sc gitx.Scope, bare bool) []widget.TreeItem {
 	files := st.Files(sc)
 	switch sc {
 	case gitx.Uncommitted:
@@ -627,6 +646,9 @@ func (e *Explorer) buildItems(th *theme.Resolved, st *gitx.State, sc gitx.Scope)
 	}
 	if e.changedOnly || !e.hidden {
 		files = slices.DeleteFunc(slices.Clone(files), func(f gitx.FileState) bool { return f.Code == 0 && (e.changedOnly || isHidden(f.Path)) })
+	}
+	if bare {
+		return e.tree(th, files, sc)
 	}
 	root := filepath.Base(e.git().Root())
 	note := st.Branch

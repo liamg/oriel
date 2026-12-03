@@ -13,31 +13,15 @@ import (
 	"github.com/liamg/oriel/internal/words"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/services"
-	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
 	"github.com/liamg/oriel/ui/widget"
 )
 
-// ReviewColumnView is a review session's column at the diff's right: every comment the review can post, worst first,
-// each a click from its line, kept or dropped there; and a second opinion to ask for.
-const ReviewColumnView = kit.DiffRight + "40-review"
-
 const reviewColumnHelp = "agent/reviews#column"
 
-// reviewColumn is the column, shown for the diff of a review session's PR.
-type reviewColumn struct{ x *PRReview }
-
-func (v reviewColumn) Build(vc uireg.ViewCtx) ui.Node {
-	return &ui.Func{Key: "review-column", Fn: func(c *ui.Ctx) { v.x.column(c, vc.Instance, vc.Width) }}
-}
-
-func (v reviewColumn) Shown(root string) bool {
-	se, _, ok := kit.SessionAt(v.x.h.State(), root)
-	return ok && se.Kind == core.KindReview
-}
-
-// column is the column: how many comments and how many triaged, their severities, the comments, and the second opinion.
+// column is the review's Findings: how many comments and how many triaged, their severities, the comments, and the
+// second opinion.
 func (x *PRReview) column(c *ui.Ctx, root string, width float32) {
 	th := c.Theme()
 	se, _, _ := kit.SessionAt(x.h.State(), root)

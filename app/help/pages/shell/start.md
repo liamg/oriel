@@ -1,7 +1,7 @@
 ---
 id: shell/start
 covers: [app.start]
-related: [shell/rail, shell/settings, shell/omnibox]
+related: [shell/navigator, shell/settings, shell/omnibox]
 ---
 
 # The start view

@@ -194,28 +194,17 @@ func TestSaveAsJobFromTheLauncher(t *testing.T) {
 	}
 }
 
-// :Jobs, ⌘⇧J and the sidebar entry open it, as does the start view's link; Stats kind=job opens Stats on
-// the job runs.
+// :Jobs, ⌘⇧J and Jobs in Home's column open it; Stats kind=job opens Stats on the job runs.
 func TestJobsEntryPoints(t *testing.T) {
 	lw := rig.NewHost(t)
 	s := apptest.New(t, apptest.Options{Config: apptest.Connect(lw.W)})
 	x := jobsOf(s)
 	s.UntilState("the machine", func(st core.State) bool { return !st.Machine.Sampled.IsZero() })
 	s.Quiet() // laid out where it stays: a click lands on what a person would see
-	if !s.Registry().Available("jobs.open", nil) || s.Node("Jobs").Disabled {
-		t.Error("the sidebar's Jobs is still dimmed")
-	}
-	s.Click(apptest.Centre(s.Node("Jobs").Bounds), 0)
+	s.Click(apptest.Centre(s.HomeSection("Jobs").Bounds), 0)
 	s.Quiet()
 	if !x.Open() {
-		t.Error("the sidebar's Jobs didn't open the page")
-	}
-	x.Close()
-	s.Quiet()
-	s.Click(apptest.Centre(s.StartCard("Jobs").Bounds), 0)
-	s.Quiet()
-	if !x.Open() {
-		t.Error("the start view's Jobs link didn't open the page")
+		t.Error("Home's Jobs didn't open the section")
 	}
 	x.Close()
 	s.Run("jobs.open", nil)
@@ -223,15 +212,15 @@ func TestJobsEntryPoints(t *testing.T) {
 		t.Error(":Jobs didn't open the page")
 	}
 	s.Frame()
-	s.Click(apptest.Centre(s.Within("Jobs page", "Stats").Bounds), 0)
-	s.Frame() // Stats opens over Jobs
-	s.Frame() // and Jobs gives way: one page is up at a time
+	s.Click(apptest.Centre(s.Within("Jobs section", "Stats").Bounds), 0)
+	s.Frame() // Stats opens in place of Jobs
+	s.Frame()
 	if x.Open() || s.Count("Remove kind job") != 1 || s.CountPrefix("Remove kind ") != 1 {
 		t.Errorf("Stats kind=job: jobs %v, stats' kind chips:\n%s", x.Open(), s.Text())
 	}
 	var keys []string
 	for _, src := range s.Registry().Pickers() {
-		if src.ID == "pages" {
+		if src.ID == "home" {
 			for _, it := range src.Items(context.Background(), "") {
 				keys = append(keys, it.Label+" "+it.Key)
 			}
@@ -376,8 +365,8 @@ func TestARunOpensInItsSessionTab(t *testing.T) {
 		}
 		return false
 	})
-	if f := s.SidebarForm(); f != "narrow" {
-		t.Errorf("the sidebar is %s, want narrow", f)
+	if s.Find("Widen the navigator") == nil {
+		t.Error("the navigator isn't folded to its icons")
 	}
 	settleJobs(s, x)
 	s.Lint("a run's console")

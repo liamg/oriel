@@ -65,6 +65,18 @@ func TestEditorIDEViews(t *testing.T) {
 	r.WaitText("Copy report")
 }
 
+// A question vim asks (a range given backwards: swap it?) is in view until the next key answers it, and goes then.
+func TestVimsQuestionGoesOnceAKeyAnswersIt(t *testing.T) {
+	r := runEditor(t, map[string]string{"a.txt": "one\ntwo\nthree\nfour\n"}, []string{"a.txt"})
+	r.WaitText("four")
+	r.TypeKeys(":3,1d<CR>")
+	r.WaitText("The range is backwards. Swap it? (y/n)")
+	r.TypeKeys("y")
+	r.WaitFrame("the question answered and gone", func(s string) bool {
+		return !strings.Contains(s, "Swap it?") && !strings.Contains(s, "three") && strings.Contains(s, "four") && strings.Contains(s, "nothing needs you")
+	})
+}
+
 // "A change on disk reloads an unchanged buffer and prompts for a changed one."
 func TestEditorReloadsFromDisk(t *testing.T) {
 	r := runEditor(t, map[string]string{"a.txt": "one\n"}, []string{"a.txt"})

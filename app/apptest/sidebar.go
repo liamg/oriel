@@ -6,14 +6,13 @@ import (
 	"testing"
 
 	"github.com/liamg/oriel/app/apptest/rig"
-	"github.com/liamg/oriel/app/rail"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
 )
 
-// SidebarSize is a slice of the window as 42 draws each case.
-var SidebarSize = render.Point{X: 760, Y: 420}
+// SidebarSize is a slice of the window as 42 draws each case, with the session strip over it.
+var SidebarSize = render.Point{X: 760, Y: 500}
 
 // FixtureRepo is a clone of a bare origin with files committed on main, then on branch (tracking origin/main) the
 // commits ahead, each touching a file; remote false drops the origin.
@@ -87,7 +86,7 @@ func SessionScene(t *testing.T, kind core.Kind, projects []core.Project, size re
 			t.Fatal(err)
 		}
 	}
-	s.Registry().Contribute(uireg.ProjectState{Name: "test.pr", State: func(p, dir string) []uireg.StatePart {
+	s.Registry().Contribute(uireg.RepoLine{Name: "test.pr", Parts: func(p, dir string) []uireg.StatePart {
 		switch p {
 		case "admin-ui":
 			return []uireg.StatePart{{Text: "no PR"}}
@@ -105,6 +104,3 @@ func OpenProject(s *Scene) string {
 	se, _ := s.Store().State().Session("eng-2310")
 	return se.Snapshot().OpenProject()
 }
-
-// SidebarForm is the form the sidebar takes for the projects here: wide, narrow, one, or none.
-func (s *Scene) SidebarForm() string { return PluginOf[*rail.Rail](s, "rail").Form() }

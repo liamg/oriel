@@ -9,76 +9,92 @@ import (
 	"github.com/liamg/oriel/registry/uireg"
 )
 
-// Rail entries list top ones, then the bottom ones, each by order; a disposed entry goes.
-func TestRailEntries(t *testing.T) {
-	r := uireg.New()
-	r.Contribute(uireg.RailEntry{Name: "settings", Order: 1, Bottom: true})
-	r.Contribute(uireg.RailEntry{Name: "search", Order: 20})
-	d := r.Contribute(uireg.RailEntry{Name: "explorer", Order: 10})
-	got := names(uireg.RailEntries(r))
-	if want := "explorer search settings"; got != want {
-		t.Errorf("rail = %q, want %q", got, want)
+// A session's navigator sections come in order, those that lead in its kind first; a disposed one goes.
+func TestNavSections(t *testing.T) {
+	r := kindsReg(nil)
+	planning := func(se core.SessionState) bool { return se.Kind == "plan" }
+	r.Contribute(uireg.NavSection{Name: "repos", Order: 20})
+	d := r.Contribute(uireg.NavSection{Name: "requests", Order: 10})
+	r.Contribute(uireg.NavSection{Name: "docs", Order: 5, When: planning, Lead: planning})
+	work, plan := core.SessionState{ID: "w", Kind: "work"}, core.SessionState{ID: "p", Kind: "plan"}
+	if got := sectionNames(uireg.NavSections(r, work)); got != "requests repos" {
+		t.Errorf("a work session's sections %q", got)
+	}
+	if got := sectionNames(uireg.NavSections(r, plan)); got != "docs requests repos" {
+		t.Errorf("a plan's sections %q", got)
 	}
 	d.Dispose()
-	if got, want := names(uireg.RailEntries(r)), "search settings"; got != want {
-		t.Errorf("after dispose rail = %q, want %q", got, want)
+	if got := sectionNames(uireg.NavSections(r, work)); got != "repos" {
+		t.Errorf("after dispose, sections %q", got)
 	}
 }
 
-func names(es []uireg.RailEntry) string {
-	s := ""
-	for i, e := range es {
-		if i > 0 {
-			s += " "
+func sectionNames(ss []uireg.NavSection) string {
+	var out []string
+	for _, s := range ss {
+		out = append(out, s.Name)
+	}
+	return strings.Join(out, " ")
+}
+
+// A tool for kinds, or for what a kind can do, is a tool of those sessions alone; with no session, only one for every
+// kind is.
+func TestNavToolKinds(t *testing.T) {
+	r := kindsReg(nil)
+	r.Contribute(uireg.NavTool{Name: "search", Order: 10})
+	r.Contribute(uireg.NavTool{Name: "pull-request", Order: 20, Can: core.Ships})
+	r.Contribute(uireg.NavTool{Name: "plan-only", Order: 30, Kinds: []core.Kind{"plan"}})
+	names := func(se core.SessionState) string {
+		var out []string
+		for _, tool := range uireg.NavTools(r, se) {
+			out = append(out, tool.Name)
 		}
-		s += e.Name
+		return strings.Join(out, " ")
 	}
-	return s
-}
-
-// Rail entries are a project's panels, the session's or every session's; a project entry runs its command with the project.
-func TestRailEntryScopes(t *testing.T) {
-	r := uireg.New()
-	r.Contribute(uireg.RailEntry{Name: "explorer", Scope: uireg.ScopeProjectEntry, Order: 10, Command: "view.toggle", Args: registry.Args{"id": "explorer"}})
-	r.Contribute(uireg.RailEntry{Name: "requests", Order: 40})
-	r.Contribute(uireg.RailEntry{Name: "tests", Scope: uireg.ScopeProjectEntry, Order: 60})
-	r.Contribute(uireg.RailEntry{Name: "settings", Scope: uireg.ScopeGlobalEntry, Order: 10, Bottom: true})
-	r.Contribute(uireg.RailEntry{Name: "stats", Scope: uireg.ScopeGlobalEntry, Order: 10})
-	if got, want := names(uireg.ProjectEntries(r)), "explorer tests"; got != want {
-		t.Errorf("project entries %q, want %q", got, want)
+	if got := names(core.SessionState{ID: "w", Kind: "work"}); got != "search pull-request" {
+		t.Errorf("a work session's tools %q", got)
 	}
-	if got, want := names(uireg.SessionEntries(r)), "requests"; got != want {
-		t.Errorf("session entries %q, want %q", got, want)
+	if got := names(core.SessionState{ID: "p", Kind: "plan"}); got != "search plan-only" {
+		t.Errorf("a plan's tools %q", got)
 	}
-	// Global entries (Stats, Usage, Settings) are listed last, Settings at the bottom.
-	if got, want := names(uireg.GlobalEntries(r)), "stats settings"; got != want {
-		t.Errorf("global entries %q, want %q", got, want)
-	}
-	e := uireg.ProjectEntries(r)[0]
-	if a := e.ArgsFor("api"); a.String("project") != "api" || a.String("id") != "explorer" {
-		t.Errorf("args for api: %v", a)
-	}
-	if e.Args["project"] != nil {
-		t.Error("ArgsFor changed the entry's own args")
-	}
-	if a := uireg.SessionEntries(r)[0].ArgsFor("api"); a["project"] != nil {
-		t.Errorf("a session entry's args name a project: %v", a)
+	if got := names(core.SessionState{}); got != "search pull-request" {
+		t.Errorf("with no session, tools %q", got)
 	}
 }
 
-// What plugins add to a project's header line, by order.
-func TestProjectStateParts(t *testing.T) {
+// What plugins add to a repo's state line, by order; one that panics adds nothing.
+func TestRepoLineParts(t *testing.T) {
 	r := uireg.New()
-	r.Contribute(uireg.ProjectState{Name: "ci", Order: 20, State: func(p, dir string) []uireg.StatePart {
+	r.Contribute(uireg.RepoLine{Name: "ci", Order: 20, Parts: func(p, dir string) []uireg.StatePart {
 		return []uireg.StatePart{{Text: "CI failing", Style: "error", Dot: true}}
 	}})
-	r.Contribute(uireg.ProjectState{Name: "pr", Order: 10, State: func(p, dir string) []uireg.StatePart {
+	r.Contribute(uireg.RepoLine{Name: "pr", Order: 10, Parts: func(p, dir string) []uireg.StatePart {
 		return []uireg.StatePart{{Text: "#790 " + p}}
 	}})
-	r.Contribute(uireg.ProjectState{Name: "boom", Order: 30, State: func(string, string) []uireg.StatePart { panic("boom") }})
-	got := uireg.ProjectStateParts(r, "api", "/w/api")
+	r.Contribute(uireg.RepoLine{Name: "boom", Order: 30, Parts: func(string, string) []uireg.StatePart { panic("boom") }})
+	got := uireg.RepoLineParts(r, "api", "/w/api")
 	if len(got) != 2 || got[0].Text != "#790 api" || got[1].Text != "CI failing" || !got[1].Dot {
 		t.Errorf("parts %+v", got)
+	}
+}
+
+// A repo's next step is the first a line gives, by order; one that panics, or says none, gives way to the next.
+func TestRepoNext(t *testing.T) {
+	r := uireg.New()
+	r.Contribute(uireg.RepoLine{Name: "boom", Order: 5, Next: func(string, string) (uireg.RepoStep, bool) { panic("boom") }})
+	r.Contribute(uireg.RepoLine{Name: "none", Order: 8, Next: func(string, string) (uireg.RepoStep, bool) { return uireg.RepoStep{}, false }})
+	r.Contribute(uireg.RepoLine{Name: "ship", Order: 10, Next: func(p, dir string) (uireg.RepoStep, bool) {
+		return uireg.RepoStep{Label: "Commit…", Command: "ship.open", Args: registry.Args{"project": p}}, true
+	}})
+	r.Contribute(uireg.RepoLine{Name: "later", Order: 20, Next: func(string, string) (uireg.RepoStep, bool) {
+		return uireg.RepoStep{Label: "Later", Command: "later.run"}, true
+	}})
+	got, ok := uireg.RepoNext(r, "api", "/w/api")
+	if !ok || got.Label != "Commit…" || got.Args.String("project") != "api" {
+		t.Errorf("next %+v, %v", got, ok)
+	}
+	if _, ok := uireg.RepoNext(uireg.New(), "api", "/w/api"); ok {
+		t.Error("a next step with no lines")
 	}
 }
 
@@ -103,27 +119,8 @@ func TestShownPlace(t *testing.T) {
 	check("", false)
 	stats = false
 	check("jobs", true)
-	if p, ok := uireg.PlaceByName(r, "jobs"); !ok || p.Name != "jobs" {
+	if p, _, ok := uireg.PlaceByName(r, "jobs"); !ok || p.Name != "jobs" {
 		t.Errorf("PlaceByName(jobs) = %+v, %v", p, ok)
-	}
-}
-
-// A rail entry scoped to kinds or a capability is listed only on those sessions.
-func TestRailEntryKinds(t *testing.T) {
-	r := kindsReg(nil)
-	review := uireg.RailEntry{Name: "review", Kinds: []core.Kind{"review"}}
-	pr := uireg.RailEntry{Name: "pull-request", When: core.Ships}
-	if review.ListedOnKind(r, "work") || !review.ListedOnKind(r, "review") {
-		t.Error("Kinds")
-	}
-	if !pr.ListedOnKind(r, "work") || pr.ListedOnKind(r, "plan") {
-		t.Error("When")
-	}
-	if !(uireg.RailEntry{Name: "explorer"}).ListedOnKind(r, "anything") {
-		t.Error("an entry with neither is listed everywhere")
-	}
-	if review.ListedOnKind(r, "") || !pr.ListedOnKind(r, "") {
-		t.Error("with no session, only the entries with no Kinds are listed")
 	}
 }
 
@@ -150,5 +147,40 @@ func TestIndicators(t *testing.T) {
 	d.Dispose()
 	if r.ContributionsGen() == g1 || len(uireg.Indicators(r, uireg.SlotHUD)) != 2 {
 		t.Error("disposing one didn't take it out, or move the generation")
+	}
+}
+
+// A section that replaces another takes its place in the sessions it's in, and only there.
+func TestNavSectionReplaces(t *testing.T) {
+	r := kindsReg(nil)
+	r.Contribute(uireg.NavSection{Name: "repos", Order: 20})
+	r.Contribute(uireg.NavSection{Name: "files", Order: 15, When: func(se core.SessionState) bool { return se.Kind == "review" }, Replaces: "repos"})
+	if got := sectionNames(uireg.NavSections(r, core.SessionState{ID: "r", Kind: "review"})); got != "files" {
+		t.Errorf("a review's sections: %q", got)
+	}
+	if got := sectionNames(uireg.NavSections(r, core.SessionState{ID: "w", Kind: "work"})); got != "repos" {
+		t.Errorf("a work session's sections: %q", got)
+	}
+}
+
+// An indicator whose Shown says no leaves its slot until it says yes; one without Shown is always there.
+func TestIndicatorsShown(t *testing.T) {
+	r := kindsReg(nil)
+	waiting := false
+	r.Contribute(uireg.Indicator{Name: "today", Slot: uireg.SlotNowSide, Order: 20})
+	r.Contribute(uireg.Indicator{Name: "needs", Slot: uireg.SlotNowSide, Order: 10, Shown: func() bool { return waiting }})
+	names := func() string {
+		var out []string
+		for _, i := range uireg.Indicators(r, uireg.SlotNowSide) {
+			out = append(out, i.Name)
+		}
+		return strings.Join(out, " ")
+	}
+	if got := names(); got != "today" {
+		t.Errorf("with nothing waiting, the slot holds %q", got)
+	}
+	waiting = true
+	if got := names(); got != "needs today" {
+		t.Errorf("with something waiting, the slot holds %q", got)
 	}
 }

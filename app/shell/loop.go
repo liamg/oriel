@@ -114,6 +114,10 @@ func (l *loop) serve(ctx context.Context, p *running, dirty <-chan struct{}) err
 	}
 	var t turn
 	t.pace.Ask()
+	// Input read and not yet handled; asked on the loop, as what waits for the app to settle asks.
+	defer l.reg.Contribute(registry.Busy{Name: "input", Source: "builtin:window", Busy: func() bool {
+		return len(t.after) > 0 || t.held != nil || l.keys.Queued() || len(w.Events()) > 0
+	}}).Dispose()
 	var acts <-chan render.AccessAction
 	t.accessible, _ = w.(render.Accessible)
 	if t.accessible != nil {
@@ -504,8 +508,8 @@ func acceptKey(r registry.Registry, modes, pending []string) bool {
 
 // keyModes are the keymap modes keys resolve in, most specific first: the active key layers' (a popup's); then a
 // focused widget's own mode (an input's "input", a list's "list"); or, with none, ViewKeyMode while a view in the
-// layout has focus, or EmptyKeyMode while the main area is empty, then the editor's "n"; then "global", for app
-// chords that work everywhere.
+// layout has focus, or EmptyKeyMode while the main area is empty, then the editor's "n"; then HomeKeyMode while Home
+// shows and ControlKeyMode, unless focus is in a text field; then "global", for app chords that work everywhere.
 func (sh *shell) keyModes() []string {
 	return append(registry.ActiveKeyModes(sh.cfg.Registry), sh.baseKeyModes()...)
 }
@@ -523,16 +527,31 @@ func (sh *shell) keyModesFor(key string) []string {
 }
 
 func (sh *shell) baseKeyModes() []string {
-	if m := sh.ui.Load().KeyMode(); m != "" {
-		return []string{m, "global"}
+	u := sh.ui.Load()
+	st := sh.store.State()
+	tail := []string{registry.ControlKeyMode, "global"}
+	if st.Home || st.Focus == "" && sh.cfg.WorkDir == "" {
+		tail = []string{HomeKeyMode, registry.ControlKeyMode, "global"}
+	}
+	if m := u.KeyMode(); m != "" {
+		if u.TakesText() {
+			return []string{m, "global"}
+		}
+		if m == tail[0] {
+			return tail
+		}
+		return append([]string{m}, tail...)
+	}
+	if st.Home { // the layout behind Home isn't drawn: its keys wait for it
+		return tail
 	}
 	if sh.layout.root.Focus != nil {
-		return []string{ViewKeyMode, "n", "global"}
+		return append([]string{ViewKeyMode, "n"}, tail...)
 	}
 	if len(sh.layout.root.Shown()) == 0 {
-		return []string{EmptyKeyMode, "n", "global"}
+		return append([]string{EmptyKeyMode, "n"}, tail...)
 	}
-	return []string{"n", "global"}
+	return append([]string{"n"}, tail...)
 }
 
 // run runs mapped commands, and gives unmapped keys to the focused widget.

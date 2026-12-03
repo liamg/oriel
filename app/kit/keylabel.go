@@ -61,7 +61,7 @@ func ordered(mods string) string {
 // BoundKey is the key bound to command with args right now, as the keyboard shows it ("⌘⇧E"), or "".
 func BoundKey(h plugin.Host, command string, args registry.Args) string {
 	for _, k := range h.KeymapsFor(command) {
-		if (k.Mode == "global" || k.Mode == "n") && SameArgs(k.Args, args) {
+		if (k.Mode == "global" || k.Mode == "n" || k.Mode == registry.ControlKeyMode) && SameArgs(k.Args, args) {
 			return KeyLabel(k.Keys)
 		}
 	}

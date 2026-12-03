@@ -7,8 +7,8 @@ related: [files/explorer, files/commit, agent/requests]
 # Diff
 
 The review surface: a repo's branch against its base (the merge-base with origin's default branch, or main), your
-uncommitted work included. The Explorer's Changed scope, the agent console's **view in diff** and plan mode's
-**Preview diff** open it (`diff.open`, with the work tree's `root` and a `file` in it). From Uncommitted (`explorer.diff.open`, or `diff.open` with `against` `head`), a
+uncommitted work included. The Explorer's Changed scope and the agent console's **view in diff** open it
+(`diff.open`, with the work tree's `root` and a `file` in it). From Uncommitted (`explorer.diff.open`, or `diff.open` with `against` `head`), a
 file's diff is against the last commit instead: what isn't committed, in a tab of its own (**Uncommitted · repo**),
 each file once, staged and unstaged changes together. Opened at a line (a review's **Jump to code**, a finding's place), it
 selects that line, removed or added, in the middle of the view.
@@ -50,13 +50,30 @@ lines scroll across together, the line numbers staying put: with a sideways whee
 
 ## Split or unified {#layout}
 
-**split** shows the old file at the left and the new at the right; **unified** shows one above the other. The
-choice is remembered (`diff.layout`).
+**split** shows the old file at the left and the new at the right; **unified** shows one above the other. Until you
+pick one, a diff is split with room and unified in a narrow pane (Changes beside a conversation, say); the choice is
+remembered (`diff.layout`).
+
+## The side column {#side}
+
+Plugins put views across the diff's top (a review's brief), in its header (a review's reading) and in columns at its
+right, such as a second opinion's findings; and they can order its files (`oriel.diff.order`), as a review lists them
+in reading order. **›** shrinks the column to a strip along the edge that reads its views' names, and a click on the
+strip opens it again; in a diff too narrow for it beside the change (Changes beside a conversation), it starts
+shrunk.
+
+## Changes {#changes}
+
+In a work session the diff is **Changes**, beside the conversation: the session's whole change, against its base
+branch.
 
 ## Reviewed {#review}
 
-**Mark reviewed** at a hunk's right, or `r`, marks it reviewed. A mark belongs to the change itself, not to its
-place, so it stays when other parts of the file are edited, and it's kept with the session.
+**Mark reviewed** at a hunk's right, or `r`, marks it reviewed; `R` marks the whole file and moves on to the next
+(`diff.file.review`). A mark belongs to the change itself, not to its place, so it stays when other parts of the file
+are edited, and it's kept with the session. A file is reviewed once every one of its hunks is marked; one with no lines
+to mark (a rename, a binary, an empty file) is marked whole by `R`, and one whose diff is still being read is marked
+once it's in.
 
 ## Explain {#explain}
 
@@ -64,7 +81,8 @@ The `?` at a hunk's left, or `?` on a selected line, asks for the code there to 
 
 ## Keys {#keys}
 
-`]h` and `[h` go between hunks, `j` and `k` between lines, `r` marks the hunk reviewed, `gc` opens a thread on the
+`]h` and `[h` go between hunks, `]f` and `[f` between files, `]t` and `[t` between the threads on its lines, `j`
+and `k` between lines, `r` marks the hunk reviewed, `R` the file (and moves on), `gc` opens a thread on the
 line (or the hunk's lines), `?` explains, `o` opens the line in the editor, `⏎` shows or folds the file, `zA` every file, `zo` and
 `zR` show hidden lines, and `zl`, `zh`, `zL` and `zH` scroll across. A click on a line opens a thread on it too
 (see [Between the lines](agent/requests#inline)), and a Shift-click on another line of its hunk widens that thread to

@@ -181,6 +181,12 @@ type Style struct {
 	// focus is on a higher layer; when it goes, focus goes back to what had it. It doesn't trap focus: a card that
 	// wants an answer now, over whatever was being typed in.
 	FocusOnOpen bool
+	// Reopened, with FocusOnOpen, takes focus there again each frame it's higher than the frame before: what the node
+	// shows was asked for again, as a key for a section that's open already.
+	Reopened int
+	// Moves names it wherever it's built: when it's built under another parent (a card that follows its line from one
+	// row to the next), focus inside it follows it there. A name is unique in a frame.
+	Moves string
 
 	// Accessibility (a11y.go): a node with a Role is in the accessibility tree; one without is transparent.
 	Role     Role
@@ -207,7 +213,6 @@ const (
 	LayerUnder   = -1  // behind its parent's content: a selection under the text
 	LayerContent = 0   // in a view: highlights, a cursor
 	LayerPane    = 100 // floating panes and the drop-down terminal
-	LayerPage    = 200 // full-window pages: settings, the theme editor
 	LayerPopup   = 300 // menus and popovers, over what opened them
 	LayerToast   = 400 // notifications
 	LayerWindow  = 450 // floating windows kept over the IDE and its notifications: the assistant's

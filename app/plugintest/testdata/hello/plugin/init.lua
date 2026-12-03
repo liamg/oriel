@@ -24,7 +24,7 @@ L.hud.indicator("hello", function()
     L.ui.text(os.date("!%H:%M:%S", math.floor(L.now()))),
     gap = 8,
   }
-end, { slot = "inbox.foot", every = "1s" })
+end, { slot = "needs.foot", every = "1s" })
 
 -- hello.bar is a title-bar indicator that's a button.
 local clicked = false

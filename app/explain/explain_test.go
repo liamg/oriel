@@ -222,8 +222,11 @@ func TestExplainAnsweredByTheSessionsFork(t *testing.T) {
 	r.TypeKeys("13G")
 	r.WaitFrame("the cursor on line 13", func(s string) bool { return strings.Contains(s, "\n13:") })
 	r.TypeKeys("<Space>e")
-	r.WaitFrame("the fork's answer", func(s string) bool {
-		return apptest.HasAll(s, "EXPLAIN", "case 0", "if t.IntPart()%2 == 0", "fork says:", "fork of fake · knows this session")
+	r.WaitFrame("the fork's answer", func(s string) bool { return apptest.HasAll(s, "EXPLAIN", "fork says:") })
+	// The card is as wide as the editor's pane, so its crumbs and footer may be cut: their whole text is read.
+	r.WaitAccess("the card on if t.IntPart()%2 == 0, by the fork", func(w *apptest.Window) bool {
+		return w.Access("Explain func roundHalfEven › switch diff.Cmp(half) › case 0 › if t.IntPart()%2 == 0") != nil &&
+			w.Access("fork of fake · knows this session") != nil
 	})
 	r.TypeKeys("[")
 	r.WaitAccess("the card widened to case 0", func(w *apptest.Window) bool {

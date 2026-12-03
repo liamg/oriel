@@ -42,14 +42,15 @@ If the issue is silent or ambiguous on something that matters, ask rather than i
     `ui/widget` with its theme tokens and a test, then use it.
   - **UI behaviour lives in the toolkit too** (`docs/architecture.md`, "Rendering and the toolkit"), so every screen
     gets it and none re-solves it:
-    - A float's `Z` is a named layer (`ui.LayerPage`, `ui.LayerDialog`…), never a number; a float inside another
+    - A float's `Z` is a named layer (`ui.LayerPopup`, `ui.LayerDialog`…), never a number; a float inside another
       inherits its layer (`TestFloatsUseLayers`).
-    - A full-window page is `widget.Page`; a dialog over a scrim is `widget.Scrim` (an outside click closes it)
-      with Escape. Any closable surface gets both an Escape path and a visible close (a tab's ✕, a button). Docked
-      views close with Escape and their tab's ✕.
+    - Nothing covers the title bar. What no session owns is a section of Home (`uireg.HomeSection`); what's about a
+      session is a view in it; a floating window is `widget.Window`; a dialog over a scrim is `widget.Scrim` (an
+      outside click closes it) with Escape. Any closable surface gets both an Escape path and a visible close (a
+      tab's ✕, a button). Docked views close with Escape and their tab's ✕.
     - A key that never arrives may be the backend's: gio keeps Tab for its own focus moves unless the window's key
       filter names it (`render/gio/window.go`).
-    - A widget hands keys it doesn't use up with `Ctx.PassKeys`, so Escape on a focused control reaches its page.
+    - A widget hands keys it doesn't use up with `Ctx.PassKeys`, so Escape on a focused control reaches its surface.
     - Keyboard focus has one owner, the toolkit: a view never grabs it in build. It marks its default target
       (`Style.DefaultFocus`, `InputOpts.DefaultFocus`), which focus takes when the view opens or an overlay over it
       closes, and moves it on purpose once with `Ctx.RequestFocus`; `Ctx.Focus` is the toolkit's own. Test a field

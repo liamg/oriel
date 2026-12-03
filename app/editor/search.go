@@ -113,12 +113,10 @@ func (p *Search) Activate(_ context.Context, h plugin.Host) error {
 			if q, ok := a["query"].(string); ok {
 				p.query = q
 			}
-			for _, v := range h.Layout().Visible() {
-				if v.ID == kit.SearchView {
-					return nil
-				}
+			if kit.Showing(h, kit.SearchView, "") {
+				return nil
 			}
-			return h.Run(ctx, "project.panel.toggle", registry.Args{"name": "search"})
+			return h.Run(ctx, "view.open", kit.ViewArgs(kit.SearchView, "Search", 0))
 		}},
 		{ID: "search.replace.preview", Grant: registry.Open, Title: "Show the diff the replace would make", Args: registry.NoArgs, Run: func(ctx registry.Ctx, _ registry.Args) error {
 			return p.preview(ctx)
@@ -153,7 +151,7 @@ func (p *Search) Activate(_ context.Context, h plugin.Host) error {
 	}
 	p.Add(h.View(kit.SearchView, searchView{p}))
 	p.Add(h.View(kit.ReplaceView, replaceView{p}))
-	p.Add(h.Keymap(registry.Keymap{Mode: "global", Keys: "<D-S-f>", Command: "project.panel.toggle", Args: registry.Args{"name": "search"}, Desc: "Search the project"}))
+	p.Add(h.Keymap(registry.Keymap{Mode: "global", Keys: "<D-S-f>", Command: "view.toggle", Args: kit.ViewArgs(kit.SearchView, "Search", 0), Desc: "Search the project"}))
 	return nil
 }
 

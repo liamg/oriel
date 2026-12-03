@@ -22,7 +22,7 @@ var Tools = []string{
 	"reply", "thread", "threads", "comment", "ask",
 	"task_add", "task_update", "tasks", "projects", "repos", "add_project", "new_branch", "rename_branch",
 	"commit_draft", "pr_draft", "test_run", "finding",
-	"lsp_definition", "lsp_references", "lsp_diagnostics", "ticket", "pull_request",
+	"lsp_definition", "lsp_references", "lsp_diagnostics", "ticket", "pull_request", "reading_order",
 }
 
 // GatewayTools are the sandbox gateway's tools a pack may name: the agent sees each as mcp__oriel-gw__<name>.

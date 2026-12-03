@@ -675,6 +675,10 @@ func (e *Engine) repeat(c cmd) {
 
 // do applies replaces as part of the current change's undo step.
 func (e *Engine) do(group text.UndoGroup, rs ...text.Replace) text.Change {
+	if e.refuseChange() { // what the commands' own checks missed: an ex command's change, say
+		s := e.ed.Buffer().Snapshot()
+		return text.Change{Before: s, After: s}
+	}
 	before := e.ed.Buffer().UndoSeq()
 	ch, err := e.ed.Do(rs, group)
 	if err != nil {

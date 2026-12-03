@@ -2,6 +2,7 @@ package shell_test
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/render"
+	"github.com/liamg/oriel/ui/layout"
 )
 
 // A file from another project opens in the one tab strip, led by its project's colour, its tooltip and
@@ -26,14 +28,16 @@ func TestSidebarTabsAcrossProjects(t *testing.T) {
 	}
 	tabs := s.Host().Layout().Shown()
 	leaf := s.Host().Layout().Find(tabs[0]).Leaf
-	if len(leaf.Tabs) != 2 {
+	editors := slices.DeleteFunc(slices.Clone(leaf.Tabs), func(v layout.ViewRef) bool { return v.ID != kit.EditorView })
+	if len(editors) != 2 {
 		t.Fatalf("one tab strip: %v", leaf.Tabs)
 	}
+	proto := editors[1]
 	violet := kit.TokenColour(s.UI().Theme(), "violet", render.Color{})
-	if c, ok := shell.PaneLead(s.Headless, leaf.Tabs[1]); !ok || c != violet {
+	if c, ok := shell.PaneLead(s.Headless, proto); !ok || c != violet {
 		t.Errorf("usage.proto's tab leads with %v %v, want api's violet", c, ok)
 	}
-	if tip := shell.PaneTip(s.Headless, leaf.Tabs[1]); !strings.Contains(tip, "api") || !strings.Contains(tip, "proto/usage.proto") {
+	if tip := shell.PaneTip(s.Headless, proto); !strings.Contains(tip, "api") || !strings.Contains(tip, "proto/usage.proto") {
 		t.Errorf("tooltip %q", tip)
 	}
 	if !strings.Contains(s.Text(), "api\n›\nproto\n›\nusage.proto") {

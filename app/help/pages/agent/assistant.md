@@ -6,7 +6,7 @@ related: [agent/voice, agent/launcher, agent/jobs, agent/prompts]
 
 # Ori, the assistant
 
-Ori is Oriel's assistant: the logo's O come to life, with two caret eyes, at the foot of the rail. Click it, or press `⌘/`, and its
+Ori is Oriel's assistant: the logo's O come to life, with two caret eyes, in the title bar, over whichever place is in front. Click it, or press `⌘/`, and its
 window floats over whatever you're doing; it stays on top until you minimise it with **–** or `esc`, and the
 conversation waits for you. A number on Ori's face counts what it said while its window was away, and a dot lights
 beside it. Drag the window by its title bar, resize it by its edges or bottom corners; it opens where you left it. It

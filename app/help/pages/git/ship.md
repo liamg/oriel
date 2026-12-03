@@ -1,20 +1,23 @@
 ---
 id: git/ship
 covers: [ship, git, pull-request, pr, ship.open, ship.commit, ship.push, ship.all.push, ship.sync, ship.raise, ship.all.raise, ship.pr.open, ship.rename, ship.branch.back, ship.branch.adopt, ship.merge, ship.default_branch.merge, ship.next_pr.start, ship.browse, ship.link.copy, ship.merge_method, code.setup.open, code.hosts, code.api]
-related: [shell/rail, agent/requests, files/explorer]
+related: [shell/navigator, agent/requests, files/explorer]
 ---
 
 # Ship
 
 Each project's way from uncommitted work to a merged pull request: **uncommitted → behind its base → unpushed → PR →
-checks**. **Ship** in the sidebar is the session's page, every project side by side; a project's **Pull request**
-panel is the same in the dock. Every step runs with your own
-git and your code host's account: the agent can draft a commit or a PR, never send one. The PR's steps work on any code
+checks**. Each project ships on its own, in any order: commit and raise a PR in one, then another, then the next PR in
+the first. The navigator's head has [Git](#git), every project's changes and commit box, and [Pull
+requests](#prs), every PR the session raised; the Ship page has every project side by side. Each repo's **⋯** in the
+navigator starts with its next step, **Commit…**, **Raise PR…** or **Push** ([Repos](shell/navigator#repos)), then
+Git and its **Pull request** panel. Every step runs with your own git and your code host's account: the agent can draft a commit
+or a PR, never send one. The PR's steps work on any code
 host a plugin brings (GitHub is built in; GitLab and Azure DevOps are bundled), in its own words: **Raise MR** on GitLab.
 
 ## The page {#page}
 
-One column per project, its steps numbered down the left: a step that's done is ticked and folded to a line, the next
+**Ship page ⇉** on the Pull requests tool (`ship.open`) opens it. One column per project, its steps numbered down the left: a step that's done is ticked and folded to a line, the next
 one to do is open. The chip by a project's name says where it stands: needs you (uncommitted work or conflicts), CI
 running, CI failing, ready, merged. At the right: what has to happen before it ships, the order the PRs merge in, and
 the ticket. `ship.refresh` reads every project again, fetching and asking GitHub.
@@ -23,13 +26,34 @@ More columns than fit scroll sideways. A project with nothing to ship (nothing u
 branch, no pull request) gets no column: the line over the columns names them, and **Show** brings their columns
 back.
 
-## The Git panel {#git}
+## Git {#git}
 
-A project's **Git** panel, in the dock: its branch and how far it is from its base, **Rebase on main**, **Push** and
-**Rename…**, then what's uncommitted with the commit box, and the commits left to push. On a branch other than the
-session's it says so first (see [Branch](git/ship#branch)). **↺** on a file throws its
-changes away, after asking. An opened directory is a session too (a direct one, with no agent), so the panel, Pull
-request and Ship work there as they do in any session.
+**Git** is a tool in the navigator's head (`⌘⇧G`), its figure how many projects have changes to commit. **Commit…** on
+a repo's node, or Git in its **⋯**, opens it on that project. Each project is a section: its branch and how far it is
+from its base, **Rebase on main**, **Push** and **Rename…**, **Raise PR…** once it has commits and no pull request,
+then what's uncommitted with its own commit box, and the commits left to push. On a branch other than the session's
+it says so first (see [Branch](git/ship#branch)). **↺** on a file throws its changes away, after asking.
+
+A project with nothing to do (nothing to commit, push or pull) folds to its heading, which says its branch and the
+commits to push (↑) and to pull (↓); it opens by itself once it has something. A click on a heading folds or opens it,
+and it stays as you left it until it's asked for again (its **Commit…**). A session of one project shows it alone. An
+opened directory is a session too (a direct one, with no agent), so Git, Pull requests and Ship work there as they do
+in any session.
+
+## Pull requests {#prs}
+
+**Pull requests** is a tool in the navigator's head: every pull request the session raised, by project. Its figure is
+how many are open, red while one's checks fail or a reviewer has asked for changes.
+
+- An open PR says its number and title (a click opens its tab), where it stands (open, draft, approved, changes
+  requested, needs re-review), its checks, and the commits left to push to it, with **Push**.
+- A project with commits of its own and no open PR has **Raise PR…**.
+- Merged and closed PRs fold under **Done**; a click on one opens it on its code host.
+- **Ship page ⇉** in its heading opens [the page](#page).
+
+Each open PR is also a chip in the session's strip: the project (in a session of several), the number and its checks
+(`api #812 ✗ CI`; ◌ running, ✓ passed). A click opens its tab. A PR's chip goes once it's merged or closed, and past
+three the rest fold into one, **+n more**, which opens Pull requests.
 
 ## Branch {#branch}
 
@@ -44,7 +68,7 @@ carry it over; the branch it leaves is kept on this machine, commits and all, an
 notes in the workspace (`CLAUDE.md`, `AGENTS.md`) say which branch each project is on and to use these tools.
 
 When a project's worktree is on a branch other than the session's anyway (the agent ran `git checkout -b`, say),
-Oriel won't push it, and the Git panel and the project's column on the Ship page say **Not on this session's
+Oriel won't push it, and Git and the project's column on the Ship page say **Not on this session's
 branch**, with two ways out:
 
 - **Switch back to** the session's branch (`ship.branch.back`), carrying uncommitted work over where git can.
@@ -148,6 +172,11 @@ The PR's number, title and state, its reviewers, **Ready for review** for a draf
 (or the project's code host). Plugins add buttons beside them (`oriel.ship.action`), such as one that asks your team's
 chat to take a look.
 
+Its **REVIEWERS** line lists everyone asked and everyone who has reviewed, with where they stand. A reviewer whose
+latest review is of an older commit says **changed since**, whatever they said: you've pushed since they looked. While
+any do, **Re-request review** asks each of them for a fresh review on the code host, where it can (GitHub), and the
+session's strip offers the same as its next step (`⌘↵`). Someone who reviewed the PR as it is now isn't asked.
+
 The **Pull request** panel in the dock reads top to bottom:
 
 - **Header**: the title, a state chip (open, draft, merged, closed, drafting, not raised), the number and commits, and
@@ -155,7 +184,8 @@ The **Pull request** panel in the dock reads top to bottom:
 - **Checks**: one line for all of them (all passed, how many fail, how many run, none reported), then each failing or
   running check. The footer says when the code host was last asked and at which commit (`checked 28s ago · at
   c3f1a9e`); it turns amber when the answer is stale, red with why when the host couldn't be reached.
-- **Reviews**: each reviewer and where they stand: approved, re-review (approved before the latest push, or asked again since), changes, commented or waiting. On an open PR, a reviewer who has reviewed has **↻**
+- **Reviews**: each reviewer and where they stand: approved, re-review (approved before the latest push, or asked again since), changes, commented or waiting,
+  and **changed since** when their latest review is of an older commit. On an open PR, a reviewer who has reviewed has **↻**
   (re-request review), which asks them to review it again on the code host, where it can (GitHub); they then show as
   re-requested, or re-review after an approval.
 - **Branch**: committed, up to date with the base, pushed, and **On origin**: **new commits** when the PR's head isn't
@@ -183,7 +213,7 @@ once nothing in its worktrees is uncommitted.
 
 ## Merge into main, without a PR {#merge-default}
 
-**⋯ → Merge into main…** on the Git panel (`ship.default_branch.merge`) merges the branch's commits into the repo's default
+**⋯ → Merge into main…** in Git (`ship.default_branch.merge`) merges the branch's commits into the repo's default
 branch (origin's, as a local branch: `main` here) on this machine, after asking in a dialog in the middle of the window. It's a fast-forward where it can be,
 else a merge commit; one that would conflict is refused, naming the files, and nothing changes. Where `main` is checked
 out (your own checkout, say), that checkout moves to it, and only when it has no uncommitted changes. Nothing is
@@ -199,6 +229,10 @@ the PR's. Where git can't carry them (they conflict with the default branch), th
 was and a notice says why, with **Start next PR** (`ship.next_pr.start`) to try again once that's sorted. A PR closed
 with work still on its branch offers **Raise a new PR…** instead; one closed with nothing left offers **Start next
 PR**.
+
+A PR that merged while Oriel wasn't looking (it was closed, say) leaves its project on its branch. Once the project
+has commits since, past the PR's own, its next step is **Raise PR…**: it moves them to a fresh branch from the updated
+base first, as above, then opens the Raise PR tab for the next PR. Push to the merged PR's branch is off meanwhile.
 
 After **Merge into main**, the new branch starts from your local `main`: push `main` before raising its PR, or the PR
 would show the merged commits again (the Pull request panel says **main pushed · n to push**). A project that moved

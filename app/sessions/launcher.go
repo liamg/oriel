@@ -78,6 +78,7 @@ type Launcher struct {
 	busy                                          bool
 	err                                           string
 	card                                          ticketCard
+	autostart                                     bool // start as soon as nothing's missing
 }
 
 // ticketWait is how long the ticket field rests before its ticket is looked up.
@@ -102,8 +103,12 @@ func (x *Launcher) Activate(_ context.Context, h plugin.Host) error {
 	x.h, x.life = h, x.Lifetime()
 	has := func(registry.Args) bool { return sessionkit.HasSessions(x.h) }
 	x.Add(h.Command(registry.Command{ID: "session.new",
-		Grant: registry.Open, Title: "New session: the launcher, with {kind}, {prompt}, {ticket}, {pr}, {dir}, {repos} or {provider} filled in",
-		Available: has, Args: sessionkit.StartArgs(), Run: func(_ registry.Ctx, a registry.Args) error { x.openWith(a); return nil }}))
+		Grant: registry.Open, Title: "New session: the launcher, with {kind}, {prompt}, {ticket}, {pr}, {dir}, {repos} or {provider} filled in; {start} starts it as soon as it has all it needs, and leaves it open on what's missing",
+		Available: has, Args: sessionkit.StartArgs(registry.BoolArg("start")), Run: func(_ registry.Ctx, a registry.Args) error {
+			x.openWith(a)
+			x.autostart = a.Bool("start")
+			return nil
+		}}))
 	x.Add(h.Command(registry.Command{ID: "session.launch", Grant: string(plugin.CapSessionControl), Title: "Start the session the launcher holds",
 		Available: func(registry.Args) bool { return x.open }, Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { return x.start() }}))
 	x.Add(h.Command(registry.Command{ID: "launcher.repo.pick", Grant: registry.Open, Title: "Tick {repo} in the open launcher",
@@ -418,6 +423,15 @@ func (x *Launcher) build(c *ui.Ctx) {
 		return
 	}
 	x.settle()
+	if x.autostart {
+		switch m := x.missing(); {
+		case m == "":
+			x.autostart = false
+			_ = x.start()
+		case !strings.HasPrefix(m, "a moment"):
+			x.autostart = false // what's missing is the user's to give
+		}
+	}
 	th := c.Theme()
 	size := c.Size()
 	centre := render.Point{X: size.X / 2, Y: size.Y / 2}

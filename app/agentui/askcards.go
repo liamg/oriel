@@ -26,29 +26,27 @@ import (
 	"github.com/liamg/oriel/ui/widget"
 )
 
-// askCards are the asks waiting on you, from every session, as the inbox's cards: stacked over the
-// window, except the session in front's while its console shows them and a question, drawn in its thread; a
-// security-key touch on its own at the top.
-// A permission is a prompt: it comes up in the middle of the window while its session is in front, and calls from
-// its tab while it's behind.
-func (x *Console) askCards() []uireg.InboxCard {
+// askItems are the asks waiting on you, from every session, as the queue's items. A permission is a prompt: it comes
+// up in the middle of the window while its session is in front, and calls from its tab while it's behind. A
+// security-key touch shows on its own at the top; a question asked in a thread is answered there.
+func (x *Console) askItems() []uireg.NeedsItem {
 	st := x.h.State()
-	inConsole := x.shown()
-	var out []uireg.InboxCard
+	var out []uireg.NeedsItem
 	for _, se := range st.Sessions {
 		for _, a := range se.Asks {
-			card := uireg.InboxCard{ID: string(se.ID) + "/" + a.ID, Type: string(a.Kind), Group: askGroup(a.Kind), Mine: true, Session: string(se.ID),
+			card := uireg.NeedsItem{ID: string(se.ID) + "/" + a.ID, Type: string(a.Kind), Group: askGroup(a.Kind), Mine: true, Session: string(se.ID),
 				Icon: string(a.Kind), Tone: askTone(a.Kind).Name(), Created: a.Created,
-				Interrupt: (se.ID != st.Focus || !inConsole || a.Kind == core.AskKey) && a.Thread == "",
-				Draw: func(c *ui.Ctx, key string, p uireg.CardPlace) {
+				Draw: func(c *ui.Ctx, key string, p uireg.ItemPlace) {
 					x.askCard(c, key, se, a, p, false)
 				}}
 			// What holds the agent until you allow or deny it (its own gate, the gateway's call, a connection the egress
-			// proxy holds) comes up as a prompt; a key touch comes at the top of the window, where it's seen.
+			// proxy holds) comes up as a prompt; what else holds it (a key touch, a lost login, its terminal's dialog)
+			// comes at the top of the window, where it's seen.
 			card.Prompt = asksYou(a.Kind)
-			card.Top = a.Kind == core.AskKey
-			if a.Thread != "" { // asked in a thread, it's drawn there, and the inbox takes you to it
-				card.Open = func() { x.openThread(se.ID, a.Thread) }
+			card.Banner = a.Kind == core.AskKey || a.Kind == core.AskLogin || a.Kind == core.AskTerminal
+			card.TakesKeys = a.Kind == core.AskKey
+			if a.Thread != "" { // asked in a thread, it's answered there
+				card.Go = func() { x.openThread(se.ID, a.Thread) }
 			}
 			title, sub := x.askRow(se, a)
 			card.Title, card.Sub = title, kit.JoinParts(sub, kit.Label(se))
@@ -64,7 +62,7 @@ func asksYou(k core.AskKind) bool {
 	return k == core.AskPermission || k == core.AskGateway || k == core.AskNetwork
 }
 
-// askGroup is the Inbox filter an ask is under.
+// askGroup is the queue's filter an ask is under.
 func askGroup(k core.AskKind) string {
 	switch k {
 	case core.AskNetwork, core.AskGateway:
@@ -75,7 +73,7 @@ func askGroup(k core.AskKind) string {
 	return uireg.GroupAgents
 }
 
-// askRow is an ask as a row of the Inbox panel: its title, and what it's about.
+// askRow is an ask as a row of the queue: its title, and what it's about.
 func (x *Console) askRow(se core.SessionState, a core.Ask) (title, sub string) {
 	prov := services.ProviderTitle(x.h, se.Agent.Provider)
 	switch a.Kind {
@@ -131,14 +129,14 @@ func domainOf(hostport string) (domain, port string) {
 
 // askCard is an ask as a card, with what answers it: in the console where it arose, or stacked over the window
 // with its session's name (kicker). With dismiss, its ✕ and Escape take it off the stack.
-func (x *Console) askCard(c *ui.Ctx, key string, se core.SessionState, a core.Ask, p uireg.CardPlace, selected bool) {
+func (x *Console) askCard(c *ui.Ctx, key string, se core.SessionState, a core.Ask, p uireg.ItemPlace, selected bool) {
 	if p.Prompt && asksYou(a.Kind) {
 		x.promptCard(c, key, se, a, p)
 		return
 	}
 	th := c.Theme()
 	st := x.state(se.ID)
-	kicker, dismiss := p.Stacked, p.Dismiss
+	kicker, dismiss := p.Over || p.Listed, p.Dismiss
 	k := &askCardParts{o: widget.ActionCardOpts{Tone: th.C(askTone(a.Kind)), Selected: selected, Help: "agent/asks#" + string(a.Kind), Dismiss: dismiss != nil,
 		TakeFocus: p.TakeFocus}}
 	if kicker {
@@ -164,12 +162,8 @@ func (x *Console) askCard(c *ui.Ctx, key string, se core.SessionState, a core.As
 	if kicker && (a.Kind == core.AskPermission || a.Kind == core.AskNetwork || a.Kind == core.AskGateway || a.Kind == core.AskQuestion) {
 		k.action(widget.CardAction{Label: "Console", Key: "g"}, askAct{cmd: "agent.console.open", away: true})
 	}
-	if p.Done {
-		k.history(x, a)
-		k.o.Tone = th.C(tInboxDone)
-	}
 	body := k.body
-	if !p.Done && st.noting == a.ID && st.notingOn == p.Stacked {
+	if st.noting == a.ID && st.notingOn == p.Over {
 		inner := body
 		body = func(c *ui.Ctx) {
 			if inner != nil {
@@ -186,7 +180,7 @@ func (x *Console) askCard(c *ui.Ctx, key string, se core.SessionState, a core.As
 		return
 	}
 	if k.acts[res.Action].note {
-		x.startNote(se.ID, a.ID, p.Stacked)
+		x.startNote(se.ID, a.ID, p.Over)
 		return
 	}
 	// A permission over the window steps aside for the console it takes you to, where it waits to be answered.
@@ -218,20 +212,12 @@ func (k *askCardParts) action(ca widget.CardAction, act askAct) {
 	k.acts = append(k.acts, act)
 }
 
-// history makes the card an answered ask's: what it asked, with nothing to answer it by.
-func (k *askCardParts) history(x *Console, a core.Ask) {
-	k.o.Actions, k.acts, k.body = nil, nil, nil
-	if a.Kind == core.AskQuestion {
-		k.body = func(c *ui.Ctx) { x.asked(c, a) }
-	}
-}
-
 // add is an action that answers the ask with args.
 func (k *askCardParts) add(label, key string, primary bool, args registry.Args) {
 	k.action(widget.CardAction{Label: label, Key: key, Primary: primary}, askAct{args: args})
 }
 
-// decisionCard is an ask that holds the agent as a card in the console or the Inbox panel: its command, the rule an
+// decisionCard is an ask that holds the agent as a card in the console or the queue: its command, the rule an
 // always makes, its answers as buttons, and a network ask's scope.
 func (x *Console) decisionCard(th *theme.Resolved, k *askCardParts, se core.SessionState, a core.Ask, st *consoleState, kicker bool) {
 	d := x.decide(th, se, a)
@@ -433,23 +419,6 @@ func (x *Console) answers(st *consoleState, a core.Ask) map[string]string {
 
 // questions are an ask's questions, each with its options: a click on one answers a single question that takes
 // one; the rest are picked, then answered together.
-// asked is what a's questions asked, and the options they gave, to read once it's answered.
-func (x *Console) asked(c *ui.Ctx, a core.Ask) {
-	th := c.Theme()
-	const width = 380
-	for i, q := range a.Questions {
-		c.Column(fmt.Sprint("q", i), ui.Style{W: ui.Flex(1), Gap: 4}, func(c *ui.Ctx) {
-			if q.Header != "" {
-				c.Text("h", strings.ToUpper(q.Header), widget.KickerFont(th.C(theme.FgFaint)))
-			}
-			widget.Wrap(c, "q", q.Question, width, widget.UIFont(12.5, th.C(theme.Fg)))
-			for j, opt := range q.Options {
-				widget.Wrap(c, fmt.Sprint("o", j), "○ "+opt, width, widget.UIFont(12, th.C(theme.FgMuted)))
-			}
-		})
-	}
-}
-
 func (x *Console) questions(c *ui.Ctx, se core.SessionState, a core.Ask, st *consoleState) {
 	th := c.Theme()
 	if st.chosen[a.ID] == nil {

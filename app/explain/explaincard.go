@@ -163,7 +163,7 @@ func (x *Explain) cardView(c *ui.Ctx, cd *explainCard) {
 				if a := x.shown(cd); a != nil {
 					by = a.by
 				}
-				c.Box("by", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("t", by, widget.MonoFont(10.5, th.C(theme.FgFaint))) })
+				c.Box("by", ui.Style{W: ui.Flex(1), Clip: true, Role: ui.RoleText, Label: by}, func(c *ui.Ctx) { c.Text("t", by, widget.MonoFont(10.5, th.C(theme.FgFaint))) })
 				a := x.shown(cd)
 				answered := a != nil && a.text != ""
 				if widget.Button(c, "follow", "Ask a follow-up", widget.ButtonOpts{Help: help, Disabled: !x.h.Available("request.new", nil)}) {

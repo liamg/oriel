@@ -21,12 +21,17 @@ import (
 	"github.com/liamg/oriel/render/typeset"
 )
 
-// requestsSession is agentSession with the Requests view open from the rail's key, ⌘⇧R.
+// requestsSession is agentSession with the navigator's Requests open from its key, ⌘⇧R, and holding focus as the key
+// leaves it, so what a test does next comes after the key has landed.
 func requestsSession(t *testing.T) (*apptest.Window, *agenttest.FakeSession, *rig.Host) {
 	t.Helper()
 	r, a, lw := apptest.AgentWindow(t)
 	r.TypeKeys("<D-R>")
 	r.WaitText("New request")
+	r.WaitAccess("⌘⇧R's focus in Requests", func(r *apptest.Window) bool {
+		n := r.Focused()
+		return n != nil && n.Name == "Requests"
+	})
 	return r, a, lw
 }
 
@@ -89,6 +94,24 @@ func TestACommentReachesTheAgent(t *testing.T) {
 	r.WaitFrame("the request, working", func(s string) bool {
 		return apptest.HasAll(s, "WORKING", "Negative values round the wrong way", "FAKE · WORKING")
 	})
+}
+
+// ⌘R writes a new request from anywhere in a session: from the editor here, its composer taking the keys.
+func TestNewRequestFromAnywhereInTheSession(t *testing.T) {
+	r, a, _ := requestsSession(t)
+	newRequest(t, r, a, "Negative values round the wrong way")
+	path := filepath.Join(projectDir(t, r), "notes.go")
+	if err := os.WriteFile(path, []byte("package pricing\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r.Run("editor.open", registry.Args{"path": path})
+	r.WaitFocused("notes.go")
+	r.TypeKeys("<D-r>")
+	r.WaitText("Write a request")
+	r.WaitFocused("Write to the request")
+	r.TypeText("Add a fuzz test for RoundMinor")
+	r.TypeKeys("<CR>")
+	threadWith(t, r, "Add a fuzz test for RoundMinor")
 }
 
 // The request the agent is on ends in its working line, moving dots read out as who's working, until it answers.
@@ -513,18 +536,18 @@ func TestCommentMenu(t *testing.T) {
 	r, a, _ := requestsSession(t)
 	newRequest(t, r, a, "Round **half** to `even`")
 	r.WaitText("half")
-	r.Hover("half", "⋯")
+	r.HoverAccess("half", "Comment actions")
 	r.ClickAccess("Comment actions")
 	r.WaitText("Copy as markdown")
 	r.ClickTop("Copy")
 	waitClip(t, r, "Round half to even")
 	r.WaitGone("Copy as markdown") // the menu gone, not fading out under the next click
-	r.Hover("half", "⋯")
+	r.HoverAccess("half", "Comment actions")
 	r.ClickAccess("Comment actions")
 	r.ClickTop("Copy as markdown")
 	waitClip(t, r, "Round **half** to `even`")
 	r.WaitGone("Copy as markdown")
-	r.Hover("half", "⋯")
+	r.HoverAccess("half", "Comment actions")
 	r.ClickAccess("Comment actions")
 	r.ClickTop("View markdown")
 	r.WaitText("Round **half** to `even`")
@@ -594,7 +617,7 @@ func TestQueuedMessagesEditAndDelete(t *testing.T) {
 	}
 	menu := func(text, item string) {
 		t.Helper()
-		r.Hover(text, "⋯")
+		r.HoverAccess(text, "Comment actions")
 		r.ClickAccess("Comment actions")
 		r.WaitText(item)
 		r.ClickTop(item)
@@ -643,7 +666,7 @@ func TestQueuedEditKeepsTheToggles(t *testing.T) {
 	}
 	edit := func(text, to, toggle string) {
 		t.Helper()
-		r.Hover(text, "⋯")
+		r.HoverAccess(text, "Comment actions")
 		r.ClickAccess("Comment actions")
 		r.WaitText("Edit")
 		r.ClickTop("Edit")

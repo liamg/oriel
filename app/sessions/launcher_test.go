@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -207,7 +208,7 @@ func TestStartViewListsSessions(t *testing.T) {
 	r.WaitProject(p.Dir)
 }
 
-// Files outside the session's worktrees (the stdlib, dependencies, another repo) open read-only.
+// Files outside the session's worktrees (the stdlib, dependencies, another repo) open read-only; one in them takes edits.
 func TestFilesOutsideTheSessionOpenReadOnly(t *testing.T) {
 	lw := rig.NewHost(t)
 	outside := filepath.Join(t.TempDir(), "other.go")
@@ -232,12 +233,36 @@ func TestFilesOutsideTheSessionOpenReadOnly(t *testing.T) {
 	}
 	open(outside)
 	r.WaitText("read-only · outside the session")
+	// Its buffer refuses changes as they start, rather than taking them and failing to save.
+	r.WaitAccess("the file's editor focused", func(r *apptest.Window) bool {
+		n := r.Focused()
+		return n != nil && strings.Contains(n.Name, "other.go")
+	})
+	r.TypeKeys("ihello<Esc>x")
+	r.UntilState("the change refused, said so", func(st core.State) bool {
+		return slices.ContainsFunc(st.Notifications, func(n core.Notification) bool {
+			return strings.HasSuffix(n.Text, "other.go is read-only, so it can't be changed: outside the session")
+		})
+	})
+	r.Drain()
+	if f := r.Latest("the refusals settled", func(headless.Frame) bool { return true }); strings.Contains(f.Text(), "hello") ||
+		!strings.Contains(f.Text(), "package") {
+		t.Errorf("a read-only file took the edit:\n%s", f.Text())
+	}
 	open(inside)
 	r.WaitFrame("round.go", func(s string) bool { return strings.Contains(s, "package\n \npricing") })
 	r.Idle()
 	if f := r.Latest("round.go settled", func(headless.Frame) bool { return true }); strings.Contains(f.Text(), "read-only ·") {
 		t.Errorf("a file in the session's worktree opened read-only:\n%s", f.Text())
 	}
+	// It takes an edit, and the window settles once the typing stops.
+	r.WaitAccess("round.go's editor focused", func(r *apptest.Window) bool {
+		n := r.Focused()
+		return n != nil && strings.Contains(n.Name, "round.go")
+	})
+	r.TypeKeys("ovar halfEven = 2<Esc>")
+	r.WaitFrame("the edit taken", func(s string) bool { return strings.Contains(s, "halfEven") })
+	r.Idle()
 }
 
 // The launcher over the start view, a plan from a ticket on two repos, Claude and Codex with
@@ -451,7 +476,9 @@ func TestDefaultAgent(t *testing.T) {
 func TestLauncherClosesFromThePlusInASession(t *testing.T) {
 	r, _, _ := apptest.AgentWindow(t)
 	r.Run("view.open", registry.Args{"id": "log", "place": "dock", "edge": "bottom", "title": "Docked log", "size": 300})
-	r.WaitText("DOCKED LOG")
+	// The log is the dock's title alone, or its tab once the session's drawer shares the dock.
+	docked := func(s string) bool { return strings.Contains(strings.ToUpper(s), "DOCKED LOG") }
+	r.WaitFrame("the docked log", docked)
 	for _, focus := range []string{"", "<D-1>"} {
 		if focus != "" {
 			r.TypeKeys(focus)
@@ -460,7 +487,7 @@ func TestLauncherClosesFromThePlusInASession(t *testing.T) {
 		r.Latest("the launcher from +", func(f headless.Frame) bool { return strings.Contains(f.Text(), "Start Work") })
 		r.TypeKeys("<Esc>")
 		r.WaitGone("NEW SESSION")
-		r.WaitText("DOCKED LOG") // the docked view behind it stays
+		r.WaitFrame("the docked log, still", docked) // the docked view behind it stays
 	}
 }
 

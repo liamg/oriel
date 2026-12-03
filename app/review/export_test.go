@@ -14,8 +14,10 @@ import (
 // What the package's outside tests read of its plugins.
 
 func (x *Reviews) Count() int     { return x.count() }
-func (x *Reviews) PageOpen() bool { return x.page.open }
-func (x *Reviews) ClosePage()     { x.page.open = false }
+func (x *Reviews) PageOpen() bool { return x.pageOpen() }
+func (x *Reviews) ClosePage() {
+	_ = x.h.Run(context.Background(), "home.open", registry.Args{"section": "now"})
+}
 
 // SetClock has the page judge how old lists and details are by c.
 func (x *Reviews) SetClock(c clock.Clock) {

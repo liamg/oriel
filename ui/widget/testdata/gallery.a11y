@@ -14,6 +14,10 @@ window
     tab "PROBLEMS 1"
     tab "DEBUG"
     tab "TESTS"
+  list "Steps" help=gallery/steps
+    listitem "Brief" help=gallery/steps
+    listitem "Read" selected help=gallery/steps
+    listitem "Send" help=gallery/steps
   tree help=gallery/tree
     treeitem "internal" selected collapsed
     treeitem "PLAN.md A"
@@ -22,6 +26,14 @@ window
       text "+31 -9"
     treeitem "legacy.go D"
       text "+31 -9"
+  tree "Outline" help=gallery/outline
+    treeitem "Requests" expanded help=gallery/outline
+      text "1"
+    region "Requests" help=gallery/outline
+    treeitem "Repos" expanded help=gallery/outline
+    region "Repos" help=gallery/outline
+    treeitem "Docs" collapsed help=gallery/outline
+      text "3"
   list help=gallery/list
     listitem "Negative values round the wrong way"
     listitem "Negative values round the wrong way"
@@ -39,11 +51,15 @@ window
     menuitem "Copy value"
     menuitem "Hide this indicator" disabled
     menuitem "Move to statusline…"
+  region "Rate-limit search with a token bucket" help=gallery/pinned
+    button "Rate-limit search with a token bucket" help=gallery/pinned
+  group "Rate limits, explained"
+  text "✓ 7 of 7 files read" help=gallery/pill
+  text "! the PR moved on since a1b2c3d" help=gallery/pill
+  button "Claude · Add a fuzz test · Bash go test -fuzz=FuzzBucket · 41s · Activity" help=gallery/ticker
+  button "Show Changes" help=gallery/strip
+    text "3"
   dialog "A popover under its anchor." help=gallery/popover
-  menu help=ui/context-menu
-    menuitem "Open usage details"
-    menuitem "Copy value"
-    menuitem "? Help" help=hud/usage#weekly-window
   group "Notifications"
     status "git push origin rethink/rounding gateway · 3 commits" help=gallery/toast
     status "CI passed #4417 github · 12 checks" help=gallery/toast

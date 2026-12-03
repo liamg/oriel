@@ -1,5 +1,5 @@
 // Package uireg is the registry's drawn half: views, decorations, pickers, live help blocks, and the contributions
-// the window's shell draws (frames, the rail, indicators, the inbox, presenters, threads). Its contributions are kept
+// the window's shell draws (frames, the rail, indicators, the queue of what needs you, presenters, threads). Its contributions are kept
 // in the registry like any other, by kind; uireg types them, and keeps what drawing them caches.
 package uireg
 

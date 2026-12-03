@@ -25,6 +25,7 @@ import (
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
+	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
 	"github.com/liamg/oriel/ui/widget"
 )
@@ -105,7 +106,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(registry.DisposeFunc(x.places.Wait))
 	x.Add(h.Contribute(registry.Busy{Name: "assistant", Busy: x.places.Busy}))
 	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted}))
-	x.Add(h.Contribute(uireg.InboxSource{Name: kit.AssistantAgent, Cards: x.inboxCards}))
+	x.Add(h.Contribute(uireg.NeedsSource{Name: kit.AssistantAgent, Items: x.needsItems}))
 	for _, t := range x.tools() {
 		t.For, t.Source = []string{kit.AssistantAgent}, "builtin:assistant"
 		x.Add(h.Contribute(t))
@@ -120,10 +121,10 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.Keymap(registry.Keymap{Mode: AssistantKeyMode, Keys: fmt.Sprintf("<D-%d>", n), Command: "assistant.pick",
 			Args: registry.Args{"n": n}, Desc: fmt.Sprintf("Pick row %d", n)}))
 	}
-	x.Add(h.Contribute(uireg.RailEntry{Name: "assistant", Title: "Ori", Command: "assistant.toggle", Scope: uireg.ScopeGlobalEntry,
-		Order: 85, Bottom: true, Badge: x.unread, Active: func(string) bool { return x.open }, Draw: func(c *ui.Ctx, key any, size float32, _ render.Color) {
-			ori(c, key, size, oriMood{busy: x.conv.Busy(), unread: x.unread() > 0})
-		}}))
+	// Ori is a button in the title bar, over whichever place is in front.
+	x.Add(h.View(kit.TitleRight+"05-ori", uireg.GlobalView{View: uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
+		return &ui.Func{Key: "ori", Fn: x.titleButton}
+	})}))
 	x.win.Rect = x.loadPlace()
 	x.placed = x.win.Rect
 	x.Add(h.View(AssistantView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "assistant", Fn: x.window} })))
@@ -334,8 +335,8 @@ func (a *utilityAgent) pump(ctx context.Context) {
 	}
 }
 
-// confirm is the assistant's owner asking you about an act: its card is in the drawer, and in the inbox, stacked
-// over the window while the drawer is away; the act waits for your answer.
+// confirm is the assistant's owner asking you about an act: its card is in the drawer, and in the queue of what needs
+// you; the act waits for your answer.
 func (x *Assistant) confirm(ctx registry.Ctx, tool string, c registry.Confirmation) (bool, error) {
 	x.h.Redraw()
 	switch x.conv.Confirm(ctx, tool, c.Line, c) {
@@ -473,30 +474,53 @@ func assistantProgress(tool string) string {
 	return ""
 }
 
-// inboxCards are the assistant's in the inbox: its confirmations waiting, stacked over the window while
-// the drawer is away, and what it did, as history.
-func (x *Assistant) inboxCards() []uireg.InboxCard {
+// needsItems are the assistant's confirmations waiting on you, in the queue: with the drawer away, each comes up in
+// the middle of the window, as an agent's permission does, for it holds the assistant until it's answered.
+func (x *Assistant) needsItems() []uireg.NeedsItem {
 	log, _ := x.conv.Log()
 	waiting := map[string]bool{}
 	for _, e := range x.conv.Waiting() {
 		waiting[e.ID] = true
 	}
-	var out []uireg.InboxCard
+	var out []uireg.NeedsItem
 	for _, e := range log {
-		switch {
-		case e.Kind == conversation.KindConfirm && waiting[e.ID]:
-			cf, _ := e.Card.(registry.Confirmation)
-			id := e.ID
-			out = append(out, uireg.InboxCard{ID: id, Type: "assistant-confirm", Group: uireg.GroupAgents, Mine: true, Icon: "◇",
-				Tone: "assistant.asks", Title: cmp.Or(cf.Title, "Confirm"), Sub: "assistant · " + e.Text, Created: e.At, Expires: e.Until,
-				Interrupt: !x.open, Kicker: "Assistant · " + e.Tool, Detail: cf.Lead, Note: cf.Note,
-				Body: func(c *ui.Ctx) { confirmBody(c, x, cf) },
-				Actions: []uireg.InboxAction{{Label: "Yes", Key: "y", Primary: true, Run: func() { x.report(x.answer(id, true)) }},
-					{Label: "No", Key: "n", Run: func() { x.report(x.answer(id, false)) }}}})
-		case e.Kind == conversation.KindAction:
-			out = append(out, uireg.InboxCard{ID: e.ID, Type: "assistant-action", Group: uireg.GroupAgents, Mine: true, Icon: "◇",
-				Tone: "assistant.done", Title: e.Text, Sub: "assistant · " + e.Detail, Created: e.At, Done: true})
+		if e.Kind != conversation.KindConfirm || !waiting[e.ID] {
+			continue
 		}
+		cf, _ := e.Card.(registry.Confirmation)
+		id := e.ID
+		out = append(out, uireg.NeedsItem{ID: id, Type: "assistant-confirm", Group: uireg.GroupAgents, Mine: true, Icon: "◇",
+			Tone: "assistant.asks", Title: cmp.Or(cf.Title, "Confirm"), Sub: "assistant · " + e.Text, Created: e.At, Expires: e.Until,
+			Kicker: "Assistant · " + e.Tool, Detail: cf.Lead, Note: cf.Note, Prompt: !x.open,
+			Body: func(c *ui.Ctx) { confirmBody(c, x, cf) },
+			Go:   func() { kit.RunOrNotify(x.h, "assistant", "assistant.open", nil) },
+			Actions: []uireg.NeedsAction{{Label: "Yes", Key: "y", Primary: true, Run: func() { x.report(x.answer(id, true)) }},
+				{Label: "No", Key: "n", Run: func() { x.report(x.answer(id, false)) }}}})
 	}
 	return out
+}
+
+var tOriButtonOn = theme.DeclareOn("ori.button.active.bg", "alpha(accent, 10%)", "bg.surface")
+
+// titleButton is Ori in the title bar: its face, lit while its window's open, with what's unread; a click opens or
+// closes its window.
+func (x *Assistant) titleButton(c *ui.Ctx) {
+	th := c.Theme()
+	tip := "Ori"
+	if k := kit.BoundKey(x.h, "assistant.toggle", nil); k != "" {
+		tip += "  " + k
+	}
+	fill := render.Color{}
+	if x.open {
+		fill = th.C(tOriButtonOn)
+	}
+	if widget.Clickable(c, "ori", ui.Style{Dir: ui.Row, H: ui.Px(24), Pad: ui.PadXY(6, 0), Gap: 5, Cross: ui.Center, Radius: 6, Fill: fill, Label: "Ori",
+		Tooltip: tip, Selected: x.open, Help: assistantHelp, NoFocus: true}, func(c *ui.Ctx) {
+		ori(c, "face", 16, oriMood{busy: x.conv.Busy(), unread: x.unread() > 0})
+		if n := x.unread(); n > 0 {
+			widget.Badge(c, "n", n, widget.BadgeOpts{Size: 8.5})
+		}
+	}).Clicked {
+		kit.RunOrNotify(x.h, "assistant", "assistant.toggle", nil)
+	}
 }

@@ -1,13 +1,15 @@
 ---
 id: agent/workspace
 covers: [workspace.open, session.rename, workspace.image.rebuild, workspace.restart, agent.permissions.dock.toggle, term.host.open]
-related: [agent/permissions, agent/console]
+related: [agent/permissions, agent/console, shell/navigator]
 ---
 
 # Workspace
 
-Where the session in front's agent works, the sandbox it runs in, and what it may do. Open it from **Workspace** in
-the sidebar, or `workspace.open` (with `{tab}` for one tab).
+Where the session in front's agent works, the sandbox it runs in, and what it may do: a tab in the session. Open it
+with **Workspace** in the navigator's head, a repo's `⋯` → **Workspace**, the session strip's `⋯` → **Workspace**, or
+`workspace.open` (with `{tab}` for one tab); `⌘W` closes it. A repo's directory is also on its node in the navigator:
+rest the pointer on it, or **Copy path** in its `⋯` ([navigator](shell/navigator#repos)).
 
 ## Overview
 

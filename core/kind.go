@@ -2,6 +2,7 @@ package core
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"sync"
 )
@@ -63,9 +64,11 @@ type KindSpec struct {
 	// AgentGate is the agent's own gate its sessions start with when theirs doesn't say: ask, light, auto or
 	// bypass; ask if "". A job's is auto: nobody is there to answer.
 	AgentGate string `json:"agentGate,omitempty"`
-	// Opens are commands run once the window is on a new session of the kind, before session.start's own then.
-	Opens []KindCall   `json:"opens,omitempty"`
-	Caps  []Capability `json:"caps,omitempty"`
+	// Layout is how its sessions lay out the first time they're in front, before session.start's own then.
+	Layout KindLayout   `json:"layout,omitzero"`
+	Caps   []Capability `json:"caps,omitempty"`
+	// Tone is the theme token its sessions' kind badge is drawn in: "violet". "" is the accent.
+	Tone string `json:"tone,omitempty"`
 }
 
 // Can says whether the kind has capability c.
@@ -78,6 +81,38 @@ func (k KindSpec) InPlace() bool { return k.Worktrees == WorktreesNone }
 type KindCall struct {
 	Command string         `json:"command"`
 	Args    map[string]any `json:"args,omitempty"`
+}
+
+// KindLayout is how a kind's session lays out the first time it's in front with nothing open, each part a command
+// that opens it: what lands in the main area, the companion beside it (a view.open there is placed as the companion),
+// and the drawer along the bottom (a view.open there is docked in it, shrunk to its strip unless DrawerOpen).
+type KindLayout struct {
+	Main       []KindCall `json:"main,omitempty"`
+	Companion  []KindCall `json:"companion,omitempty"`
+	Drawer     []KindCall `json:"drawer,omitempty"`
+	DrawerOpen bool       `json:"drawerOpen,omitempty"`
+}
+
+// Calls are the layout's commands in the order they run, each view.open placed in its part.
+func (l KindLayout) Calls() []KindCall {
+	var out []KindCall
+	place := func(calls []KindCall, args map[string]any) {
+		for _, c := range calls {
+			if c.Command == "view.open" {
+				merged := maps.Clone(c.Args)
+				if merged == nil {
+					merged = map[string]any{}
+				}
+				maps.Copy(merged, args)
+				c.Args = merged
+			}
+			out = append(out, c)
+		}
+	}
+	place(l.Main, nil)
+	place(l.Companion, map[string]any{"place": "companion"})
+	place(l.Drawer, map[string]any{"place": "dock", "edge": "bottom", "shrunk": !l.DrawerOpen})
+	return out
 }
 
 // KindData is what a session of one kind keeps that no other kind has: a review's pull request, a job's name.

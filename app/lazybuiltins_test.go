@@ -18,6 +18,7 @@ import (
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/lang"
 	"github.com/liamg/oriel/plugin"
+	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
 )
 
@@ -63,7 +64,7 @@ func TestLazyBuiltinsLoadOnTheirTriggers(t *testing.T) {
 		s := apptest.New(t, apptest.Options{WorkDir: t.TempDir()})
 		s.Run("theme.edit", nil)
 		s.Frame()
-		if !loaded(s, "theme") || !placeShown(s, "theme") {
+		if !loaded(s, "theme") || s.Find("Theme editor") == nil {
 			t.Errorf("loaded %v; the editor isn't open", loaded(s, "theme"))
 		}
 	})
@@ -84,13 +85,12 @@ func TestLazyBuiltinsLoadOnTheirTriggers(t *testing.T) {
 			t.Errorf("loaded %v; the mic didn't start dictating", loaded(s, "voice"))
 		}
 	})
-	t.Run("debug by its rail entry's panel", func(t *testing.T) {
+	t.Run("debug by its navigator tool", func(t *testing.T) {
 		s := apptest.New(t, apptest.Options{WorkDir: t.TempDir()})
-		c, ok := s.Registry().Contribution("rail.entry", "debug")
-		if !ok {
-			t.Fatal("no Debug rail entry before debug loads")
+		if _, ok := uireg.NavToolNamed(s.Registry(), "debug"); !ok {
+			t.Fatal("no Debug tool before debug loads")
 		}
-		s.Run(c.(uireg.RailEntry).Command, c.(uireg.RailEntry).Args)
+		s.Run("navigator.tool.open", registry.Args{"name": "debug"})
 		s.Frame()
 		if !loaded(s, "debug") || !kit.Showing(s.Host(), lang.DebugView, "") {
 			t.Errorf("loaded %v; the Debug panel isn't showing", loaded(s, "debug"))
@@ -135,10 +135,7 @@ func TestLazyBuiltinsLoadOnTheirTriggers(t *testing.T) {
 }
 
 // placeShown says the page that's the window's place name is open.
-func placeShown(s *apptest.Scene, name string) bool {
-	c, ok := s.Registry().Contribution("place", name)
-	return ok && c.(uireg.Place).Shown()
-}
+func placeShown(s *apptest.Scene, name string) bool { return s.Shown(name) }
 
 // Bundled plugins load at start with what their manifest declares: a bundled plugin's own lazy keeps it waiting
 // until its first use.

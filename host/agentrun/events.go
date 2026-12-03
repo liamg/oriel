@@ -10,7 +10,6 @@ import (
 
 	"github.com/liamg/oriel/agent/usage"
 	"github.com/liamg/oriel/internal/chaos"
-	"github.com/liamg/oriel/internal/pathx"
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/agent/usage/stats"
@@ -184,19 +183,6 @@ func (h *session) toolResult(ev agent.ToolResult, now time.Time) {
 		h.mu.Unlock()
 		_ = h.r.st.Emit(core.TestRunRecorded{Session: h.id, Run: run})
 	}
-	path, added, removed, ok := editOf(call, ev)
-	if !ok {
-		return
-	}
-	h.mu.Lock()
-	threads := slices.Clone(h.delivered)
-	h.mu.Unlock()
-	for _, tid := range threads {
-		_, _ = h.r.mutateThread(h.id, tid, func(t *core.Thread) error {
-			t.Touched = touch(t.Touched, h.r.projectOf(h.id, path), path, added, removed)
-			return nil
-		})
-	}
 }
 
 // linkRun ties the run a test_run call recorded to the call's transcript item, so the console can link it.
@@ -213,31 +199,6 @@ func (h *session) linkRun(ev agent.ToolResult) {
 		r.Item = ev.ID
 		_ = h.r.st.Emit(core.TestRunRecorded{Session: h.id, Run: r})
 	}
-}
-
-// projectOf is the project a path belongs to.
-func (x *Runner) projectOf(id core.SessionID, path string) string {
-	se, err := x.st.Session(id)
-	if err != nil {
-		return ""
-	}
-	for _, p := range se.Projects {
-		if pathx.Inside(path, p.Dir) {
-			return p.Name
-		}
-	}
-	return ""
-}
-
-func touch(ts []core.Touched, project, path string, added, removed int) []core.Touched {
-	for i, t := range ts {
-		if t.Path == path {
-			ts[i].Added += added
-			ts[i].Removed += removed
-			return ts
-		}
-	}
-	return append(ts, core.Touched{Project: project, Path: path, Added: added, Removed: removed})
 }
 
 func (h *session) subagent(ev agent.Subagent, now time.Time) {

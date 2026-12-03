@@ -45,7 +45,6 @@ type Perf struct {
 	Load  *sysload.Sampler // the machine's load, wanted while the page is up
 	Every time.Duration    // how often it samples; perfEvery when 0
 	h     plugin.Host
-	open  bool
 	shown *kit.WhileShown
 	work  work.Work // sampling, while the page is up
 
@@ -76,16 +75,12 @@ type watchStat struct {
 	watch.SourceStat
 }
 
-// Manifest loads it on the first use of one of its commands: a click on the status line's CPU.
-func (x *Perf) Manifest() plugin.Manifest {
-	return plugin.Manifest{ID: "perf", Lazy: kit.LazyOn(x.commands(), nil)}
-}
+func (x *Perf) Manifest() plugin.Manifest { return plugin.Manifest{ID: "perf"} }
 
 func (x *Perf) commands() []registry.Command {
 	return []registry.Command{
-		{ID: "perf.open", Grant: registry.Open, Title: "Open the Performance page: what Oriel and the processes it started cost, and the machine's load",
-			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { x.open = true; return nil }},
-		{ID: "perf.close", Grant: registry.Open, Title: "Close the Performance page", Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { x.open = false; return nil }},
+		{ID: "perf.open", Grant: registry.Open, Title: "Open Home's Performance section: what Oriel and the processes it started cost, and the machine's load",
+			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { return kit.OpenHome(x.h, perfSection) }},
 	}
 }
 
@@ -98,8 +93,8 @@ func (x *Perf) Activate(_ context.Context, h plugin.Host) error {
 	for _, c := range x.commands() {
 		x.Add(h.Command(c))
 	}
-	x.Add(h.View(kit.OverlayPrefix+"perf", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "perf", Fn: x.page} })))
-	x.Add(h.Contribute(kit.PagePlace("perf", "Performance", "perf.open", &x.open)))
+	x.Add(h.Contribute(uireg.HomeSection{Name: perfSection, Title: "Performance", Icon: "stats", Group: uireg.GroupOriel, Order: 30, Command: "perf.open",
+		Build: func(c *ui.Ctx, _ uireg.ViewCtx) { x.page(c) }}))
 	return nil
 }
 
@@ -204,13 +199,17 @@ func (x *Perf) sample() perfSnap {
 	return x.snap
 }
 
+// perfSection is the Performance section's name in Home.
+const perfSection = "perf"
+
+// page is the Performance section of Home: it samples while it's drawn.
 func (x *Perf) page(c *ui.Ctx) {
-	if !x.open || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
 	x.shown.Keep()
 	s := x.sample()
-	widget.Page(c, "perf", &x.open, widget.PageOpts{Label: "Performance", Help: PerfHelp}, func(c *ui.Ctx) {
+	c.Column("perf", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 		th := c.Theme()
 		c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(52), Pad: ui.PadXY(18, 0), Gap: 10, Cross: ui.Center}, func(c *ui.Ctx) {
 			c.Text("t", "Performance", widget.UIFont(16, th.C(theme.Fg)))
@@ -219,10 +218,6 @@ func (x *Perf) page(c *ui.Ctx) {
 				note = "sampled every " + x.every().String() + ", while this page is up"
 			}
 			c.Text("m", note, widget.MonoFont(11, th.C(theme.FgFaint)))
-			c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-			if widget.Button(c, "close", "Close", widget.ButtonOpts{Key: "esc", Help: PerfHelp}) {
-				x.open = false
-			}
 		})
 		widget.Rule(c, "rule")
 		width := float32(900)

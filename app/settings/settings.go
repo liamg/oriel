@@ -79,7 +79,6 @@ type Settings struct {
 	specs         int       // how many options there were at the last read
 	work          work.Work // a move's swap of project files, off the loop
 
-	open    bool
 	query   string
 	section string
 	scope   int // the layer the page edits: user, project, session
@@ -113,14 +112,12 @@ func (s *Settings) Activate(_ context.Context, h plugin.Host) error {
 		s.project = s.projectFile(root)
 	}
 	s.othersMu.Unlock()
-	s.Add(h.Contribute(kit.PagePlace("settings", "Settings", "settings.open", &s.open)))
 	for _, c := range s.commands() {
 		s.Add(h.Command(c))
 	}
 	s.Add(h.Keymap(registry.Keymap{Mode: "global", Keys: "<D-,>", Command: "settings.open", Desc: "Settings"}))
-	s.Add(h.View(kit.OverlayPrefix+"settings", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
-		return &ui.Func{Key: "settings", Fn: s.build}
-	})))
+	s.Add(h.Contribute(uireg.HomeSection{Name: SettingsSection, Title: "Settings", Icon: "settings", Group: uireg.GroupOriel, Order: 20,
+		KeyMode: "settings", Command: "settings.open", Build: func(c *ui.Ctx, _ uireg.ViewCtx) { s.build(c) }}))
 	s.addOthers()
 	s.Reload() // the plugins after it start with the values the files hold
 	// The swap waits for a read under way, so it's off the loop; the window waits behind its cover for the new
@@ -191,12 +188,12 @@ func (s *Settings) commands() []registry.Command {
 		{ID: "settings.open", Grant: registry.Open, Title: "Open the settings page at a {section}, or a {query}: one naming a section opens it", Ex: []string{"Settings"}, ExArg: "query",
 			Args: []registry.Arg{registry.AnyArg("query"), registry.AnyArg("section")}, Run: func(_ registry.Ctx, a registry.Args) error {
 				if sec := str(a, "section"); sec != "" {
-					s.open, s.section, s.query = true, sec, str(a, "query")
-					return nil
+					s.section, s.query = sec, str(a, "query")
+					return kit.OpenHome(s.h, SettingsSection)
 				}
 				s.query = ""
 				s.show(str(a, "query"))
-				return nil
+				return kit.OpenHome(s.h, SettingsSection)
 			}},
 		{ID: "settings.set", UserOnly: true, Title: "Set an option: {name} = {value}, at {scope}: user, project or session; with {key}, that key of a table option alone",
 			Args: []registry.Arg{registry.AnyArg("key"), registry.AnyArg("name"), registry.AnyArg("scope"), registry.AnyArg("value")}, Run: func(_ registry.Ctx, a registry.Args) error {
@@ -769,8 +766,10 @@ func sectionOf(sp registry.OptionSpec) string {
 	return sec
 }
 
+// SettingsSection is Settings' section's name in Home.
+const SettingsSection = "settings"
+
 func (s *Settings) show(arg string) {
-	s.open = true
 	if arg == "" {
 		return
 	}

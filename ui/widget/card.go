@@ -70,7 +70,7 @@ type ActionCardResult struct {
 	Dismissed bool
 }
 
-// ActionCard is a card that wants an answer (12-inbox, 15-agent): a toned edge and dot, a kicker and title, a code
+// ActionCard is a card that wants an answer (the queue, 15-agent): a toned edge and dot, a kicker and title, a code
 // box, whatever body adds, and its actions as buttons with their keys. Typing an action's key while the card or
 // anything in it has focus picks it.
 func ActionCard(c *ui.Ctx, key any, o ActionCardOpts, body func(c *ui.Ctx)) ActionCardResult {
@@ -147,7 +147,7 @@ func ActionCard(c *ui.Ctx, key any, o ActionCardOpts, body func(c *ui.Ctx)) Acti
 		if o.Countdown > 0 {
 			countdownRing(c, o.Left, o.Countdown, o.Tone)
 		}
-		if o.Dismiss && IconButton(c, "dismiss", "✕", IconButtonOpts{Label: "Dismiss", Tooltip: "Dismiss (Esc): it waits on in the inbox", Help: o.Help, Size: 18}) {
+		if o.Dismiss && IconButton(c, "dismiss", "✕", IconButtonOpts{Label: "Dismiss", Tooltip: "Dismiss (Esc): it waits on in the queue of what needs you", Help: o.Help, Size: 18}) {
 			res.Dismissed = true
 		}
 	}

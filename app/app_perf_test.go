@@ -32,9 +32,9 @@ func TestMenuHoverWhileThePointerMovesBudget(t *testing.T) {
 			n = m
 		}
 	}
-	// The root view sits under the titlebar, right of the rail; the menu's rows are 30px under 4px of pad.
+	// The root view sits under the titlebar; the menu's rows are 30px under 4px of pad.
 	row := func(i int) render.Point {
-		return render.Point{X: kit.RailW + 100, Y: kit.TitleH + 4 + 15 + 30*float32(i)}
+		return render.Point{X: 144, Y: kit.TitleH + 4 + 15 + 30*float32(i)}
 	}
 	frames := b.win.Frames()
 	last := frames[len(frames)-1]

@@ -1,12 +1,14 @@
 ---
 id: files/explorer
 covers: [explorer]
-related: [shell/rail, layout/panes]
+related: [shell/navigator, layout/panes]
 ---
 
 # Explorer
 
-The work tree, in three scopes. `⌥1` `⌥2` `⌥3` switch between them, and each session remembers its own.
+The work tree, in three scopes. `⌥1` `⌥2` `⌥3` switch between them, and each session remembers its own. In the
+[navigator](shell/navigator#repos) it's the open repo's files: **CHANGED | ALL** on the Repos heading switches its
+scope, a repo's **⋯** has Uncommitted, and `⌘⇧E` picks the open file in All.
 
 ## Scopes {#scopes}
 
@@ -24,7 +26,7 @@ files by directory; **flat** lists them by path.
 
 ## Columns {#columns}
 
-In All, the cog at the Explorer's top right turns columns on and off: **status** (the letter, and the name tinted to match), **± lines**
+In All, the cog at the Explorer's top right (on the Repos heading, in the navigator) turns columns on and off: **status** (the letter, and the name tinted to match), **± lines**
 (with a bar for the size of the change) and **diag** (error and warning counts). Folders show a dot and how many
 changed files are under them. **Changed only** (`⌥C`) narrows All to the changed files. **Hidden files** shows dot
 files (and what's under dot directories) that haven't changed; a changed one always shows.

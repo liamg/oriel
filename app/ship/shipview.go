@@ -35,17 +35,33 @@ var (
 	tShipCI       = prui.TPRRunning
 )
 
+// shipPage is the Ship page: it takes the main area's whole width.
+type shipPage struct{ x *Ship }
+
+func (p shipPage) Wide() {}
+func (p shipPage) Build(uireg.ViewCtx) ui.Node {
+	return &ui.Func{Key: "ship", Fn: func(c *ui.Ctx) { p.x.page(c) }}
+}
+
 func (x *Ship) views() {
-	x.Add(x.h.View(prui.ShipView, uireg.ViewFunc(func(v uireg.ViewCtx) ui.Node {
-		return &ui.Func{Key: "ship", Fn: func(c *ui.Ctx) { x.page(c) }}
-	})))
+	x.Add(x.h.View(prui.ShipView, shipPage{x}))
 	x.Add(x.h.View(prui.PullRequestView, uireg.ViewFunc(func(v uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "pull-request", Fn: func(c *ui.Ctx) { x.checklist(c, v.Project) }}
 	})))
 	x.Add(x.h.View(prui.GitView, uireg.ViewFunc(func(v uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "git", Fn: func(c *ui.Ctx) { x.gitPanel(c, v.Project) }}
 	})))
+	x.Add(x.h.View(prui.PRsView, prsView{x}))
 	x.Add(x.h.View(prui.PRView, prView{x}))
+	// The navigator's tools: Git and Pull requests in its head once there's work to ship (not while planning), a
+	// project's checklist opened from its node.
+	working := func(se core.SessionState) bool { return !se.Planning() }
+	x.Add(x.h.Contribute(uireg.NavTool{Name: "git", Title: "Git", Icon: "git", Order: 40, View: prui.GitView, Can: core.OwnsChanges, When: working,
+		Count: x.gitCount}))
+	x.Add(x.h.Contribute(uireg.NavTool{Name: "pull-requests", Title: "Pull requests", Icon: "pullrequest", Order: 50, View: prui.PRsView, Can: core.Ships,
+		When: working, Count: x.prsCount}))
+	x.Add(x.h.Contribute(uireg.NavTool{Name: "pull-request", Title: "Pull request", Icon: "pullrequest", Order: 55, View: prui.PullRequestView, Hidden: true,
+		Can: core.Ships}))
 }
 
 func (x *Ship) run(id string, a registry.Args) {
@@ -325,8 +341,20 @@ func (x *Ship) uncommitted(c *ui.Ctx, se core.SessionState, s shipRead, open boo
 func (x *Ship) fileRows(c *ui.Ctx, se core.SessionState, s shipRead, f *commitForm, discard bool) {
 	th := c.Theme()
 	busy := x.doing(se.ID, s.Project) != ""
-	for _, fl := range s.Files {
-		c.Row(fl.Path, ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
+	if len(s.Files) == 0 {
+		return
+	}
+	// Only the rows in view are built: a work tree can have thousands of files changed.
+	h := float32(min(len(s.Files), fileRowsShown)) * fileRowH
+	rev := struct {
+		first *hostapi.ShipFile
+		n     int
+		busy  bool
+	}{&s.Files[0], len(s.Files), busy}
+	c.Items("files", ui.Style{W: ui.Flex(1), H: ui.Px(h)}, len(s.Files), ui.ItemsOpts{Estimate: fileRowH, Rev: rev,
+		Key: func(i int) any { return s.Files[i].Path }}, func(c *ui.Ctx, i int) {
+		fl := s.Files[i]
+		c.Row("row", ui.Style{W: ui.Flex(1), H: ui.Px(fileRowH), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 			c.Row("cb", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
 				st := widget.CheckOn
 				if f.skip[fl.Path] {
@@ -346,8 +374,14 @@ func (x *Ship) fileRows(c *ui.Ctx, se core.SessionState, s shipRead, f *commitFo
 				x.run("git.discard", registry.Args{"path": filepath.Join(sessionProjectDir(se, s.Project), fl.Path)})
 			}
 		})
-	}
+	})
 }
+
+// fileRowH is an uncommitted file's row; fileRowsShown how many show before the list scrolls.
+const (
+	fileRowH      = 24
+	fileRowsShown = 12
+)
 
 // draftChip says who wrote a draft, and whether the code has moved on since: "drafted by codex · stale".
 func draftChip(c *ui.Ctx, d hostapi.Draft) {
@@ -459,6 +493,9 @@ func cantPushWhy(s shipRead) string {
 		return detached
 	case s.Pushed && len(s.Unpushed) == 0:
 		return upToDate
+	case mergedWithWork(s):
+		w := s.words()
+		return fmt.Sprintf("%s%d is merged: Raise %s… takes these commits to a fresh branch from %s", w.Sigil, s.PR.Number, w.Short, cmp.Or(s.Base, "its base"))
 	}
 	return ""
 }

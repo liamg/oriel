@@ -5,108 +5,71 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-clip 101.9375,0 1154.2438x50 r 0
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+clip 145.9375,0 983.60315x50 r 0
 pop
-text "INBOX" @1288.1813,28.779999 #b3ab99 JetBrains Mono 10.5
+path 6 segments fill #060606
+path 6 segments stroke 1.4 #ffd23f
+effect glow 1154.9407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+effect glow 1158.8407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+path 2 segments stroke 0.8 #ffd23f
+rect 1199.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
+text "nothing needs you" @1208.5406,29.365234 #7c7566 Inter 12
 rect 1339.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
 text "⌥ HUD" @1346.15,28.419998 #b3ab99 JetBrains Mono 9.5
-rect 0,50 44x824 fill #0c0c0b
-clip 0,50 43x824 r 0
-  text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1
-  path 7 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  rect 9.5,254 24x1 fill #332f27
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 4 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 6 segments fill #060606
-  path 6 segments stroke 1.4 #ffd23f
-  effect glow 18.9,820.9 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  effect glow 22.8,820.9 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  path 2 segments stroke 0.8 #ffd23f
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-pop
-rect 43,50 1x824 fill #24221d
-rect 44,50 1356x824 fill #060606
-rect 44,50 400x824 fill #0c0c0b
-clip 44,50 400x824 r 0
-  rect 44,50 400x30 fill #0c0c0b
-  text "TICKETS" @58,67.6 #7c7566 JetBrains Mono 10
-  text "✕" @424.70312,67.96 #7c7566 JetBrains Mono 11
-  rect 44,78 400x2 fill #ffd23f
-  rect 44,80 400x1 fill #24221d
-  clip 44,81 400x793 r 0
-    text "TICKETS" @68,116.22 #ffd23f JetBrains Mono 11
-    text "ENG-1 fix rounding" @68,138.74 #ece6d8 JetBrains Mono 11
-    text "a note" @68,161.26001 #ece6d8 JetBrains Mono 11
-  pop
-pop
+rect 0,50 300x824 fill #0c0c0b
+path 7 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+text "«" @278.10156,74.356 #7c7566 JetBrains Mono 12.1
+rect 0,90 299x1 fill #24221d
+text "‹" @13.1015625,110.356 #7c7566 JetBrains Mono 12.1
+text "TICKETS" @34,109.420006 #7c7566 JetBrains Mono 9.5
+text "TICKETS" @14,146.22 #ffd23f JetBrains Mono 11
+text "ENG-1 fix rounding" @14,168.74 #ece6d8 JetBrains Mono 11
+text "a note" @14,191.26001 #ece6d8 JetBrains Mono 11
+rect 299,50 1x824 fill #24221d
+rect 300,50 1100x824 fill #060606
 rect 1000,50 400x824 fill #0c0c0b
 clip 1000,50 400x824 r 0
   rect 1000,50 400x30 fill #0c0c0b
+  rect 1000,50 346x30 fill #0c0c0b
   text "BOARD" @1014,67.6 #7c7566 JetBrains Mono 10
-  text "✕" @1380.7031,67.96 #7c7566 JetBrains Mono 11
+  text "✕" @1326.7031,67.96 #7c7566 JetBrains Mono 11
+  rect 1000,78 346x2 fill #ffd23f
+  text "»" @1357.1016,69.356 #7c7566 JetBrains Mono 12.1
+  rect 1383,60 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 1000,80 400x1 fill #24221d
   clip 1000,81 400x793 r 0
     text "BOARD" @1024,116.22 #ffd23f JetBrains Mono 11

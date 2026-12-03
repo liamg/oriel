@@ -5,8 +5,9 @@ package review
 import (
 	"cmp"
 	"fmt"
-	"slices"
+	"path"
 	"strings"
+	"time"
 
 	"github.com/liamg/oriel/app/kit/markdown"
 	"github.com/liamg/oriel/app/kit/prui"
@@ -23,7 +24,8 @@ import (
 	"github.com/liamg/oriel/ui/widget"
 )
 
-// page is the tab: the PR's head, then the review being written and the PR's overview, and at the right its status.
+// page is the tab, read top to bottom: what the pull request is and wants, in its author's words, then what the
+// agent made of it, then the review being written; at the right, where it stands and what's happened to it.
 func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 	th := c.Theme()
 	src, ok := x.site(se)
@@ -33,31 +35,33 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 	}
 	d := x.detail(src, reviewPR(se))
 	x.mu.Lock()
-	full, failed, done, read := d.d, d.err, d.done, d.read
+	full, failed, done, read, mine := d.d, d.err, d.done, d.read, d.mine
 	x.mu.Unlock()
+	status := reviewedStatus(full, mine)
 	p, _ := prProject(se)
 	f := x.form(se.ID)
 	if wake := x.saveSummary(se, f, c.Now()); !wake.IsZero() {
 		c.WakeAt(wake)
 	}
-	prui.PRFrame(c, "frame", reviewedStatus(full), func(c *ui.Ctx) {
-		x.pageHead(c, se, src, full)
-		widget.Rule(c, "rule")
+	prui.PRFrame(c, "frame", status, func(c *ui.Ctx) {
 		x.pageBanner(c, se, f, full, p, done)
+		if x.tabStep(se.ID) == stepSend {
+			x.sendPage(c, se, src, f, full)
+			x.sendFoot(c, se, src, done && (full.State == core.PRMerged || full.State == core.PRClosed))
+			return
+		}
 		c.Row("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
 			width := float32(640)
 			if r, ok := c.Rect(c.Next("main")); ok {
-				width = max(r.Dx()-36, 240)
+				width = max(r.Dx()-64, 240)
 			}
-			c.Column("main", ui.Style{W: ui.Flex(1), H: ui.Flex(1), ScrollY: true, Pad: ui.Insets{L: 18, R: 18, T: 14, B: 18}, Gap: 14}, func(c *ui.Ctx) {
-				if done && full.Request.Author != "" {
-					c.Text("who", fmt.Sprintf("%s wants to merge %s → %s · %s  +%d −%d", full.Request.Author, cmp.Or(full.Head, "?"), cmp.Or(full.Base, "?"),
-						words.Counted(len(full.Files), "file"), full.Request.Adds, full.Request.Dels), widget.MonoFont(11, th.C(theme.FgMuted)))
-				}
-				x.progress(c, se)
-				x.agentVerdict(c, se, width)
-				x.review(c, se, src, f, width, done && (full.State == core.PRMerged || full.State == core.PRClosed))
+			c.Column("main", ui.Style{W: ui.Flex(1), H: ui.Flex(1), ScrollY: true, Pad: ui.Insets{L: 32, R: 32, T: 24, B: 24}, Gap: 16}, func(c *ui.Ctx) {
+				x.pageHead(c, se, src, full, done, status)
 				x.sent(c, se, width)
+				if x.tabStep(se.ID) == stepVerdict {
+					x.agentVerdict(c, se, width)
+					return
+				}
 				switch {
 				case !done:
 					widget.Busy(c, "asking", widget.LoadState{Phase: widget.Pending, Since: d.since}, widget.BusyOpts{Label: "Asking " + src.Label() + " for the pull request",
@@ -65,27 +69,34 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 				case failed != "":
 					widget.Wrap(c, "err", failed, width, widget.MonoFont(11, th.C(theme.Error)))
 				default:
-					x.overview(c, full, width)
+					prDescription(c, x.h, full, width-24)
+				}
+				if done && failed == "" {
+					x.ticketCard(c, full)
 				}
 			})
 			widget.VRule(c, "divider")
-			c.Column("side", ui.Style{W: ui.Px(260), H: ui.Flex(1), Fill: th.C(prui.TShipSide), Pad: ui.PadXY(16, 16), Gap: 10, ScrollY: true}, func(c *ui.Ctx) {
-				var fields [][2]string
-				if p.Commit != "" {
-					fields = append(fields, [2]string{"checkout", kit.ShortSHA(p.Commit)})
-				}
-				prStatusBoxes(c, prStatus{full: full, done: done, read: read, host: src.Label(), fields: fields})
+			c.Column("side", ui.Style{W: ui.Px(300), H: ui.Flex(1), Fill: th.C(prui.TShipSide)}, func(c *ui.Ctx) {
+				c.Column("boxes", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Pad: ui.PadXY(16, 16), Gap: 10, ScrollY: true}, func(c *ui.Ctx) {
+					var fields [][2]string
+					if p.Commit != "" {
+						fields = append(fields, [2]string{"checkout", kit.ShortSHA(p.Commit) + " · read-only"})
+					}
+					prStatusBoxes(c, prStatus{full: full, done: done, read: read, host: src.Label(), fields: fields})
+					if done {
+						prActivityBrief(c, full.Events)
+					}
+				})
+				x.sideFoot(c, se, read)
 			})
 		})
+		x.briefFoot(c, se)
 	})
-	reviewKeys(c)
-	if f.preview != "" {
-		x.previewDialog(c, se, src, f)
-	}
 }
 
-// reviewedStatus is where the reviewed PR stands, from its state and its reviewers'; none while its host hasn't said.
-func reviewedStatus(full registry.ReviewDetail) prui.PRStatus {
+// reviewedStatus is where the reviewed PR stands, from its state and its reviewers', with mine, a review you posted
+// that its host hasn't said yet; none while its host hasn't said.
+func reviewedStatus(full registry.ReviewDetail, mine registry.ReviewState) prui.PRStatus {
 	if full.State == "" {
 		return prui.PRStatus{}
 	}
@@ -93,28 +104,52 @@ func reviewedStatus(full registry.ReviewDetail) prui.PRStatus {
 	for _, r := range full.Reviewers {
 		reviews = append(reviews, r.State)
 	}
+	if mine != "" {
+		reviews = append(reviews, mine)
+	}
 	return prui.PRStatusOf(full.State, false, full.Request.Draft, reviews)
 }
 
-// pageHead is the tab's top bar: the PR's ref and title, and its open and fetch buttons.
-func (x *PRReview) pageHead(c *ui.Ctx, se core.SessionState, src registry.HostSite, full registry.ReviewDetail) {
+// pageHead is the top of the page: the pull request's ref and state, its title, and who wants to merge what.
+func (x *PRReview) pageHead(c *ui.Ctx, se core.SessionState, src registry.HostSite, full registry.ReviewDetail, done bool, status prui.PRStatus) {
 	th := c.Theme()
-	c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(44), Pad: ui.PadXY(18, 0), Gap: 10, Cross: ui.Center, Fill: th.C(prui.TShipHead)}, func(c *ui.Ctx) {
-		c.Text("h", "REVIEW", ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Display, Size: 14, Weight: typeset.SemiBold, Tracking: .06}, Color: th.C(theme.Fg)})
-		c.Text("ref", kit.Label(se), widget.Mono(12, typeset.SemiBold, th.C(theme.Fg)))
-		if full.State != "" { // until its host says, it's no state at all
-			prui.PRBadge(c, x.h, "state", reviewedStatus(full), prReviewHelp)
-		}
-		c.Row("title", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
-			c.Text("t", full.Request.Title, widget.UIFont(13, th.C(theme.FgMuted)))
+	c.Column("head", ui.Style{W: ui.Flex(1), Gap: 8}, func(c *ui.Ctx) {
+		c.Row("kicker", ui.Style{W: ui.Flex(1), Gap: 10, Cross: ui.Center}, func(c *ui.Ctx) {
+			c.Text("k", "THE PULL REQUEST · "+strings.ToUpper(src.Label())+" "+strings.ToUpper(kit.Label(se)), widget.KickerFont(th.C(theme.FgFaint)))
+			if full.State != "" { // until its host says, it's no state at all
+				prui.PRBadge(c, x.h, "state", status, prReviewHelp)
+			}
 		})
-		if widget.Button(c, "open", "Open in "+src.Label(), widget.ButtonOpts{Ghost: true, Help: prReviewHelp}) {
-			x.run("system.open", registry.Args{"url": reviewPR(se)})
+		title := full.Request.Title
+		if title == "" {
+			title = kit.Label(se)
 		}
+		c.Box("title", ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) {
+			widget.Wrap(c, "t", title, 860, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Display, Size: 22, Weight: typeset.SemiBold}, Color: th.C(theme.Fg)})
+		})
+		if done && full.Request.Author != "" {
+			c.Text("who", fmt.Sprintf("%s wants to merge %s → %s · +%d −%d in %s", full.Request.Author, cmp.Or(full.Head, "?"), cmp.Or(full.Base, "?"),
+				full.Request.Adds, full.Request.Dels, words.Counted(len(full.Files), "file")), widget.MonoFont(11.5, th.C(theme.FgMuted)))
+		}
+	})
+}
+
+// sideFoot is the foot of the status column: when the pull request was last read, and Fetch latest.
+func (x *PRReview) sideFoot(c *ui.Ctx, se core.SessionState, read time.Time) {
+	th := c.Theme()
+	widget.Rule(c, "footrule")
+	c.Row("foot", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(16, 10), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
+		c.Row("t", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
+			text := "Not synced yet"
+			if !read.IsZero() {
+				text = "Synced " + prui.AgoFine(c.Now(), read)
+			}
+			c.Text("t", text, widget.MonoFont(10.5, th.C(theme.FgFaint)))
+		})
 		x.mu.Lock()
 		busy := x.fetching[se.ID]
 		x.mu.Unlock()
-		if widget.Button(c, "fetch", "Fetch latest", widget.ButtonOpts{Help: prReviewHelp, Busy: busy, BusyLabel: "Fetching"}) {
+		if widget.Button(c, "fetch", "Fetch latest", widget.ButtonOpts{Ghost: true, Help: prReviewHelp, Busy: busy, BusyLabel: "Fetching"}) {
 			x.run("review.pr.fetch", registry.Args{"id": string(se.ID)})
 		}
 	})
@@ -138,35 +173,58 @@ func (x *PRReview) pageBanner(c *ui.Ctx, se core.SessionState, f *reviewForm, fu
 	}
 }
 
-// overview is the PR's description and changed files.
-func (x *PRReview) overview(c *ui.Ctx, full registry.ReviewDetail, width float32) {
-	th := c.Theme()
-	prDescription(c, x.h, full, width-24)
-	prActivity(c, x.h, full.Events, width)
-	if len(full.Files) > 0 {
-		reviewCard(c, "files", fmt.Sprintf("FILES  %d", len(full.Files)), ui.Flex(1), func(c *ui.Ctx) {
-			for i, fc := range full.Files {
-				c.Row(i, ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-					c.Box("p", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("t", fc.Path, widget.MonoFont(11, th.C(theme.Fg))) })
-					c.Text("a", fmt.Sprintf("+%d", fc.Adds), widget.MonoFont(11, th.C(theme.OK)))
-					c.Text("d", fmt.Sprintf("−%d", fc.Dels), widget.MonoFont(11, th.C(theme.Error)))
-				})
-			}
-		})
+// prFiles are the files the pull request changes.
+func prFiles(c *ui.Ctx, full registry.ReviewDetail) {
+	if len(full.Files) == 0 {
+		return
 	}
+	th := c.Theme()
+	reviewCard(c, "files", fmt.Sprintf("FILES  %d", len(full.Files)), ui.Flex(1), func(c *ui.Ctx) {
+		for i, fc := range full.Files {
+			c.Row(i, ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
+				c.Box("p", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("t", fc.Path, widget.MonoFont(11, th.C(theme.Fg))) })
+				c.Text("a", fmt.Sprintf("+%d", fc.Adds), widget.MonoFont(11, th.C(theme.OK)))
+				c.Text("d", fmt.Sprintf("−%d", fc.Dels), widget.MonoFont(11, th.C(theme.Error)))
+			})
+		}
+	})
 }
 
-// reviewKeys is the foot of the tab: the keys that act on the selected comment.
-func reviewKeys(c *ui.Ctx) {
+// briefFoot is the Brief's way on: Start reading opens the diff on the first file in reading order not read, and once
+// every file is, Submit review.
+func (x *PRReview) briefFoot(c *ui.Ctx, se core.SessionState) {
 	th := c.Theme()
-	c.Row("keys", ui.Style{W: ui.Flex(1), H: ui.Px(30), Pad: ui.PadXY(18, 0), Gap: 12, Cross: ui.Center, Stroke: th.C(theme.Line), Clip: true,
-		Help: prReviewKeysHelp}, func(c *ui.Ctx) {
-		for i, k := range [][2]string{{"j k", "move"}, {"y", "keep"}, {"x", "drop"}, {"1–5", "severity"}, {"e", "edit"}, {"r", "reword"},
-			{"⏎", "show in diff"}, {"S", "summary"}, {"F1", "help"}} {
+	act := x.briefNext(se)
+	note := "The diff, with the findings on their lines."
+	if first, ok := firstUnread(x.readingOrder(se)); ok {
+		order := "in reading order: sources first, then tests, docs last"
+		if x.agentOrdered(se) {
+			order = "in the agent's order: the change's core first, then its wiring, tests last"
+		}
+		note = "From " + path.Base(first) + ", " + order + ". Findings show on their lines."
+	}
+	if act.Command == "review.send.open" {
+		note = "Every file is read: Submit review has the verdict, the summary and the comments that go."
+	}
+	if sent, ok := postedHere(se); ok {
+		note = "Your review went in: " + verdictLabel(sent.Verdict) + ". New commits will show here."
+		if sent.Commit != "" {
+			note = "Your review went in at " + kit.ShortSHA(sent.Commit) + ": " + verdictLabel(sent.Verdict) + ". New commits will show here."
+		}
+	}
+	key := ""
+	if x.inFront(se) == stepBrief {
+		key = kit.BoundKey(x.h, "session.primary.run", nil)
+	}
+	c.Row("keys", ui.Style{W: ui.Flex(1), H: ui.Px(52), Pad: ui.PadXY(18, 0), Gap: 12, Cross: ui.Center, Stroke: th.C(theme.Line), Clip: true,
+		Role: ui.RoleToolbar, Label: "Next step", Help: readingHelp}, func(c *ui.Ctx) {
+		if widget.Button(c, "next", act.Label, widget.ButtonOpts{Primary: true, Key: key, Disabled: !x.h.Available(act.Command, act.Args), Help: act.Help}) {
+			x.run(act.Command, act.Args)
+		}
+		c.Row("note", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("t", note, widget.UIFont(12, th.C(theme.FgMuted))) })
+		for i, k := range [][2]string{{"]f", "next file"}, {"]t", "next finding"}, {"R", "mark read & next"}} {
 			widget.KeyHint(c, i, k[0], k[1])
 		}
-		c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-		c.Text("on", "on the selected comment", widget.MonoFont(10, th.C(theme.FgGhost)))
 	})
 }
 
@@ -218,113 +276,6 @@ func (x *PRReview) progress(c *ui.Ctx, se core.SessionState) {
 				c.Text("t", s.text, widget.MonoFont(10.5, th.C(theme.FgMuted)))
 			})
 		}
-	})
-}
-
-// agentVerdict is the agent's answer on the review's request, its recommendation and summary, once it has one: read
-// here, and answered in the request's thread.
-func (x *PRReview) agentVerdict(c *ui.Ctx, se core.SessionState, width float32) {
-	t, ok := reviewRequest(se)
-	if !ok {
-		return
-	}
-	var said core.Comment
-	for _, cm := range slices.Backward(t.Comments) {
-		if cm.Author == core.AuthorAgent && !cm.Progress {
-			said = cm
-			break
-		}
-	}
-	if said.Body == "" {
-		return
-	}
-	th := c.Theme()
-	reviewCard(c, "verdict", "THE AGENT'S VERDICT", ui.Flex(1), func(c *ui.Ctx) {
-		markdown.Text(c, x.h, "body", said.Body, width-24, widget.UIFont(13, th.C(theme.Fg)), markdown.ForThread(se, t))
-		c.Row("foot", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center, Main: ui.End}, func(c *ui.Ctx) {
-			if widget.Button(c, "reply", "Reply…", widget.ButtonOpts{Ghost: true, Help: prReviewHelp}) {
-				x.run("request.open", registry.Args{"thread": string(t.ID)})
-			}
-		})
-	})
-}
-
-// review is the review being written: the comments to triage, each kept or dropped, reworded or re-rated, then the
-// summary and the verdicts.
-func (x *PRReview) review(c *ui.Ctx, se core.SessionState, src registry.HostSite, f *reviewForm, width float32, ended bool) {
-	th := c.Theme()
-	items := x.items(se)
-	if !slices.ContainsFunc(items, func(it reviewItem) bool { return it.id == f.sel }) && len(items) > 0 {
-		i := max(slices.IndexFunc(items, func(it reviewItem) bool { return it.pick.State == "" }), 0)
-		f.sel = items[i].id
-	}
-	decided, kept := 0, 0
-	for _, it := range items {
-		if it.pick.State != "" {
-			decided++
-		}
-		if it.kept() {
-			kept++
-		}
-	}
-	if f.body == f.auto || f.auto == "" && (f.body == "" || isAutoSummary(f.body)) {
-		f.body = autoSummary(items)
-		f.auto = f.body
-	}
-	reviewCard(c, "review", "YOUR REVIEW", ui.Flex(1), func(c *ui.Ctx) {
-		c.Row("state", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-			c.Row("t", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
-				text := fmt.Sprintf("%s · %d of %d triaged · %d to post", words.Counted(len(items), "comment"), decided, len(items), kept)
-				if len(items) == 0 {
-					text = "No comments yet: the agent's and any second opinion's land here as they're made, and yours (gc in the diff)."
-				}
-				c.Text("t", text, widget.UIFont(12.5, th.C(theme.FgMuted)))
-			})
-			if t, ok := reviewRequest(se); ok && widget.Button(c, "req", "Open request", widget.ButtonOpts{Ghost: true, Help: prReviewHelp}) {
-				x.run("request.open", registry.Args{"thread": string(t.ID)})
-			}
-		})
-		for _, it := range items {
-			x.itemRow(c, se, f, it, width)
-		}
-		widget.Rule(c, "rule")
-		c.Row("summaryhead", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-			c.Row("t", ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) { c.Text("t", "SUMMARY", widget.MonoFont(10, th.C(theme.FgFaint))) })
-			asked := x.draft(se).SummaryAsk != ""
-			if widget.Button(c, "draft", "Draft summary", widget.ButtonOpts{Ghost: true, Key: "S", Busy: asked, BusyLabel: "The agent is drafting it",
-				Help: prReviewHelp}) {
-				x.run("review.pr.summary.ask", registry.Args{"id": string(se.ID)})
-			}
-		})
-		widget.Prose(c, "summary", &f.body, widget.ProseOpts{Label: "Summary", Placeholder: "A summary for " + cmp.Or(se.Name, "the author") + "…",
-			Lines: 6, MinLines: 3, Help: prReviewHelp})
-		c.Row("verdicts", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center, Main: ui.End}, func(c *ui.Ctx) {
-			c.Row("n", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
-				c.Text("n", fmt.Sprintf("%s on lines, posted to %s with your verdict", words.Counted(kept, "comment"), src.Label()), widget.MonoFont(10.5, th.C(theme.FgFaint)))
-			})
-			empty := strings.TrimSpace(f.body) == "" && kept == 0
-			suggested := suggestedVerdict(items)
-			if src.Submit == nil || ended {
-				why := src.Label() + " can't take a review from Oriel: post it there"
-				if ended {
-					why = "It's no longer open"
-				}
-				c.Text("why", why, widget.MonoFont(10.5, th.C(theme.Warn)))
-				if widget.Button(c, "there", "Open in "+src.Label(), widget.ButtonOpts{Ghost: true, Help: prReviewHelp}) {
-					x.run("system.open", registry.Args{"url": reviewPR(se)})
-				}
-				return
-			}
-			for _, v := range []struct{ verdict, label string }{
-				{registry.VerdictComment, "Comment"}, {registry.VerdictChanges, "Request changes"}, {registry.VerdictApprove, "Approve"},
-			} {
-				o := widget.ButtonOpts{Ghost: v.verdict != suggested, Primary: v.verdict == suggested, Help: prReviewHelp,
-					Disabled: empty && v.verdict != registry.VerdictApprove}
-				if widget.Button(c, v.verdict, v.label+"…", o) {
-					x.run("review.pr.preview", registry.Args{"id": string(se.ID), "verdict": v.verdict})
-				}
-			}
-		})
 	})
 }
 
@@ -512,15 +463,16 @@ func (x *PRReview) itemDetail(c *ui.Ctx, se core.SessionState, f *reviewForm, it
 
 // sent is what the review has posted, and where each comment stands on the host now.
 func (x *PRReview) sent(c *ui.Ctx, se core.SessionState, width float32) {
-	items := sentItems(se)
-	if reviewDraft(se) == nil || len(reviewDraft(se).Sent) == 0 {
+	d := x.draft(se)
+	if len(d.Sent) == 0 {
 		return
 	}
+	items := sentItems(se, d)
 	th := c.Theme()
 	reviewCard(c, "sent", fmt.Sprintf("SENT  %d", len(items)), ui.Flex(1), func(c *ui.Ctx) {
 		c.Row("head", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 			c.Column("sent", ui.Style{W: ui.Flex(1), Gap: 4}, func(c *ui.Ctx) {
-				for i, r := range reviewDraft(se).Sent {
+				for i, r := range d.Sent {
 					widget.AgoLine(c, i, widget.AgoLineOpts{Text: widget.MonoFont(10.5, th.C(theme.FgMuted))},
 						widget.AgoPart{Text: sentWord(r.Verdict)}, widget.AgoPart{Text: words.Counted(r.Comments, "comment")}, widget.AgoPart{At: r.At})
 				}
@@ -562,70 +514,6 @@ func sentTone(th *theme.Resolved, state string) render.Color {
 		return th.C(theme.Accent)
 	}
 	return th.C(theme.FgMuted)
-}
-
-// previewDialog is the review as it will be posted: the verdict, the summary, and each comment as the author gets it.
-func (x *PRReview) previewDialog(c *ui.Ctx, se core.SessionState, src registry.HostSite, f *reviewForm) {
-	th := c.Theme()
-	size := c.Size()
-	centre := render.Point{X: size.X / 2, Y: size.Y / 2}
-	w := min(680, size.X-32)
-	items, comments := x.toPost(se)
-	closed := widget.Scrim(c, "preview", widget.ScrimOpts{Z: ui.LayerDialog, Fill: th.C(kit.TScrimOmni), Help: prReviewHelp}, func(c *ui.Ctx) {
-		box := c.Next("box")
-		if !c.Interaction(box).Focused && !f.focused {
-			c.RequestFocus(box)
-			f.focused = true
-		}
-		c.Column("box", ui.Style{W: ui.Px(w), H: ui.Px(min(640, size.Y-48)), Fill: th.C(kit.TOmniBg), Stroke: th.C(kit.TOmniBorder), Border: 1, Radius: 10, Clip: true,
-			Trap: true, Interactive: true, Focusable: true, KeyMode: PRReviewPreviewKeyMode, Float: &ui.Float{Point: &centre, Self: render.Point{X: .5, Y: .5}}, Role: ui.RoleDialog, Label: "Preview the review",
-			Help: prReviewHelp}, func(c *ui.Ctx) {
-			c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(52), Pad: ui.PadXY(20, 0), Gap: 14, Cross: ui.Center}, func(c *ui.Ctx) {
-				c.Text("title", strings.ToUpper(sentWord(f.preview)), ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Display, Size: 14, Weight: typeset.Bold,
-					Tracking: .24}, Color: th.C(theme.Fg)})
-				c.Text("to", "on "+kit.Label(se)+", as you, on "+src.Label(), widget.MonoFont(10.5, th.C(theme.FgFaint)))
-				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-				if widget.Button(c, "close", "esc", widget.ButtonOpts{Ghost: true, Help: prReviewHelp}) {
-					f.preview = ""
-				}
-			})
-			widget.Rule(c, "rule")
-			c.Column("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1), ScrollY: true, Pad: ui.Insets{L: 24, R: 24, T: 16, B: 18}, Gap: 12}, func(c *ui.Ctx) {
-				c.Text("scap", "SUMMARY", widget.MonoFont(9.5, th.C(theme.FgFaint)))
-				markdown.Text(c, x.h, "summary", cmp.Or(strings.TrimSpace(f.body), "(none)"), w-48, widget.UIFont(12.5, th.C(theme.Fg)), markdown.Comment())
-				for i, it := range items {
-					c.Column(i, ui.Style{W: ui.Flex(1), Gap: 4}, func(c *ui.Ctx) {
-						c.Text("at", fmt.Sprintf("%s:%d", it.at.File, it.at.Line), widget.MonoFont(10.5, th.C(theme.Accent)))
-						markdown.Text(c, x.h, "b", comments[i].Body, w-48, widget.UIFont(12.5, th.C(theme.Fg)), markdown.Comment())
-					})
-				}
-				c.Text("note", "A comment off the diff's lines goes on its file; one on a file the PR doesn't change, in the summary.", widget.MonoFont(10, th.C(theme.FgFaint)))
-			})
-			widget.Rule(c, "rule2")
-			// An approval's summary on a review that isn't one asks first: it says the opposite of the verdict.
-			odd := f.preview != registry.VerdictApprove && strings.EqualFold(strings.TrimRight(strings.TrimSpace(f.body), ".!"), "LGTM")
-			c.Row("foot", ui.Style{W: ui.Flex(1), H: ui.Px(60), Pad: ui.PadXY(24, 0), Gap: 10, Cross: ui.Center, Main: ui.End}, func(c *ui.Ctx) {
-				if odd {
-					c.Row("odd", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
-						c.Text("t", "Are you sure? The summary says LGTM, but this isn't an approval.", widget.UIFont(12, th.C(theme.Warn)))
-					})
-				}
-				if widget.Button(c, "back", "Back", widget.ButtonOpts{Ghost: true, Help: prReviewHelp}) {
-					f.preview = ""
-				}
-				label := "Post: " + sentWord(f.preview)
-				if odd {
-					label = "Post anyway"
-				}
-				if widget.Button(c, "post", label, widget.ButtonOpts{Primary: true, Help: prReviewHelp}) {
-					x.run("review.pr.submit", registry.Args{"id": string(se.ID), "verdict": f.preview})
-				}
-			})
-		})
-	})
-	if closed {
-		f.preview = ""
-	}
 }
 
 // foot is a review comment's place in the review, under its card in the diff and in Requests: whether it goes to the

@@ -16,6 +16,11 @@ import (
 // icons are the built-in icon set, drawn as strokes in a 16-unit square, so they don't depend on a font having
 // the glyph. A rail or start entry names one in Icon; any other Icon is drawn as text.
 var icons = map[string]func(p *iconPen){
+	"home": func(p *iconPen) {
+		p.poly(false, 1.8, 8, 8, 2.3, 14.2, 8)
+		p.poly(false, 3.5, 6.6, 3.5, 13.5, 12.5, 13.5, 12.5, 6.6)
+		p.poly(false, 6.6, 13.5, 6.6, 9.6, 9.4, 9.6, 9.4, 13.5)
+	},
 	"files": func(p *iconPen) {
 		p.poly(true, 2, 3.5, 6.5, 3.5, 8, 5, 14, 5, 14, 13, 2, 13)
 	},
@@ -137,6 +142,11 @@ var icons = map[string]func(p *iconPen){
 		p.curve(2.5, 12, 2.5, 6.5, 5.5, 4, 8, 4)
 		p.curve(8, 4, 10.5, 4, 13.5, 6.5, 13.5, 12)
 		p.line(8, 11.5, 11, 7)
+	},
+	"sessions": func(p *iconPen) {
+		p.poly(true, 1.5, 2.5, 5, 2.5, 5, 13.5, 1.5, 13.5)
+		p.poly(true, 6.25, 2.5, 9.75, 2.5, 9.75, 10, 6.25, 10)
+		p.poly(true, 11, 2.5, 14.5, 2.5, 14.5, 7, 11, 7)
 	},
 	"workspace": func(p *iconPen) {
 		p.poly(true, 8, 1.5, 14, 4.5, 14, 11.5, 8, 14.5, 2, 11.5, 2, 4.5)

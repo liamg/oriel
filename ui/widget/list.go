@@ -15,6 +15,8 @@ type ListOpts struct {
 	Help      string
 	Label     string // its accessible name
 	KeyMode   string // the keymap mode it takes keys in; "list" by default
+	// DefaultFocus makes it where focus goes as what it's in opens (ui.Style.DefaultFocus).
+	DefaultFocus bool
 
 	role, rowRole ui.Role           // a tree is a list with tree roles
 	expanded      func(i int) *bool // a tree row's expanded state
@@ -123,7 +125,7 @@ func List(c *ui.Ctx, key any, n int, sel *int, o ListOpts, row func(c *ui.Ctx, i
 	if mode == "" {
 		mode = "list"
 	}
-	c.ListBehind(key, ui.Style{W: ui.Flex(1), H: h, Focusable: true, Help: o.Help, KeyMode: mode, Role: role, Label: o.Label}, n, rh, behind, func(rc *ui.Ctx, i int) {
+	c.ListBehind(key, ui.Style{W: ui.Flex(1), H: h, Focusable: true, DefaultFocus: o.DefaultFocus, Help: o.Help, KeyMode: mode, Role: role, Label: o.Label}, n, rh, behind, func(rc *ui.Ctx, i int) {
 		item := rc.Next("item")
 		ri := rc.Interaction(item)
 		if ri.Clicked {
@@ -183,6 +185,8 @@ type TreeOpts struct {
 	Help      string
 	Label     string
 	KeyMode   string // the keymap mode it takes keys in, for keys its owner maps; "list" by default
+	// DefaultFocus makes it where focus goes as what it's in opens (ui.Style.DefaultFocus).
+	DefaultFocus bool
 	// Trailing draws at the right of each row, before Mark: counts, bars, badges.
 	Trailing func(c *ui.Ctx, it TreeItem, selected bool)
 	// Select, when set, selects the item with this ID, opening the folders it's in: the owner sets it for a frame.
@@ -298,8 +302,8 @@ func Tree(c *ui.Ctx, key any, roots []TreeItem, o TreeOpts) TreeResult {
 		open := st.isOpen(flat[i].item)
 		return &open
 	}
-	lo := ListOpts{RowHeight: rh, Height: o.Height, Help: o.Help, Label: o.Label, KeyMode: o.KeyMode, role: ui.RoleTree, rowRole: ui.RoleTreeItem,
-		expanded: expanded}
+	lo := ListOpts{RowHeight: rh, Height: o.Height, Help: o.Help, Label: o.Label, KeyMode: o.KeyMode, DefaultFocus: o.DefaultFocus, role: ui.RoleTree,
+		rowRole: ui.RoleTreeItem, expanded: expanded}
 	lr := List(c, key, len(flat), &st.sel, lo, func(rc *ui.Ctx, i int, selected bool) {
 		it := flat[i].item
 		t := label

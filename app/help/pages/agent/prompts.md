@@ -1,6 +1,6 @@
 ---
 id: agent/prompts
-covers: [Prompts, prompts.open, prompts.set, prompts.reset, prompts.save, prompts.edit, app.overlay.prompts]
+covers: [Prompts, prompts.open, prompts.set, prompts.reset, prompts.save, prompts.edit]
 related: [agent/launcher, agent/voice]
 ---
 
@@ -10,10 +10,10 @@ What Oriel tells its agents, as text you can change: your coding style, the requ
 the verify quiz, redrafts), each kind of session's prompt pack, and the parts the packs share. Only what you change is kept, a file each in your config directory, so a new Oriel still
 improves the prompts you left alone.
 
-## The Prompts page {#page}
+## In Settings {#page}
 
-`:Prompts`, the **prompts** section of Settings, or the omnibox: the prompts on the left by group, the selected one on the
-right. `esc` or **Close** closes it.
+`:Prompts`, the **prompts** section of [Settings](shell/settings), or the omnibox: the prompts on the left by group, the
+selected one on the right. `esc` goes back to the session behind Home.
 
 ## The list {#list}
 

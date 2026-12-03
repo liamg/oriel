@@ -15,8 +15,8 @@ the session keeps your place (Requests, say) when you come back to it, and `plan
 
 ## Header
 
-The doc's title, the agent and how many times it has revised the doc, and what it's editing now. **Preview diff**
-shows the docs as a diff when something offers one. **Start work** is lit once the plan is ready (see Readiness).
+The doc's title, the agent and how many times it has revised the doc, and what it's editing now. **Start work** is lit
+once the plan is ready (see Readiness).
 
 ## Doc
 
@@ -27,22 +27,26 @@ out struck through. Click a line, or move with `j` and `k` and press `c` or `⏎
 
 ## Docs
 
-Every doc at the workspace root, `PLAN.md` first, with how many of its threads need you (red), are being worked on
-(blue) or are open. Clicking one shows it, bringing the plan to the front from behind whatever tab was there. Below
-them: where the plan came from, and the repos it's about with their branch. A plan started from a ticket shows
-**Ticket ENG-2231**, which opens the ticket in a tab of its own (`ticket.open`); otherwise, the prompt it started with.
+The first section of the plan's [navigator](shell/navigator): every doc at the workspace root, `PLAN.md` first, with
+how many of its threads need you (red), are being worked on (blue) or are open. Clicking one shows it, bringing the
+plan to the front from behind whatever tab was there. Below them, where the plan came from: a plan started from a
+ticket shows **Ticket ENG-2231**, which opens the ticket in a tab of its own (`ticket.open`); otherwise, the prompt it
+started with. The repos it's about are the navigator's Repos, read-only until Start work.
 
 ## Threads
 
-Threads sit in the margin beside the lines they're about. A comment goes to the agent at once, anchored to its line
+Threads sit in the margin beside the lines they're about, the plan's one place for them while you plan: the navigator
+has no Requests list then. Its Docs counts each doc's open threads, and under Source, **On the whole plan** has the
+requests on no line, the plan's own first (where the agent asks what it needs), then **On the code** those still open
+on lines of code, with **New request**. Once work starts, Requests is back with every thread. A comment goes to the agent at once, anchored to its line
 (it follows the line as the doc is edited). Reply in the card; **resolve** closes the thread, and **defer** puts it
 off without holding up Start work. A closed thread folds to one line: click it to read the thread while it stays closed (its chevron collapses it again), or
 **reopen** it.
 
 ## Readiness
 
-How many threads still hold up Start work. Start work unlocks when every thread is resolved or deferred; the
-plan's own thread, where the prompt was, and side questions don't count.
+How many threads still hold up Start work, beside it in the strip ("3 open"). Start work unlocks when every thread is
+resolved or deferred; the plan's own thread, where the prompt was, and side questions don't count.
 
 ## Start work
 

@@ -46,13 +46,7 @@ func GitCodeTokens(code byte) (letter, name theme.TokenID) {
 }
 
 // UncommittedCount is how many paths have changes not committed.
-func UncommittedCount(st *gitx.State) int {
-	seen := map[string]bool{}
-	for _, f := range st.Files(gitx.Uncommitted) {
-		seen[f.Path] = true
-	}
-	return len(seen)
-}
+func UncommittedCount(st *gitx.State) int { return len(st.Whole()) }
 
 // StatFresh is how long a file's size and time on disk are taken as read before they're read again.
 const StatFresh = time.Second

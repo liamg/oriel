@@ -53,6 +53,12 @@ func (s *Server) user(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) prDetails(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
+	hold := s.holdPRReads
+	s.mu.Unlock()
+	if hold != nil {
+		<-hold
+	}
+	s.mu.Lock()
 	defer s.mu.Unlock()
 	repo, p := s.find(r)
 	if p == nil {
@@ -130,6 +136,12 @@ func (s *Server) DiffLines(repo string, number int, lines ...string) {
 
 // submitReview takes the client's review: APPROVE at a commit, REQUEST_CHANGES or COMMENT.
 func (s *Server) submitReview(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	hold := s.holdReviews
+	s.mu.Unlock()
+	if hold != nil {
+		<-hold
+	}
 	var in struct {
 		Event    string `json:"event"`
 		Body     string `json:"body"`

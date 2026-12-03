@@ -107,16 +107,25 @@ var TAvatarGitHub = theme.Declare("requests.avatar.github", "violet")
 
 // SessionAt is the session and project whose work tree root is, the session in front first.
 func SessionAt(st core.State, root string) (core.SessionState, string, bool) {
-	var out []core.SessionState
-	if se, ok := st.Session(st.Focus); ok {
-		out = append(out, se.Snapshot())
-	}
-	out = append(out, st.Sessions...)
-	for _, se := range out {
+	root = filepath.Clean(root)
+	project := func(se core.SessionState) (string, bool) {
 		for _, p := range se.Projects {
-			if p.Dir != "" && filepath.Clean(p.Dir) == filepath.Clean(root) {
-				return se, p.Name, true
+			if p.Dir != "" && filepath.Clean(p.Dir) == root {
+				return p.Name, true
 			}
+		}
+		return "", false
+	}
+	if se, ok := st.Session(st.Focus); ok {
+		if s := se.Snapshot(); s.ID != "" {
+			if name, ok := project(s); ok {
+				return s, name, true
+			}
+		}
+	}
+	for _, se := range st.Sessions {
+		if name, ok := project(se); ok {
+			return se, name, true
 		}
 	}
 	return core.SessionState{}, "", false

@@ -7,14 +7,15 @@ related: [agent/console, agent/asks, editor/pane]
 # Requests
 
 A request is a thread with the agent: a comment on a line, or about the whole change, and the replies to it. The
-Requests view lists them (`⌘⇧R`, or the rail); one opens in the main area to read and answer. A thread between the
+navigator's Requests section lists them (`⌘⇧R`); one opens in the main area to read and answer. A thread between the
 editor's lines and its request here are the same thread: reply in either.
 
 ## List
 
 Every request of the session in front, grouped by what it waits on: **Working** (the agent has it), **Needs you** (the
 agent answered: it never resolves a request, you do), **Open** (queued behind the turn, or a btw), **Resolved**. `j` and `k` move, `⏎` writes to the selected
-one, `o` opens its anchor in the editor and `R` resolves it.
+one, `o` opens its anchor in the editor and `R` resolves it. While a plan is being planned, its
+Docs section takes this list's place: a doc's threads are in its margin.
 
 A review comment mirrored from a pull request is badged with it (**PR #57**, **MR !12** on GitLab), and in a session
 on more than one repo every request on a repo is badged with its name, so one repo's comments can be told from
@@ -26,7 +27,8 @@ Narrows the list to requests whose title or comments hold the words.
 
 ## New request
 
-Starts a request that isn't anchored to a line (`⌘N` in the list). It goes to the agent when you send it.
+Starts a request that isn't anchored to a line: `⌘R` anywhere in a session, or `⌘N` in the list. It goes to the
+agent when you send it.
 
 ## Request
 
@@ -36,8 +38,8 @@ in the header. A session started from a request is named by a small model
 what you pasted, and the agent's replies. **Open in editor**, in the header or on the code, goes back to the anchor
 with the thread in view (**Open in plan** for a plan's doc, which opens in the plan), and a
 click on one of the code's lines goes to that line; **Resolve** closes the request and
-completes the tasks it asked for. At the right: where it is and who has it, the files it changed, the tasks and
-requests it spawned, and other requests about the same file.
+completes the tasks it asked for. The line under its name says where it is, when it was opened and by whom, its
+tasks, and the requests it spawned or that sit on the same file.
 
 ## Comments {#comments}
 
@@ -59,6 +61,12 @@ and between the lines. A click sends your "Do it" in the thread, just as if you'
 anyone else writes in the thread. A reply that disagrees, answers a question, or reports a change already made gets no
 button. A pull request review thread's draft reply that offers a fix gets it too, beside **↗ Forward**: the reviewer
 sees nothing until you forward a reply. `thread.proposal.accept {thread}` does the same from keys or Lua.
+
+## The work behind a reply {#activity}
+
+Under each of the agent's replies, one line says what its turn did on the way: `▸ Worked 3m 10s · read 6 files · 2
+searches · edited handler.go +3 −1 · go test ✓`. A click unfolds it into the turn's calls, each with ✓ or ✕; the agent
+console in the drawer has them in full.
 
 ## Evidence
 

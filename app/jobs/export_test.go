@@ -1,6 +1,7 @@
 package jobs
 
 import (
+	"github.com/liamg/oriel/app/kit"
 	"time"
 
 	"github.com/liamg/oriel/agent/usage/stats"
@@ -10,8 +11,8 @@ import (
 
 // What the package's outside tests read and set of its plugin.
 
-func (x *Jobs) Open() bool      { return x.open }
-func (x *Jobs) Close()          { x.open = false }
+func (x *Jobs) Open() bool      { return x.pageOpen() }
+func (x *Jobs) Close()          { _ = kit.OpenHome(x.h, "now") }
 func (x *Jobs) Busy() bool      { return x.busy() }
 func (x *Jobs) Submit(run bool) { x.submit(run) }
 

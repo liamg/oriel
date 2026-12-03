@@ -5,146 +5,139 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-clip 101.9375,0 1354.2438x50 r 0
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+rect 138.9375,21.5 15.40625x15 fill #ff5f6d radius 7.5
+text "9" @143.9375,32.24 #141006 JetBrains Mono 9
+clip 168.34375,0 1161.3375x50 r 0
   path 9 segments fill #0c0c0b
   path 6 segments stroke 1.5 #232220
   path 25 segments stroke 1.5 #4cc9f0
-  text "job: sweep stale deps" @141.9375,25.54712 #ece6d8 Inter 12.5
-  text "job" @139.9375,42.600002 #7c7566 JetBrains Mono 10
-  text "⌘1" @164.9375,42.42 #4f4a40 JetBrains Mono 9.5
-  text "+" @312.33594,33.356 #7c7566 JetBrains Mono 12.1
+  text "job: sweep stale deps" @208.34375,25.54712 #ece6d8 Inter 12.5
+  text "job" @206.34375,42.600002 #7c7566 JetBrains Mono 10
+  text "⌘1" @231.34375,42.42 #4f4a40 JetBrains Mono 9.5
+  text "+" @378.7422,33.356 #7c7566 JetBrains Mono 12.1
 pop
-text "INBOX" @1488.1813,28.779999 #b3ab99 JetBrains Mono 10.5
+path 6 segments fill #060606
+path 6 segments stroke 1.4 #ffd23f
+effect glow 1355.0813,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+effect glow 1358.9813,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+path 2 segments stroke 0.8 #ffd23f
+rect 1399.6813,13 125.46875x24 fill #ff5f6d14 radius 12 stroke 1 #ff5f6d73
+rect 1408.6813,21.5 7x7 fill #ff5f6d radius 3.5
+text "9 need you" @1422.6813,29.365234 #ff5f6d Inter 12
+rect 1494.15,17.4 22x15.199999 fill #121210 radius 4 stroke 1 #332f27
+text "⌘J" @1499.15,28.599998 #b3ab99 JetBrains Mono 10
 rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
 text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
-rect 0,50 44x924 fill #0c0c0b
-clip 0,50 43x924 r 0
-  text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1
-  rect 6.5,82 30x24 fill #191917 radius 6 stroke 1 #4cc9f0
-  text "AP" @15.5,97.6 #4cc9f0 JetBrains Mono 10
-  path 7 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  rect 6.5,280 30x24 fill #191917 radius 6
-  text "WE" @15.5,295.6 #b98aff JetBrains Mono 10
-  text "+" @18.203125,323.96 #7c7566 JetBrains Mono 11
-  rect 9.5,338 24x1 fill #332f27
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  rect -0.5,385 2x18 fill #ffd23f radius 1
-  rect 5.5,378 32x32 fill #1f1c0f radius 7
-  path 5 segments stroke 1.4545455 #ffd23f
-  path 2 segments stroke 1.4545455 #ffd23f
-  path 6 segments stroke 1.4545455 #ffd23f
-  path 6 segments stroke 1.4545455 #ffd23f
-  path 6 segments stroke 1.4545455 #ffd23f
-  path 2 segments stroke 1.4545455 #ffd23f
-  path 2 segments stroke 1.4545455 #ffd23f
-  path 2 segments stroke 1.4545455 #ffd23f
-  path 7 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 6 segments fill #060606
-  path 6 segments stroke 1.4 #ffd23f
-  effect glow 18.9,920.9 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  effect glow 22.8,920.9 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  path 2 segments stroke 0.8 #ffd23f
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
+rect 0,50 1600x46 fill #0c0c0b
+rect 16,64.4 33x17.200005 radius 3 stroke 1 #4cc9f0
+text "JOB" @22,76.6 #4cc9f0 JetBrains Mono 10
+clip 59,64.53027 146.79688x16.939453 r 0
+  text "job: sweep stale deps" @59,78.09277 #ece6d8 Inter 14
 pop
-rect 43,50 1x924 fill #24221d
-rect 44,50 1556x924 fill #060606
-clip 44,50 1556x924 r 0
-  rect 44,50 1556x30 fill #0c0c0b
-  clip 44,50 1556x30 r 0
-    rect 44,50 130.70312x30 fill #121210
-    text "Agent · Claude" @58,68.365234 #ece6d8 Inter 12
-    text "✕" @155.40625,67.96 #7c7566 JetBrains Mono 11
-    rect 44,78 130.70312x2 fill #ffd23f
+clip 215.79688,64.73 989.84375x16.54 r 0
+  text "2 repos" @215.79688,76.96001 #b3ab99 JetBrains Mono 11
+  rect 271.95312,64.73 99.41x16.54 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
+  text "CLAUDE · IDLE" @278.95312,76.420006 #4fe0a0 JetBrains Mono 9.5
+pop
+rect 1215.6406,62.740234 61.84375x20.519531 fill #252010 radius 5
+text "Running" @1222.6406,77.365234 #ffd23f Inter 12
+text "→" @1281.4844,76.6 #4f4a40 JetBrains Mono 10
+text "Done" @1298.4844,77.365234 #4f4a40 Inter 12
+rect 1343.4375,60 206.5625x26 radius 6 stroke 1 #332f27
+text "⌘J next: job: sweep stale deps ›" @1353.4375,77.365234 #ece6d8 Inter 12
+text "⋯" @1567.7969,77.752 #7c7566 JetBrains Mono 13.200001
+rect 0,96 1600x1 fill #24221d
+rect 0,97 44x877 fill #0c0c0b
+text "»" @17,121.147995 #7c7566 JetBrains Mono 14.3
+rect 6.5,131 30x28 fill #1f1c0f radius 6
+path 7 segments stroke 1.3636364 #ffd23f
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+rect 0,345 43x1 fill #24221d
+path 5 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 4 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+rect 43,97 1x877 fill #24221d
+rect 44,97 1556x877 fill #060606
+clip 44,97 1556x877 r 0
+  rect 44,97 1556x30 fill #0c0c0b
+  clip 44,97 1556x30 r 0
+    rect 44,97 130.70312x30 fill #121210
+    text "Agent · Claude" @58,115.365234 #ece6d8 Inter 12
+    text "✕" @155.40625,114.96 #7c7566 JetBrains Mono 11
+    rect 44,125 130.70312x2 fill #ffd23f
   pop
-  rect 44,80 1556x1 fill #24221d
-  clip 44,81 1556x893 r 0
-    rect 44,81 1556x893 fill #060606
-    rect 60,92 22x22 fill #191815 radius 5
-    text "CL" @65.59375,106.24 #ece6d8 JetBrains Mono 9
-    text "Claude" @92,107.729004 #ece6d8 Inter 13
-    rect 146.20312,94.73 40.28x16.54 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
-    text "IDLE" @153.20312,106.420006 #4fe0a0 JetBrains Mono 9.5
-    text "job: sweep stale deps · tester/s0000008" @196.48312,106.96 #7c7566 JetBrains Mono 11
-    rect 1322.875,90 45.25x26 fill #191815 radius 6 stroke 1 #332f27
-    text "Fork" @1332.875,107.365234 #ece6d8 Inter 12
-    rect 1378.125,90 101.609375x26 fill #191815 radius 6 stroke 1 #332f27
-    text "Interrupt" @1388.125,107.365234 #4f4a40 Inter 12
-    rect 1443.7344,95.5 26x15 radius 3 stroke 1 #4f4a4066
-    text "esc" @1447.7344,106.420006 #4f4a40cc JetBrains Mono 9.5
-    rect 1489.7344,90 94.265625x26 fill #191815 radius 6 stroke 1 #332f27
-    text "Raw terminal" @1499.7344,107.365234 #ece6d8 Inter 12
-    rect 44,125 1556x1 fill #24221d
-    rect 206.5,138 900x35.12451 fill #0c0c0b radius 6 stroke 1 #24221d
-    text "THREAD · IN API, WEB AND PRICING, BUMP EVERY DEPEND…" @220.5,158.98225 #ff9b45 JetBrains Mono 9.5
-    text "In api, web and pricing, bump every dependency that's behind on a minor or…" @611.6598,160.10938 #ece6d8 Inter 12.5
-    clip 44,173.12451 1225x715.8755 r 0
-      text "Nothing yet: the agent's turns show here as they happen." @480.41406,197.23389 #4f4a40 Inter 12.5
+  rect 44,127 1556x1 fill #24221d
+  clip 44,128 1556x846 r 0
+    rect 44,128 1556x846 fill #060606
+    rect 60,139 22x22 fill #191815 radius 5
+    text "CL" @65.59375,153.23999 #ece6d8 JetBrains Mono 9
+    text "Claude" @92,154.729 #ece6d8 Inter 13
+    rect 146.20312,141.73 40.28x16.539993 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
+    text "IDLE" @153.20312,153.42 #4fe0a0 JetBrains Mono 9.5
+    text "job: sweep stale deps · tester/s0000008" @196.48312,153.96 #7c7566 JetBrains Mono 11
+    rect 1322.875,137 45.25x26 fill #191815 radius 6 stroke 1 #332f27
+    text "Fork" @1332.875,154.36523 #ece6d8 Inter 12
+    rect 1378.125,137 101.609375x26 fill #191815 radius 6 stroke 1 #332f27
+    text "Interrupt" @1388.125,154.36523 #4f4a40 Inter 12
+    rect 1443.7344,142.5 26x15 radius 3 stroke 1 #4f4a4066
+    text "esc" @1447.7344,153.42 #4f4a40cc JetBrains Mono 9.5
+    rect 1489.7344,137 94.265625x26 fill #191815 radius 6 stroke 1 #332f27
+    text "Raw terminal" @1499.7344,154.36523 #ece6d8 Inter 12
+    rect 44,172 1556x1 fill #24221d
+    rect 206.5,185 900x35.12451 fill #0c0c0b radius 6 stroke 1 #24221d
+    text "THREAD · IN API, WEB AND PRICING, BUMP EVERY DEPEND…" @220.5,205.98225 #ff9b45 JetBrains Mono 9.5
+    text "In api, web and pricing, bump every dependency that's behind on a minor or…" @611.6598,207.10938 #ece6d8 Inter 12.5
+    clip 44,220.12451 1225x668.8755 r 0
+      text "Nothing yet: the agent's turns show here as they happen." @480.41406,244.23389 #4f4a40 Inter 12.5
     pop
     rect 44,889 1225x1 fill #24221d
     rect 68,900 1177x30 fill #060606 radius 6
@@ -157,68 +150,68 @@ clip 44,50 1556x924 r 0
     rect 492.935,942.73 73.130005x16.539978 fill #b3ab9912 radius 10 stroke 1 #b3ab9959
     text "CONTAINER" @499.935,954.42 #b3ab99 JetBrains Mono 9.5
     text "@path names a file · ⏎ send · ⌘⏎ send now" @999,954.60004 #4f4a40 JetBrains Mono 10
-    rect 1269,126 1x848 fill #24221d
-    rect 1270,126 330x848 fill #0c0c0b
-    clip 1270,126 330x848 r 0
-      text "JOB" @1286,149.69 #7c7566 JetBrains Mono 9.5
-      text "Sweep stale deps, keep major" @1286,174.13374 #ece6d8 Inter 13
-      text "versions" @1286,192.86324 #ece6d8 Inter 13
-      text "Jobs ›" @1547.9531,173.165 #ffd23f Inter 12
-      rect 1547.9531,177.05952 36.046875x1 fill #ffd23fb3
-      text "status" @1286,217.40898 #b3ab99 JetBrains Mono 11.5
-      rect 1524.01,204.999 59.98999x16.539993 fill #4cc9f012 radius 10 stroke 1 #4cc9f059
-      text "RUNNING" @1531.01,216.689 #4cc9f0 JetBrains Mono 9.5
-      text "started" @1286,242.26898 #b3ab99 JetBrains Mono 11.5
-      text "12:13 · 4m" @1511.9688,242.26898 #ece6d8 JetBrains Mono 11.5
-      text "last run" @1286,266.449 #b3ab99 JetBrains Mono 11.5
-      text "done · 22m" @1511.9688,266.449 #4fe0a0 JetBrains Mono 11.5
-      rect 1270,283.899 330x1 fill #24221d
-      text "REPOS TOUCHED" @1286,308.589 #7c7566 JetBrains Mono 9.5
-      text "cost so far" @1518,308.589 #4f4a40 JetBrains Mono 9.5
-      clip 1286,320.439 298x14 r 3
-        rect 1286,320.439 298x14 fill #4cc9f0
+    rect 1269,173 1x801 fill #24221d
+    rect 1270,173 330x801 fill #0c0c0b
+    clip 1270,173 330x801 r 0
+      text "JOB" @1286,196.69 #7c7566 JetBrains Mono 9.5
+      text "Sweep stale deps, keep major" @1286,221.13374 #ece6d8 Inter 13
+      text "versions" @1286,239.86324 #ece6d8 Inter 13
+      text "Jobs ›" @1547.9531,220.165 #ffd23f Inter 12
+      rect 1547.9531,224.05952 36.046875x1 fill #ffd23fb3
+      text "status" @1286,264.409 #b3ab99 JetBrains Mono 11.5
+      rect 1524.01,251.999 59.98999x16.540009 fill #4cc9f012 radius 10 stroke 1 #4cc9f059
+      text "RUNNING" @1531.01,263.689 #4cc9f0 JetBrains Mono 9.5
+      text "started" @1286,289.269 #b3ab99 JetBrains Mono 11.5
+      text "12:13 · 4m" @1511.9688,289.269 #ece6d8 JetBrains Mono 11.5
+      text "last run" @1286,313.449 #b3ab99 JetBrains Mono 11.5
+      text "done · 22m" @1511.9688,313.449 #4fe0a0 JetBrains Mono 11.5
+      rect 1270,330.899 330x1 fill #24221d
+      text "REPOS TOUCHED" @1286,355.589 #7c7566 JetBrains Mono 9.5
+      text "cost so far" @1518,355.589 #4f4a40 JetBrains Mono 9.5
+      clip 1286,367.439 298x14 r 3
+        rect 1286,367.439 298x14 fill #4cc9f0
       pop
-      rect 1286,349.439 8x8 fill #4cc9f0 radius 2
-      text "api" @1302,357.399 #ece6d8 JetBrains Mono 11
-      text "$0.80" @1551.0312,357.399 #ece6d8 JetBrains Mono 11
-      rect 1286,378.439 8x8 fill #b98aff radius 2
-      text "web" @1302,386.399 #ece6d8 JetBrains Mono 11
-      text "$0.00" @1551.0312,386.399 #ece6d8 JetBrains Mono 11
-      rect 1286,407.439 8x8 fill #4fe0a066 radius 2
-      text "pricing" @1302,415.399 #ece6d8 JetBrains Mono 11
-      text "not yet" @1537.8438,415.399 #ece6d8 JetBrains Mono 11
-      text "total est." @1286,442.169 #b3ab99 JetBrains Mono 11.5
-      text "$0.80" @1547.9844,442.169 #ece6d8 JetBrains Mono 11.5
-      rect 1270,459.619 330x1 fill #24221d
-      text "WHEN IT ENDS" @1286,484.309 #7c7566 JetBrains Mono 9.5
-      text "The run row gets its status and the agent's" @1286,507.784 #7c7566 Inter 12
-      text "summary; blocked also lands in Requests." @1286,525.3035 #7c7566 Inter 12
-      rect 1270,542.19806 330x1 fill #24221d
-      text "SESSION STATS" @1286,566.88806 #7c7566 JetBrains Mono 9.5
-      text "claude" @1548,566.88806 #4f4a40 JetBrains Mono 9.5
-      text "context" @1286,590.468 #b3ab99 JetBrains Mono 11.5
-      text "0" @1576.7969,590.468 #ece6d8 JetBrains Mono 11.5
-      text "cache hit" @1286,614.6481 #b3ab99 JetBrains Mono 11.5
-      text "0%" @1569.5938,614.6481 #ece6d8 JetBrains Mono 11.5
-      text "turns · tool calls" @1286,638.82806 #b3ab99 JetBrains Mono 11.5
-      text "0 · 0" @1547.9844,638.82806 #ece6d8 JetBrains Mono 11.5
-      text "tokens in / out" @1286,663.00806 #b3ab99 JetBrains Mono 11.5
-      text "0 / 0" @1547.9844,663.00806 #ece6d8 JetBrains Mono 11.5
-      text "cost (est.)" @1286,687.18805 #b3ab99 JetBrains Mono 11.5
-      text "$0.00 ›" @1533.5781,687.18805 #ffd23f JetBrains Mono 11.5
-      text "running" @1286,711.36804 #b3ab99 JetBrains Mono 11.5
-      text "0s" @1569.5938,711.36804 #ece6d8 JetBrains Mono 11.5
-      rect 1270,728.81805 330x1 fill #24221d
-      text "RULES IN FORCE" @1286,753.50806 #7c7566 JetBrains Mono 9.5
-      rect 1286,765.35803 92.839966x16.539978 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
-      text "TOOLS · AUTO" @1293,777.04803 #4fe0a0 JetBrains Mono 9.5
-      rect 1384.84,765.35803 73.130005x16.539978 fill #ff7ad612 radius 10 stroke 1 #ff7ad659
-      text "NET · ASK" @1391.84,777.04803 #ff7ad6 JetBrains Mono 9.5
-      rect 1286,790.8981 132.26001x16.539978 fill #ff7ad612 radius 10 stroke 1 #ff7ad659
-      text "GIT PUSH · GATEWAY" @1293,802.5881 #ff7ad6 JetBrains Mono 9.5
-      text "Permissions and connections ›" @1286,828.06305 #ffd23f Inter 12
-      rect 1286,831.9576 176.46875x1 fill #ffd23fb3
-      rect 1270,846.9576 330x1 fill #24221d
+      rect 1286,396.439 8x8 fill #4cc9f0 radius 2
+      text "api" @1302,404.399 #ece6d8 JetBrains Mono 11
+      text "$0.80" @1551.0312,404.399 #ece6d8 JetBrains Mono 11
+      rect 1286,425.439 8x8 fill #b98aff radius 2
+      text "web" @1302,433.399 #ece6d8 JetBrains Mono 11
+      text "$0.00" @1551.0312,433.399 #ece6d8 JetBrains Mono 11
+      rect 1286,454.439 8x8 fill #4fe0a066 radius 2
+      text "pricing" @1302,462.399 #ece6d8 JetBrains Mono 11
+      text "not yet" @1537.8438,462.399 #ece6d8 JetBrains Mono 11
+      text "total est." @1286,489.169 #b3ab99 JetBrains Mono 11.5
+      text "$0.80" @1547.9844,489.169 #ece6d8 JetBrains Mono 11.5
+      rect 1270,506.619 330x1 fill #24221d
+      text "WHEN IT ENDS" @1286,531.309 #7c7566 JetBrains Mono 9.5
+      text "The run row gets its status and the agent's" @1286,554.784 #7c7566 Inter 12
+      text "summary; blocked also lands in Requests." @1286,572.3035 #7c7566 Inter 12
+      rect 1270,589.19806 330x1 fill #24221d
+      text "SESSION STATS" @1286,613.88806 #7c7566 JetBrains Mono 9.5
+      text "claude" @1548,613.88806 #4f4a40 JetBrains Mono 9.5
+      text "context" @1286,637.468 #b3ab99 JetBrains Mono 11.5
+      text "0" @1576.7969,637.468 #ece6d8 JetBrains Mono 11.5
+      text "cache hit" @1286,661.6481 #b3ab99 JetBrains Mono 11.5
+      text "0%" @1569.5938,661.6481 #ece6d8 JetBrains Mono 11.5
+      text "turns · tool calls" @1286,685.82806 #b3ab99 JetBrains Mono 11.5
+      text "0 · 0" @1547.9844,685.82806 #ece6d8 JetBrains Mono 11.5
+      text "tokens in / out" @1286,710.00806 #b3ab99 JetBrains Mono 11.5
+      text "0 / 0" @1547.9844,710.00806 #ece6d8 JetBrains Mono 11.5
+      text "cost (est.)" @1286,734.18805 #b3ab99 JetBrains Mono 11.5
+      text "$0.00 ›" @1533.5781,734.18805 #ffd23f JetBrains Mono 11.5
+      text "running" @1286,758.36804 #b3ab99 JetBrains Mono 11.5
+      text "0s" @1569.5938,758.36804 #ece6d8 JetBrains Mono 11.5
+      rect 1270,775.81805 330x1 fill #24221d
+      text "RULES IN FORCE" @1286,800.50806 #7c7566 JetBrains Mono 9.5
+      rect 1286,812.35803 92.839966x16.539978 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
+      text "TOOLS · AUTO" @1293,824.04803 #4fe0a0 JetBrains Mono 9.5
+      rect 1384.84,812.35803 73.130005x16.539978 fill #ff7ad612 radius 10 stroke 1 #ff7ad659
+      text "NET · ASK" @1391.84,824.04803 #ff7ad6 JetBrains Mono 9.5
+      rect 1286,837.8981 132.26001x16.539978 fill #ff7ad612 radius 10 stroke 1 #ff7ad659
+      text "GIT PUSH · GATEWAY" @1293,849.5881 #ff7ad6 JetBrains Mono 9.5
+      text "Permissions and connections ›" @1286,875.06305 #ffd23f Inter 12
+      rect 1286,878.9576 176.46875x1 fill #ffd23fb3
+      rect 1270,893.9576 330x1 fill #24221d
     pop
   pop
 pop
@@ -227,8 +220,8 @@ text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
-clip 44,50 1556x924 r 0
-  clip 44,81 1556x893 r 0
+clip 44,97 1556x877 r 0
+  clip 44,128 1556x846 r 0
     clip 68,900 1177x30 r 6
       rect 1229.3334,911 3.333374x6.25 radius 1.6666666 stroke 1.25 #7c7566
       path 5 segments stroke 1.25 #7c7566

@@ -1,6 +1,6 @@
 ---
 id: plugins/install
-covers: [app.overlay.plugins.consent, app.overlay.plugins]
+covers: [app.overlay.plugins.consent, plugins.open]
 related: [plugins/lua, plugins/api]
 ---
 
@@ -29,12 +29,12 @@ uninstalls it: its files go, and its line leaves `oriel-lock.toml`.
 
 `oriel-lock.toml`, next to `settings.toml`, records what you accepted for each plugin: its exact commit and its
 capabilities. A plugin the lockfile covers loads without asking, which is how your dotfiles work on a new machine.
-One that asks for more stays off, with a card in the inbox that opens this screen. A project's
+One that asks for more stays off, with an item in the queue of what needs you that opens this screen. A project's
 `.oriel/settings.toml` can list plugins too, once you trust the project.
 
-## The Plugins page {#page}
+## The Plugins section {#page}
 
-`:Plugins` lists what's installed: the built-ins, the plugins bundled with Oriel, and everything in `[plugins]`, with what each contributes, the
+A section of [Home](shell/home), under Oriel's own: `:Plugins`, or Home's **Plugins**, lists what's installed: the built-ins, the plugins bundled with Oriel, and everything in `[plugins]`, with what each contributes, the
 capabilities it holds and how it runs. **Updates** lists what has a newer version or waits for your consent.
 **Registry** browses the plugin registries; Install adds the plugin's line to `[plugins]`.
 
@@ -141,7 +141,7 @@ Start, stop and resume sessions. Medium risk.
 ## git {#git}
 
 Stage, commit and discard changes, push, rename branches, raise and merge pull requests and post reviews, as you:
-the Git panel's, the Explorer's and the Ship page's commands that do. Merging past the merge dialog's warnings is
+Git's, the Explorer's and the Ship page's commands that do. Merging past the merge dialog's warnings is
 yours alone. High risk.
 
 ## clipboard {#clipboard}

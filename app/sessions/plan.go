@@ -20,7 +20,7 @@ import (
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
-	"github.com/liamg/oriel/render/typeset"
+	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/text"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
@@ -80,7 +80,10 @@ func (x *Plan) Activate(_ context.Context, h plugin.Host) error {
 				return "plan → work"
 			}
 			return "plan"
-		}}}))
+		},
+		ChipsFunc:   planChips,
+		ActionsFunc: x.actions,
+		StepsFunc:   planSteps}}))
 	for _, c := range x.commands() {
 		x.Add(h.Command(c))
 	}
@@ -88,9 +91,11 @@ func (x *Plan) Activate(_ context.Context, h plugin.Host) error {
 	for id, v := range x.views() {
 		x.Add(h.View(id, v))
 	}
-	x.Add(h.Contribute(uireg.RailEntry{Name: "plan-docs", Icon: "doc", Title: "Plan docs", Command: "view.toggle", Args: planDocsArgs(),
-		Order: 45, Shown: func(string) bool { se, ok := x.front(); return ok && se.Planning() }}))
-	x.Add(h.Contribute(uireg.AnchorPlace{Name: "plan", Label: "Open in plan", Shows: x.showsDoc, Open: x.openDoc}))
+	planning := func(se core.SessionState) bool { return se.Planning() }
+	// While planning, Docs takes Requests' place: a doc's threads are in its margin, and Docs has those on the whole plan.
+	x.Add(h.Contribute(uireg.NavSection{Name: "docs", Title: "Docs", Icon: "doc", Order: 5, View: kit.PlanDocsView, When: planning,
+		Lead: planning, Replaces: "requests"}))
+	x.Add(h.Contribute(uireg.AnchorPlace{Name: "plan", Label: "Open in plan", Shows: x.showsDoc, Open: x.openDoc, Threads: x.planning}))
 	return nil
 }
 
@@ -312,8 +317,43 @@ type planDocsView struct{ x *Plan }
 
 func (v planDocsView) Title(string) string { return "Plan docs" }
 func (v planDocsView) EdgeToEdge()         {}
-func (v planDocsView) Build(uireg.ViewCtx) ui.Node {
-	return &ui.Func{Key: "plandocs", Fn: v.x.docsView}
+func (v planDocsView) Build(vc uireg.ViewCtx) ui.Node {
+	return &ui.Func{Key: "plandocs", Fn: func(c *ui.Ctx) { v.x.docsView(c, vc.Bare) }}
+}
+
+// planChips say how far a plan is from Start work, and which doc its agent is editing.
+func planChips(se core.SessionState) []registry.Chip {
+	var out []registry.Chip
+	if se.Planning() {
+		open, _ := readiness(se)
+		settled := 0
+		plan := se.PlanThread()
+		for _, t := range se.Threads {
+			if !t.Open() && !t.Btw && t.ID != plan {
+				settled++
+			}
+		}
+		if open+settled > 0 {
+			out = append(out, registry.Chip{Text: fmt.Sprintf("%d of %s settled", settled, words.Counted(open+settled, "thread")), Help: "agent/plan#readiness"})
+		}
+	}
+	if doc := editing(se); doc != "" {
+		out = append(out, registry.Chip{Text: "editing " + doc, Help: "agent/plan#header"})
+	}
+	return out
+}
+
+// actions are a plan's strip: Start work while it's being planned, off until every thread is resolved or deferred.
+func (x *Plan) actions(se core.SessionState) []registry.SessionAction {
+	if !se.Planning() {
+		return nil
+	}
+	start := registry.SessionAction{Label: "Start work", Command: "plan.work.start", Primary: true, Help: "agent/plan#start-work"}
+	if open, _ := readiness(se); open > 0 {
+		start.Off = fmt.Sprintf("%s open: Start work unlocks when every thread is resolved or deferred", words.Counted(open, "thread"))
+		start.Note, start.NoteTone = fmt.Sprintf("%d open", open), tPlanMark.Name()
+	}
+	return []registry.SessionAction{start}
 }
 
 // readiness is what holds up Start work, and how far the plan is from it.
@@ -333,10 +373,16 @@ func readiness(se core.SessionState) (open int, frac float64) {
 }
 
 // docsView is the left side: the plan's docs with their threads, its source, its projects, and readiness.
-func (x *Plan) docsView(c *ui.Ctx) {
+// docsView is the plan's docs and where it came from; on its own, also its repos and readiness, which a navigator's
+// Repos and the strip show beside it bare.
+func (x *Plan) docsView(c *ui.Ctx, bare bool) {
 	th := c.Theme()
 	se, ok := x.front()
-	c.Column("plandocs", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Fill: th.C(theme.BgSurface), Role: ui.RoleRegion, Label: "Plan docs",
+	h := ui.Flex(1)
+	if bare {
+		h = ui.Size{}
+	}
+	c.Column("plandocs", ui.Style{W: ui.Flex(1), H: h, Fill: th.C(theme.BgSurface), Role: ui.RoleRegion, Label: "Plan docs",
 		Help: "agent/plan#docs"}, func(c *ui.Ctx) {
 		if !ok {
 			kit.NoSessionNote(c, "its plan shows here.")
@@ -345,12 +391,14 @@ func (x *Plan) docsView(c *ui.Ctx) {
 		st := x.state(se.ID)
 		docs, loading := x.docs(se, st)
 		x.current(st, docs)
-		c.Row("head", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 16, R: 16, T: 12, B: 10}, Cross: ui.Center}, func(c *ui.Ctx) {
-			c.Text("k", "PLAN DOCS", widget.KickerFont(th.C(theme.FgFaint)))
-			c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-			c.Text("n", fmt.Sprintf("%d %s", len(docs), words.Plural(len(docs), "file", "files")), widget.MonoFont(10, th.C(theme.FgFaint)))
-		})
-		widget.Rule(c, "rule")
+		if !bare { // a navigator's Docs heading says it
+			c.Row("head", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 16, R: 16, T: 12, B: 10}, Cross: ui.Center}, func(c *ui.Ctx) {
+				c.Text("k", "PLAN DOCS", widget.KickerFont(th.C(theme.FgFaint)))
+				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+				c.Text("n", fmt.Sprintf("%d %s", len(docs), words.Plural(len(docs), "file", "files")), widget.MonoFont(10, th.C(theme.FgFaint)))
+			})
+			widget.Rule(c, "rule")
+		}
 		if len(docs) == 0 && !loading {
 			c.Box("none", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(16, 12)}, func(c *ui.Ctx) {
 				widget.Wrap(c, "t", "No docs yet: the agent writes PLAN.md here.", 220, widget.UIFont(12, th.C(theme.FgFaint)))
@@ -392,6 +440,10 @@ func (x *Plan) docsView(c *ui.Ctx) {
 				widget.Wrap(c, "p", strings.Join(strings.Fields(prompt), " "), 220, widget.UIFont(12, th.C(theme.FgFaint)))
 			}
 		})
+		x.wholePlan(c, se)
+		if bare {
+			return
+		}
 		if len(se.Projects) > 0 {
 			c.Column("projects", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(16, 4), Gap: 8, Role: ui.RoleGroup, Label: "Projects"}, func(c *ui.Ctx) {
 				c.Text("k", "PROJECTS", widget.KickerFont(th.C(theme.FgFaint)))
@@ -437,6 +489,83 @@ func (x *Plan) docsView(c *ui.Ctx) {
 }
 
 // docRow is a doc in the list: its name, and its threads that need you, or are being worked on, or are open.
+// wholePlan is the requests that aren't in a doc's margin: those on the whole plan, the plan's own first (where the
+// agent asks what it needs), then those still open on lines of code. A click opens one; New request starts another.
+func (x *Plan) wholePlan(c *ui.Ctx, se core.SessionState) {
+	th := c.Theme()
+	plan := se.PlanThread()
+	var whole, code []core.Thread
+	for _, t := range se.Threads {
+		switch {
+		case t.Btw:
+		case t.Anchor == nil && (t.ID == plan || t.Open()):
+			whole = append(whole, t)
+		case t.Anchor != nil && t.Anchor.Project != core.DocsProject && t.Open():
+			code = append(code, t)
+		}
+	}
+	slices.SortStableFunc(whole, func(a, b core.Thread) int {
+		switch {
+		case a.ID == plan:
+			return -1
+		case b.ID == plan:
+			return 1
+		}
+		return 0
+	})
+	widget.Rule(c, "whole-rule")
+	c.Column("whole", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(16, 12), Gap: 6, Role: ui.RoleGroup, Label: "On the whole plan", Help: "agent/plan#threads"},
+		func(c *ui.Ctx) {
+			c.Text("k", "ON THE WHOLE PLAN", widget.KickerFont(th.C(theme.FgFaint)))
+			for _, t := range whole {
+				x.planThread(c, t, "")
+			}
+			if len(code) > 0 {
+				c.Box("code-gap", ui.Style{H: ui.Px(6)}, nil)
+				c.Text("code", "ON THE CODE", widget.KickerFont(th.C(theme.FgFaint)))
+			}
+			for _, t := range code {
+				x.planThread(c, t, fmt.Sprintf("%s:%d", filepath.Base(t.Anchor.File), t.Anchor.Line))
+			}
+			if widget.Button(c, "new", "New request", widget.ButtonOpts{Ghost: true, Help: "agent/plan#threads"}) {
+				x.run("request.new", nil)
+			}
+		})
+}
+
+// planThread is a request's row in Docs: its state's dot, its heading, the line it's on (at) if any, and whether it
+// needs you. A click opens it.
+func (x *Plan) planThread(c *ui.Ctx, t core.Thread, at string) {
+	th := c.Theme()
+	if widget.Clickable(c, t.ID, ui.Style{Dir: ui.Row, W: ui.Flex(1), Pad: ui.PadXY(8, 5), Gap: 8, Cross: ui.Center, Radius: 4,
+		Label: t.Heading(), Help: "agent/plan#threads"}, func(c *ui.Ctx) {
+		g := kit.GroupOf(t)
+		c.Box("dot", ui.Style{W: ui.Px(7), H: ui.Px(7), Radius: 3.5, Fill: threadTone(th, g)}, nil)
+		c.Row("t", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("t", t.Heading(), widget.UIFont(12.5, th.C(theme.Fg))) })
+		if at != "" {
+			c.Text("at", at, widget.MonoFont(10.5, th.C(theme.FgFaint)))
+		}
+		if g == kit.GroupNeedsYou {
+			widget.Chip(c, "needs", "needs you", th.C(theme.StatusNeedsYou), "agent/plan#threads")
+		}
+	}).Clicked {
+		x.run("request.open", registry.Args{"thread": string(t.ID)})
+	}
+}
+
+// threadTone is a thread group's colour, as the Requests list marks it.
+func threadTone(th *theme.Resolved, g kit.ThreadGroup) render.Color {
+	switch g {
+	case kit.GroupNeedsYou:
+		return th.C(theme.StatusNeedsYou)
+	case kit.GroupWorking:
+		return th.C(theme.StatusWorking)
+	case kit.GroupResolved:
+		return th.C(theme.StatusQuiet)
+	}
+	return th.C(theme.FgFaint)
+}
+
 func (x *Plan) docRow(c *ui.Ctx, se core.SessionState, d planDoc, sel bool) {
 	th := c.Theme()
 	needs, working, open := 0, 0, 0
@@ -484,8 +613,6 @@ func (x *Plan) view(c *ui.Ctx, vc uireg.ViewCtx) {
 		st := x.state(se.ID)
 		docs, loading := x.docs(se, st)
 		d, has := x.current(st, docs)
-		x.header(c, se, st, d, has)
-		widget.Rule(c, "rule")
 		if !has && loading {
 			return
 		}
@@ -497,57 +624,6 @@ func (x *Plan) view(c *ui.Ctx, vc uireg.ViewCtx) {
 			return
 		}
 		x.document(c, vc, se, st, d, root)
-	})
-}
-
-func (x *Plan) header(c *ui.Ctx, se core.SessionState, st *planState, d planDoc, has bool) {
-	th := c.Theme()
-	c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(48), Pad: ui.PadXY(20, 0), Gap: 12, Cross: ui.Center}, func(c *ui.Ctx) {
-		widget.Chip(c, "kind", "plan", th.C(tPlanMark), "agent/plan#header")
-		title := cmp.Or(d.title, se.Name)
-		c.Text("title", title, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.UI, Size: 14, Weight: typeset.SemiBold}, Color: th.C(theme.Fg)})
-		var who []string
-		if se.Agent.Provider != "" {
-			who = append(who, strings.ToLower(services.ProviderTitle(x.h, se.Agent.Provider)))
-		}
-		if se.Agent.Model != "" {
-			who = append(who, se.Agent.Model)
-		}
-		phase := "work started"
-		if se.Planning() {
-			phase = "drafting"
-		}
-		if has {
-			phase += fmt.Sprintf(" rev %d", st.revs(se, d.path))
-		}
-		meta := phase
-		if len(who) > 0 {
-			meta = strings.Join(who, " ") + " · " + phase
-		}
-		c.Text("meta", meta, widget.MonoFont(10.5, th.C(theme.FgFaint)))
-		c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-		if doc := editing(se); doc != "" {
-			c.Row("editing", ui.Style{Gap: 7, Cross: ui.Center}, func(c *ui.Ctx) {
-				c.Box("dot", ui.Style{W: ui.Px(7), H: ui.Px(7), Radius: 3.5, Fill: th.C(theme.StatusWorking)}, nil)
-				c.Text("t", "agent editing "+doc, widget.MonoFont(10.5, th.C(theme.FgMuted)))
-			})
-		}
-		diff := registry.Args{}
-		if p, ok := se.Primary(); ok {
-			diff["root"] = p.Dir
-		}
-		if widget.Button(c, "diff", "Preview diff", widget.ButtonOpts{Disabled: !x.h.Available("diff.open", diff), Help: "agent/plan#header"}) {
-			x.run("diff.open", diff)
-		}
-		if se.Started {
-			widget.Chip(c, "started", "work started", th.C(theme.StatusQuiet), "agent/plan#start-work")
-			return
-		}
-		open, _ := readiness(se)
-		if widget.Button(c, "start", "Start work", widget.ButtonOpts{Primary: true, Disabled: open > 0 || !x.h.Available("session.work.start", nil),
-			Help: "agent/plan#start-work"}) {
-			x.run("plan.work.start", nil)
-		}
 	})
 }
 
@@ -586,6 +662,12 @@ func (x *Plan) showsDoc(session, path string) bool {
 		strings.EqualFold(filepath.Ext(path), ".md")
 }
 
+// planning says session is planning still: its docs' threads are found in their margins, as the plan leads.
+func (x *Plan) planning(session string) bool {
+	ref, ok := x.h.Session(core.SessionID(session))
+	return ok && ref.Snapshot().Planning()
+}
+
 // openDoc shows the plan at doc path, its 1-based line at the top.
 func (x *Plan) openDoc(ctx registry.Ctx, session, path string, line int) error {
 	if x.h.State().Focus != core.SessionID(session) {
@@ -616,4 +698,15 @@ func markdownTitle(r registry.Registry, src string) (string, bool) {
 		return md.Title(src)
 	}
 	return "", false
+}
+
+// planSteps are a plan's lifecycle: Draft its docs, then Start work.
+func planSteps(se core.SessionState) []registry.Step {
+	draft := registry.Step{Label: "Draft", Command: "plan.open", State: registry.StepCurrent, Help: stripStepsHelp}
+	start := registry.Step{Label: "Start work", Command: "plan.work.start", State: registry.StepAhead, Help: stripStepsHelp}
+	if se.Started {
+		draft.State, start.State = registry.StepDone, registry.StepDone
+		start.Command = "diff.open"
+	}
+	return []registry.Step{draft, start}
 }

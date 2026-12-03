@@ -29,18 +29,40 @@ func asked(r *apptest.Window, n int) []core.Ask {
 	return se.Snapshot().Asks
 }
 
-// noQuestionOverTheWindow waits for the inbox to count the question, then says it isn't drawn: no dialog or card
-// stacked over the window.
+// noQuestionOverTheWindow waits for the queue to count the question, then says it isn't drawn: no dialog or card
+// over the window.
 func noQuestionOverTheWindow(t *testing.T, r *apptest.Window, qs ...string) {
 	t.Helper()
-	count := fmt.Sprintf("Inbox: %d waiting", len(qs))
-	r.WaitAccess("the inbox counting the questions", func(r *apptest.Window) bool { return r.Access(count) != nil })
+	count := fmt.Sprintf("%d need you", len(qs))
+	if len(qs) == 1 {
+		count = "1 needs you"
+	}
+	r.WaitAccess("the queue counting the questions", func(r *apptest.Window) bool { return r.Access(count) != nil })
 	f := r.Latest("the window settled", func(headless.Frame) bool { return true })
 	for _, q := range qs {
-		if strings.Contains(f.Text(), q) || strings.Contains(f.Text(), "W · QUESTION") {
+		if strings.Contains(f.Text(), "W · QUESTION") || outsideItsThread(r, q) {
 			t.Errorf("the question %q shows over the window:\n%s", q, f.Text())
 		}
 	}
+}
+
+// outsideItsThread says text q is drawn outside a thread: Requests' conversation, or a thread's card between the lines.
+func outsideItsThread(r *apptest.Window, q string) bool {
+	var find func(n *render.AccessNode, in bool) bool
+	find = func(n *render.AccessNode, in bool) bool {
+		in = in || n.Name == "Conversation" || strings.HasPrefix(n.Name, "Thread")
+		if !in && strings.Contains(n.Name, q) {
+			return true
+		}
+		for _, k := range n.Children {
+			if find(k, in) {
+				return true
+			}
+		}
+		return false
+	}
+	tr := r.Win.Access()
+	return tr != nil && find(tr, false)
 }
 
 // inThread says whether control label is drawn inside the node named within: a thread's card between the lines
@@ -91,7 +113,7 @@ func TestAQuestionIsAnsweredInItsThread(t *testing.T) {
 	}
 	noQuestionOverTheWindow(t, r, "Which rounding?")
 
-	r.Run("inbox.open", nil)
+	r.Run("needs.open", nil)
 	r.WaitText("Fake asks: Which rounding?")
 	r.ClickText("Fake asks: Which rounding?")
 	r.WaitFrame("the thread in Requests with its question", func(s string) bool {
@@ -185,6 +207,117 @@ func TestAQuestionStaysInItsResolvedThread(t *testing.T) {
 	r.WaitGone("Which way should it go?")
 }
 
+// The file changing on disk while an answer is typed between its lines leaves it being typed: the field keeps focus and
+// what's in it, and the thread follows its line down as lines come in above it.
+func TestAnInlineAnswerOutlastsTheFileChanging(t *testing.T) {
+	r, a, _ := apptest.AgentWindow(t)
+	path := filepath.Join(projectDir(t, r), "round.go")
+	write := func(s string) {
+		if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("package pricing\n\nfunc roundHalfEven() {\n\tfloor := scaled.Floor()\n}\n")
+	r.Run("request.comment", registry.Args{"file": "round.go", "line": 4, "body": "Floor goes the wrong way."})
+	a.WaitSent(t)
+	th := threadWith(t, r, "Floor goes the wrong way.")
+	got := askIn(context.Background(), a, th.ID, "Which way should it go?", "up", "down")
+	asked(r, 1)
+	if err := r.Do(func() error { return r.Host.Run(context.Background(), "editor.open", registry.Args{"path": path}) }); err != nil {
+		t.Fatal(err)
+	}
+	pickInThread(t, r, "Thread Floor goes the wrong way.", "Your own answer")
+	r.WaitFocused("Your own answer")
+	r.TypeText("half to even")
+	r.WaitText("half to even")
+
+	write("package pricing\n\nimport \"math\"\n\nfunc roundHalfEven() {\n\tfloor := math.Floor(scaled)\n}\n")
+	r.Latest("the answer under its line, moved down", func(f headless.Frame) bool {
+		_, read := runIn(f, `"math"`)
+		line, ok := runIn(f, "scaled")
+		answer, typed := runIn(f, "half to even")
+		return read && ok && typed && answer.At.Y > line.At.Y
+	})
+	r.WaitFocused("Your own answer")
+	r.TypeText(", for negatives too")
+	r.TypeKeys("<CR>")
+	if out := apptest.Recv(t, "the ask tool's answer", got); !strings.Contains(out, "Which way should it go? → half to even, for negatives too") {
+		t.Errorf("the agent was answered %q", out)
+	}
+}
+
+// An answer typed in the thread's card in the session's Changes, the file open in the editor too, keeps focus as the
+// file changes on disk and the card follows its line to the line's new row.
+func TestAnAnswerInTheChangesOutlastsTheFileChanging(t *testing.T) {
+	r, a, _ := apptest.AgentWindow(t)
+	path := filepath.Join(projectDir(t, r), "round.go")
+	write := func(s string) {
+		if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("package pricing\n\nfunc roundHalfEven() {\n\tfloor := scaled.Floor()\n}\n")
+	r.Run("request.comment", registry.Args{"file": "round.go", "line": 4, "body": "Floor goes the wrong way."})
+	a.WaitSent(t)
+	th := threadWith(t, r, "Floor goes the wrong way.")
+	got := askIn(context.Background(), a, th.ID, "Which way should it go?", "up", "down")
+	asked(r, 1)
+	r.Run("editor.open", registry.Args{"path": path})
+	var field *render.AccessNode
+	r.WaitAccess("the answer field in the Changes", func(r *apptest.Window) bool {
+		field = accessUnder(r.Win.Access(), "Changes", "Your own answer")
+		return field != nil
+	})
+	r.Click(apptest.Centre(field.Bounds))
+	r.WaitAccess("the Changes' answer field focused", func(r *apptest.Window) bool {
+		n := accessUnder(r.Win.Access(), "Changes", "Your own answer")
+		return n != nil && n.Focused
+	})
+	r.TypeText("half to even")
+	r.WaitText("half to even")
+
+	write("package pricing\n\nimport \"math\"\n\nfunc roundHalfEven() {\n\tfloor := math.Floor(scaled)\n}\n")
+	r.WaitText(`"math"`)
+	r.Drain()
+	r.WaitFocused("Your own answer")
+	r.TypeText(", for negatives too")
+	r.TypeKeys("<CR>")
+	if out := apptest.Recv(t, "the ask tool's answer", got); !strings.Contains(out, "Which way should it go? → half to even, for negatives too") {
+		t.Errorf("the agent was answered %q", out)
+	}
+}
+
+// accessUnder is the first node named label inside a node named within, or nil.
+func accessUnder(n *render.AccessNode, within, label string) *render.AccessNode {
+	if n == nil {
+		return nil
+	}
+	if n.Name == within {
+		if f := accessNamed(n, label); f != nil {
+			return f
+		}
+	}
+	for _, k := range n.Children {
+		if f := accessUnder(k, within, label); f != nil {
+			return f
+		}
+	}
+	return nil
+}
+
+// accessNamed is the first node at or under n named label, or nil.
+func accessNamed(n *render.AccessNode, label string) *render.AccessNode {
+	if n.Name == label {
+		return n
+	}
+	for _, k := range n.Children {
+		if f := accessNamed(k, label); f != nil {
+			return f
+		}
+	}
+	return nil
+}
+
 // Several questions wait in one thread at once, each with its options. One answered elsewhere (the console's or the
 // inbox's card, through ask.answer) leaves the thread; the other is still answered there.
 func TestSeveralQuestionsWaitInAThread(t *testing.T) {
@@ -238,7 +371,7 @@ func TestAWithdrawnQuestionLeavesItsThread(t *testing.T) {
 	}
 	asked(r, 0)
 	r.WaitGone("away from zero")
-	r.WaitAccess("the inbox with nothing waiting", func(r *apptest.Window) bool { return r.Access("Inbox") != nil })
+	r.WaitAccess("the queue with nothing waiting", func(r *apptest.Window) bool { return r.Access("nothing needs you") != nil })
 }
 
 // Claude's own question tool names no thread: its question lands in the thread the agent is on, drawn between the
@@ -319,10 +452,10 @@ func TestAQuestionInASessionBehind(t *testing.T) {
 	if strings.Contains(s.FullText(), "How many retries?") || strings.Contains(s.FullText(), "· QUESTION") {
 		t.Errorf("the question shows over the window:\n%s", s.FullText())
 	}
-	if n := s.Count("1 waiting on you"); n != 2 { // the session's tab, and the inbox in the title bar
-		t.Errorf("%d counts of the question, want its tab's and the inbox's", n)
+	if s.Find("1 waiting on you") == nil || s.Find("1 needs you") == nil { // the session's tab, and the pill
+		t.Error("the question isn't counted on its tab and the pill")
 	}
-	s.Run("inbox.open", nil)
+	s.Run("needs.open", nil)
 	s.Frame()
 	s.ClickText("Claude asks: How many retries?")
 	s.Frame()
@@ -363,13 +496,22 @@ func TestAQuestionShowsInItsThreadInTheDiff(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.WaitFrame("the question in its thread between the diff's lines", func(s string) bool {
-		return apptest.HasAll(s, "@@ -5,8 +5,12 @@", "Negative ties?", "Toward zero or away?", "toward zero")
+		return apptest.HasAll(s, "@@ -5,8 +5,12", "Negative ties?", "Toward zero or away?", "toward zero") // the header, cut to fit beside the conversation
 	})
 	pickInThread(t, r, "Thread Negative ties?", "toward zero")
 	if out := apptest.Recv(t, "the ask tool's answer", got); !strings.Contains(out, "Toward zero or away? → toward zero") {
 		t.Errorf("the agent was answered %q", out)
 	}
-	r.WaitGone("Toward zero or away?")
+	answered(t, r, "toward zero")
+}
+
+// answered waits for a question's option to be a button no more: the card goes, its record staying in its thread.
+func answered(t *testing.T, r *apptest.Window, option string) {
+	t.Helper()
+	r.WaitAccess("the question answered", func(r *apptest.Window) bool {
+		n := r.Access(option)
+		return n == nil || len(n.Actions) == 0
+	})
 }
 
 // An answered question stays in its thread: the agent's question, then your answer, each marked as such, so the

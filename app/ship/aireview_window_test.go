@@ -240,10 +240,19 @@ func sessionState(t *testing.T, r *apptest.Window) core.SessionState {
 }
 
 // aiReviewScene is a diff in a session with an AI review: four findings, two dismissed.
-func aiReviewScene(t *testing.T) *apptest.Scene {
+func aiReviewScene(t *testing.T) *apptest.Scene { return aiReviewSceneIn(t, true) }
+
+// aiReviewSceneIn is aiReviewScene with the diff as wide as the main area, its second opinion's column open beside it;
+// or, not wide, as the conversation's companion.
+func aiReviewSceneIn(t *testing.T, wide bool) *apptest.Scene {
 	t.Helper()
 	r := rig.DiffRepo(t)
 	s := apptest.New(t, apptest.Options{WorkDir: r.Dir})
+	if wide {
+		if err := s.Registry().Options().Set("layout.companion", registry.LayerUser, registry.At{}, "tabs"); err != nil {
+			t.Fatal(err)
+		}
+	}
 	f := func(id, sev, cat, title, file string, line int, body, repo string) core.Finding {
 		return core.Finding{ID: id, Review: "r1", Severity: sev, Category: cat, Title: title, Project: "pricing", File: file, Line: line, Body: body, Repo: repo}
 	}
@@ -272,9 +281,71 @@ func aiReviewScene(t *testing.T) *apptest.Scene {
 	}
 	s.SettleGit()
 	s.Run("diff.open", registry.Args{"root": r.Dir, "file": "internal/pricing/round.go"})
-	s.Until("the diff and its review", func() bool { return s.Has("CODEX · GPT-5", "Add project") })
+	if wide {
+		s.Until("the diff and its review", func() bool { return s.Has("CODEX · GPT-5", "Add project") })
+	}
 	s.Quiet()
 	return s
+}
+
+// The second opinion's column waits to be asked for: until then the diff's header has Get a second opinion, and once
+// one's on its way the column is beside the change. › shrinks it to a strip along the edge that reads its name, and a
+// click on the strip opens it again.
+func TestTheSecondOpinionWaitsToBeAskedFor(t *testing.T) {
+	r := rig.DiffRepo(t)
+	s := apptest.New(t, apptest.Options{WorkDir: r.Dir})
+	if err := s.Registry().Options().Set("layout.companion", registry.LayerUser, registry.At{}, "tabs"); err != nil {
+		t.Fatal(err)
+	}
+	for _, ev := range []core.Event{
+		core.SessionSynced{Session: core.SessionState{ID: "pricing-rounding", Kind: core.KindWork,
+			Projects: []core.Project{{Name: "pricing", Dir: r.Dir, Primary: true}}, Agent: core.AgentState{Provider: "claude"}}},
+		core.SessionFocused{ID: "pricing-rounding"},
+	} {
+		if err := s.Store().Apply(ev); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.SettleGit()
+	s.Run("diff.open", registry.Args{"root": r.Dir, "file": "internal/pricing/round.go"})
+	s.Until("the diff, a second opinion to ask for", func() bool { s.Frame(); return s.FindRole(render.RoleButton, "Get a second opinion") != nil })
+	if s.Has("SECOND OPINION") || s.Has("No second opinion yet") {
+		t.Error("the second opinion's column is up before one's asked for")
+	}
+
+	if err := s.Store().Apply(core.AIReviewChanged{Session: "pricing-rounding", Review: core.AIReview{ID: "r1", Provider: "codex", Model: "gpt-5", Running: true}}); err != nil {
+		t.Fatal(err)
+	}
+	s.Until("the column, the review on its way", func() bool { s.Frame(); return s.Has("SECOND OPINION", "is reviewing the change") })
+	if s.FindRole(render.RoleButton, "Get a second opinion") != nil && !s.FindRole(render.RoleButton, "Get a second opinion").Disabled {
+		t.Error("the header still offers to ask")
+	}
+	s.ClickOn("Shrink the side column")
+	s.Frame()
+	if s.Has("SECOND OPINION") || s.Find("Show Second opinion") == nil {
+		t.Fatal("› didn't shrink the column to its strip")
+	}
+	s.ClickOn("Show Second opinion")
+	s.Frame()
+	if !s.Has("SECOND OPINION") {
+		t.Error("a click on the strip didn't open the column")
+	}
+}
+
+// Beside the conversation, too narrow for its side column, the diff shrinks the second opinion to a strip that opens it.
+func TestTheSecondOpinionShrinksInANarrowDiff(t *testing.T) {
+	s := aiReviewSceneIn(t, false)
+	s.Frames(3)
+	if s.Has("CODEX · GPT-5") {
+		t.Fatal("the second opinion's column takes the narrow diff's room")
+	}
+	s.ClickOn("Show Second opinion")
+	s.Until("the column open", func() bool { s.Frame(); return s.Has("CODEX · GPT-5") })
+	s.ClickOn("Shrink the side column")
+	s.Frame()
+	if s.Has("CODEX · GPT-5") {
+		t.Error("› didn't shrink it again")
+	}
 }
 
 // Every control of the AI review's column resolves to its help.

@@ -155,14 +155,14 @@ Every option Oriel registers. A test checks this table against the registry.
 | `git.blame.inline` | true: who last changed the cursor's line, after it | app | |
 | `debug.inline_values` | true: while paused, the frame's variables after the lines that name them | app | |
 | `diff.expanded` | false: the review diff opens with only the first file expanded; true, every file | app | |
-| `diff.layout` | `split`: the review diff's old and new side by side; `unified`, one above the other | app | |
+| `diff.layout` | `auto`: the review diff's old and new side by side in a diff 900px wide or more, else one above the other; `split` or `unified` always | app | |
 | `review.ai.provider` | `auto`: another signed-in provider than the session agent's, else its own; or a provider's name (`claude`, `codex`, a plugin's) | app | |
 | `review.ai.model` | `default`: the reviewing provider's default (the session agent's model, on its provider); or a model's name, on the session agent's provider unless one is picked | app | |
 | `github.trusted_orgs` | `[]`: GitHub orgs whose members' review comments the agent may read; empty means the repository's owner | app | |
 | `github.trusted_users` | `[]`: GitHub logins whose review comments the agent may read, beside the trusted orgs' members | app | |
 | `review.severity_badges` | `true`: each comment a review session posts is headed with a badge of its kind and severity | app | |
 | `review.auto_rereview` | `true`: when the author pushes to a PR under review, fetch it and ask the agent to review what changed | app | |
-| `review.start_reaction` | `👀`: the reaction a review session puts on its PR as it starts, where the host takes reactions, and takes back once you send your review; empty for none | app | |
+| `review.start_reaction` | empty: none. A reaction (`👀`, say) a review session puts on its PR as it starts, where the host takes reactions, and takes back once you send your review | app | |
 | `reviews.poll` | `5m`: how often every review source is asked for the pull requests waiting on your review | app | |
 | `reviews.count_teams` | `true`: a review asked of a team you're on counts toward the Reviews pill | app | |
 | `reviews.notify` | `true`: a notice when someone asks for your review | app | |
@@ -193,13 +193,16 @@ Every option Oriel registers. A test checks this table against the registry.
 | `ui.hover.font_size` | follows `ui.font_size` until set; hovers and signature help | app | |
 | `ui.completion.font_size` | follows `ui.font_size` until set | app | |
 | `ui.tooltip.font_size` | follows `ui.font_size` until set | app | |
-| `sidebar.form` | auto: how a window's project sidebar starts, `wide`, `narrow`, or wide with 2+ projects; `«`/`»` set a window's own, kept with its layout | app | |
+| `home.pinned` | empty: Home's sections pinned as tabs of their own, after Home, by name (`reviews`, `tickets`…); each has the whole window and leaves Home's column | app | |
+| `layout.companion` | auto: where a view's companion goes (a work session's changes beside its conversation, a plan's code beside its doc): `beside` it, as `tabs` in its group, or beside it in a main area 1100px wide or more; `⌘\` flips a session's by hand | app | |
+| `navigator.form` | auto: how a window's navigator starts, `wide`, `narrow` (its icon strip), or wide in a window 1400px wide or more; `«`/`»` set a window's own, kept with its layout | app | |
+| `ui.link_preview` | public: while the pointer rests on a link in text, a card of where it leads (a pull request's title and state, a page's title, description and picture). `public` fetches pages from the internet, directly, never from this machine or a private network; `all` fetches those too, through the proxy the environment names; `off` shows only the address | app | |
 | `ui.reduced_motion` | false: jump straight to the end of every animation, and show animated GIFs and WebPs still | app | |
 | `ui.scrollbars` | auto | app | |
 | `ui.theme` | `oriel` | app | |
 | `ui.variant` | `system`: follows the OS; or `dark`, `light` | app | |
 | `whichkey.enabled` | true | app | |
-| `inbox.prompt_pause` | 3s: how long no key must go down before a prompt (an agent's permission) comes up in the middle of the window; `0` shows it at once | app | |
+| `needs.prompt_pause` | 3s: how long no key must go down before a prompt (an agent's permission) comes up in the middle of the window; `0` shows it at once | app | |
 | `sandbox.default` | `sandbox`: a new session's agent runs in a container; or `host`, on this machine | app | |
 | `repos.dir` | `~/src`: where clones and new repos go when nothing else says | app | |
 | `repos.discover` | `true`: register the repos beside the ones you have, on start and when one is added | app | |

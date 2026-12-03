@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/fswatch"
+	"github.com/liamg/oriel/internal/chaos"
 	"github.com/liamg/oriel/internal/clock"
 )
 
@@ -250,7 +251,7 @@ func Subscribe[T any](m *Manager, src Source[T], need Need, label string) Sub[T]
 }
 
 // SubscribeFunc is Subscribe with onChange called after each new reading from the first on (Sub.OnChange), set
-// before any can arrive.
+// before any can arrive. The subscription is Busy until each call returns.
 func SubscribeFunc[T any](m *Manager, src Source[T], need Need, label string, onChange func()) Sub[T] {
 	return Sub[T]{m.subscribe(src.spec(), need, label, false, onChange)}
 }
@@ -293,7 +294,8 @@ func (s Sub[T]) Fresh(ctx context.Context) (T, error) {
 // Changed fires after each new reading.
 func (s Sub[T]) Changed() <-chan struct{} { return s.s.changed }
 
-// OnChange calls fn after each new reading, off the manager's lock; it replaces any fn before.
+// OnChange calls fn after each new reading, off the manager's lock and the caller's goroutine; it replaces any fn
+// before. The subscription is Busy until each call returns.
 func (s Sub[T]) OnChange(fn func()) { s.s.setOnChange(fn) }
 
 // SetNeed changes how fresh the reading is wanted.
@@ -317,12 +319,13 @@ func (s Sub[T]) Refresh() {
 	}
 }
 
-// Busy says the source, or one it's read from, is being read or is stale and about to be.
+// Busy says the source, or one it's read from, is being read or is stale and about to be, or OnChange hasn't yet
+// returned from a reading's news.
 func (s Sub[T]) Busy() bool {
 	m := s.s.n.m
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return !s.s.closed && s.s.n.busy()
+	return !s.s.closed && (s.s.n.busy() || s.s.calls > 0)
 }
 
 // Valid is a subscription, not the zero Sub.
@@ -337,6 +340,7 @@ type sub struct {
 	closed   bool
 	changed  chan struct{}
 	onChange func()
+	calls    int // onChange calls not yet returned
 }
 
 func (m *Manager) subscribe(sp spec, need Need, label string, internal bool, onChange func()) *sub {
@@ -434,9 +438,17 @@ func (s *sub) notify() {
 	default:
 	}
 	if fn := s.onChange; fn != nil {
-		s.n.m.wg.Add(1)
+		m := s.n.m
+		s.calls++
+		m.wg.Add(1)
 		go func() {
-			defer s.n.m.wg.Done()
+			defer m.wg.Done()
+			defer func() {
+				m.mu.Lock()
+				s.calls--
+				m.mu.Unlock()
+			}()
+			chaos.Sleep()
 			fn()
 		}()
 	}

@@ -25,7 +25,7 @@ workspace (a container or macOS's seatbelt), behind a gateway MCP server and an 
 | `watch` | freshness managers: sources kept up to date only while something subscribes; `watch/gitsrc`, a work tree's git status as sources |
 | `fswatch`, `search`, `sysload`, `semver` | file and folder changes from the OS; project search and replace (ripgrep, or the same in Go); how busy the machine is; semantic versions |
 | `integ/*` | integrations: `integ/github`, GitHub's client (imported as `gh`), which the built-in GitHub code host uses in process; and the bundled process plugins: code hosts (`integ/gitlab`, `integ/azure`), a tracker (`integ/linear`) and the ACP bridge (`integ/acp`) |
-| `registry` | the contribution registry, pure: commands, keymaps, options, events and hooks, kinds, services, help; `registry/uireg` is what's drawn (views, decorations, pickers, the rail…); `registry/lang` holds language servers and debug adapters; `registry/services` holds the built-in services' contracts that draw nothing (`Editors`, `GitTrees`, `Watches`, `CodeSites`, `Ships`, `Reviews`…), so the registry itself reaches none of what they're made of |
+| `registry` | the contribution registry, pure: commands, keymaps, options, events and hooks, kinds, services, help; `registry/uireg` is what's drawn (views, decorations, pickers, Home's sections, the navigator's sections and tools…); `registry/lang` holds language servers and debug adapters; `registry/services` holds the built-in services' contracts that draw nothing (`Editors`, `GitTrees`, `Watches`, `CodeSites`, `Ships`, `Reviews`…), so the registry itself reaches none of what they're made of |
 | `plugin` | the plugin host: manifests, process RPC, wasm, permissions, `plugin.Load` |
 | `script` | the Lua VM and the `oriel.*` bindings (`script/api`, documented in [api.md](api.md)) |
 | `catalog` | the plugin registry client and the plugin manager |
@@ -129,7 +129,7 @@ its own ex name.
 
 Two tests in `app` hold this. `TestCommandNamesFollowTheConvention` fails on a built-in command off the convention.
 `TestNamedCommandsAreRegistered` checks that every command something
-names is registered: a keymap's, any contribution's `Command` (menu items, start and rail entries…), a help page's
+names is registered: a keymap's, any contribution's `Command` (menu items, start entries…), a help page's
 `{{keys}}`, and an id written out in a `Run` in the code. Ids are strings, so a rename that misses one would
 otherwise leave a key or button doing nothing.
 
@@ -271,14 +271,18 @@ agent that loses its sign-in is started once again on the host's, handed over af
 - `ui` is immediate-mode: widgets are functions over a `*ui.Ctx`, their state keyed by id. Views are composed from
   `ui/widget`; a view never builds its own clickable. If no widget fits, add a general one with its theme tokens.
 - Behaviour lives in the toolkit, so every screen gets it:
-  - Floats sit on named layers (`ui.LayerPage`, `ui.LayerDialog`…), never numeric `Z`. One under `ui.LayerPane` is
+  - Floats sit on named layers (`ui.LayerPopup`, `ui.LayerDialog`…), never numeric `Z`. One under `ui.LayerPane` is
     inlaid in its view and clipped as the view is, so it scrolls out with it.
-  - A full-window page is `widget.Page`; a dialog is `widget.Scrim`. Every closable surface has Escape and a visible
-    close. A page doesn't choose where it lies: it covers the frame's title bar and main area, beside the rail.
-  - Nothing floating assumes the frame's sizes: the frame lays out its regions as `widget.Area`s (page, top, side,
-    main, bottom), and a page, the HUD's drawer or a window asks `widget.AreaRect` where one is.
+  - Nothing covers the title bar. Every surface is one of four kinds: a place (Home, or a session: a tab in the title
+    bar that owns everything under it), a view in a place, a floating window (`widget.Window`), or a dialog
+    (`widget.Scrim`, `widget.Dialog`, `widget.Modal`). What no session owns is a Home section (`uireg.HomeSection`).
+    Every closable surface has Escape and a visible close.
+  - Nothing floating assumes the frame's sizes: the frame lays out its regions as `widget.Area`s (top, side, main,
+    bottom), and the HUD's drawer or a window asks `widget.AreaRect` where one is.
   - Focus has one owner, the toolkit. A view marks its default target and moves focus on purpose with
-    `Ctx.RequestFocus`.
+    `Ctx.RequestFocus`. A node built under another parent from frame to frame (a card that follows its line between a
+    list's rows) is named with `Style.Moves`: focus in it follows it, and takes it back when it's built again after a
+    frame or two without it, unless a key or click came meanwhile.
   - Text never runs out of its box: a row too narrow cuts its text with "…". Strips of tabs scroll sideways
     (`widget.Strip`); tables scroll (`ScrollX`); rows that scroll across together, as a diff's lines do, name one
     `ScrollWith`; a chip that must stay whole is `Keep`. A view's scrolling list that should come back where it was

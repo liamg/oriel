@@ -1,6 +1,6 @@
 ---
 id: files/ai-review
-covers: [diff.right.50-ai-review]
+covers: [diff.right.50-ai-review, diff.header.50-ai-review]
 related: [files/diff, agent/requests, agent/reviews]
 ---
 
@@ -8,9 +8,10 @@ related: [files/diff, agent/requests, agent/reviews]
 
 A review of the session's change by a second, short-lived agent: not the session's own agent, and by default on
 another signed-in provider, so the change isn't read twice by the model that wrote it. The reviewer reads the change
-and the code around it and changes nothing; whatever else it asks to do is refused. Its findings show in the column
-at the diff's right, worst first. In a PR review the diff's column is the review's own instead, listing the agent's
-comments with the second opinion's ([The Review column](agent/reviews#column)).
+and the code around it and changes nothing; whatever else it asks to do is refused. Until you ask for one, the diff
+has **Get a second opinion** in its header, while the session has a change to read. From then its findings show in the
+column at the diff's right, worst first. In a PR review the diff's column is the review's own instead, listing the
+agent's comments with the second opinion's ([The Review column](agent/reviews#column)).
 
 
 ## Reviewer {#reviewer}

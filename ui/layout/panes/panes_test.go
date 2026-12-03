@@ -58,7 +58,8 @@ type harness struct {
 	panes Panes
 	list  *render.List
 	clock *clocktest.Fake
-	held  bool // the primary button is down, for moves
+	held  bool    // the primary button is down, for moves
+	draw  Content // each view's content; its name when nil
 }
 
 func newHarness(t *testing.T) *harness {
@@ -83,12 +84,12 @@ func newHarness(t *testing.T) *harness {
 }
 
 func (h *harness) frame() {
+	draw := h.draw
+	if draw == nil {
+		draw = func(c *ui.Ctx, v layout.ViewRef, focused bool) { c.Text("name", v.String(), ui.TextStyle{}) }
+	}
 	h.list = new(render.List)
-	h.u.Frame(h.list.Record(1), screen, func(c *ui.Ctx) {
-		View(c, "layout", h.r, &h.panes, func(c *ui.Ctx, v layout.ViewRef, focused bool) {
-			c.Text("name", v.String(), ui.TextStyle{})
-		})
-	})
+	h.u.Frame(h.list.Record(1), screen, func(c *ui.Ctx) { View(c, "layout", h.r, &h.panes, draw) })
 }
 
 func (h *harness) ptr(k render.PointerKind, p render.Point) {
@@ -818,5 +819,36 @@ func TestFocusedTabsAccentIsAlongItsFoot(t *testing.T) {
 	}
 	if !found {
 		t.Error("the focused tab has no accent")
+	}
+}
+
+// A floating pane is a window, as Ori's is: dragged by its title bar it moves, dragged by its corner it grows, and the
+// layout keeps where it was left.
+func TestAFloatingPaneMovesAndResizes(t *testing.T) {
+	h := newHarness(t)
+	if err := h.r.Move(probs, layout.Floating, layout.Opts{Rect: render.XYWH(400, 150, 500, 300)}); err != nil {
+		t.Fatal(err)
+	}
+	h.frame()
+	h.frame()
+	if h.access("Floating pane") == nil {
+		t.Fatal("no floating pane")
+	}
+	drag := func(from, to render.Point) {
+		h.ptr(render.PointerMove, from)
+		h.held = true
+		h.ptr(render.PointerPress, from)
+		h.ptr(render.PointerMove, render.Point{X: (from.X + to.X) / 2, Y: (from.Y + to.Y) / 2})
+		h.ptr(render.PointerMove, to)
+		h.held = false
+		h.ptr(render.PointerRelease, to)
+	}
+	drag(render.Point{X: 650, Y: 166}, render.Point{X: 750, Y: 216})
+	if got := h.r.Floats[0].Rect; got != render.XYWH(500, 200, 500, 300) {
+		t.Fatalf("dragged by its title bar, the pane is at %v", got)
+	}
+	drag(render.Point{X: 993, Y: 493}, render.Point{X: 1093, Y: 543})
+	if got := h.r.Floats[0].Rect; got != render.XYWH(500, 200, 600, 350) {
+		t.Errorf("dragged by its corner, the pane is %v", got)
 	}
 }

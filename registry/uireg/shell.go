@@ -2,123 +2,14 @@ package uireg
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
-	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/ui"
 )
-
-// RailEntry is an entry in the project sidebar down the window's left edge: one of each project's panels,
-// listed under the open project, or one of the session's, below them. It runs Command with Args, a project entry
-// with the project too ("project" in its args), and is dimmed while the command wouldn't run.
-type RailEntry struct {
-	Name string // unique among rail entries: "explorer"
-	Icon string // a built-in icon's name or a glyph
-	// Draw draws the icon itself, in place of Icon, as a size-pixel square in tone: a live one, as the assistant's.
-	Draw    func(c *ui.Ctx, key any, size float32, tone render.Color)
-	Title   string // its label, and its tooltip with the key bound to Command and Args
-	Command string
-	Args    registry.Args
-	Scope   string     // ScopeProjectEntry, ScopeSessionEntry or ScopeGlobalEntry; "" is the session's
-	Badge   func() int // how many things there want you, as a pill; nil or 0 for none. Never what's only in progress.
-	// BadgeTone is the pill's colour, a theme token; "" is rail.badge.
-	BadgeTone string
-	// Note is dim text at the entry's right, for a project ("" for a session or global entry): "4", "48 ✓", "$18.40 today".
-	Note func(project string) string
-	// Active says the entry's panel is showing, for a project ("" for a session entry).
-	Active func(project string) bool
-	// Shown says whether the entry is listed at all, for a project ("" for a session entry); nil always is.
-	Shown func(project string) bool
-	// Kinds are the kinds of session it's listed on, and When what their kind must be able to do; any, with none.
-	Kinds  []core.Kind
-	When   registry.Capability
-	Order  int  // top to bottom
-	Bottom bool // last, as Settings is
-	Source string
-}
-
-// Rail entry scopes.
-const (
-	ScopeProjectEntry = "project"
-	ScopeSessionEntry = "session"
-	ScopeGlobalEntry  = "global" // pages of every session's, at the sidebar's foot: Stats, Usage, Settings
-)
-
-// ArgsFor is the args the entry runs its command with for project: a project entry's name it, unless project is ""
-// (the window's only one).
-func (e RailEntry) ArgsFor(project string) registry.Args {
-	if e.Scope != ScopeProjectEntry || project == "" {
-		return e.Args
-	}
-	a := registry.Args{}
-	for k, v := range e.Args {
-		a[k] = v
-	}
-	a["project"] = project
-	return a
-}
-
-// ListedOnKind says whether the entry is listed on a session of kind k (Kinds, When); k is "" for a window on a
-// directory with no session, which lists the entries with no Kinds.
-func (e RailEntry) ListedOnKind(r registry.Contributions, k core.Kind) bool {
-	if k == "" {
-		return len(e.Kinds) == 0
-	}
-	return registry.ForSession(r, k, e.Kinds, e.When)
-}
-
-// Listed says whether the entry is listed for project, asking its Shown.
-func (e RailEntry) Listed(project string) bool {
-	if e.Shown == nil {
-		return true
-	}
-	ok := false
-	registry.IgnorePanic(func() { ok = e.Shown(project) })
-	return ok
-}
-
-// ProjectState adds to a project's line on its sidebar header, after its branch and changes: a PR, a CI
-// result. State runs on the app's loop as the sidebar is drawn, so it answers from what it has.
-type ProjectState struct {
-	Name   string
-	Order  int
-	State  func(project, dir string) []StatePart
-	Source string
-}
-
-// StatePart is one piece of a project's state: its text in Style (a theme token, "" for the line's own), and a dot
-// before it in the same colour, as a CI result has. The worst part's dot marks the project in the narrow sidebar.
-type StatePart struct {
-	Text  string
-	Style string
-	Dot   bool
-}
-
-func (ProjectState) ContributionKind() string   { return "project.state" }
-func (p ProjectState) ContributionName() string { return p.Name }
-
-// ProjectStateParts are every ProjectState's parts for a project, by Order; one that panics gives none.
-func ProjectStateParts(r registry.Contributions, project, dir string) []StatePart {
-	var ss []ProjectState
-	ss = append(ss, registry.ContributionsOf[ProjectState](r)...)
-	slices.SortFunc(ss, func(a, b ProjectState) int {
-		return cmp.Or(cmp.Compare(a.Order, b.Order), strings.Compare(a.Name, b.Name))
-	})
-	var out []StatePart
-	for _, s := range ss {
-		if s.State == nil {
-			continue
-		}
-		var ps []StatePart
-		registry.IgnorePanic(func() { ps = s.State(project, dir) })
-		out = append(out, ps...)
-	}
-	return out
-}
 
 // StartEntry is an action on the start view, dimmed while its command isn't available. A Link is a small
 // link under the actions instead of a card, with its Note: a page and its headline figure.
@@ -131,48 +22,15 @@ type StartEntry struct {
 	Args    registry.Args
 	Order   int
 	Link    bool
-	// Unlisted isn't drawn: only its command's keys work on the start view, which keeps the others out.
+	// Unlisted isn't drawn: only its command's keys work on Home with no directory open, which keeps the others out.
 	Unlisted bool
 	Note     func() string // its figure, beside its title: "$96.40 this week"
 	Shown    func() bool   // whether it's listed at all; nil always is
 	Source   string
 }
 
-func (RailEntry) ContributionKind() string    { return "rail.entry" }
-func (e RailEntry) ContributionName() string  { return e.Name }
 func (StartEntry) ContributionKind() string   { return "start.entry" }
 func (e StartEntry) ContributionName() string { return e.Name }
-
-// RailEntries are the rail's entries, top ones then bottom ones, each by Order.
-func RailEntries(r registry.Contributions) []RailEntry {
-	var out []RailEntry
-	out = append(out, registry.ContributionsOf[RailEntry](r)...)
-	slices.SortFunc(out, func(a, b RailEntry) int {
-		if a.Bottom != b.Bottom {
-			if a.Bottom {
-				return 1
-			}
-			return -1
-		}
-		return cmp.Or(cmp.Compare(a.Order, b.Order), strings.Compare(a.Name, b.Name))
-	})
-	return out
-}
-
-// ProjectEntries are the entries listed under each project, by Order.
-func ProjectEntries(r registry.Contributions) []RailEntry {
-	return slices.DeleteFunc(RailEntries(r), func(e RailEntry) bool { return e.Scope != ScopeProjectEntry })
-}
-
-// SessionEntries are the session's entries, below the projects: top ones, then the bottom ones, each by Order.
-func SessionEntries(r registry.Contributions) []RailEntry {
-	return slices.DeleteFunc(RailEntries(r), func(e RailEntry) bool { return e.Scope == ScopeProjectEntry || e.Scope == ScopeGlobalEntry })
-}
-
-// GlobalEntries are the entries for every session, listed last: top ones, then the bottom ones, each by Order.
-func GlobalEntries(r registry.Contributions) []RailEntry {
-	return slices.DeleteFunc(RailEntries(r), func(e RailEntry) bool { return e.Scope != ScopeGlobalEntry })
-}
 
 // Listed says whether the entry is listed, asking its Shown.
 func (e StartEntry) Listed() bool {
@@ -201,26 +59,38 @@ func StartEntries(r registry.Contributions) []StartEntry {
 // Place is a full-window page the window's history goes back and forward through (nav.back, nav.forward, the mouse's
 // side buttons). The history is the session in front and the place showing, recorded whenever either changes.
 type Place struct {
-	Name    string      // unique among places: "stats"
+	Name    string      // unique among places: "home"
 	Title   string      // what the history calls it
 	Shown   func() bool // it's showing now
 	Command string      // opens it
 	Args    registry.Args
 	Close   func() // puts it away
-	Source  string
+	// Within is where in it it shows now (Home's section), a stop of its own in the history: going back there runs
+	// Command with Args and WithinArg set to it.
+	Within    func() string
+	WithinArg string
+	Source    string
 }
 
 func (Place) ContributionKind() string   { return "place" }
 func (p Place) ContributionName() string { return p.Name }
 
-// PlaceByName is the place called name.
-func PlaceByName(r registry.Contributions, name string) (Place, bool) {
+// PlaceByName is the place called name, or the place that name is a stop within ("home/reviews"); args open it
+// there.
+func PlaceByName(r registry.Contributions, name string) (p Place, args registry.Args, ok bool) {
+	name, within, _ := strings.Cut(name, "/")
 	for _, p := range registry.ContributionsOf[Place](r) {
-		if p.Name == name {
-			return p, true
+		if p.Name != name {
+			continue
 		}
+		args = registry.Args{}
+		maps.Copy(args, p.Args)
+		if within != "" && p.WithinArg != "" {
+			args[p.WithinArg] = within
+		}
+		return p, args, true
 	}
-	return Place{}, false
+	return Place{}, nil, false
 }
 
 // ShownPlace is the place showing now, "" for none; ok is false while two are, as one opens over another.
@@ -237,6 +107,13 @@ func ShownPlace(r registry.Contributions) (name string, ok bool) {
 			return "", false
 		}
 		name = p.Name
+		if p.Within != nil {
+			within := ""
+			registry.IgnorePanic(func() { within = p.Within() })
+			if within != "" {
+				name += "/" + within
+			}
+		}
 	}
 	return name, true
 }
@@ -271,9 +148,11 @@ func OverviewPanels(r registry.Contributions) []OverviewPanel {
 // SettingsSection is a section of the settings page that isn't options: listed with the options'
 // sections by Name, its rows drawn by Build.
 type SettingsSection struct {
-	Name   string     // "secrets"
-	Count  func() int // the figure beside its name: how many are set; nil for none
-	Build  func(c *ui.Ctx)
+	Name  string     // "secrets"
+	Count func() int // the figure beside its name: how many are set; nil for none
+	Build func(c *ui.Ctx)
+	// Fill has it take the whole pane, unpadded and unscrolled, with no options under it: an editor of its own.
+	Fill   bool
 	Source string
 }
 
@@ -294,7 +173,7 @@ func SettingsSections(r registry.Contributions) []SettingsSection {
 // reads state as it's drawn (a ui.Func) is live without any of them.
 type Indicator struct {
 	Name  string // unique among indicators: "deploys"
-	Slot  string // SlotTitleBar, SlotTitleBrand, SlotStatusLeft, SlotStatusRight, SlotHUD, or a slot a panel draws: SlotHUDToday, SlotInboxFoot
+	Slot  string // SlotTitleBar, SlotTitleBrand, SlotStatusLeft, SlotStatusRight, SlotHUD, or a slot a panel draws: SlotHUDToday, SlotNeedsFoot
 	Order int    // in its slot, among the slot's views: title-bar.right.40-usage is 40
 	// Title is a HUD panel's heading, Note what it says at the heading's right ("3 online"), and Span how many of the
 	// HUD's four columns it takes (1 if 0). Help is its help page and anchor.
@@ -305,7 +184,9 @@ type Indicator struct {
 	On          []string // core event names that build it again: "MachineChanged"
 	Build       func(ctx registry.Ctx) (ui.Node, error)
 	Global      bool // it doesn't need a session: a Global frame (Home) draws it too
-	Source      string
+	// Shown says whether it's drawn now: a panel with nothing to show leaves its slot. Nil is always.
+	Shown  func() bool
+	Source string
 }
 
 // The slots indicators go in.
@@ -316,14 +197,26 @@ const (
 	SlotStatusRight = "status-line.right"
 	SlotHUD         = "hud"        // the HUD's panels
 	SlotHUDToday    = "hud.today"  // under the HUD's Today panel: a plugin's lines
-	SlotInboxFoot   = "inbox.foot" // the Inbox panel's foot: agentbus's presence
+	SlotNeedsFoot   = "needs.foot" // the queue's foot: agentbus's presence
+	// Home › Now's panels, each with its Title: across the top while no session is open (the start box), down its
+	// main column (what needs you, your sessions), and beside that (tickets, today).
+	SlotNowStart = "home.now.start"
+	SlotNowMain  = "home.now"
+	SlotNowSide  = "home.now.side"
 )
 
 // Indicators are the indicators in slot, by Order then name.
 func Indicators(r registry.Contributions, slot string) []Indicator {
 	var out []Indicator
 	for _, i := range registry.ContributionsOf[Indicator](r) {
-		if i.Slot == slot {
+		if i.Slot != slot {
+			continue
+		}
+		shown := true
+		if i.Shown != nil {
+			registry.IgnorePanic(func() { shown = i.Shown() })
+		}
+		if shown {
 			out = append(out, i)
 		}
 	}
@@ -352,4 +245,54 @@ func ClosePlaces(r registry.Contributions) {
 			registry.IgnorePanic(func() { p.Close() })
 		}
 	}
+}
+
+// HomeSection is a section of Home, the window's place for what no session owns: listed down Home's column with its
+// count, and drawn in Home's main area while it's chosen. home.open with its name brings Home to the front on it.
+type HomeSection struct {
+	Name  string // unique among sections: "reviews"
+	Title string // "Reviews"
+	Icon  string // a built-in icon's name or a glyph
+	Order int    // top to bottom in its group
+	// Group is "" for what you do (Now, Reviews, Tickets…) or GroupOriel for Oriel's own (Plugins, Settings), below.
+	Group string
+	// Count is how many there want you, and the theme token of its badge; 0 for none. Note is dim at its right when
+	// it has no count: "wk 71%".
+	Count func() (n int, tone string)
+	Note  func() string
+	// Build draws the section in Home's main area. KeyMode is its keys while it's showing.
+	Build   func(c *ui.Ctx, vc ViewCtx)
+	KeyMode string
+	// Command opens it ("reviews.open"): its keys work anywhere on Home, and its row's tooltip names them.
+	Command string
+	Source  string
+}
+
+// GroupOriel is the group of Home's sections that are Oriel's own: Plugins, Settings.
+const GroupOriel = "oriel"
+
+func (HomeSection) ContributionKind() string   { return "home.section" }
+func (s HomeSection) ContributionName() string { return s.Name }
+
+// HomeSections are Home's sections: the top group, then Oriel's, each by Order.
+func HomeSections(r registry.Contributions) []HomeSection {
+	var out []HomeSection
+	out = append(out, registry.ContributionsOf[HomeSection](r)...)
+	slices.SortStableFunc(out, func(a, b HomeSection) int {
+		if a.Group != b.Group {
+			return strings.Compare(a.Group, b.Group)
+		}
+		return cmp.Or(cmp.Compare(a.Order, b.Order), strings.Compare(a.Name, b.Name))
+	})
+	return out
+}
+
+// HomeSectionNamed is Home's section called name.
+func HomeSectionNamed(r registry.Contributions, name string) (HomeSection, bool) {
+	for _, s := range registry.ContributionsOf[HomeSection](r) {
+		if s.Name == name {
+			return s, true
+		}
+	}
+	return HomeSection{}, false
 }

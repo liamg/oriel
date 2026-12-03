@@ -172,7 +172,7 @@ end)
 The nodes are `row`, `column`, `text`, `list`, `button`, `input`, `toggle`, `select`, `indicator`, `ring`, `chart`
 and more; [api.md](api.md) under `oriel.ui` lists them all.
 
-## Step 6: commands, a key and a sidebar entry
+## Step 6: commands, a key and a navigator section
 
 ```lua
 local panel = { id = "saves", place = "dock", edge = "left", title = "Saves" }
@@ -186,7 +186,7 @@ L.command("Saves", function() L.run("view.toggle", panel) end, { desc = "Show or
 
 L.keymap.set("n", "<leader>S", "Saves", { desc = "Saves" })
 
-L.rail.add{ name = "saves", icon = "◆", title = "Saves", command = "view.toggle", args = panel, order = 60 }
+L.navigator.section{ name = "saves", icon = "◆", title = "Saves", view = "saves", order = 60 }
 ```
 
 - `oriel.command(name, fn, opts)` adds a command: `:Saves` and the omnibox run it. `fn` gets its arguments. With
@@ -205,11 +205,31 @@ L.rail.add{ name = "saves", icon = "◆", title = "Saves", command = "view.toggl
   panel's own mode. It needs the `keymap` capability, and a key may run only what the plugin could run itself with
   `oriel.run`: a command already registered, whose capability it holds, never one that's yours alone. Binding one
   that isn't fails at once, naming the command.
-- `oriel.rail.add` adds an entry to the sidebar. `icon` is a built-in icon's name or a glyph. `scope` is `session`
-  (the default), `project` or `global`.
+- `oriel.navigator.section` adds a section to a session's navigator, the left column: a heading with its count,
+  folded or open, that shows the view it names (or what its `build` returns). `icon` is a built-in icon's name or a
+  glyph, its mark when the navigator is folded to icons. A view docked on the left (`edge = "left"`) shows in the
+  navigator: its section, unfolded, when one names it, else a tool of its own. `oriel.navigator.tool` adds an icon to
+  the navigator's head instead, which takes the column over with its view or runs its `command` (Workspace opens its
+  tab), and `oriel.repo.line` a part to each repo's state line, or its next step, the first entry
+  in its node's ⋯ (Ship's is Commit…, Raise PR… or Push). A section's view is drawn
+  bare (`uireg.ViewCtx.Bare`), under the heading; a Go view that's `uireg.Headed` puts its controls on that heading,
+  as the Explorer's scope switch sits on Repos. A tool's view that's `uireg.Headed` is drawn bare too, its controls on
+  the tool's heading beside ‹, as Pull requests has **Ship page ⇉** there. A Go view docked in the drawer says how it looks shrunk to the
+  drawer's strip (`uireg.Shrinkable`: its icon and count, or a line of its own, as the agent console's ticker); one
+  that's `uireg.Wide` takes the main area's whole width, its companion folding behind it, as Ship does.
 
-Other places to add things: `oriel.start.add` (the start view), `oriel.menu.add` (right-click), `oriel.editor.action`
-(the editor's breadcrumb), `oriel.picker.source` (the omnibox), `oriel.inbox.add` (an inbox card). A right-click entry
+Other places to add things: `oriel.home.section` (a section of Home, for what no session owns), `oriel.start.add`
+(Home › Now), `oriel.menu.add` (right-click), `oriel.editor.action` (the editor's breadcrumb), `oriel.picker.source`
+(the omnibox), `oriel.needs.add` (an item in the queue of what needs you).
+
+A Home section is listed down Home's column and drawn in Home's main area while it's chosen; one with a built-in's
+name (`reviews`, `settings`…) replaces it:
+
+```lua
+L.home.section{ name = "board", title = "Board", icon = "◆", order = 45,
+  count = function() return #waiting(), "status.needs_you" end,
+  build = function(ctx) return L.ui.column{ L.ui.text("What's on the board"), gap = 8 } end }
+``` A right-click entry
 runs as the user when clicked, so, as with a key, a plugin's entry may run only a command it could run itself with
 `oriel.run` (registered already, its capability held, never yours alone); adding one that can't fails at once.
 
@@ -247,7 +267,7 @@ L.start.add{ name = "saves.post", icon = "◆", title = "Post saves to Slack", c
 ```
 
 The user sets the value with `:Secret SLACK_WEBHOOK`, or in **Settings › Secrets**, which lists every secret your
-plugin declares with your `why`. `oriel.secret.has` says whether it's set, never what it is: here the start view's
+plugin declares with your `why`. `oriel.secret.has` says whether it's set, never what it is: here Home › Now's
 entry stays hidden until it is. Until then, a request fails saying which `:Secret` to run.
 
 The request runs off the loop and calls back on it. For a token, `auth = "NAME"` sends it as a bearer token, or with

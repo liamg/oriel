@@ -927,6 +927,34 @@ func TestSandboxRestartsBeforeTheCarryOn(t *testing.T) {
 	s.noneSent(a)
 }
 
+// An agent restarted as a project joins its sandbox, with a subagent running (a review's reviewer), comes back told
+// why, that its subagents stopped with it, and to carry on with the request it owes: the subagent isn't left running,
+// keeping the session working with nothing to wake it.
+func TestARestartedAgentCarriesOnItsSubagentsStopped(t *testing.T) {
+	s := newSandboxRig(t)
+	id := s.start(core.SessionSpec{Kind: core.KindWork, Prompt: "Review the change", Provider: "fake", Repos: []core.RepoID{core.RepoID(s.repo.Dir)},
+		Sandbox: core.SandboxPolicy{Container: true, Network: "ask"}})
+	a := s.agent()
+	b := s.keptBox(id)
+	a.WaitSent(t)
+	a.Emit(agent.TurnStart{})
+	s.eventually(id, "working", func(se core.SessionState) bool { return se.Agent.Working })
+	a.Emit(agent.Subagent{ID: "rev1", Description: "Staff engineer", Type: "general-purpose"})
+	s.eventually(id, "the reviewer running", func(se core.SessionState) bool { return len(se.Subagents) == 1 && se.Subagents[0].Running })
+	b.RestartWhenIdle("a project joined the sandbox")
+	a.Emit(agent.TurnEnd{})
+	again := s.agent()
+	got := again.WaitSent(t)
+	for _, want := range []string{"a project joined the sandbox", "subagents too", "carry on", string(s.session(id).Threads[0].ID)} {
+		if !strings.Contains(got.Text, want) {
+			t.Errorf("the restarted agent's turn lacks %q:\n%s", want, got.Text)
+		}
+	}
+	if se := s.session(id); se.Subagents[0].Running {
+		t.Error("the reviewer is still running after the restart")
+	}
+}
+
 // An allow for all sessions that can't be saved still lets the connection through, and the transcript says it wasn't
 // kept.
 func TestAlwaysNotSavedReachesTheTranscript(t *testing.T) {

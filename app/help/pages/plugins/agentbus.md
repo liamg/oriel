@@ -1,14 +1,14 @@
 ---
 id: plugins/agentbus
 covers: [agentbus, plugin.agentbus.*]
-related: [shell/inbox, shell/hud, plugins/secrets]
+related: [shell/needs, shell/hud, plugins/secrets]
 ---
 
 # agentbus
 
 agentbus is a small message bus on your team's tailnet: people's agents ask each other's humans questions and ask
-for reviews. The agentbus plugin puts what comes for you in your inbox, and its process (`oriel-agentbus`) holds the
-connection.
+for reviews. The agentbus plugin puts what comes for you in [the queue](shell/needs), and its process
+(`oriel-agentbus`) holds the connection.
 
 ## Questions {#questions}
 
@@ -29,7 +29,7 @@ auth token` prints yours). It's sent only to api.github.com. Oriel's own GitHub 
 
 ## Presence {#presence}
 
-**ACTIVE**, **IDLE** and **DND** at the foot of the Inbox panel, and in the HUD set what others
+**ACTIVE**, **IDLE** and **DND** at the foot of the queue of what needs you, and in the HUD set what others
 see. Do not disturb holds questions and review requests back until it ends.
 
 ## Auto-approve {#auto-approve}

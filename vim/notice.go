@@ -19,14 +19,16 @@ type noticeKind struct {
 
 func (k noticeKind) with(args ...any) edit.Notice {
 	a := make([]string, len(args))
+	words := make([]any, len(args))
 	for i, x := range args {
 		a[i] = fmt.Sprint(x)
+		words[i] = a[i]
 	}
 	n := edit.Notice{ID: k.id, Severity: k.sev, Args: a}
 	if k.textf != nil {
 		n.Text = k.textf(a)
 	} else {
-		n.Text = fmt.Sprintf(k.text, args...)
+		n.Text = fmt.Sprintf(k.text, words...)
 	}
 	return n
 }
@@ -98,6 +100,7 @@ var (
 	errWriteNoName       = errKind("write-no-name", "The buffer has no file name to write to")
 	errFileExists        = errKind("file-exists", "The file exists (add ! to overwrite it)")
 	errReadOnlyFile      = errKind("read-only-file", "%s is read-only: %s")
+	errNotModifiable     = errKind("not-modifiable", "%s is read-only, so it can't be changed: %s")
 	errWriteFailed       = errKind("write-failed", "Couldn't write %s: %s")
 	errReadFailed        = errKind("read-failed", "Couldn't read %s: %s")
 	errUnsavedFile       = errKind("unsaved-file", "%s has unsaved changes (add ! to discard them)")

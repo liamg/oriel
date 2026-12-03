@@ -88,7 +88,7 @@ func TestAgentConsoleSnapshot(t *testing.T) {
 	s := consoleScene(t)
 	s.Run("view.open", registry.Args{"id": kit.AgentConsoleView, "place": "tab", "title": "Agent"})
 	s.Frame()
-	s.Run("inbox.dismiss", nil)
+	s.Run("needs.dismiss", nil)
 	s.Frame()
 	s.Lint("the agent console")
 	s.Golden("agent-console")
@@ -138,7 +138,7 @@ func TestLoginCardsSnapshot(t *testing.T) {
 		}
 	}
 	s.Frame()
-	s.Run("inbox.dismiss", nil) // the session in front's permission, put off
+	s.Run("needs.dismiss", nil) // the session in front's permission, put off
 	s.Frame()
 	s.Lint("the login cards")
 	s.Golden("login-cards")

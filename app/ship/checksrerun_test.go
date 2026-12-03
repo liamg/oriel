@@ -27,7 +27,7 @@ func TestACheckRunAgainThatPassesShowsOncePassed(t *testing.T) {
 	lint := gh.Check{ID: 30, Name: "lint", Status: "completed", Conclusion: "success", Actions: true, Suite: 7, Started: t0, Completed: t0.Add(time.Minute)}
 	hub.SetChecks("acme/search-api", branch, lint, failed)
 	s.Run("project.open", registry.Args{"project": "search-api"})
-	s.Run("project.panel.toggle", registry.Args{"name": "pull-request"})
+	s.Run("navigator.tool.open", registry.Args{"name": "pull-request"})
 	s.Run("ship.refresh", nil)
 	shipSettle(s, t, "the failing check", func() bool { return strings.Contains(s.Text(), "1 of 2 failing") })
 

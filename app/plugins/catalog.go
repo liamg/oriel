@@ -31,7 +31,7 @@ const PluginsOption = "plugins"
 
 // Catalog is builtin:catalog, the plugin manager: it installs
 // what [plugins] lists in your settings.toml and a trusted project's, keeps each file's oriel-lock.toml, and loads
-// each plugin the lockfile covers. One asking for more than its lock entry stays inactive behind an inbox card that
+// each plugin the lockfile covers. One asking for more than its lock entry stays inactive behind an item in the queue of what needs you that
 // opens the consent screen. A line taken out of [plugins] stops the plugin, deletes its files and drops its lock
 // entry.
 type Catalog struct {
@@ -179,7 +179,7 @@ func (x *Catalog) Activate(_ context.Context, h plugin.Host) error {
 	for _, c := range x.commands() {
 		x.Add(h.Command(c))
 	}
-	x.Add(h.Contribute(uireg.InboxSource{Name: "plugins", Cards: x.cards}))
+	x.Add(h.Contribute(uireg.NeedsSource{Name: "plugins", Items: x.cards}))
 	x.pageCommands(h)
 	cancel := h.Options().Watch(PluginsOption, x.kick)
 	x.Add(cancel)
@@ -241,7 +241,7 @@ func (x *Catalog) options() []registry.OptionSpec {
 			KeyLabel: "registry", ValueLabel: "key", Validate: registry.MapOf(func(_, v string) error { _, err := catalog.ParseKey(v); return err }),
 			Help: "Each registry's public key, ed25519:<hex>, which its index must be signed with; the default registry's is built in"},
 		{Name: "registry.updates", Type: registry.Enum, Values: []string{"auto", "ask", "manual"}, Default: "ask", Section: "plugins",
-			Scopes: registry.ScopeUser, Help: "Plugin updates that ask for no more: auto takes them, ask offers them in the inbox, manual on the Plugins page only"},
+			Scopes: registry.ScopeUser, Help: "Plugin updates that ask for no more: auto takes them, ask offers them in the queue of what needs you, manual on the Plugins page only"},
 		{Name: "registry.trusted_hold", Type: registry.Duration, Default: 24 * time.Hour, Section: "plugins", Scopes: registry.ScopeUser,
 			Help: "How long a trusted plugin's new tag waits before it's offered"},
 		{Name: BundledDisabledOption, Type: registry.List, Default: []string{}, Section: "plugins", Scopes: registry.ScopeUser,
@@ -564,10 +564,10 @@ func (x *Catalog) stop(id string) {
 }
 
 // cards are the plugins waiting for consent.
-func (x *Catalog) cards() []uireg.InboxCard {
+func (x *Catalog) cards() []uireg.NeedsItem {
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	var out []uireg.InboxCard
+	var out []uireg.NeedsItem
 	for _, id := range slices.Sorted(maps.Keys(x.waiting)) {
 		st := x.waiting[id]
 		detail := "It asks for more than oriel-lock.toml covers, so it isn't loaded until you accept."
@@ -578,29 +578,29 @@ func (x *Catalog) cards() []uireg.InboxCard {
 		if st.Entry.Project != "" {
 			sub += " · " + filepath.Base(st.Entry.Project)
 		}
-		out = append(out, uireg.InboxCard{ID: id, Type: "plugin-consent", Icon: "⚑", Tone: "accent", Interrupt: true,
+		out = append(out, uireg.NeedsItem{ID: id, Type: "plugin-consent", Icon: "⚑", Tone: "accent",
 			Kicker: "PLUGIN · WAITING FOR CONSENT", Title: id, Sub: sub, Detail: detail, Note: st.Warning,
-			Actions: []uireg.InboxAction{
+			Actions: []uireg.NeedsAction{
 				{Label: "Review", Key: "r", Primary: true, Command: "plugins.review", Args: registry.Args{"id": id}},
 				{Label: "Uninstall", Key: "u", Command: "plugins.uninstall", Args: registry.Args{"id": id, "scope": scopeOf(st.Entry)}},
 			}})
 	}
 	for _, id := range slices.Sorted(maps.Keys(x.revoked)) {
 		st := x.revoked[id]
-		out = append(out, uireg.InboxCard{ID: "revoked:" + id, Type: "plugin-revoked", Icon: "✕", Tone: "error", Interrupt: true,
+		out = append(out, uireg.NeedsItem{ID: "revoked:" + id, Type: "plugin-revoked", Icon: "✕", Tone: "error",
 			Kicker: "PLUGIN · REVOKED", Title: id + " " + st.Locked.Version + " is disabled", Sub: "plugins · " + strings.TrimPrefix(st.Locked.Source, "registry:"),
 			Detail: st.Err.Error(), Note: "Its registry revoked this version, so it no longer runs.",
-			Actions: []uireg.InboxAction{
+			Actions: []uireg.NeedsAction{
 				{Label: "Update", Key: "u", Primary: true, Command: "plugins.update", Args: registry.Args{"id": id}},
 				{Label: "Uninstall", Key: "x", Command: "plugins.uninstall", Args: registry.Args{"id": id, "scope": scopeOf(st.Entry)}},
 			}})
 	}
 	for _, id := range slices.Sorted(maps.Keys(x.offers)) {
 		st := x.offers[id]
-		out = append(out, uireg.InboxCard{ID: "update:" + id, Type: "plugin-update", Icon: "↑", Tone: "accent",
+		out = append(out, uireg.NeedsItem{ID: "update:" + id, Type: "plugin-update", Icon: "↑", Tone: "accent",
 			Kicker: "PLUGIN · UPDATE", Title: id + " " + st.Update, Sub: "plugins · " + st.Locked.Version + " → " + st.Update,
 			Detail:  "A newer version is in the registry. One that asks for more shows the consent screen first.",
-			Actions: []uireg.InboxAction{{Label: "Update", Key: "u", Primary: true, Command: "plugins.update", Args: registry.Args{"id": id}}}})
+			Actions: []uireg.NeedsAction{{Label: "Update", Key: "u", Primary: true, Command: "plugins.update", Args: registry.Args{"id": id}}}})
 	}
 	return out
 }

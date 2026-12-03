@@ -1,6 +1,7 @@
 package apptest
 
 import (
+	"strings"
 	"time"
 
 	"github.com/liamg/oriel/render"
@@ -118,4 +119,36 @@ func (s *Scene) RightClick(p render.Point) string {
 	s.Frame()
 	s.Frame()
 	return s.Text()
+}
+
+// TextIn is the text drawn inside the node named label, a line a run, in the order it was drawn after the node's own
+// float: what an overlay shows, apart from what's under it.
+func (s *Scene) TextIn(label string) string {
+	s.T.Helper()
+	return s.TextOf(s.Find(label))
+}
+
+// TextOf is the text drawn inside node n, as TextIn's; "" for no node.
+func (s *Scene) TextOf(n *render.AccessNode) string {
+	if n == nil || s.List() == nil {
+		return ""
+	}
+	b := n.Bounds
+	ops := s.List().Ops
+	for i, op := range ops {
+		if op.Kind == render.OpRect && op.Rect == b {
+			ops = ops[i:] // from its own ground: what's under it was drawn before
+			break
+		}
+	}
+	var lines []string
+	for _, op := range ops {
+		if op.Kind != render.OpGlyphs || op.Run == nil {
+			continue
+		}
+		if op.At.X >= b.Min.X && op.At.X < b.Max.X && op.At.Y > b.Min.Y && op.At.Y <= b.Max.Y {
+			lines = append(lines, op.Run.Text)
+		}
+	}
+	return strings.Join(lines, "\n")
 }

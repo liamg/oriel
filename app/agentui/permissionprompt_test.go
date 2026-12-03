@@ -113,7 +113,7 @@ func TestAPermissionPromptWaitsForTypingToPause(t *testing.T) {
 	}
 }
 
-// With no key down for three seconds already, a permission shows at once; inbox.prompt_pause sets how long.
+// With no key down for three seconds already, a permission shows at once; needs.prompt_pause sets how long.
 func TestAPermissionPromptShowsAtOnceWhenIdle(t *testing.T) {
 	s, _ := promptScene(t)
 	s.Apply(core.AskOpened{Session: "alpha", Ask: permission("p1", "make e2e")})
@@ -130,14 +130,14 @@ func TestAPermissionPromptShowsAtOnceWhenIdle(t *testing.T) {
 	wantPrompt(t, s, "make e2e")
 
 	s, _ = promptScene(t)
-	if err := s.Registry().Options().Set("inbox.prompt_pause", registry.LayerUser, registry.At{}, 10*time.Second); err != nil {
+	if err := s.Registry().Options().Set("needs.prompt_pause", registry.LayerUser, registry.At{}, 10*time.Second); err != nil {
 		t.Fatal(err)
 	}
 	s.Type("i")
 	s.SetNow(s.Now().Add(9 * time.Second))
 	s.Apply(core.AskOpened{Session: "alpha", Ask: permission("p1", "make e2e")})
 	s.Frame()
-	wantNoPrompt(t, s, "inbox.prompt_pause is 10s, and it's 9s since the last key")
+	wantNoPrompt(t, s, "needs.prompt_pause is 10s, and it's 9s since the last key")
 	s.SetNow(s.Now().Add(time.Second))
 	s.Frame()
 	s.Frame()
@@ -177,7 +177,7 @@ func TestAPermissionBehindCallsFromItsTab(t *testing.T) {
 
 // Asks come up one at a time in the order they came: once one is answered the next follows at once, the keys
 // answering it having been the prompt's, not typing; one answered elsewhere or withdrawn goes, and Escape puts one
-// off to the inbox until its session next comes to the front.
+// off in the queue until its session next comes to the front.
 func TestPermissionPromptsComeOneByOne(t *testing.T) {
 	s, got := promptScene(t)
 	s.Apply(core.AskOpened{Session: "alpha", Ask: permission("p1", "make e2e")})
@@ -221,8 +221,8 @@ func TestPermissionPromptsComeOneByOne(t *testing.T) {
 		t.Fatalf("the answers are %v, want p1=allow p4=deny", *got)
 	}
 	wantNoPrompt(t, s, "the one left was put off")
-	if _, ok := s.InboxCard("asks", "alpha/p3"); !ok {
-		t.Error("the ask put off isn't waiting in the inbox")
+	if _, ok := s.NeedsItem("asks", "alpha/p3"); !ok {
+		t.Error("the ask put off isn't waiting in the queue")
 	}
 
 	s.Press("<D-2>")

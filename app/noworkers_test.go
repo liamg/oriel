@@ -44,9 +44,17 @@ func TestNoWorkerInAnyUI(t *testing.T) {
 	for _, o := range s.Registry().Options().Specs() {
 		check("option "+o.Name, o.Name+" "+o.Section+" "+o.Help+" "+strings.Join(o.Values, " "))
 	}
-	for _, c := range s.Registry().Contributions("rail.entry") {
-		e := c.(uireg.RailEntry)
-		check("rail entry "+e.Name, e.Name+" "+e.Title+" "+e.Command)
+	for _, c := range s.Registry().Contributions("nav.section") {
+		e := c.(uireg.NavSection)
+		check("navigator section "+e.Name, e.Name+" "+e.Title)
+	}
+	for _, c := range s.Registry().Contributions("nav.tool") {
+		e := c.(uireg.NavTool)
+		check("navigator tool "+e.Name, e.Name+" "+e.Title)
+	}
+	for _, c := range s.Registry().Contributions("home.section") {
+		e := c.(uireg.HomeSection)
+		check("home section "+e.Name, e.Name+" "+e.Title)
 	}
 	for _, c := range s.Registry().Contributions("start.entry") {
 		e := c.(uireg.StartEntry)

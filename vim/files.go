@@ -84,6 +84,28 @@ func (e *Engine) ReadOnly() string {
 	return e.file.ReadOnly
 }
 
+// refuseChange refuses a change to the current buffer when its file is read-only: its buffer is 'nomodifiable', and
+// "When off the buffer contents cannot be changed" (E21). It reports whether it refused.
+func (e *Engine) refuseChange() bool {
+	why := e.ReadOnly()
+	if why == "" {
+		return false
+	}
+	e.notify(errNotModifiable.with(e.name, why))
+	e.rec, e.failed = nil, true
+	return true
+}
+
+// changesText says a normal-mode command, by its key, changes the buffer's text.
+func changesText(key string) bool {
+	switch key {
+	case "x", "<Del>", "X", "D", "C", "s", "S", "r", "J", "gJ", "p", "P", "gp", "gP", "<C-a>", "<C-x>", "]p", "[p", "]P", "[P", "~",
+		"i", "a", "I", "A", "o", "O", "gi", "gI", "R", "u", "<C-r>", "U", "&", "g&", "g-", "g+", ".":
+		return true
+	}
+	return false
+}
+
 // Edit is :e name, as opening a file from the IDE does.
 func (e *Engine) Edit(name string) {
 	if err := e.exBuffer("edit", name, exRange{}, false); err != nil {
@@ -405,16 +427,17 @@ func (e *Engine) ReloadBuffer(num int) error {
 	return e.ReloadBufferFrom(num, data, f)
 }
 
-// ReloadBufferFrom is ReloadBuffer with the file already read: data as f is now.
+// ReloadBufferFrom is ReloadBuffer with the file already read: data as f is now. Only the lines that differ change,
+// so the marks and anchors on the others keep their places.
 func (e *Engine) ReloadBufferFrom(num int, data []byte, f *edit.File) error {
 	b := e.bufferByNum(num)
 	if b == nil || b.name == "" {
 		return errNoBuffer.with(num)
 	}
-	g := b.text.NewGroup()
-	if _, err := b.text.Apply(text.Edit{Ranges: []text.Replace{{Range: text.Range{End: b.text.Snapshot().Len()}, Text: data}},
-		Author: text.Author{Kind: text.File}, Group: g}); err != nil {
-		return err
+	if rs := b.text.Snapshot().Diff(data); len(rs) > 0 {
+		if _, err := b.text.Apply(text.Edit{Ranges: rs, Author: text.Author{Kind: text.File}, Group: b.text.NewGroup()}); err != nil {
+			return err
+		}
 	}
 	b.file = f
 	b.markSaved()

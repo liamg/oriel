@@ -36,7 +36,11 @@ type Review struct {
 	Project string   `json:"project"`
 	File    string   `json:"file"` // relative to the project, slash-separated
 	Hunks   []string `json:"hunks"`
+	Of      int      `json:"of,omitempty"` // the file's changes as the diff counted them when one was last marked
 }
+
+// Read says every change of the file is marked: it's been read, as a review's Read step counts it.
+func (r Review) Read() bool { return r.Of > 0 && len(r.Hunks) >= r.Of }
 
 // ReviewOf is a project's file's review in the session; empty when nothing of it has been reviewed.
 func (s SessionState) ReviewOf(project, file string) Review {
@@ -85,6 +89,7 @@ type HunksReviewed struct {
 	File     string    `json:"file"`
 	Hunks    []string  `json:"hunks"`
 	Reviewed bool      `json:"reviewed"`
+	Of       int       `json:"of,omitempty"` // how many changes the file has, as the diff counts them now
 }
 
 func (e HunksReviewed) Scope() SessionID { return e.Session }
@@ -99,6 +104,9 @@ func (e HunksReviewed) Apply(s *State) error {
 	}
 	r := se.ReviewOf(e.Project, e.File)
 	r.Hunks = slices.Clone(r.Hunks)
+	if e.Of > 0 {
+		r.Of = e.Of
+	}
 	for _, h := range e.Hunks {
 		k, found := slices.BinarySearch(r.Hunks, h)
 		switch {

@@ -93,12 +93,12 @@ func TestRowsClickSelects(t *testing.T) {
 	}
 }
 
-// Rows hands up the keys it doesn't use: Escape after ↓ reaches the page the rows are on.
+// Rows hands up the keys it doesn't use: Escape after ↓ reaches the dialog the rows are on.
 func TestRowsPassKeysOn(t *testing.T) {
 	open, sel := true, 0
 	var id ui.ID
 	h := newHarness(t, theme.Dark, small, func(c *ui.Ctx) {
-		Page(c, "page", &open, PageOpts{KeyMode: "page", Help: "test/page"}, func(c *ui.Ctx) {
+		Modal(c, "dialog", &open, ModalOpts{Title: "Rows", Help: "test/modal"}, func(c *ui.Ctx) {
 			id = c.Next("rows")
 			Rows(c, "rows", 3, &sel, RowsOpts{Help: "test/rows", Label: "Rows"}, func(c *ui.Ctx, i int, selected bool) {
 				c.Box("h", ui.Style{W: ui.Flex(1), H: ui.Px(20)}, nil)
@@ -115,7 +115,7 @@ func TestRowsPassKeysOn(t *testing.T) {
 	h.keys("Esc")
 	h.frame()
 	if open {
-		t.Error("Escape on the rows didn't close the page")
+		t.Error("Escape on the rows didn't close the dialog")
 	}
 }
 

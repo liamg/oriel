@@ -157,10 +157,10 @@ func TestInstallFromTheRegistryTab(t *testing.T) {
 
 	reg.publish(map[string]string{"acme/hi": listing + "\n[revoked]\n\"1.0.0\" = \"leaked tokens\"\n"})
 	s.Run("plugins.refresh", nil)
-	if !s.Headless.Until(30*time.Second, func() bool { _, ok := s.InboxCard("plugins", "revoked:acme/hi"); return ok && !s.HasCommand("Hi") }) {
+	if !s.Headless.Until(30*time.Second, func() bool { _, ok := s.NeedsItem("plugins", "revoked:acme/hi"); return ok && !s.HasCommand("Hi") }) {
 		t.Fatalf("a revoked version is still running, or has no card; notices: %v", s.Notices())
 	}
-	card, _ := s.InboxCard("plugins", "revoked:acme/hi")
+	card, _ := s.NeedsItem("plugins", "revoked:acme/hi")
 	if !strings.Contains(card.Detail, "leaked tokens") {
 		t.Errorf("the card doesn't say why: %q", card.Detail)
 	}

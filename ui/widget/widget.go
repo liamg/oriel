@@ -55,7 +55,6 @@ var (
 	tMenuSeparator  = theme.Declare("menu.separator", "line")
 	tScrim          = theme.Declare("modal.scrim", "alpha(#030508, 72%)")
 	tModalBg        = theme.Declare("modal.bg", "bg.surface")
-	tPageBg         = theme.Declare("page.bg", "bg.base")
 	tModalBorder    = theme.Declare("modal.border", "line.strong")
 	tToastBg        = theme.Declare("toast.bg", "bg.raised")
 	tToastBorder    = theme.Declare("toast.border", "line.strong")
@@ -123,6 +122,10 @@ func keyIs(k render.KeyEvent, names ...string) bool {
 }
 
 // hasKey says keys hold one of names (keyIs).
+// Escaped says Escape reached the focusable id unused: nothing focused inside it took it, so it's the region's to act
+// on (go back, close).
+func Escaped(c *ui.Ctx, id ui.ID) bool { return hasKey(c.Interaction(id).Keys, "Esc") }
+
 func hasKey(keys []render.KeyEvent, names ...string) bool {
 	return slices.ContainsFunc(keys, func(k render.KeyEvent) bool { return keyIs(k, names...) })
 }

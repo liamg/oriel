@@ -116,6 +116,9 @@ type PREvent struct {
 type PRReviewer struct {
 	Login string      `json:"login"`
 	State ReviewState `json:"state"` // ReviewRequested, or a review's ReviewApproved, ReviewStale, ReviewChanges or ReviewCommented
+	// Behind says their latest review is of an older commit than the PR's head: it has changed since they looked.
+	// False where the host doesn't say.
+	Behind bool `json:"behind,omitempty"`
 }
 
 // PRFileChange is a file a pull request changes.

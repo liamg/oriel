@@ -89,3 +89,22 @@ func TestReviewStatesDismissed(t *testing.T) {
 		t.Errorf("states %v", got)
 	}
 }
+
+// A reviewer's latest review, whatever it said, is behind once it's of a commit other than the PR's head: Oriel's rule,
+// as Stale is. A dismissed one or one still pending doesn't count, and one whose commit the host didn't give is taken
+// as current.
+func TestReviewedBehind(t *testing.T) {
+	old, head := "1111111", "2222222"
+	got := gh.ReviewedBehind([]gh.Review{
+		{User: "a", State: gh.ReviewChangesRequested, Commit: old},
+		{User: "b", State: gh.ReviewApproved, Commit: old}, {User: "b", State: gh.ReviewCommented, Commit: head},
+		{User: "c", State: gh.ReviewCommented, Commit: old}, {User: "c", State: gh.ReviewPending, Commit: head},
+		{User: "d", State: gh.ReviewApproved},
+	}, head)
+	want := map[string]bool{"a": true, "b": false, "c": true, "d": false}
+	for who, behind := range want {
+		if got[who] != behind {
+			t.Errorf("%s: behind %v, want %v (%v)", who, got[who], behind, got)
+		}
+	}
+}

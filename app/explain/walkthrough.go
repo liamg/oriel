@@ -100,7 +100,7 @@ func (x *Walkthrough) Activate(_ context.Context, h plugin.Host) error {
 	})))
 	x.Add(h.View(kit.DiffHeader+"90-explain-change", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "explain.change", Fn: func(c *ui.Ctx) {
-			c.Row("explain", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(12, 4), Main: ui.End}, func(c *ui.Ctx) {
+			c.Row("explain", ui.Style{Pad: ui.PadXY(0, 4)}, func(c *ui.Ctx) {
 				if widget.Button(c, "go", "Explain this change", widget.ButtonOpts{Disabled: !h.Available(registry.ExplainCommand, nil),
 					Help: "editor/pane#explain-change"}) {
 					if err := h.Run(context.Background(), "explain.change.open", nil); err != nil {

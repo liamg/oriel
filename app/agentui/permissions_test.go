@@ -65,8 +65,15 @@ func sandboxedSessionOn(t *testing.T, backend sandbox.Backend) (*apptest.Window,
 func TestPermissionsViewShowsRulesAndConnections(t *testing.T) {
 	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://litellm.tail1234.ts.net:4000")
 	r, lw, se := sandboxedSession(t)
+	// The Workspace tab as wide as the main area, not in the conversation's half of it.
+	if err := r.Do(func() error {
+		return r.Host.Options().Set("layout.companion", registry.LayerUser, registry.At{}, "tabs")
+	}); err != nil {
+		t.Fatal(err)
+	}
 	r.TypeKeys("<D-A>")
 	r.ClickText("Permissions and connections ›")
+	r.TypeKeys("<D-A>") // the console put away, the Workspace tab has the room
 	r.WaitFrame("the rules", func(s string) bool {
 		return apptest.HasAll(s, "TOOLS", "NETWORK", "litellm.tail1234.ts.net:4000", "the sandbox's environment · private addresses too",
 			"hosts the agent needs", "built-in list", "anything else", "TOOLS")

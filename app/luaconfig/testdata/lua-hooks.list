@@ -5,129 +5,138 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-clip 101.9375,0 672.2438x50 r 0
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+clip 145.9375,0 501.60315x50 r 0
 pop
-text "✕ deploys: init.lua:64: oriel.http.get isn't available until network approvals" @788.1813,28.599998 #ff5f6d JetBrains Mono 10
-text "INBOX" @1288.1813,28.779999 #b3ab99 JetBrains Mono 10.5
+text "✕ deploys: init.lua:64: oriel.http.get isn't available until network approvals" @661.54065,28.599998 #ff5f6d JetBrains Mono 10
+path 6 segments fill #060606
+path 6 segments stroke 1.4 #ffd23f
+effect glow 1154.9407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+effect glow 1158.8407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+path 2 segments stroke 0.8 #ffd23f
+rect 1199.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
+text "nothing needs you" @1208.5406,29.365234 #7c7566 Inter 12
 rect 1339.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
 text "⌥ HUD" @1346.15,28.419998 #b3ab99 JetBrains Mono 9.5
-rect 0,50 44x835.48 fill #0c0c0b
-clip 0,50 43x835.48 r 0
-  text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1
-  path 7 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  rect 9.5,254 24x1 fill #332f27
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 4 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 6 segments fill #060606
-  path 6 segments stroke 1.4 #ffd23f
-  effect glow 18.9,832.38 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  effect glow 22.8,832.38 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  path 2 segments stroke 0.8 #ffd23f
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
+rect 0,50 300x835.48 fill #0c0c0b
+rect 6,56 30x28 fill #1f1c0f radius 6
+path 7 segments stroke 1.3636364 #ffd23f
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+text "«" @278.10156,74.356 #7c7566 JetBrains Mono 12.1
+rect 0,90 299x1 fill #24221d
+clip 0,91 299x793.48 r 0
+  text "⌄" @10,109.729004 #7c7566 Inter 13
+  text "REPOS" @26,108.420006 #b3ab99 JetBrains Mono 9.5
+  clip 153.5,93 109.5x24 r 5
+    rect 222.15001,93 40.84999x24 fill #1f1c0f
+    text "CHANGED" @163.5,108.420006 #7c7566 JetBrains Mono 9.5
+    text "ALL" @232.15001,108.420006 #ffd23f JetBrains Mono 9.5
+  pop
+  rect 153.5,93 109.5x24 radius 5 stroke 1 #332f27
+  path 6 segments stroke 1.25 #7c7566
+  path 6 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  clip 0,119 299x765.48 r 0
+    text "▾" @10,135.22 #7c7566 JetBrains Mono 11
+    rect 25,127.26 8x8.000008 fill #4cc9f0 radius 2
+    clip 39,124 234x14.520004 r 0
+      text "001" @39,135.22 #ece6d8 JetBrains Mono 11
+    pop
+    clip 10,140.52 263x0 r 0
+    pop
+    text "⋯" @284.10156,136.616 #7c7566 JetBrains Mono 12.1
+    rect 0,145.52 299x738.95996 fill #0c0c0b
+    text "Not a git repository" @14,169.25 #b3ab99 JetBrains Mono 11.5
+    text "Open a directory inside a work tree to s…" @14,189.41002 #7c7566 JetBrains Mono 10.5
+  pop
 pop
-rect 43,50 1x835.48 fill #24221d
-rect 44,50 1356x835.48 fill #060606
-rect 44,625.48 716x260 fill #0c0c0b
-clip 44,625.48 716x260 r 0
-  rect 44,625.48 716x30 fill #0c0c0b
-  text "LUA" @58,643.08 #7c7566 JetBrains Mono 10
-  text "✕" @740.7031,643.43994 #7c7566 JetBrains Mono 11
-  rect 44,653.48 716x2 fill #ffd23f
-  rect 44,655.48 716x1 fill #24221d
-  clip 44,656.48 716x229 r 0
-    text ":LUA" @68,686.68 #ffd23f JetBrains Mono 10
-    text "REPL · oriel api 0.6.0" @102,688.72 #7c7566 JetBrains Mono 12
-    text "⇥ complete · ↵ eval · ↑ history" @507.95312,688.72 #4f4a40 JetBrains Mono 12
-    clip 68,698.32 668x109.32001 r 0
-      text "› oriel.api.version" @68,710.56 #ece6d8 JetBrains Mono 12
-      text "\"0.6.0\"" @68,730.4 #b3ab99 JetBrains Mono 12
-      text "› #oriel.ui.row{}.children" @68,750.24 #ece6d8 JetBrains Mono 12
-      text "0" @68,770.08 #b3ab99 JetBrains Mono 12
-      text "› oriel.option.tabstop" @68,789.92 #ece6d8 JetBrains Mono 12
-      text "4" @68,809.76 #b3ab99 JetBrains Mono 12
+rect 0,884.48 299x1 fill #24221d
+rect 299,50 1x835.48 fill #24221d
+rect 300,50 1100x835.48 fill #060606
+rect 300,625.48 460x260 fill #0c0c0b
+clip 300,625.48 460x260 r 0
+  rect 300,625.48 460x30 fill #0c0c0b
+  rect 300,625.48 406x30 fill #0c0c0b
+  text "LUA" @314,643.08 #7c7566 JetBrains Mono 10
+  text "✕" @686.7031,643.43994 #7c7566 JetBrains Mono 11
+  rect 300,653.48 406x2 fill #ffd23f
+  text "⌄" @717.10156,644.83594 #7c7566 JetBrains Mono 12.1
+  rect 743,635.48 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
+  rect 300,655.48 460x1 fill #24221d
+  clip 300,656.48 460x229 r 0
+    text ":LUA" @324,686.68 #ffd23f JetBrains Mono 10
+    text "REPL · oriel api 0.6.0" @358,688.72 #7c7566 JetBrains Mono 12
+    text "⇥ complete · ↵ eval · ↑ hi…" @536.46875,688.72 #4f4a40 JetBrains Mono 12
+    clip 324,698.32 412x109.32001 r 0
+      text "› oriel.api.version" @324,710.56 #ece6d8 JetBrains Mono 12
+      text "\"0.6.0\"" @324,730.4 #b3ab99 JetBrains Mono 12
+      text "› #oriel.ui.row{}.children" @324,750.24 #ece6d8 JetBrains Mono 12
+      text "0" @324,770.08 #b3ab99 JetBrains Mono 12
+      text "› oriel.option.tabstop" @324,789.92 #ece6d8 JetBrains Mono 12
+      text "4" @324,809.76 #b3ab99 JetBrains Mono 12
     pop
-    text "›" @68,832.96 #ffd23f JetBrains Mono 12
-    rect 83.203125,813.64 652.7969x30 fill #060606 radius 6
-    clip 83.203125,813.64 652.7969x30 r 6
-      text "oriel.agent.to" @93.203125,833.18713 #ece6d8 Inter 12.5
+    text "›" @324,832.96 #ffd23f JetBrains Mono 12
+    rect 339.20312,813.64 396.79688x30 fill #060606 radius 6
+    clip 339.20312,813.64 396.79688x30 r 6
+      text "oriel.agent.to" @349.20312,833.18713 #ece6d8 Inter 12.5
     pop
-    rect 83.203125,813.64 652.7969x30 radius 6 stroke 1 #332f27
-    text "tool" @68,861.88 #7c7566 JetBrains Mono 12
+    rect 339.20312,813.64 396.79688x30 radius 6 stroke 1 #332f27
+    text "tool" @324,861.88 #7c7566 JetBrains Mono 12
   pop
 pop
 rect 760,50 640x835.48 fill #0c0c0b
 clip 760,50 640x835.48 r 0
   rect 760,50 640x30 fill #0c0c0b
+  rect 760,50 586x30 fill #0c0c0b
   text "HOOKS" @774,67.6 #7c7566 JetBrains Mono 10
-  text "✕" @1380.7031,67.96 #7c7566 JetBrains Mono 11
+  text "✕" @1326.7031,67.96 #7c7566 JetBrains Mono 11
+  text "»" @1357.1016,69.356 #7c7566 JetBrains Mono 12.1
+  rect 1383,60 7x7 radius 1.5 stroke 1.2 #7c7566
+  path 5 segments stroke 1.2 #7c7566
   rect 760,80 640x1 fill #24221d
   clip 760,81 640x804.48 r 0
     clip 770,91 620x784.48 r 0
       text ":HOOKS" @784,111.2 #ffd23f JetBrains Mono 10
-      text "26 hooks · 12 events" @830,111.71 #7c7566 JetBrains Mono 10.5
+      text "25 hooks · 12 events" @830,111.71 #7c7566 JetBrains Mono 10.5
       text "EVENT" @784,130.55 #7c7566 JetBrains Mono 9.5
       text "HOOK" @932,130.55 #7c7566 JetBrains Mono 9.5
       text "KIND" @1110,130.55 #7c7566 JetBrains Mono 9.5
@@ -207,133 +216,133 @@ clip 760,50 640x835.48 r 0
       text "—" @1406,365.36 #4f4a40 JetBrains Mono 11
       text "DirChanged" @784,395.54 #ece6d8 JetBrains Mono 11.5
       clip 932,383.81 170x15.179993 r 0
-        text "the sidebar kept for t…" @932,395.54 #b3ab99 JetBrains Mono 11.5
+        text "the navigator kept for…" @932,395.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,394.82 #b98aff JetBrains Mono 9.5
       clip 1198,384.13998 200x14.519989 r 0
-        text "builtin:rail" @1198,395.36 #ffd23f JetBrains Mono 11
+        text "builtin:navigator" @1198,395.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,395.36 #4f4a40 JetBrains Mono 11
       text "DirChanged" @784,425.54 #ece6d8 JetBrains Mono 11.5
       clip 932,413.81 170x15.179993 r 0
-        text "the sidebar's selectio…" @932,425.54 #b3ab99 JetBrains Mono 11.5
+        text "the explorer's selecti…" @932,425.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,424.82 #b98aff JetBrains Mono 9.5
       clip 1198,414.13998 200x14.519989 r 0
-        text "builtin:rail" @1198,425.36 #ffd23f JetBrains Mono 11
+        text "builtin:explorer" @1198,425.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,425.36 #4f4a40 JetBrains Mono 11
       text "DirChanged" @784,455.54 #ece6d8 JetBrains Mono 11.5
       clip 932,443.81 170x15.179993 r 0
-        text "the explorer's selecti…" @932,455.54 #b3ab99 JetBrains Mono 11.5
+        text "the editor's directory" @932,455.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,454.82 #b98aff JetBrains Mono 9.5
       clip 1198,444.13998 200x14.519989 r 0
-        text "builtin:explorer" @1198,455.36 #ffd23f JetBrains Mono 11
+        text "builtin:editor" @1198,455.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,455.36 #4f4a40 JetBrains Mono 11
       text "DirChanged" @784,485.54 #ece6d8 JetBrains Mono 11.5
       clip 932,473.81 170x15.179993 r 0
-        text "the editor's directory" @932,485.54 #b3ab99 JetBrains Mono 11.5
+        text "search starts afresh i…" @932,485.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,484.82 #b98aff JetBrains Mono 9.5
       clip 1198,474.13998 200x14.519989 r 0
-        text "builtin:editor" @1198,485.36 #ffd23f JetBrains Mono 11
+        text "builtin:search" @1198,485.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,485.36 #4f4a40 JetBrains Mono 11
       text "DirChanged" @784,515.54 #ece6d8 JetBrains Mono 11.5
       clip 932,503.81 170x15.179993 r 0
-        text "search starts afresh i…" @932,515.54 #b3ab99 JetBrains Mono 11.5
+        text "language servers for t…" @932,515.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,514.82 #b98aff JetBrains Mono 9.5
       clip 1198,504.13998 200x14.519989 r 0
-        text "builtin:search" @1198,515.36 #ffd23f JetBrains Mono 11
+        text "builtin:lsp" @1198,515.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,515.36 #4f4a40 JetBrains Mono 11
       text "DirChanged" @784,545.54 #ece6d8 JetBrains Mono 11.5
       clip 932,533.81 170x15.179993 r 0
-        text "language servers for t…" @932,545.54 #b3ab99 JetBrains Mono 11.5
+        text "a walkthrough is of it…" @932,545.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,544.82 #b98aff JetBrains Mono 9.5
       clip 1198,534.14 200x14.52002 r 0
-        text "builtin:lsp" @1198,545.36 #ffd23f JetBrains Mono 11
+        text "builtin:walkthrough" @1198,545.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,545.36 #4f4a40 JetBrains Mono 11
       text "DirChanged" @784,575.54 #ece6d8 JetBrains Mono 11.5
       clip 932,563.81 170x15.179993 r 0
-        text "a walkthrough is of it…" @932,575.54 #b3ab99 JetBrains Mono 11.5
+        text "the terminal screens k…" @932,575.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,574.82 #b98aff JetBrains Mono 9.5
       clip 1198,564.14 200x14.52002 r 0
-        text "builtin:walkthrough" @1198,575.36 #ffd23f JetBrains Mono 11
+        text "builtin:terminal" @1198,575.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,575.36 #4f4a40 JetBrains Mono 11
       text "DirChanged" @784,605.54 #ece6d8 JetBrains Mono 11.5
       clip 932,593.81 170x15.179993 r 0
-        text "the terminal screens k…" @932,605.54 #b3ab99 JetBrains Mono 11.5
+        text "the project settings o…" @932,605.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,604.82 #b98aff JetBrains Mono 9.5
       clip 1198,594.14 200x14.52002 r 0
-        text "builtin:terminal" @1198,605.36 #ffd23f JetBrains Mono 11
+        text "builtin:settings" @1198,605.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,605.36 #4f4a40 JetBrains Mono 11
       text "DirChanged" @784,635.54 #ece6d8 JetBrains Mono 11.5
       clip 932,623.81 170x15.179993 r 0
-        text "the project settings o…" @932,635.54 #b3ab99 JetBrains Mono 11.5
+        text "the project's own plug…" @932,635.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,634.82 #b98aff JetBrains Mono 9.5
       clip 1198,624.14 200x14.52002 r 0
-        text "builtin:settings" @1198,635.36 #ffd23f JetBrains Mono 11
+        text "builtin:catalog" @1198,635.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,635.36 #4f4a40 JetBrains Mono 11
-      text "DirChanged" @784,665.54 #ece6d8 JetBrains Mono 11.5
+      text "Permission" @784,665.54 #ece6d8 JetBrains Mono 11.5
       clip 932,653.81 170x15.179993 r 0
-        text "the project's own plug…" @932,665.54 #b3ab99 JetBrains Mono 11.5
+        text "—" @932,665.54 #b3ab99 JetBrains Mono 11.5
       pop
-      text "OBSERVE" @1110,664.82 #b98aff JetBrains Mono 9.5
+      text "DECIDE" @1110,664.82 #b98aff JetBrains Mono 9.5
       clip 1198,654.14 200x14.52002 r 0
-        text "builtin:catalog" @1198,665.36 #ffd23f JetBrains Mono 11
+        text "init.lua:34" @1198,665.36 #ffd23f JetBrains Mono 11
       pop
-      text "—" @1406,665.36 #4f4a40 JetBrains Mono 11
-      text "Permission" @784,695.54 #ece6d8 JetBrains Mono 11.5
+      text "<1ms" @1406,665.36 #b3ab99 JetBrains Mono 11
+      text "PrMerged" @784,695.54 #ece6d8 JetBrains Mono 11.5
       clip 932,683.81 170x15.179993 r 0
-        text "—" @932,695.54 #b3ab99 JetBrains Mono 11.5
+        text "asks to move the ticke…" @932,695.54 #b3ab99 JetBrains Mono 11.5
       pop
-      text "DECIDE" @1110,694.82 #b98aff JetBrains Mono 9.5
+      text "OBSERVE" @1110,694.82 #b98aff JetBrains Mono 9.5
       clip 1198,684.14 200x14.52002 r 0
-        text "init.lua:34" @1198,695.36 #ffd23f JetBrains Mono 11
+        text "builtin:tickets" @1198,695.36 #ffd23f JetBrains Mono 11
       pop
-      text "<1ms" @1406,695.36 #b3ab99 JetBrains Mono 11
+      text "—" @1406,695.36 #4f4a40 JetBrains Mono 11
       text "PrMerged" @784,725.54 #ece6d8 JetBrains Mono 11.5
       clip 932,713.81 170x15.179993 r 0
-        text "asks to move the ticke…" @932,725.54 #b3ab99 JetBrains Mono 11.5
+        text "archive the session on…" @932,725.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,724.82 #b98aff JetBrains Mono 9.5
       clip 1198,714.14 200x14.52002 r 0
-        text "builtin:tickets" @1198,725.36 #ffd23f JetBrains Mono 11
+        text "builtin:session-end" @1198,725.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,725.36 #4f4a40 JetBrains Mono 11
-      text "PrMerged" @784,755.54 #ece6d8 JetBrains Mono 11.5
+      text "PrPushed" @784,755.54 #ece6d8 JetBrains Mono 11.5
       clip 932,743.81 170x15.179993 r 0
-        text "archive the session on…" @932,755.54 #b3ab99 JetBrains Mono 11.5
+        text "fetch a reviewed PR it…" @932,755.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,754.82 #b98aff JetBrains Mono 9.5
       clip 1198,744.14 200x14.52002 r 0
-        text "builtin:session-end" @1198,755.36 #ffd23f JetBrains Mono 11
+        text "builtin:pr-review" @1198,755.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,755.36 #4f4a40 JetBrains Mono 11
-      text "PrPushed" @784,785.54 #ece6d8 JetBrains Mono 11.5
+      text "PrSeen" @784,785.54 #ece6d8 JetBrains Mono 11.5
       clip 932,773.81 170x15.179993 r 0
-        text "fetch a reviewed PR it…" @932,785.54 #b3ab99 JetBrains Mono 11.5
+        text "the ticket's tracker l…" @932,785.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,784.82 #b98aff JetBrains Mono 9.5
       clip 1198,774.14 200x14.52002 r 0
-        text "builtin:pr-review" @1198,785.36 #ffd23f JetBrains Mono 11
+        text "builtin:tickets" @1198,785.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,785.36 #4f4a40 JetBrains Mono 11
-      text "PrSeen" @784,815.54 #ece6d8 JetBrains Mono 11.5
+      text "SessionStart" @784,815.54 #ece6d8 JetBrains Mono 11.5
       clip 932,803.81 170x15.179993 r 0
-        text "the ticket's tracker l…" @932,815.54 #b3ab99 JetBrains Mono 11.5
+        text "the ticket's tracker m…" @932,815.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,814.82 #b98aff JetBrains Mono 9.5
       clip 1198,804.14 200x14.52002 r 0
@@ -342,20 +351,20 @@ clip 760,50 640x835.48 r 0
       text "—" @1406,815.36 #4f4a40 JetBrains Mono 11
       text "SessionStart" @784,845.54 #ece6d8 JetBrains Mono 11.5
       clip 932,833.81 170x15.179993 r 0
-        text "the ticket's tracker m…" @932,845.54 #b3ab99 JetBrains Mono 11.5
+        text "react to a PR as its r…" @932,845.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,844.82 #b98aff JetBrains Mono 9.5
       clip 1198,834.14 200x14.52002 r 0
-        text "builtin:tickets" @1198,845.36 #ffd23f JetBrains Mono 11
+        text "builtin:pr-review" @1198,845.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,845.36 #4f4a40 JetBrains Mono 11
-      text "SessionStart" @784,875.54 #ece6d8 JetBrains Mono 11.5
+      text "ShipRaise" @784,875.54 #ece6d8 JetBrains Mono 11.5
       clip 932,863.81 170x15.179993 r 0
-        text "react to a PR as its r…" @932,875.54 #b3ab99 JetBrains Mono 11.5
+        text "verify notes" @932,875.54 #b3ab99 JetBrains Mono 11.5
       pop
-      text "OBSERVE" @1110,874.82 #b98aff JetBrains Mono 9.5
+      text "REWRITE" @1110,874.82 #b98aff JetBrains Mono 9.5
       clip 1198,864.14 200x14.52002 r 0
-        text "builtin:pr-review" @1198,875.36 #ffd23f JetBrains Mono 11
+        text "builtin:verify" @1198,875.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,875.36 #4f4a40 JetBrains Mono 11
     pop
@@ -363,13 +372,13 @@ clip 760,50 640x835.48 r 0
 pop
 text "" @12,896.69995 #b3ab99 JetBrains Mono 11
 text "CTX" @36,896.52 #7c7566 JetBrains Mono 10.5
-rect 944,12 440x96.43408 fill #121210 radius 8 stroke 1 #ff5f6d8c
-rect 958,27.154785 7x7 fill #ff5f6d radius 3.5
-text "ERROR" @973,34.074783 #ff5f6d JetBrains Mono 9.5
-text "init.lua:63" @1017.65,34.074783 #7c7566 JetBrains Mono 9.5
-text "✕" @1361.4062,34.65625 #7c7566 Inter 11
-text "init.lua:64: oriel.http.get isn't available until network approvals" @958,58.418945 #ece6d8 Inter 12.5
-text "Open at line" @958,86.79932 #ffd23f Inter 12
-rect 958,90.69385 68.515625x1 fill #ffd23fb3
-rect 1036.5156,70.43408 84.875x26 fill #191815 radius 6 stroke 1 #332f27
-text "Show trace" @1046.5156,87.79932 #ece6d8 Inter 12
+rect 944,765.5659 440x96.43408 fill #121210 radius 8 stroke 1 #ff5f6d8c
+rect 958,780.7207 7x7 fill #ff5f6d radius 3.5
+text "ERROR" @973,787.6407 #ff5f6d JetBrains Mono 9.5
+text "init.lua:63" @1017.65,787.6407 #7c7566 JetBrains Mono 9.5
+text "✕" @1361.4062,788.22217 #7c7566 Inter 11
+text "init.lua:64: oriel.http.get isn't available until network approvals" @958,811.98486 #ece6d8 Inter 12.5
+text "Open at line" @958,840.36523 #ffd23f Inter 12
+rect 958,844.25977 68.515625x1 fill #ffd23fb3
+rect 1036.5156,824 84.875x26 fill #191815 radius 6 stroke 1 #332f27
+text "Show trace" @1046.5156,841.36523 #ece6d8 Inter 12

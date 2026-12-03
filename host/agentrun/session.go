@@ -1,6 +1,7 @@
 package agentrun
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -31,6 +32,7 @@ type session struct {
 	interrupting bool
 	relogin      bool       // a turn stopped for a lost login: told to carry on once it's back
 	restartWhy   string     // why the agent is restarted once its turn ends, before it's handed more
+	restarted    string     // why it was restarted, for the turn that tells it to carry on
 	refused      bool       // the agent couldn't start for a lost login: started once it's back
 	loginRetried bool       // a sandboxed agent's lost sign-in was tried again with the host's, since its last turn that worked
 	dialog       *dialogAsk // the card for a dialog the agent's terminal shows
@@ -134,10 +136,14 @@ func (h *session) start() error {
 	if resumed {
 		h.mu.Lock()
 		idle := !h.working
-		h.carriedAt, h.carried = "", 0
+		lead := resumedLead
+		if h.restarted != "" {
+			lead = fmt.Sprintf(restartedLead, h.restarted)
+		}
+		h.carriedAt, h.carried, h.restarted = "", 0, ""
 		h.mu.Unlock()
 		if idle {
-			h.carryOn(resumedLead)
+			h.carryOn(lead)
 		}
 	}
 	return nil
@@ -264,6 +270,9 @@ func (h *session) restart(why string) {
 	h.r.starts.Go("restarting an agent", func() {
 		defer h.r.env.Recover("restarting an agent", nil)
 		h.stop(why, "")
+		h.mu.Lock()
+		h.restarted = why
+		h.mu.Unlock()
 		if err := h.start(); err != nil {
 			h.r.env.Log.Warn("the agent didn't start again", "session", h.id, "why", why, "err", err)
 		}
@@ -300,7 +309,24 @@ func (h *session) stop(why, by string) {
 		cancel()
 	}
 	h.setAgent(func(a *core.AgentState) { a.MarkStopped(by, h.r.env.Now()) })
+	h.endSubagents()
 	h.r.env.Log.Info("agent stopped", "session", h.id, "why", why)
+}
+
+// endSubagents ends the subagents still running: they stop with the agent, and one left running would keep the
+// session working, and the agent from being told to carry on, for good.
+func (h *session) endSubagents() {
+	se, err := h.r.st.Session(h.id)
+	if err != nil {
+		return
+	}
+	now := h.r.env.Now()
+	for _, a := range se.Subagents {
+		if a.Running {
+			a.Running, a.Ended, a.Result = false, now, cmp.Or(a.Result, "stopped with the agent")
+			_ = h.r.st.Emit(core.SubagentChanged{Session: h.id, Subagent: a})
+		}
+	}
 }
 
 func (h *session) setAgent(fn func(a *core.AgentState)) {

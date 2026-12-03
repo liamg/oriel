@@ -22,6 +22,7 @@ import (
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
+	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
 	"github.com/liamg/oriel/ui/widget"
 )
@@ -83,6 +84,9 @@ type Ship struct {
 	commits  map[string]*commitForm
 	prs      map[string]*prForm
 	renaming map[string]*renameForm // the Git panel's branch names being typed
+	gitShut  map[string]bool        // the Git tool's sections folded (true) or opened by hand
+	gitAsked map[core.SessionID]string
+	prsDone  map[core.SessionID]bool // the Pull requests tool's Done is open
 	merging  *mergeAsk
 	waiting  map[core.SessionID]map[string]*registry.PR // merged while the agent worked: moved on when its turn ends
 }
@@ -121,13 +125,14 @@ func (x *Ship) Activate(_ context.Context, h plugin.Host) error {
 		Doc: "A session's pull request read as merged, the first time Oriel sees it so, whoever merged it; the subject is its URL. open is how many of the session's other PRs are still open. { session, project, ticket, number, url, title, open }"}))
 	x.Add(h.DeclareEvent(registry.EventInfo{Name: "ShipRaise", Fired: true, Payload: ShipRaise{},
 		Doc: "A pull request about to be raised or edited from the Ship page; a veto stops it (a quiz to take first), a rewrite changes it. { session, project, title, body, draft, reviewers, edit, all }"}))
-	x.Add(h.Contribute(uireg.ProjectState{Name: "ship", Order: 10, State: x.projectState}))
+	x.Add(h.Contribute(uireg.RepoLine{Name: "ship", Order: 10, Parts: x.projectState, Next: x.repoNext}))
 	x.Add(h.Contribute(registry.Service{Name: services.ShipsService, Impl: ships{x}}))
 	x.Add(h.Contribute(registry.CardChips{Name: "pr", Chips: x.prChips}))
+	x.Add(h.Contribute(registry.SessionActions{Name: "ship.review.ask", Actions: x.stripActions}))
+	x.Add(h.Contribute(uireg.NeedsSource{Name: "ci", Items: x.ciItems}))
 	x.Add(h.Contribute(registry.SessionDone{Name: "ship.merged", Done: x.shipped}))
 	x.gates()
 	x.activateMerge(h)
-	x.shadowEntries()
 	x.commands()
 	x.views()
 	x.budget.PerHour = prBudget
@@ -558,6 +563,31 @@ func (x *Ship) projectState(project, _ string) []uireg.StatePart {
 	return out
 }
 
+// repoNext is a project's next step on its way to a merged PR, first in its node's ⋯ in the navigator: Commit… opens
+// the Git tool on it, Raise PR… its PR tab (raiseStep), and Push sends its open PR what origin hasn't got.
+func (x *Ship) repoNext(project, _ string) (uireg.RepoStep, bool) {
+	se, ok := x.h.Session(x.focused())
+	if !ok {
+		return uireg.RepoStep{}, false
+	}
+	s, ok := x.ship(se.ID(), project)
+	if !ok || s.ReadOnly || s.GitError != "" || s.Off != nil {
+		return uireg.RepoStep{}, false
+	}
+	if len(s.Files) > 0 {
+		return uireg.RepoStep{Label: "Commit…", Command: "view.open",
+			Args: registry.Args{"id": prui.GitView, "place": "dock", "edge": "left", "title": "Git", "project": project}}, true
+	}
+	if step, ok := x.raiseStep(se.Snapshot(), s); ok {
+		return step, true
+	}
+	switch {
+	case (s.CodeHost == nil || s.PR.Open()) && (len(s.Unpushed) > 0 || !s.Pushed && s.Commits > 0) && cantPushWhy(s) == "":
+		return uireg.RepoStep{Label: pushLabel(s), Command: "ship.push", Args: registry.Args{"project": project}}, true
+	}
+	return uireg.RepoStep{}, false
+}
+
 // ciOf is the checks in one word: fail if any failed, else pending if any are running, else pass; "" for none.
 func ciOf(cs []registry.Check) registry.CheckState {
 	if len(cs) == 0 {
@@ -624,38 +654,6 @@ func (x *Ship) gates() {
 	}}))
 }
 
-// shadowEntries gives the sidebar's Pull request entry its note ("#790", "not raised"), shadowing the rail's.
-func (x *Ship) shadowEntries() {
-	for _, e := range uireg.ProjectEntries(x.h) {
-		if e.Name != "pull-request" {
-			continue
-		}
-		e.Note = func(project string) string {
-			w := kit.ProjectsHere(x.h)
-			if w.Session == nil {
-				return ""
-			}
-			if project == "" {
-				project = w.Open
-			}
-			s, ok := x.ship(w.Session.ID, project)
-			switch {
-			case !ok:
-				return ""
-			case s.PR.Open() && !s.PR.Draft:
-				return fmt.Sprintf("%s%d", s.words().Sigil, s.PR.Number)
-			case s.PR != nil:
-				return fmt.Sprintf("%s%d %s", s.words().Sigil, s.PR.Number, prStateWord(s.PR))
-			case !x.prForm(w.Session.ID, s).edited && s.PRDraft.Empty():
-				return "not raised"
-			}
-			return "drafting"
-		}
-		e.Source = "ship"
-		x.Add(x.h.Contribute(e))
-	}
-}
-
 // sessionProjectDir is a session's project's work tree, "" if it hasn't got it.
 func sessionProjectDir(se core.SessionState, name string) string {
 	for _, p := range se.Projects {
@@ -702,6 +700,35 @@ func (x *Ship) sessionShips(se core.SessionState) ([]shipRead, shipReport) {
 	return out, r
 }
 
+// ciItems are the open PRs whose checks fail, in every session Ship has read: each is fixed from its Ship page.
+func (x *Ship) ciItems() []uireg.NeedsItem {
+	var out []uireg.NeedsItem
+	for _, se := range x.h.State().Sessions {
+		if se.Archived {
+			continue
+		}
+		for _, s := range x.report(se.ID).ships {
+			if s.PR == nil || !s.PR.Open() || ciOf(s.Checks) != registry.CheckFailed {
+				continue
+			}
+			var failing []string
+			for _, ch := range s.Checks {
+				if ch.State == registry.CheckFailed {
+					failing = append(failing, ch.Name)
+				}
+			}
+			w, id := s.words(), se.ID
+			out = append(out, uireg.NeedsItem{ID: string(se.ID) + "/" + s.Project, Type: "ci-failed", Group: uireg.GroupCodeHost, Mine: true,
+				Session: string(se.ID), Icon: "prclosed", Tone: theme.Error.Name(), Title: fmt.Sprintf("Checks failing on %s%d", w.Sigil, s.PR.Number),
+				Sub: kit.JoinParts(strings.Join(failing, ", "), s.Project, kit.Label(se)),
+				Go: func() {
+					kit.RunOrNotify(x.h, "ship", "session.open", registry.Args{"id": string(id), "then": kit.Then(kit.Call{Command: "ship.open"})})
+				}})
+		}
+	}
+	return out
+}
+
 // ciTrouble is a project's failing checks as something to fix or explain, with the log's failing line.
 func ciTrouble(s shipRead) (registry.Trouble, bool) {
 	var failing []string
@@ -734,22 +761,6 @@ func conflictTrouble(s shipRead) (registry.Trouble, bool) {
 	return registry.Trouble{Kind: "conflict", Subject: subject, Context: ctx,
 		Fix: fmt.Sprintf("Rebase %s onto %s and resolve the conflicts in %s, keeping both sides' intent.", s.Project, base,
 			strings.Join(s.Conflicts, ", "))}, true
-}
-
-// prChips are the pull requests a session that ships has raised, as the window's Ships last read its projects: its
-// card names them.
-func (x *Ship) prChips(se core.SessionState) []registry.Chip {
-	s, ok := services.ShipsOf(x.h)
-	if !ok || !registry.Can(x.h, se.Kind, core.Ships) {
-		return nil
-	}
-	var out []registry.Chip
-	for _, p := range s.For(se) {
-		if p.PR != nil {
-			out = append(out, registry.Chip{Text: fmt.Sprintf("#%d", p.PR.Number), Help: kit.TabsHelp, Link: p.PR.URL})
-		}
-	}
-	return out
 }
 
 // shipped says a session that ships is done once every PR is merged and nothing is uncommitted or unpushed, as last

@@ -3,7 +3,9 @@ package ship
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 
 	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/internal/words"
@@ -107,35 +109,79 @@ func (x *Ship) checksBox(c *ui.Ctx, s shipRead) {
 	}, func(c *ui.Ctx) { checksFoot(c, s) })
 }
 
-// reviewersOf is who's asked to review a PR or has reviewed it, each with where they stand: approved, changes or
-// waiting.
-func (x *Ship) reviewersOf(id core.SessionID, s shipRead) (who []string, state map[string]registry.ReviewState) {
-	state = services.ReviewVerdicts(x.h, id, s.PR.URL)
-	who = slices.Clone(s.PR.Reviewers)
-	for r := range state {
-		if !slices.Contains(who, r) {
-			who = append(who, r)
+// reviewersOf is everyone asked to review a PR or who has reviewed it, each with where they stand (approved, changes,
+// commented, re-requested or waiting) and whether it has changed since they looked: those asked first, in the order
+// asked, then the rest by name.
+func (x *Ship) reviewersOf(id core.SessionID, s shipRead) []registry.PRReviewer {
+	verdicts := services.ReviewVerdicts(x.h, id, s.PR.URL)
+	var out []registry.PRReviewer
+	for _, who := range s.PR.Reviewers {
+		r := registry.PRReviewer{Login: who}
+		if v, ok := verdicts[who]; ok {
+			r = v
+			if r.State == registry.ReviewChanges || r.State == registry.ReviewCommented {
+				r.State = registry.ReviewReRequested // asked again since
+			}
+		}
+		out = append(out, r)
+	}
+	for _, who := range slices.Sorted(maps.Keys(verdicts)) {
+		if !slices.Contains(s.PR.Reviewers, who) {
+			out = append(out, verdicts[who])
 		}
 	}
-	slices.Sort(who[len(s.PR.Reviewers):])
-	return who, state
+	return out
+}
+
+// staleReviewers are those whose latest review of a project's open PR is of an older commit, who aren't asked again
+// yet: the PR has changed since they looked, so they can be asked for a fresh review.
+func (x *Ship) staleReviewers(id core.SessionID, s shipRead) []string {
+	if s.PR == nil || !s.PR.Open() || s.CodeHost == nil || s.CodeHost.Rerequest == nil {
+		return nil
+	}
+	var out []string
+	for _, r := range x.reviewersOf(id, s) {
+		if r.Behind && prui.Reviewed(r.State) && !slices.Contains(s.PR.Reviewers, r.Login) {
+			out = append(out, r.Login)
+		}
+	}
+	return out
+}
+
+// stripActions offer, in the session's strip, to ask for a fresh review of each open PR that has changed since its
+// reviewers looked: the session's next step while it waits on them.
+func (x *Ship) stripActions(se core.SessionState) []registry.SessionAction {
+	if !registry.Can(x.h, se.Kind, core.Ships) {
+		return nil
+	}
+	ships, _ := x.sessionShips(se)
+	var out []registry.SessionAction
+	for _, s := range ships {
+		stale := x.staleReviewers(se.ID, s)
+		if len(stale) == 0 {
+			continue
+		}
+		label := "Re-request review"
+		if len(se.Projects) > 1 {
+			label += " · " + s.Project
+		}
+		act := registry.SessionAction{Label: label, Command: "ship.review.ask", Args: registry.Args{"project": s.Project, "all": true}, Primary: true,
+			Note: strings.Join(stale, ", ") + " · changed since", NoteTone: prui.TReviewStale.Name(), Help: "git/ship#pr"}
+		if d := x.doing(se.ID, s.Project); d != "" {
+			act.Off = "Wait for " + strings.ToLower(d) + " to finish: one step at a time"
+		}
+		out = append(out, act)
+	}
+	return out
 }
 
 func (x *Ship) reviewsBox(c *ui.Ctx, id core.SessionID, s shipRead) {
-	who, state := x.reviewersOf(id, s)
-	rs := make([]registry.PRReviewer, len(who))
-	for i, r := range who {
-		rs[i] = registry.PRReviewer{Login: r, State: state[r]}
-		if asked := slices.Contains(s.PR.Reviewers, r); asked && (rs[i].State == registry.ReviewChanges || rs[i].State == registry.ReviewCommented) {
-			rs[i].State = registry.ReviewReRequested // asked again since
-		}
-	}
 	o := prui.ReviewersBoxOpts{Asked: s.PR.Reviewers}
 	if s.CodeHost != nil && s.CodeHost.Rerequest != nil && s.PR.Open() {
 		o.Rerequest = func(login string) { x.run("ship.review.ask", registry.Args{"project": s.Project, "login": login}) }
 		o.Disabled = x.doing(id, s.Project) != ""
 	}
-	prui.ReviewersBox(c, rs, o)
+	prui.ReviewersBox(c, x.reviewersOf(id, s), o)
 }
 
 // remoteAhead says the PR's head isn't the commit checked out here, with nothing here to push: someone pushed.

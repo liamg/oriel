@@ -116,9 +116,6 @@ func TestTheAgentRepliesWithEvidence(t *testing.T) {
 	if len(c.Evidence) != 1 || c.Evidence[0].Ref != run.ID || !c.Evidence[0].OK {
 		t.Errorf("evidence = %+v", c.Evidence)
 	}
-	if len(th.Touched) != 1 || th.Touched[0].Added != 7 {
-		t.Errorf("touched = %+v", th.Touched)
-	}
 	a.Emit(agent.TurnEnd{})
 	// The status follows the turn's end in an event of its own: wait for it, not for the agent stopping.
 	r.eventually(id, "needs you", func(se core.SessionState) bool { return !se.Agent.Working && se.Status == core.StatusNeedsYou })

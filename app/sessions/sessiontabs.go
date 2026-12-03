@@ -8,9 +8,11 @@ import (
 	"image/color"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/draw"
+	"github.com/liamg/oriel/app/kit/icons"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/internal/words"
 	"github.com/liamg/oriel/plugin"
@@ -64,12 +66,23 @@ type SessionTabs struct {
 	kit.Disposer
 	renaming core.SessionID // the session whose tab is being renamed
 	rename   widget.Rename
+	// The tab behind the pointer rests on, since when, and the one peeked at.
+	hoverTab   core.SessionID
+	hoverSince time.Time
+	peekTab    core.SessionID
+	fullW      map[core.SessionID]float32 // each tab's width in full, as last drawn so
+	more       overflowMenu
 }
+
+// peekDelay is how long the pointer rests on a tab behind before its peek opens, as a hold brings the HUD.
+const peekDelay = 400 * time.Millisecond
 
 func (t *SessionTabs) Manifest() plugin.Manifest { return plugin.Manifest{ID: "session-tabs"} }
 
 func (t *SessionTabs) Activate(_ context.Context, h plugin.Host) error {
+	t.fullW = map[core.SessionID]float32{}
 	focus := func(id core.SessionID, then ...kit.Call) error { return kit.FrontSession(h, id, then) }
+	t.Add(h.Contribute(nowSessions(h)))
 	t.Add(h.Command(registry.Command{ID: "session.focus", Grant: registry.Open, Title: "Focus a session: {n} counting from 1, or {id}; {then} is a list of {command, args} run once the window is on it", Args: []registry.Arg{registry.AnyArg("id"), registry.IntArg("n"), registry.AnyArg("then")}, Run: func(_ registry.Ctx, a registry.Args) error {
 		if id, _ := a["id"].(string); id != "" {
 			then, err := kit.CallsOf(a["then"])
@@ -145,10 +158,20 @@ func (t *SessionTabs) build(c *ui.Ctx, h plugin.Host, vc uireg.ViewCtx) {
 		c.Row("brand", ui.Style{H: ui.Flex(1), Pad: ui.PadXY(10, 0), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 			kit.BarSlot(c, h, uireg.SlotTitleBrand, vc)
 		})
-		// More sessions than fit scroll sideways, the one in front brought into view when it changes.
+		// Home's tabs stand on the bottom of the bar, as the sessions' do: the one in front joins what's under it.
+		c.Row("home", ui.Style{H: ui.Flex(1), Cross: ui.End}, func(c *ui.Ctx) {
+			t.homeTab(c, h)
+			for _, name := range kit.HomePinned(h) {
+				if s, ok := uireg.HomeSectionNamed(h, name); ok {
+					t.pinnedTab(c, h, s)
+				}
+			}
+		})
+		// Tabs shrink, then fold into the overflow, to fit; past even that, they scroll sideways.
 		open := openTabs(st)
+		shown, folded, compact := t.fit(c, h, open)
 		o := widget.StripOpts{Help: "shell/tabs"}
-		for _, s := range open {
+		for _, s := range shown {
 			o.Items = append(o.Items, s.ID())
 		}
 		if st.Focus != "" {
@@ -156,18 +179,21 @@ func (t *SessionTabs) build(c *ui.Ctx, h plugin.Host, vc uireg.ViewCtx) {
 		}
 		widget.Strip(c, "tabs", ui.Style{H: ui.Flex(1), W: ui.Flex(1), Cross: ui.End, Role: ui.RoleTabList, Label: "Sessions"}, o, func(c *ui.Ctx) {
 			c.Box("lead", ui.Style{W: ui.Px(tabRadius + 1)}, nil) // room for the first tab's foot
-			for i, s := range open {
-				if i > 0 {
+			for j, s := range shown {
+				if j > 0 {
 					// The tabs behind are split by a short rule, left out beside the one in front, which needs no edge.
 					rule := th.C(tTitleLine)
-					if s.ID() == st.Focus || open[i-1].ID() == st.Focus {
+					if s.ID() == st.Focus || shown[j-1].ID() == st.Focus {
 						rule = color.NRGBA{}
 					}
-					c.Row(fmt.Sprint("sep", i), ui.Style{W: ui.Px(2*tabRadius + 1), H: ui.Px(tabH), Main: ui.Center, Cross: ui.Center}, func(c *ui.Ctx) {
+					c.Row(fmt.Sprint("sep", j), ui.Style{W: ui.Px(tabSepW), H: ui.Px(tabH), Main: ui.Center, Cross: ui.Center}, func(c *ui.Ctx) {
 						c.Box("rule", ui.Style{W: ui.Px(1), H: ui.Px(18), Fill: rule}, nil)
 					})
 				}
-				t.tab(c, h, i, s, s.ID() == st.Focus)
+				t.tab(c, h, slices.IndexFunc(open, func(o core.Session) bool { return o.ID() == s.ID() }), s, s.ID() == st.Focus && !st.Home, compact)
+			}
+			if len(folded) > 0 {
+				t.overflow(c, h, open, folded)
 			}
 			if h.Available("session.new", nil) {
 				c.Row("new", ui.Style{H: ui.Px(tabH), Pad: ui.Insets{L: tabRadius + 4, R: 8}, Cross: ui.Center}, func(c *ui.Ctx) {
@@ -190,9 +216,47 @@ func (t *SessionTabs) build(c *ui.Ctx, h plugin.Host, vc uireg.ViewCtx) {
 	})
 }
 
+// homeTab is Home's tab, first and pinned: its mark, with what needs you counted beside it, in front while Home shows.
+func (t *SessionTabs) homeTab(c *ui.Ctx, h plugin.Host) {
+	th := c.Theme()
+	showing := services.HomeShowing(h)
+	on := showing != "" && !kit.HomeSectionPinned(h, showing)
+	n := 0
+	if needs, ok := services.NeedsOf(h); ok {
+		n = needs.Waiting()
+	}
+	mark := th.C(tTabName)
+	if on {
+		mark = th.C(tTabNameOn)
+	}
+	tip := "Home"
+	if key := kit.BoundKey(h, "home.open", nil); key != "" {
+		tip += " " + key
+	}
+	if n > 0 {
+		tip += fmt.Sprintf(" · %d %s you", n, words.Plural(n, "needs", "need"))
+	}
+	in := widget.Clickable(c, "home", ui.Style{Dir: ui.Row, H: ui.Px(tabH), Pad: ui.PadXY(14, 0), Gap: 7, Cross: ui.Center,
+		NoHover: true, Help: "shell/home", Role: ui.RoleTab, Selected: on, Label: "Home", Tooltip: tip, NoFocus: true}, func(c *ui.Ctx) {
+		if on {
+			widget.Joined(c, "surface", th.C(tTabOn), tabRadius)
+		} else if widget.PointerIn(c) {
+			widget.Joined(c, "surface", th.C(tTabHover), tabRadius)
+		}
+		icons.Icon(c, h, "mark", "home", 16, mark)
+		if n > 0 {
+			draw.CountPill(c, "needs", n, th.C(theme.StatusNeedsYou))
+		}
+	})
+	if in.Clicked {
+		kit.RunOrNotify(h, "shell", "home.open", nil)
+	}
+}
+
 // tab is s's tab: its name over a line of its state, the asks waiting in it and its key. The one in front is the
 // surface under the title bar, joined to it; the others sit on the band.
-func (t *SessionTabs) tab(c *ui.Ctx, h plugin.Host, i int, s core.Session, on bool) {
+func (t *SessionTabs) tab(c *ui.Ctx, h plugin.Host, i int, s core.Session, on bool, shrunk float32) {
+	compact := shrunk > 0
 	th := c.Theme()
 	name := th.C(tTabName)
 	if on {
@@ -206,10 +270,13 @@ func (t *SessionTabs) tab(c *ui.Ctx, h plugin.Host, i int, s core.Session, on bo
 		NoHover: true, Help: "shell/tabs", Role: ui.RoleTab, Selected: on, Label: s.Name(), Subject: kit.SessionSubject + string(s.ID()),
 		Drag: &ui.DragData{Kind: tabDragKind, Data: s.ID(), Label: s.Name()}, Drop: []string{tabDragKind}, NoFocus: true}
 	id := c.Next(s.ID())
-	if c.PointerOver(id) {
-		if r, ok := c.Rect(id); ok {
-			st.W = ui.Px(r.Dx())
-		}
+	switch r, ok := c.Rect(id); {
+	case compact:
+		st.W, st.Dir, st.Cross, st.Tooltip = ui.Px(shrunk), ui.Row, ui.Center, s.Name()
+	case ok && c.PointerOver(id):
+		st.W = ui.Px(r.Dx())
+	case ok:
+		t.fullW[s.ID()] = r.Dx()
 	}
 	in := widget.Clickable(c, s.ID(), st, func(c *ui.Ctx) {
 		hover := widget.PointerIn(c)
@@ -223,7 +290,7 @@ func (t *SessionTabs) tab(c *ui.Ctx, h plugin.Host, i int, s core.Session, on bo
 			callFrom(c, h, s)
 		}
 		top := ui.Style{H: ui.Px(16), Gap: 7, Cross: ui.Center}
-		if hover {
+		if hover || compact {
 			top.W = ui.Flex(1)
 		}
 		c.Row("top", top, func(c *ui.Ctx) {
@@ -238,9 +305,14 @@ func (t *SessionTabs) tab(c *ui.Ctx, h plugin.Host, i int, s core.Session, on bo
 					closeSession(h, s.ID())
 				}
 			} else {
-				c.Text("name", s.Name(), ui.TextStyle{Font: typeset.FontSpec{Family: typeset.UI, Size: 12.5, Weight: weight(on)}, Color: name})
+				c.Row("name", ui.Style{W: map[bool]ui.Size{true: ui.Flex(1)}[compact], Clip: compact}, func(c *ui.Ctx) {
+					c.Text("name", s.Name(), ui.TextStyle{Font: typeset.FontSpec{Family: typeset.UI, Size: 12.5, Weight: weight(on)}, Color: name})
+				})
 			}
 		})
+		if compact {
+			return
+		}
 		c.Row("state", ui.Style{H: ui.Px(12), Gap: 7, Cross: ui.Center, Pad: ui.Insets{L: 16}}, func(c *ui.Ctx) {
 			if w := statusWord(s); w != "" {
 				col := th.C(tTabMini)
@@ -249,8 +321,8 @@ func (t *SessionTabs) tab(c *ui.Ctx, h plugin.Host, i int, s core.Session, on bo
 				}
 				c.Text("mini", w, ui.TextStyle{Font: mono(10, typeset.Medium), Color: col})
 			}
-			if inbox, ok := services.InboxOf(h); ok {
-				if n, tone := inbox.Count(string(s.ID())); n > 0 {
+			if needs, ok := services.NeedsOf(h); ok {
+				if n, tone := needs.Count(string(s.ID())); n > 0 {
 					fill, ok := th.Color(tone)
 					if !ok {
 						fill = th.C(theme.StatusPermission)
@@ -269,6 +341,7 @@ func (t *SessionTabs) tab(c *ui.Ctx, h plugin.Host, i int, s core.Session, on bo
 	if in.Clicked {
 		kit.RunOrNotify(h, "shell", "session.focus", registry.Args{"id": string(s.ID())})
 	}
+	t.peek(c, h, s, id, on)
 	if d := in.Dropped; d != nil {
 		if id, ok := d.Data.(core.SessionID); ok && id != s.ID() {
 			if err := h.Run(context.Background(), "session.tab.move", registry.Args{"id": string(id), "index": i + 1}); err != nil {
@@ -278,14 +351,54 @@ func (t *SessionTabs) tab(c *ui.Ctx, h plugin.Host, i int, s core.Session, on bo
 	}
 }
 
+// peek opens a card under the tab of s, behind, once the pointer has rested on it a moment: what each TabPeek draws
+// for it (its first item waiting on you, answerable there; its agent's last activity). It stays while the pointer
+// moves into it.
+func (t *SessionTabs) peek(c *ui.Ctx, h plugin.Host, s core.Session, anchor ui.ID, on bool) {
+	peeks := registry.ContributionsOf[uireg.TabPeek](h)
+	if on || len(peeks) == 0 {
+		return
+	}
+	slices.SortStableFunc(peeks, func(a, b uireg.TabPeek) int { return a.Order - b.Order })
+	switch over := c.PointerOver(anchor); {
+	case over && t.hoverTab != s.ID():
+		t.hoverTab, t.hoverSince = s.ID(), c.Now()
+	case !over && t.hoverTab == s.ID() && t.peekTab != s.ID():
+		t.hoverTab = ""
+	}
+	if t.peekTab != s.ID() {
+		if t.hoverTab != s.ID() {
+			return
+		}
+		if due := t.hoverSince.Add(peekDelay); c.Now().Before(due) {
+			c.WakeAt(due)
+			return
+		}
+		t.peekTab = s.ID()
+	}
+	shown := widget.HoverCard(c, "peek."+string(s.ID()), anchor, widget.HoverCardOpts{Label: "Peek at " + s.Name(), Help: "shell/needs#peek", Width: 420,
+		Below: true}, func(c *ui.Ctx) {
+		drew := false
+		for _, p := range peeks {
+			registry.IgnorePanic(func() { drew = p.Draw(c, s.ID()) || drew })
+		}
+		if !drew {
+			c.Text("none", "Nothing here needs you.", widget.UIFont(12, c.Theme().C(theme.FgFaint)))
+		}
+	})
+	if !shown {
+		t.peekTab, t.hoverTab = "", ""
+	}
+}
+
 // callFrom washes the tab of s, behind, in the tone of a prompt waiting in it: a few pulses as each comes, then
 // steady until it's seen.
 func callFrom(c *ui.Ctx, h plugin.Host, s core.Session) {
-	inbox, ok := services.InboxOf(h)
+	needs, ok := services.NeedsOf(h)
 	if !ok {
 		return
 	}
-	key, tone, ok := inbox.Calling(string(s.ID()))
+	key, tone, ok := needs.Calling(string(s.ID()))
 	if !ok {
 		return
 	}

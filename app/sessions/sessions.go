@@ -24,6 +24,7 @@ import (
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
+	"github.com/liamg/oriel/ui/layout"
 )
 
 // Sessions is the app's side of the session host (docs/architecture.md): it follows the session in front with the
@@ -93,6 +94,14 @@ func (x *Sessions) Activate(_ context.Context, h plugin.Host) error {
 			if ev.ID != "" {
 				h.Do(func() { x.follow(ev.ID) })
 			}
+		case core.HomeFocused:
+			if !ev.Home { // back on the session: laid out as its kind lays it out, if it hasn't been
+				h.Do(func() {
+					if id := x.focused(); id != "" {
+						kit.RunCalls(h, []kit.Call{{Command: "session.layout.apply", Args: registry.Args{"id": string(id)}}})
+					}
+				})
+			}
 		case core.ProjectsChanged:
 			if ev.ID == x.focused() {
 				h.Do(func() { x.landOnWork(ev.ID); x.follow(ev.ID) }) // its worktrees moved: Start work
@@ -134,33 +143,8 @@ func (x *Sessions) commands() []registry.Command {
 	return []registry.Command{
 		{ID: "session.start", Grant: string(plugin.CapSessionControl), Title: "Start a session: {kind}, {prompt}, {repos}, {provider}, {model}, {effort}, {sandbox}…; {background} opens its tab behind the one in front; {then} is a list of {command, args} run once the window is on it",
 			Available: has, Args: sessionkit.StartArgs(registry.BoolArg("background"), registry.ListArg("then")), Run: x.startCommand},
-		{ID: "session.opens.run", Grant: string(plugin.CapSessionControl), Title: "Run session {id}'s kind's opening commands (KindSpec.Opens) its first time in front, however it got there, when the window shows nothing in its main area",
-			Args: []registry.Arg{registry.StringArg("id")}, Run: func(ctx registry.Ctx, a registry.Args) error {
-				se, ok := x.h.Session(core.SessionID(a.String("id")))
-				if !ok || len(x.h.Layout().Shown()) > 0 {
-					return nil
-				}
-				dir := kit.SessionDir(se.Snapshot())
-				if w, ok := kit.WindowOf(x.h); ok {
-					dir = w.Dir()
-				}
-				var last string
-				if b, opened := x.h.Kept(se.ID(), openedKey); opened && json.Unmarshal(b, &last) == nil && last == dir {
-					return nil
-				}
-				if err := x.h.Keep(se.ID(), openedKey, dir); err != nil {
-					return err
-				}
-				k, ok := registry.KindOf(h, se.Snapshot().Kind)
-				if !ok {
-					return nil
-				}
-				var errs []error
-				for _, o := range k.Spec().Opens {
-					errs = append(errs, x.h.Run(ctx, o.Command, o.Args))
-				}
-				return errors.Join(errs...)
-			}},
+		{ID: "session.layout.apply", Grant: string(plugin.CapSessionControl), Title: "Lay session {id} out as its kind does (KindSpec.Layout) its first time in front, however it got there, when the window shows nothing in its main area",
+			Args: []registry.Arg{registry.StringArg("id")}, Run: x.applyLayout},
 		{ID: "session.open", Grant: string(plugin.CapSessionControl), Title: "Bring a session to the front: {id}, resuming it if it's stopped or archived; {then} is a list of {command, args} run once the window is on it",
 			Available: has, Args: []registry.Arg{registry.StringArg("id"), registry.AnyArg("then")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 				then, err := kit.CallsOf(a["then"])
@@ -455,6 +439,61 @@ func (x *Sessions) start(ctx context.Context, a registry.Args) (core.SessionID, 
 
 // startCommand is session.start: the kind's Prepare and the host's start (a PR's lookup and checkout, worktrees)
 // off the loop, then the session to the front.
+// applyLayout lays session {id} out as its kind does, its first time in front with nothing in the main area.
+func (x *Sessions) applyLayout(ctx registry.Ctx, a registry.Args) error {
+	se, ok := x.h.Session(core.SessionID(a.String("id")))
+	if !ok || len(x.h.Layout().Shown()) > 0 || services.HomeShowing(x.h) != "" {
+		return nil // Home is what the window shows: it waits until the session is
+	}
+	dir := kit.SessionDir(se.Snapshot())
+	if w, ok := kit.WindowOf(x.h); ok {
+		dir = w.Dir()
+	}
+	if dir == "" {
+		return nil // no directory to lay out yet: the window isn't on the session's workspace
+	}
+	var last string
+	if b, opened := x.h.Kept(se.ID(), openedKey); opened && json.Unmarshal(b, &last) == nil && last == dir {
+		return nil
+	}
+	if err := x.h.Keep(se.ID(), openedKey, dir); err != nil {
+		return err
+	}
+	k, ok := registry.KindOf(x.h, se.Snapshot().Kind)
+	if !ok {
+		return nil
+	}
+	// What lands in the main area takes the focus, whatever opened after it, unless you'd put it on a view of
+	// your own already.
+	l := k.Spec().Layout
+	root := x.h.Layout()
+	yours := root.Focus
+	var errs []error
+	var landing *layout.ViewRef
+	for i, o := range l.Calls() {
+		if i == len(l.Main) {
+			landing = root.Focus
+		}
+		if o.Command == "view.open" && x.opened(fmt.Sprint(o.Args["id"])) {
+			continue // opened already, by you: it stays as you have it
+		}
+		errs = append(errs, x.h.Run(ctx, o.Command, o.Args))
+	}
+	for _, v := range []*layout.ViewRef{yours, landing} {
+		if v != nil && root.Find(*v) != nil {
+			f := *v
+			root.Focus = &f
+			break
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// opened says view id is in the window's layout already.
+func (x *Sessions) opened(id string) bool {
+	return slices.ContainsFunc(x.h.Layout().All(), func(v layout.ViewRef) bool { return v.ID == id })
+}
+
 func (x *Sessions) startCommand(ctx registry.Ctx, a registry.Args) error {
 	then, err := kit.CallsOf(a["then"])
 	if err != nil {

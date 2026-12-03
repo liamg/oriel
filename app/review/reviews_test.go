@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/internal/clock/clocktest"
 
 	"github.com/liamg/oriel/app/apptest"
@@ -121,8 +122,9 @@ func TestReviewsPageDetail(t *testing.T) {
 	s.Run("reviews.open", nil)
 	s.Until("the detail", func() bool { return strings.Contains(s.Text(), "internal/ratelimit/bucket.go") })
 	text := strings.ReplaceAll(s.Text(), "\n", " ")
-	for _, want := range []string{"mkhan wants to merge mk/search-ratelimit → main", "Adds a token bucket per API key.", "Start review…",
-		"Open in GitHub", "you", "REQUESTED", "no checkout of acme/api is registered", "OPEN", "CHECKS", "No checks reported",
+	for _, want := range []string{"mkhan wants to merge mk/search-ratelimit → main", "Adds a token bucket per API key.", "Start review", "Options…",
+		"opens in front",
+		"Open in GitHub", "you", "REQUESTED", "no checkout of acme/api", "OPEN", "CHECKS", "No checks reported",
 		"PULL REQUEST", "Mergeable", "REVIEWS", "waiting", "checked just now"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the detail lacks %q:\n%s", want, text)
@@ -168,7 +170,7 @@ func TestReviewsAddRepo(t *testing.T) {
 	s.Run("reviews.open", nil)
 	// The request says it has no checkout at once; Add repo comes with the PR's detail, once its host has answered.
 	s.Until("the detail", func() bool {
-		return strings.Contains(s.Text(), "no checkout of acme/api is registered") && strings.Contains(s.Text(), "Add repo…")
+		return strings.Contains(s.Text(), "no checkout of acme/api") && strings.Contains(s.Text(), "Add repo…")
 	})
 	s.ClickText("Add repo…")
 	s.Until("the clone target", func() bool {
@@ -235,8 +237,9 @@ func TestReviewsStartOffersToClone(t *testing.T) {
 	}
 }
 
-// Start review… is session.new {kind = review, pr = url}: the launcher on Review PR with the PR filled in; Continue
-// review… is session.open {id} for the session whose PR is this URL. Both close the page.
+// Options… (⌥↵) is session.new {kind = review, pr = url}: the launcher on Review PR with the PR filled in. Start review
+// (↵) starts it at once, on the default agent, in front; Continue review is session.open {id} for the session whose PR
+// is this URL. Each closes the page.
 func TestReviewsStartAndContinue(t *testing.T) {
 	s, lw, _, prs := reviewScene(t)
 	x := reviewsOf(s)
@@ -257,35 +260,46 @@ func TestReviewsStartAndContinue(t *testing.T) {
 	}
 	s.Run("reviews.open", nil)
 	s.Until("the requests", func() bool { return strings.Contains(s.Text(), "Rate-limit the search") })
-	s.Press("<CR>")
+	s.Press("<M-CR>")
 	s.Frame()
 	s.Until("the launcher's kinds", func() bool { return s.Find("Review PR") != nil })
-	if kind := s.Node("Review PR"); x.PageOpen() || s.Find("New session") == nil || !kind.Selected || !hasValue(s.Access(), prs["ratelimit"].URL) {
-		t.Fatalf("Start review: page open %v, launcher open %v on Review PR %v:\n%s", x.PageOpen(), s.Find("New session") != nil, kind.Selected, s.FullText())
+	if kind := s.Node("Review PR"); s.Find("New session") == nil || !kind.Selected || !hasValue(s.Access(), prs["ratelimit"].URL) {
+		t.Fatalf("Options…: launcher open %v on Review PR %v:\n%s", s.Find("New session") != nil, kind.Selected, s.FullText())
 	}
 	s.Type("Esc")
 	s.Frame()
 
-	id, err := lw.W.Start(context.Background(), core.SessionSpec{Kind: core.KindReview, PR: prs["ratelimit"].URL, PRRef: fmt.Sprintf("pull/%d/head", prs["ratelimit"].Number), Repos: []core.RepoID{core.RepoID(lw.Repo)},
-		Provider: "fake"})
-	if err != nil {
-		t.Fatal(err)
+	s.Run("reviews.open", nil)
+	s.Until("the requests", func() bool { return strings.Contains(s.Text(), "Rate-limit the search") })
+	s.Press("<CR>")
+	var id core.SessionID
+	s.UntilState("the review in front, on the default agent", func(st core.State) bool {
+		se, ok := review.PRSession(s.Host(), prs["ratelimit"].URL)
+		if ok {
+			id = se.ID()
+		}
+		return ok && st.Focus == id && se.Snapshot().Agent.Provider == "fake"
+	})
+	if x.PageOpen() {
+		t.Error("Start review left the page open over the session")
 	}
-	s.UntilState("the review session", func(st core.State) bool { _, ok := st.Session(id); return ok })
+	if s.Find("Review PR") != nil {
+		t.Error("Start review opened the launcher")
+	}
 	s.Run("reviews.open", nil)
 	s.Until("reviewing", func() bool { return strings.Contains(s.Text(), "REVIEWING") })
 	s.ClickText("Rate-limit the search endpoint per API key")
 	s.Frame()
-	if !strings.Contains(s.Text(), "Continue review…") {
-		t.Errorf("no Continue review…:\n%s", s.Text())
+	if !strings.Contains(s.Text(), "Continue review") {
+		t.Errorf("no Continue review:\n%s", s.Text())
 	}
 	if strings.Contains(s.Text(), "3 waiting on you") {
 		t.Error("a request with a session still counts as waiting")
 	}
 	s.Press("<CR>")
-	s.UntilState("the review in front", func(st core.State) bool { return st.Focus == id }) // drawing, as the window does
+	s.UntilState("the review in front of Home", func(st core.State) bool { return st.Focus == id && !st.Home }) // drawing, as the window does
 	if x.PageOpen() {
-		t.Error("the page stayed open over the session")
+		t.Error("Reviews stayed in front of the session")
 	}
 }
 
@@ -310,8 +324,8 @@ func TestReviewsNoticeOnANewAsk(t *testing.T) {
 	})
 }
 
-// A new ask's toast stays until answered: Ignore puts it away, and Start review in background starts a review of it
-// on the default agent, in a tab behind the session in front, with a notice to open it.
+// A new ask's toast says so; the ask waits in the queue. Snooze puts both away, and Start review in background starts
+// a review of it on the default agent, in a tab behind the session in front, with a notice to open it.
 func TestReviewsNoticeStartsAReviewBehind(t *testing.T) {
 	s, lw, hub, _ := reviewScene(t)
 	x := reviewsOf(s)
@@ -323,7 +337,7 @@ func TestReviewsNoticeStartsAReviewBehind(t *testing.T) {
 		pr := hub.AddPR("acme/api", gh.PR{Title: title, Author: "rlopez", Reviewers: []string{"you"}})
 		<-x.Fresh(kit.Sites(s.Registry()).ReviewSources()[0])
 		s.Until("the toast", func() bool {
-			return s.Has("rlopez asked you to review api#"+strconv.Itoa(pr.Number), "Start review in background", "Ignore")
+			return s.Has("rlopez asked you to review api#"+strconv.Itoa(pr.Number), "Start review in background", "Snooze")
 		})
 		return pr
 	}
@@ -336,11 +350,18 @@ func TestReviewsNoticeStartsAReviewBehind(t *testing.T) {
 		return n
 	}
 
-	ask("Drop the legacy v1 webhooks")
-	s.ClickText("Ignore")
+	dropped := ask("Drop the legacy v1 webhooks")
+	waiting := func(url string) bool {
+		_, ok := s.NeedsItem("reviews", url)
+		return ok
+	}
+	if !waiting(dropped.URL) {
+		t.Fatal("the new ask isn't in the queue")
+	}
+	s.ClickText("Snooze")
 	s.Until("the toast gone", func() bool { return !strings.Contains(s.Text(), "Start review in background") })
 	if n := reviews(); n != 0 {
-		t.Fatalf("Ignore started %d reviews", n)
+		t.Fatalf("Snooze started %d reviews", n)
 	}
 
 	alias := filepath.Join(t.TempDir(), "acme", "api")
@@ -377,15 +398,15 @@ func TestReviewsNoticeStartsAReviewBehind(t *testing.T) {
 		return strings.Contains(s.Text(), "Reviewing api#"+strconv.Itoa(pr.Number)+" in the background")
 	})
 
-	// Its tab, clicked, opens it the way starting it in front would: the Explorer on Changed, the PR's diff in front.
+	// Its tab, clicked, opens it the way starting it in front would: on its Brief, the navigator on its files.
 	if err := s.Host().Run(context.Background(), "session.focus", registry.Args{"id": string(se.ID())}); err != nil {
 		t.Fatal(err)
 	}
 	s.Follow()
-	onChanges := func() bool {
-		return s.Showing(kit.ExplorerView) && s.Showing(kit.DiffView)
+	onBrief := func() bool {
+		return s.Showing(prui.PRView) && s.Has("Start reading", "FILES")
 	}
-	s.Until("the Explorer on Changed and the PR's diff", onChanges)
+	s.Until("the Brief, the navigator on its files", onBrief)
 
 	// The window opening again on it, on a directory with nothing laid out (its checkout arriving), keeps it there.
 	w, _ := kit.WindowOf(s.Registry())
@@ -393,44 +414,48 @@ func TestReviewsNoticeStartsAReviewBehind(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Follow()
-	s.Until("the Explorer and diff after it", onChanges)
+	s.Until("the Brief after it", onBrief)
 }
 
-// The page closes with Esc and ✕, opened alone and over Settings and the omnibox.
-func TestReviewsPageCloses(t *testing.T) {
+// Reviews is a section of Home: reviews.open (and ⌘⇧V) brings Home to the front on it, over the session in front,
+// whose tab takes the window back; it never covers the title bar.
+func TestReviewsIsAHomeSection(t *testing.T) {
 	s, _, _, _ := reviewScene(t)
 	x := reviewsOf(s)
-	for _, over := range []string{"", "Settings", "omnibox"} {
-		for _, how := range []string{"Esc", "✕"} {
-			switch over {
-			case "Settings":
-				s.Run("settings.open", nil)
-			case "omnibox":
-				s.Run("omnibox.open", nil)
-			}
-			s.Frame()
-			s.Run("reviews.open", nil)
-			s.Until("the page", func() bool { return strings.Contains(s.Text(), "WAITING ON YOU") })
-			close := func() {
-				if how == "Esc" {
-					s.Type("Esc")
-				} else {
-					s.Click(apptest.Centre(s.Within("Reviews page", "✕").Bounds), 0)
-				}
-				s.Frame()
-			}
-			close()
-			if over == "omnibox" {
-				if (s.Find("Search everything") != nil) || !x.PageOpen() {
-					t.Errorf("%s over the omnibox: omnibox open %v, page open %v", how, (s.Find("Search everything") != nil), x.PageOpen())
-				}
-				close()
-			}
-			if x.PageOpen() {
-				t.Errorf("opened over %q, %s didn't close it", over, how)
-				x.ClosePage()
-			}
-		}
+	s.Press("<D-V>")
+	s.Until("the section", func() bool { return strings.Contains(s.Text(), "WAITING ON YOU") })
+	if !x.PageOpen() || s.Find("Reviews page") != nil {
+		t.Fatal("⌘⇧V didn't open Reviews as Home's section")
+	}
+	if n := s.FindRole(render.RoleTab, "Home"); n == nil || !n.Selected {
+		t.Error("Home's tab isn't in front with Reviews showing")
+	}
+	s.Run("home.open", registry.Args{"section": "now"})
+	s.Frame()
+	if x.PageOpen() || s.Find("Reviews section") != nil {
+		t.Error("another section left Reviews showing")
+	}
+}
+
+// Home › Now lists each review waiting on you once: a row in Needs you with its buttons on it, no card under it saying
+// it again, and no second list beside it.
+func TestHomeNowListsAReviewOnce(t *testing.T) {
+	s, _, _, _ := reviewScene(t)
+	s.Run("home.open", registry.Args{"section": "now"})
+	const title = "Rate-limit the search endpoint per API key"
+	s.Until("the review in Needs you", func() bool { return strings.Contains(s.Text(), title) })
+	s.Frame()
+	text := s.Text()
+	if n := strings.Count(text, title); n != 1 {
+		t.Errorf("Now shows %q %d times, want once:\n%s", title, n, text)
+	}
+	if strings.Contains(text, "Reviews waiting on you") || strings.Contains(strings.ToUpper(text), "REVIEWS WAITING ON YOU") {
+		t.Errorf("Now lists the reviews a second time beside Needs you:\n%s", text)
+	}
+	row := s.Node(title)
+	start := s.Node("Start review")
+	if start.Bounds.Min.Y > row.Bounds.Max.Y || start.Bounds.Max.Y < row.Bounds.Min.Y {
+		t.Errorf("Start review at %v isn't on its row at %v", start.Bounds, row.Bounds)
 	}
 }
 
@@ -644,8 +669,8 @@ func TestReviewsPageReopensFromCache(t *testing.T) {
 	s.Until("Refresh asks for the list and PR", func() bool { return asked(from, "/graphql") > 0 && asked(from, "/pulls/") > 0 })
 }
 
-// A request's right-click menu starts its review as ↵ does, or in the background on the defaults: a tab behind the
-// one in front, the page left open for the next.
+// A request's right-click menu starts its review as ↵ does, from the launcher as ⌥↵ does, or in the background on
+// the defaults: a tab behind the one in front, the page left open for the next.
 func TestReviewsRowMenuStartsInBackground(t *testing.T) {
 	s, lw, _, prs := reviewScene(t)
 	x := reviewsOf(s)
@@ -690,10 +715,10 @@ func TestReviewsRowMenuStartsInBackground(t *testing.T) {
 	s.Until("the menu, Start review in background greyed", func() bool { return s.Node("Start review in background").Disabled })
 	s.Type("Esc")
 
-	// Start review is ↵'s: the launcher on Review PR.
+	// Start review with options… is ⌥↵'s: the launcher on Review PR.
 	s.RightClick(s.TextPoint(prs["invoices"].Title))
-	s.Until("the row's menu", func() bool { return s.Has("Start review in background") })
-	s.ClickText("Start review")
+	s.Until("the row's menu", func() bool { return s.Has("Start review with options…") })
+	s.ClickText("Start review with options…")
 	s.Until("the launcher", func() bool { return s.Find("New session") != nil })
 }
 

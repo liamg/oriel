@@ -5,354 +5,417 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-clip 101.9375,0 1354.2438x50 r 0
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+clip 145.9375,0 1183.6031x50 r 0
   path 9 segments fill #0c0c0b
-  text "pricing-rounding" @141.9375,25.54712 #ece6d8 Inter 12.5
-  text "⌘1" @139.9375,42.42 #4f4a40 JetBrains Mono 9.5
+  text "pricing-rounding" @185.9375,25.54712 #ece6d8 Inter 12.5
+  text "⌘1" @183.9375,42.42 #4f4a40 JetBrains Mono 9.5
 pop
-text "INBOX" @1488.1813,28.779999 #b3ab99 JetBrains Mono 10.5
+path 6 segments fill #060606
+path 6 segments stroke 1.4 #ffd23f
+effect glow 1354.9407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+effect glow 1358.8407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+path 2 segments stroke 0.8 #ffd23f
+rect 1399.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
+text "nothing needs you" @1408.5406,29.365234 #7c7566 Inter 12
 rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
 text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
-rect 0,50 224x924 fill #0c0c0b
-clip 0,50 223x924 r 0
-  clip 12,57.73 181x12.539997 r 0
-    text "PROJECTS" @12,67.42 #7c7566 JetBrains Mono 9.5
-  pop
-  text "«" @203.70312,67.96 #7c7566 JetBrains Mono 11
-  rect 0,78 223x1 fill #24221d
-  rect 0,83 223x39.72 fill #1d160f
-  text "▾" @10,99.22 #7c7566 JetBrains Mono 11
-  rect 25,91.26 8x8 fill #4cc9f0 radius 2
-  text "pricing" @39,99.22 #ece6d8 JetBrains Mono 11
-  rect 196.1875,88.32 18.8125x13.879997 radius 3 stroke 1 #332f27
-  text "⌃1" @200.1875,98.5 #7c7566 JetBrains Mono 9
-  clip 10,104.520004 205x13.199997 r 0
-    text "main" @25,114.72 #7c7566 JetBrains Mono 10
-    text "·" @53,114.72 #7c7566 JetBrains Mono 10
-    text "2 changed" @63,114.72 #ff9b45 JetBrains Mono 10
-  pop
-  path 7 segments stroke 1.25 #7c7566
-  text "Explorer" @54,138.58524 #b3ab99 Inter 12
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Search" @54,161.58524 #b3ab99 Inter 12
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Git" @54,184.58524 #b3ab99 Inter 12
-  text "2" @207,183.81999 #7c7566 JetBrains Mono 10
-  path 3 segments stroke 1.25 #7c7566
-  text "Tests" @54,207.58524 #b3ab99 Inter 12
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Debug" @54,230.58524 #b3ab99 Inter 12
-  text "▸" @10,253.94 #7c7566 JetBrains Mono 11
-  rect 25,245.98 8x8 fill #b98aff radius 2
-  text "billing-ui" @39,253.94 #b3ab99 JetBrains Mono 11
-  rect 196.1875,243.04001 18.8125x13.880005 radius 3 stroke 1 #332f27
-  text "⌃2" @200.1875,253.22 #7c7566 JetBrains Mono 9
-  clip 10,259.24 205x13.200012 r 0
-    text "main" @25,269.44 #7c7566 JetBrains Mono 10
-    text "·" @53,269.44 #7c7566 JetBrains Mono 10
-    text "1 changed" @63,269.44 #ff9b45 JetBrains Mono 10
-  pop
-  rect 10,282.44 203x1 fill #332f27
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 4 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  text "Requests" @33,304.30524 #b3ab99 Inter 12
-  rect 10,807.00006 203x1 fill #332f27
-  path 2 segments stroke 1.25 #4f4a40
-  path 2 segments stroke 1.25 #4f4a40
-  path 4 segments stroke 1.25 #4f4a40
-  path 2 segments stroke 1.25 #4f4a40
-  path 2 segments stroke 1.25 #4f4a40
-  path 2 segments stroke 1.25 #4f4a40
-  path 2 segments stroke 1.25 #4f4a40
-  text "Repos" @33,828.8653 #4f4a40 Inter 12
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 3 segments stroke 1.25 #7c7566
-  path 3 segments stroke 1.25 #7c7566
-  text "Reviews" @33,851.8653 #b3ab99 Inter 12
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Stats" @33,874.8653 #b3ab99 Inter 12
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Usage" @33,897.8653 #b3ab99 Inter 12
-  path 5 segments stroke 1.25 #7c7566
-  path 4 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 5 segments stroke 1.25 #7c7566
-  text "Jobs" @33,920.8653 #b3ab99 Inter 12
-  path 6 segments fill #060606
-  path 6 segments stroke 1.1374999 #ffd23f
-  effect glow 16.3875,937.7938 1.0562496x2.9249878 blur 1.625 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  effect glow 19.55625,937.7938 1.0562496x2.9249878 blur 1.625 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  path 2 segments stroke 0.8 #ffd23f
-  text "Ori" @33,943.8653 #b3ab99 Inter 12
-  path 6 segments stroke 1.25 #7c7566
-  path 6 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  path 2 segments stroke 1.25 #7c7566
-  text "Settings" @33,966.8653 #b3ab99 Inter 12
+rect 0,50 1600x46 fill #0c0c0b
+rect 16,64.4 40x17.200005 radius 3 stroke 1 #5c8dff
+text "WORK" @22,76.6 #5c8dff JetBrains Mono 10
+clip 66,64.53027 114.578125x16.939453 r 0
+  text "pricing-rounding" @66,78.09277 #ece6d8 Inter 14
 pop
-rect 223,50 1x924 fill #24221d
-rect 224,50 1376x924 fill #060606
-clip 224,50 1376x924 r 0
-  rect 224,50 1376x30 fill #0c0c0b
-  clip 224,50 1376x30 r 0
-    rect 224,50 156.89062x30 fill #121210
-    text "Explain this change" @238,68.365234 #ece6d8 Inter 12
-    text "✕" @361.59375,67.96 #7c7566 JetBrains Mono 11
-    rect 224,78 156.89062x2 fill #ffd23f
+clip 190.57812,64.73 1349.4219x16.54 r 0
+  text "2 repos" @190.57812,76.96001 #b3ab99 JetBrains Mono 11
+  rect 246.73438,64.73 99.41x16.54 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
+  text "CLAUDE · IDLE" @253.73438,76.420006 #4fe0a0 JetBrains Mono 9.5
+pop
+text "⋯" @1567.7969,77.752 #7c7566 JetBrains Mono 13.200001
+rect 0,96 1600x1 fill #24221d
+rect 0,97 300x877 fill #0c0c0b
+rect 6,103 30x28 fill #1f1c0f radius 6
+path 7 segments stroke 1.3636364 #ffd23f
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+text "«" @278.10156,121.356 #7c7566 JetBrains Mono 12.1
+rect 0,137 299x1 fill #24221d
+clip 0,138 299x417 r 0
+  text "⌄" @10,156.729 #7c7566 Inter 13
+  text "REQUESTS" @26,155.42 #b3ab99 JetBrains Mono 9.5
+  clip 0,166 299x389 r 0
+    rect 0,166 299x389 fill #0c0c0b
+    rect 16,178 267x30 fill #060606 radius 6
+    clip 16,178 267x30 r 6
+      text "⌕ search requests…" @26,197.54712 #7c7566 Inter 12.5
+    pop
+    rect 16,178 267x30 radius 6 stroke 1 #332f27
+    clip 0,218 299x290 r 0
+      text "No requests yet. Write one below, or ask abo…" @16,241.625 #7c7566 Inter 12
+    pop
+    rect 0,508 299x1 fill #24221d
+    rect 16,519 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
+    text "New request" @26,536.36523 #141006 Inter 12
+    text "⌘R · not anchored to a line" @119.921875,535.60004 #4f4a40 JetBrains Mono 10
   pop
-  rect 224,80 1376x1 fill #24221d
-  clip 224,81 1376x893 r 0
-    rect 224,81 1376x893 fill #060606
-    clip 224,81 1376x893 r 0
-      rect 224,81 1376x30 fill #0c0c0b
-      clip 224,81 1376x30 r 0
-        rect 238,87.73 138.82999x16.54 fill #ffd23f12 radius 10 stroke 1 #ffd23f59
-        text "EXPLAIN THIS CHANGE" @245,99.420006 #ffd23f JetBrains Mono 9.5
-        rect 386.83,92 8x8 fill #4cc9f0 radius 2
-        text "pricing / internal/billing/invoice.go" @404.83,100.32 #ece6d8 JetBrains Mono 12
-        text "L4–11" @681.3456,99.96 #7c7566 JetBrains Mono 11
-        text "throwaway · discarded if the code changes" @1287.5781,100.001465 #7c7566 Inter 11
-        rect 1522.0469,83 63.953125x26 radius 6 stroke 1 #332f27
-        text "Discard" @1532.0469,100.365234 #ece6d8 Inter 12
+pop
+rect 0,555 299x1 fill #24221d
+clip 0,556 299x417 r 0
+  text "⌄" @10,574.729 #7c7566 Inter 13
+  text "REPOS" @26,573.42 #b3ab99 JetBrains Mono 9.5
+  clip 125.700005,558 137.29999x24 r 5
+    rect 208.25,558 54.75x24 fill #1f1c0f
+    text "CHANGED 2" @135.70001,573.42 #7c7566 JetBrains Mono 9.5
+    text "ALL 2" @218.25,573.42 #ffd23f JetBrains Mono 9.5
+  pop
+  rect 125.700005,558 137.29999x24 radius 5 stroke 1 #332f27
+  path 6 segments stroke 1.25 #7c7566
+  path 6 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  clip 0,584 299x389 r 0
+    rect 0,584 299x39.71997 fill #1d160f
+    text "▾" @10,600.22 #7c7566 JetBrains Mono 11
+    rect 25,592.26 8x8 fill #4cc9f0 radius 2
+    clip 39,589 209.1875x14.52002 r 0
+      text "pricing" @39,600.22 #ece6d8 JetBrains Mono 11
+    pop
+    rect 254.1875,589.32 18.8125x13.880005 radius 3 stroke 1 #332f27
+    text "⌃1" @258.1875,599.5 #7c7566 JetBrains Mono 9
+    clip 10,605.52 263x13.200012 r 0
+      text "main" @25,615.72003 #7c7566 JetBrains Mono 10
+      text "·" @53,615.72003 #7c7566 JetBrains Mono 10
+      text "2 changed" @63,615.72003 #ff9b45 JetBrains Mono 10
+    pop
+    text "⋯" @284.10156,608.21594 #7c7566 JetBrains Mono 12.1
+    rect 0,623.72 299x309.56 fill #0c0c0b
+    clip 0,623.72 299x309.56 r 0
+      rect 0,623.72 299x22 fill #1f1c0f
+      rect 0,623.72 2x22 fill #ffd23f
+      path 3 segments stroke 1.3 #ece6d8
+      clip 26,627.1577 238.20312x15.124512 r 0
+        text "internal" @26,639.2671 #ece6d8 Inter 12.5
       pop
-      clip 224,111 1376x703.256 r 0
-        clip 224,111 714.0625x241 r 0
+      text "●" @270.20312,637.6 #ff9b45 JetBrains Mono 8
+      text "1" @283,638.32 #7c7566 JetBrains Mono 10
+      path 3 segments stroke 1.3 #b3ab99
+      clip 40,649.1577 224.20312x15.124512 r 0
+        text "billing" @40,661.2671 #b3ab99 Inter 12.5
+      pop
+      text "●" @270.20312,659.6 #ff9b45 JetBrains Mono 8
+      text "1" @283,660.32 #7c7566 JetBrains Mono 10
+      clip 40,671.1577 162.625x15.124512 r 0
+        text "invoice.go" @40,683.2671 #ffd23f Inter 12.5
+      pop
+      text "+5" @208.625,682.5 #4fe0a0 JetBrains Mono 10.5
+      text "-1" @227.8125,682.5 #ff5f6d JetBrains Mono 10.5
+      rect 247,676.72 28x4 fill #332f2780 radius 2
+      clip 247,676.72 28x4 r 2
+        rect 247,676.72 3.5x4 fill #4fe0a0
+        rect 250.5,676.72 0.69999695x4 fill #ff5f6d
+      pop
+      text "M" @283,682.32 #ff9b45 JetBrains Mono 10
+      clip 12,693.1577 190.625x15.124512 r 0
+        text "round.go" @12,705.2671 #ffd23f Inter 12.5
+      pop
+      text "+7" @208.625,704.5 #4fe0a0 JetBrains Mono 10.5
+      text "-3" @227.8125,704.5 #ff5f6d JetBrains Mono 10.5
+      rect 247,698.72 28x4 fill #332f2780 radius 2
+      clip 247,698.72 28x4 r 2
+        rect 247,698.72 2.9400024x4 fill #4fe0a0
+        rect 249.94,698.72 1.2599945x4 fill #ff5f6d
+      pop
+      text "M" @283,704.32 #ff9b45 JetBrains Mono 10
+    pop
+    text "▸" @10,949.5 #7c7566 JetBrains Mono 11
+    rect 25,941.54004 8x8 fill #b98aff radius 2
+    clip 39,938.28 209.1875x14.52002 r 0
+      text "billing-ui" @39,949.5 #b3ab99 JetBrains Mono 11
+    pop
+    rect 254.1875,938.60004 18.8125x13.880005 radius 3 stroke 1 #332f27
+    text "⌃2" @258.1875,948.78 #7c7566 JetBrains Mono 9
+    clip 10,954.80005 263x13.200012 r 0
+      text "main" @25,965.00006 #7c7566 JetBrains Mono 10
+      text "·" @53,965.00006 #7c7566 JetBrains Mono 10
+      text "1 changed" @63,965.00006 #ff9b45 JetBrains Mono 10
+    pop
+    text "⋯" @284.10156,957.496 #7c7566 JetBrains Mono 12.1
+  pop
+pop
+rect 0,973 299x1 fill #24221d
+rect 299,97 1x877 fill #24221d
+rect 300,97 1300x877 fill #060606
+clip 300,97 1300x849 r 0
+  rect 300,97 1300x30 fill #0c0c0b
+  clip 300,97 1300x30 r 0
+    text "New request" @314,115.365234 #7c7566 Inter 12
+    rect 419.45312,97 156.89062x30 fill #121210
+    text "Explain this change" @433.45312,115.365234 #ece6d8 Inter 12
+    text "✕" @557.0469,114.96 #7c7566 JetBrains Mono 11
+    rect 419.45312,125 156.89062x2 fill #ffd23f
+    text "Changes · 001" @590.34375,115.365234 #7c7566 Inter 12
+  pop
+  rect 300,127 1300x1 fill #24221d
+  clip 300,128 1300x818 r 0
+    rect 300,128 1300x818 fill #060606
+    clip 300,128 1300x818 r 0
+      rect 300,128 1300x30 fill #0c0c0b
+      clip 300,128 1300x30 r 0
+        rect 314,134.73 138.82999x16.539993 fill #ffd23f12 radius 10 stroke 1 #ffd23f59
+        text "EXPLAIN THIS CHANGE" @321,146.42 #ffd23f JetBrains Mono 9.5
+        rect 462.83,139 8x8 fill #4cc9f0 radius 2
+        text "pricing / internal/billing/invoice.go" @480.83,147.32 #ece6d8 JetBrains Mono 12
+        text "L4–11" @757.3456,146.96 #7c7566 JetBrains Mono 11
+        text "throwaway · discarded if the code changes" @1287.5781,147.00146 #7c7566 Inter 11
+        rect 1522.0469,130 63.953125x26 radius 6 stroke 1 #332f27
+        text "Discard" @1532.0469,147.36523 #ece6d8 Inter 12
+      pop
+      clip 300,158 1300x628.256 r 0
+        clip 300,158 714.0625x241 r 0
           opacity 0.35000002
-            text "1" @263.59375,136.36 #4f4a40 JetBrains Mono 13.5
-            text "package" @292,136.36 #c792ff JetBrains Mono 13.5
-            text " " @350.84375,136.36 #ece6d8 JetBrains Mono 13.5
-            text "billing" @359.25,136.36 #ece6d8 JetBrains Mono 13.5
+            text "1" @339.59375,183.36 #4f4a40 JetBrains Mono 13.5
+            text "package" @368,183.36 #c792ff JetBrains Mono 13.5
+            text " " @426.84375,183.36 #ece6d8 JetBrains Mono 13.5
+            text "billing" @435.25,183.36 #ece6d8 JetBrains Mono 13.5
           pop
           opacity 0.35000002
-            text "2" @263.59375,157.36 #4f4a40 JetBrains Mono 13.5
+            text "2" @339.59375,204.36 #4f4a40 JetBrains Mono 13.5
           pop
           opacity 0.35000002
-            text "3" @263.59375,178.36 #4f4a40 JetBrains Mono 13.5
-            text "// NewLine prices one metered line for an invoice." @292,178.36 #5c6b7e JetBrains Mono 13.5
+            text "3" @339.59375,225.36 #4f4a40 JetBrains Mono 13.5
+            text "// NewLine prices one metered line for an invoice." @368,225.36 #5c6b7e JetBrains Mono 13.5
           pop
           opacity 0.35000002
-            text "4" @263.59375,199.36 #4f4a40 JetBrains Mono 13.5
-            text "func" @292,199.36 #c792ff JetBrains Mono 13.5
-            text " " @325.625,199.36 #ece6d8 JetBrains Mono 13.5
-            text "NewLine" @334.03125,199.36 #5cd2ff JetBrains Mono 13.5
-            text "(" @392.875,199.36 #89ddff JetBrains Mono 13.5
-            text "m" @401.28125,199.36 #d6dde6 JetBrains Mono 13.5
-            text " " @409.6875,199.36 #ece6d8 JetBrains Mono 13.5
-            text "Meter" @418.09375,199.36 #ffcf5c JetBrains Mono 13.5
-            text "," @460.125,199.36 #89ddff JetBrains Mono 13.5
-            text " " @468.53125,199.36 #ece6d8 JetBrains Mono 13.5
-            text "t" @476.9375,199.36 #d6dde6 JetBrains Mono 13.5
-            text " " @485.34375,199.36 #ece6d8 JetBrains Mono 13.5
-            text "Tier" @493.75,199.36 #ffcf5c JetBrains Mono 13.5
-            text ")" @527.375,199.36 #89ddff JetBrains Mono 13.5
-            text " " @535.78125,199.36 #ece6d8 JetBrains Mono 13.5
-            text "(" @544.1875,199.36 #89ddff JetBrains Mono 13.5
-            text "Line" @552.59375,199.36 #ffcf5c JetBrains Mono 13.5
-            text "," @586.21875,199.36 #89ddff JetBrains Mono 13.5
-            text " " @594.625,199.36 #ece6d8 JetBrains Mono 13.5
-            text "error" @603.03125,199.36 #ffcf5c JetBrains Mono 13.5
-            text ")" @645.0625,199.36 #89ddff JetBrains Mono 13.5
-            text " " @653.46875,199.36 #ece6d8 JetBrains Mono 13.5
-            text "{" @661.875,199.36 #89ddff JetBrains Mono 13.5
+            text "4" @339.59375,246.36 #4f4a40 JetBrains Mono 13.5
+            text "func" @368,246.36 #c792ff JetBrains Mono 13.5
+            text " " @401.625,246.36 #ece6d8 JetBrains Mono 13.5
+            text "NewLine" @410.03125,246.36 #5cd2ff JetBrains Mono 13.5
+            text "(" @468.875,246.36 #89ddff JetBrains Mono 13.5
+            text "m" @477.28125,246.36 #d6dde6 JetBrains Mono 13.5
+            text " " @485.6875,246.36 #ece6d8 JetBrains Mono 13.5
+            text "Meter" @494.09375,246.36 #ffcf5c JetBrains Mono 13.5
+            text "," @536.125,246.36 #89ddff JetBrains Mono 13.5
+            text " " @544.53125,246.36 #ece6d8 JetBrains Mono 13.5
+            text "t" @552.9375,246.36 #d6dde6 JetBrains Mono 13.5
+            text " " @561.34375,246.36 #ece6d8 JetBrains Mono 13.5
+            text "Tier" @569.75,246.36 #ffcf5c JetBrains Mono 13.5
+            text ")" @603.375,246.36 #89ddff JetBrains Mono 13.5
+            text " " @611.78125,246.36 #ece6d8 JetBrains Mono 13.5
+            text "(" @620.1875,246.36 #89ddff JetBrains Mono 13.5
+            text "Line" @628.59375,246.36 #ffcf5c JetBrains Mono 13.5
+            text "," @662.21875,246.36 #89ddff JetBrains Mono 13.5
+            text " " @670.625,246.36 #ece6d8 JetBrains Mono 13.5
+            text "error" @679.03125,246.36 #ffcf5c JetBrains Mono 13.5
+            text ")" @721.0625,246.36 #89ddff JetBrains Mono 13.5
+            text " " @729.46875,246.36 #ece6d8 JetBrains Mono 13.5
+            text "{" @737.875,246.36 #89ddff JetBrains Mono 13.5
           pop
           opacity 0.35000002
-            text "5" @263.59375,220.36 #4f4a40 JetBrains Mono 13.5
-            text "    " @292,220.36 #ece6d8 JetBrains Mono 13.5
-            text "raw" @325.625,220.36 #d6dde6 JetBrains Mono 13.5
-            text " " @350.84375,220.36 #ece6d8 JetBrains Mono 13.5
-            text ":=" @359.25,220.36 #89ddff JetBrains Mono 13.5
-            text " " @376.0625,220.36 #ece6d8 JetBrains Mono 13.5
-            text "t" @384.46875,220.36 #d6dde6 JetBrains Mono 13.5
-            text "." @392.875,220.36 #89ddff JetBrains Mono 13.5
-            text "Price" @401.28125,220.36 #5cd2ff JetBrains Mono 13.5
-            text "(" @443.3125,220.36 #89ddff JetBrains Mono 13.5
-            text "m" @451.71875,220.36 #d6dde6 JetBrains Mono 13.5
-            text "." @460.125,220.36 #89ddff JetBrains Mono 13.5
-            text "Qty" @468.53125,220.36 #ece6d8 JetBrains Mono 13.5
-            text ")" @493.75,220.36 #89ddff JetBrains Mono 13.5
+            text "5" @339.59375,267.36 #4f4a40 JetBrains Mono 13.5
+            text "    " @368,267.36 #ece6d8 JetBrains Mono 13.5
+            text "raw" @401.625,267.36 #d6dde6 JetBrains Mono 13.5
+            text " " @426.84375,267.36 #ece6d8 JetBrains Mono 13.5
+            text ":=" @435.25,267.36 #89ddff JetBrains Mono 13.5
+            text " " @452.0625,267.36 #ece6d8 JetBrains Mono 13.5
+            text "t" @460.46875,267.36 #d6dde6 JetBrains Mono 13.5
+            text "." @468.875,267.36 #89ddff JetBrains Mono 13.5
+            text "Price" @477.28125,267.36 #5cd2ff JetBrains Mono 13.5
+            text "(" @519.3125,267.36 #89ddff JetBrains Mono 13.5
+            text "m" @527.71875,267.36 #d6dde6 JetBrains Mono 13.5
+            text "." @536.125,267.36 #89ddff JetBrains Mono 13.5
+            text "Qty" @544.53125,267.36 #ece6d8 JetBrains Mono 13.5
+            text ")" @569.75,267.36 #89ddff JetBrains Mono 13.5
           pop
-          rect 224,226 714.0625x21 fill #4cc9f014
-          text "6" @263.59375,241.36 #ece6d8 JetBrains Mono 13.5
-          text "    " @292,241.36 #ece6d8 JetBrains Mono 13.5
-          text "amt" @325.625,241.36 #d6dde6 JetBrains Mono 13.5
-          text "," @350.84375,241.36 #89ddff JetBrains Mono 13.5
-          text " " @359.25,241.36 #ece6d8 JetBrains Mono 13.5
-          text "err" @367.65625,241.36 #d6dde6 JetBrains Mono 13.5
-          text " " @392.875,241.36 #ece6d8 JetBrains Mono 13.5
-          text ":=" @401.28125,241.36 #89ddff JetBrains Mono 13.5
-          text " " @418.09375,241.36 #ece6d8 JetBrains Mono 13.5
-          text "pricing" @426.5,241.36 #d6dde6 JetBrains Mono 13.5
-          text "." @485.34375,241.36 #89ddff JetBrains Mono 13.5
-          text "RoundMinor" @493.75,241.36 #5cd2ff JetBrains Mono 13.5
-          text "(" @577.8125,241.36 #89ddff JetBrains Mono 13.5
-          text "raw" @586.21875,241.36 #d6dde6 JetBrains Mono 13.5
-          text ")" @611.4375,241.36 #89ddff JetBrains Mono 13.5
-          rect 224,247 714.0625x21 fill #4cc9f014
-          text "7" @263.59375,262.36 #4cc9f0 JetBrains Mono 13.5
-          text "    " @292,262.36 #ece6d8 JetBrains Mono 13.5
-          text "if" @325.625,262.36 #c792ff JetBrains Mono 13.5
-          text " " @342.4375,262.36 #ece6d8 JetBrains Mono 13.5
-          text "err" @350.84375,262.36 #d6dde6 JetBrains Mono 13.5
-          text " " @376.0625,262.36 #ece6d8 JetBrains Mono 13.5
-          text "!=" @384.46875,262.36 #89ddff JetBrains Mono 13.5
-          text " " @401.28125,262.36 #ece6d8 JetBrains Mono 13.5
-          text "nil" @409.6875,262.36 #ece6d8 JetBrains Mono 13.5
-          text " " @434.90625,262.36 #ece6d8 JetBrains Mono 13.5
-          text "{" @443.3125,262.36 #89ddff JetBrains Mono 13.5
-          rect 224,268 714.0625x21 fill #4cc9f014
-          text "8" @263.59375,283.36 #4cc9f0 JetBrains Mono 13.5
-          text "        " @292,283.36 #ece6d8 JetBrains Mono 13.5
-          text "return" @359.25,283.36 #c792ff JetBrains Mono 13.5
-          text " " @409.6875,283.36 #ece6d8 JetBrains Mono 13.5
-          text "Line" @418.09375,283.36 #ffcf5c JetBrains Mono 13.5
-          text "{}" @451.71875,283.36 #89ddff JetBrains Mono 13.5
-          text "," @468.53125,283.36 #89ddff JetBrains Mono 13.5
-          text " " @476.9375,283.36 #ece6d8 JetBrains Mono 13.5
-          text "fmt" @485.34375,283.36 #d6dde6 JetBrains Mono 13.5
-          text "." @510.5625,283.36 #89ddff JetBrains Mono 13.5
-          text "Errorf" @518.96875,283.36 #5cd2ff JetBrains Mono 13.5
-          text "(" @569.40625,283.36 #89ddff JetBrains Mono 13.5
-          text "\"line %s: %w\"" @577.8125,283.36 #a5e075 JetBrains Mono 13.5
-          text "," @687.09375,283.36 #89ddff JetBrains Mono 13.5
-          text " " @695.5,283.36 #ece6d8 JetBrains Mono 13.5
-          text "m" @703.90625,283.36 #d6dde6 JetBrains Mono 13.5
-          text "." @712.3125,283.36 #89ddff JetBrains Mono 13.5
-          text "ID" @720.71875,283.36 #ece6d8 JetBrains Mono 13.5
-          text "," @737.53125,283.36 #89ddff JetBrains Mono 13.5
-          text " " @745.9375,283.36 #ece6d8 JetBrains Mono 13.5
-          text "err" @754.34375,283.36 #d6dde6 JetBrains Mono 13.5
-          text ")" @779.5625,283.36 #89ddff JetBrains Mono 13.5
-          rect 224,289 714.0625x21 fill #4cc9f014
-          text "9" @263.59375,304.36 #4cc9f0 JetBrains Mono 13.5
-          text "    " @292,304.36 #ece6d8 JetBrains Mono 13.5
-          text "}" @325.625,304.36 #89ddff JetBrains Mono 13.5
-          rect 224,310 714.0625x21 fill #ff7ad614
-          rect 645.0625,311 218.5625x19 fill #ff7ad633 radius 2
-          text "10" @255.1875,325.36 #ff7ad6 JetBrains Mono 13.5
-          text "    " @292,325.36 #ece6d8 JetBrains Mono 13.5
-          text "return" @325.625,325.36 #c792ff JetBrains Mono 13.5
-          text " " @376.0625,325.36 #ece6d8 JetBrains Mono 13.5
-          text "Line" @384.46875,325.36 #ffcf5c JetBrains Mono 13.5
-          text "{" @418.09375,325.36 #89ddff JetBrains Mono 13.5
-          text "Meter" @426.5,325.36 #d6dde6 JetBrains Mono 13.5
-          text ":" @468.53125,325.36 #89ddff JetBrains Mono 13.5
-          text " " @476.9375,325.36 #ece6d8 JetBrains Mono 13.5
-          text "m" @485.34375,325.36 #d6dde6 JetBrains Mono 13.5
-          text "." @493.75,325.36 #89ddff JetBrains Mono 13.5
-          text "ID" @502.15625,325.36 #ece6d8 JetBrains Mono 13.5
-          text "," @518.96875,325.36 #89ddff JetBrains Mono 13.5
-          text " " @527.375,325.36 #ece6d8 JetBrains Mono 13.5
-          text "Amount" @535.78125,325.36 #d6dde6 JetBrains Mono 13.5
-          text ":" @586.21875,325.36 #89ddff JetBrains Mono 13.5
-          text " " @594.625,325.36 #ece6d8 JetBrains Mono 13.5
-          text "amt" @603.03125,325.36 #d6dde6 JetBrains Mono 13.5
-          text "," @628.25,325.36 #89ddff JetBrains Mono 13.5
-          text " " @636.65625,325.36 #ece6d8 JetBrains Mono 13.5
-          text "Rounding" @645.0625,325.36 #d6dde6 JetBrains Mono 13.5
-          text ":" @712.3125,325.36 #89ddff JetBrains Mono 13.5
-          text " " @720.71875,325.36 #ece6d8 JetBrains Mono 13.5
-          text "pricing" @729.125,325.36 #d6dde6 JetBrains Mono 13.5
-          text "." @787.96875,325.36 #89ddff JetBrains Mono 13.5
-          text "HalfEven" @796.375,325.36 #ece6d8 JetBrains Mono 13.5
-          text "}" @863.625,325.36 #89ddff JetBrains Mono 13.5
-          text "," @872.03125,325.36 #89ddff JetBrains Mono 13.5
-          text " " @880.4375,325.36 #ece6d8 JetBrains Mono 13.5
-          text "nil" @888.84375,325.36 #ece6d8 JetBrains Mono 13.5
+          rect 300,273 714.0625x21 fill #4cc9f014
+          text "6" @339.59375,288.36 #ece6d8 JetBrains Mono 13.5
+          text "    " @368,288.36 #ece6d8 JetBrains Mono 13.5
+          text "amt" @401.625,288.36 #d6dde6 JetBrains Mono 13.5
+          text "," @426.84375,288.36 #89ddff JetBrains Mono 13.5
+          text " " @435.25,288.36 #ece6d8 JetBrains Mono 13.5
+          text "err" @443.65625,288.36 #d6dde6 JetBrains Mono 13.5
+          text " " @468.875,288.36 #ece6d8 JetBrains Mono 13.5
+          text ":=" @477.28125,288.36 #89ddff JetBrains Mono 13.5
+          text " " @494.09375,288.36 #ece6d8 JetBrains Mono 13.5
+          text "pricing" @502.5,288.36 #d6dde6 JetBrains Mono 13.5
+          text "." @561.34375,288.36 #89ddff JetBrains Mono 13.5
+          text "RoundMinor" @569.75,288.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @653.8125,288.36 #89ddff JetBrains Mono 13.5
+          text "raw" @662.21875,288.36 #d6dde6 JetBrains Mono 13.5
+          text ")" @687.4375,288.36 #89ddff JetBrains Mono 13.5
+          rect 300,294 714.0625x21 fill #4cc9f014
+          text "7" @339.59375,309.36 #4cc9f0 JetBrains Mono 13.5
+          text "    " @368,309.36 #ece6d8 JetBrains Mono 13.5
+          text "if" @401.625,309.36 #c792ff JetBrains Mono 13.5
+          text " " @418.4375,309.36 #ece6d8 JetBrains Mono 13.5
+          text "err" @426.84375,309.36 #d6dde6 JetBrains Mono 13.5
+          text " " @452.0625,309.36 #ece6d8 JetBrains Mono 13.5
+          text "!=" @460.46875,309.36 #89ddff JetBrains Mono 13.5
+          text " " @477.28125,309.36 #ece6d8 JetBrains Mono 13.5
+          text "nil" @485.6875,309.36 #ece6d8 JetBrains Mono 13.5
+          text " " @510.90625,309.36 #ece6d8 JetBrains Mono 13.5
+          text "{" @519.3125,309.36 #89ddff JetBrains Mono 13.5
+          rect 300,315 714.0625x21 fill #4cc9f014
+          text "8" @339.59375,330.36 #4cc9f0 JetBrains Mono 13.5
+          text "        " @368,330.36 #ece6d8 JetBrains Mono 13.5
+          text "return" @435.25,330.36 #c792ff JetBrains Mono 13.5
+          text " " @485.6875,330.36 #ece6d8 JetBrains Mono 13.5
+          text "Line" @494.09375,330.36 #ffcf5c JetBrains Mono 13.5
+          text "{}" @527.71875,330.36 #89ddff JetBrains Mono 13.5
+          text "," @544.53125,330.36 #89ddff JetBrains Mono 13.5
+          text " " @552.9375,330.36 #ece6d8 JetBrains Mono 13.5
+          text "fmt" @561.34375,330.36 #d6dde6 JetBrains Mono 13.5
+          text "." @586.5625,330.36 #89ddff JetBrains Mono 13.5
+          text "Errorf" @594.96875,330.36 #5cd2ff JetBrains Mono 13.5
+          text "(" @645.40625,330.36 #89ddff JetBrains Mono 13.5
+          text "\"line %s: %w\"" @653.8125,330.36 #a5e075 JetBrains Mono 13.5
+          text "," @763.09375,330.36 #89ddff JetBrains Mono 13.5
+          text " " @771.5,330.36 #ece6d8 JetBrains Mono 13.5
+          text "m" @779.90625,330.36 #d6dde6 JetBrains Mono 13.5
+          text "." @788.3125,330.36 #89ddff JetBrains Mono 13.5
+          text "ID" @796.71875,330.36 #ece6d8 JetBrains Mono 13.5
+          text "," @813.53125,330.36 #89ddff JetBrains Mono 13.5
+          text " " @821.9375,330.36 #ece6d8 JetBrains Mono 13.5
+          text "err" @830.34375,330.36 #d6dde6 JetBrains Mono 13.5
+          text ")" @855.5625,330.36 #89ddff JetBrains Mono 13.5
+          rect 300,336 714.0625x21 fill #4cc9f014
+          text "9" @339.59375,351.36 #4cc9f0 JetBrains Mono 13.5
+          text "    " @368,351.36 #ece6d8 JetBrains Mono 13.5
+          text "}" @401.625,351.36 #89ddff JetBrains Mono 13.5
+          rect 300,357 714.0625x21 fill #ff7ad614
+          rect 721.0625,358 218.5625x19 fill #ff7ad633 radius 2
+          text "10" @331.1875,372.36 #ff7ad6 JetBrains Mono 13.5
+          text "    " @368,372.36 #ece6d8 JetBrains Mono 13.5
+          text "return" @401.625,372.36 #c792ff JetBrains Mono 13.5
+          text " " @452.0625,372.36 #ece6d8 JetBrains Mono 13.5
+          text "Line" @460.46875,372.36 #ffcf5c JetBrains Mono 13.5
+          text "{" @494.09375,372.36 #89ddff JetBrains Mono 13.5
+          text "Meter" @502.5,372.36 #d6dde6 JetBrains Mono 13.5
+          text ":" @544.53125,372.36 #89ddff JetBrains Mono 13.5
+          text " " @552.9375,372.36 #ece6d8 JetBrains Mono 13.5
+          text "m" @561.34375,372.36 #d6dde6 JetBrains Mono 13.5
+          text "." @569.75,372.36 #89ddff JetBrains Mono 13.5
+          text "ID" @578.15625,372.36 #ece6d8 JetBrains Mono 13.5
+          text "," @594.96875,372.36 #89ddff JetBrains Mono 13.5
+          text " " @603.375,372.36 #ece6d8 JetBrains Mono 13.5
+          text "Amount" @611.78125,372.36 #d6dde6 JetBrains Mono 13.5
+          text ":" @662.21875,372.36 #89ddff JetBrains Mono 13.5
+          text " " @670.625,372.36 #ece6d8 JetBrains Mono 13.5
+          text "amt" @679.03125,372.36 #d6dde6 JetBrains Mono 13.5
+          text "," @704.25,372.36 #89ddff JetBrains Mono 13.5
+          text " " @712.65625,372.36 #ece6d8 JetBrains Mono 13.5
+          text "Rounding" @721.0625,372.36 #d6dde6 JetBrains Mono 13.5
+          text ":" @788.3125,372.36 #89ddff JetBrains Mono 13.5
+          text " " @796.71875,372.36 #ece6d8 JetBrains Mono 13.5
+          text "pricing" @805.125,372.36 #d6dde6 JetBrains Mono 13.5
+          text "." @863.96875,372.36 #89ddff JetBrains Mono 13.5
+          text "HalfEven" @872.375,372.36 #ece6d8 JetBrains Mono 13.5
+          text "}" @939.625,372.36 #89ddff JetBrains Mono 13.5
+          text "," @948.03125,372.36 #89ddff JetBrains Mono 13.5
+          text " " @956.4375,372.36 #ece6d8 JetBrains Mono 13.5
+          text "nil" @964.84375,372.36 #ece6d8 JetBrains Mono 13.5
           opacity 0.35000002
-            text "11" @255.1875,346.36 #4f4a40 JetBrains Mono 13.5
-            text "}" @292,346.36 #89ddff JetBrains Mono 13.5
+            text "11" @331.1875,393.36 #4f4a40 JetBrains Mono 13.5
+            text "}" @368,393.36 #89ddff JetBrains Mono 13.5
           pop
         pop
       pop
-      rect 224,814.256 1376x159.74402 fill #14120d
-      rect 224,814.256 1376x1 fill #ffd23f59
-      rect 224,814.256 688x1 fill #ffd23f
-      clip 242,827.256 1211.9062x22 r 0
+      rect 300,786.256 1300x159.74402 fill #14120d
+      rect 300,786.256 1300x1 fill #ffd23f59
+      rect 300,786.256 650x1 fill #ffd23f
+      clip 318,799.256 1135.9062x22 r 0
         path 5 segments fill #ffd23f2e
-        text "1" @249.10156,842.61194 #ffd23f JetBrains Mono 12.1
-        rect 270,829.326 117.90625x17.859985 fill #0c0c0b radius 3 stroke 1 #332f27
-        text "pricing" @277,842.036 #b98aff JetBrains Mono 10.5
-        text "round.go" @328.15625,842.036 #7c7566 JetBrains Mono 10.5
-        rect 387.90625,837.756 26x1 fill #ffd23f80
+        text "1" @325.10156,814.61194 #ffd23f JetBrains Mono 12.1
+        rect 346,801.326 117.90625x17.859985 fill #0c0c0b radius 3 stroke 1 #332f27
+        text "pricing" @353,814.036 #b98aff JetBrains Mono 10.5
+        text "round.go" @404.15625,814.036 #7c7566 JetBrains Mono 10.5
+        rect 463.90625,809.756 26x1 fill #ffd23f80
         path 5 segments fill #ffd23f
-        text "2" @421.0078,842.61194 #060606 JetBrains Mono 12.1
-        rect 441.90625,829.326 243.1875x17.859985 fill #0c0c0b radius 3 stroke 1 #ffd23f73
-        text "pricing" @448.90625,842.036 #b98aff JetBrains Mono 10.5
-        text "internal/billing/invoice.go" @500.0625,842.036 #ece6d8 JetBrains Mono 10.5
-        rect 685.09375,837.756 26x1 fill #332f27
+        text "2" @497.0078,814.61194 #060606 JetBrains Mono 12.1
+        rect 517.90625,801.326 243.1875x17.859985 fill #0c0c0b radius 3 stroke 1 #ffd23f73
+        text "pricing" @524.90625,814.036 #b98aff JetBrains Mono 10.5
+        text "internal/billing/invoice.go" @576.0625,814.036 #ece6d8 JetBrains Mono 10.5
+        rect 761.09375,809.756 26x1 fill #332f27
         path 5 segments fill #332f27
-        text "3" @718.1953,842.61194 #7c7566 JetBrains Mono 12.1
-        rect 739.09375,829.326 144.28125x17.859985 fill #0c0c0b radius 3 stroke 1 #332f27
-        text "billing-ui" @746.09375,842.036 #b98aff JetBrains Mono 10.5
-        text "Total.tsx" @817.03125,842.036 #7c7566 JetBrains Mono 10.5
-        rect 883.375,837.756 26x1 fill #332f27
+        text "3" @794.1953,814.61194 #7c7566 JetBrains Mono 12.1
+        rect 815.09375,801.326 144.28125x17.859985 fill #0c0c0b radius 3 stroke 1 #332f27
+        text "billing-ui" @822.09375,814.036 #b98aff JetBrains Mono 10.5
+        text "Total.tsx" @893.03125,814.036 #7c7566 JetBrains Mono 10.5
+        rect 959.375,809.756 26x1 fill #332f27
         path 5 segments fill #332f27
-        text "4" @916.47656,842.61194 #7c7566 JetBrains Mono 12.1
-        rect 937.375,829.326 71.75x17.859985 fill #0c0c0b radius 3 stroke 1 #332f27
-        text "—" @944.375,842.036 #b98aff JetBrains Mono 10.5
-        text "summary" @955.96875,842.036 #7c7566 JetBrains Mono 10.5
+        text "4" @992.47656,814.61194 #7c7566 JetBrains Mono 12.1
+        rect 1013.375,801.326 71.75x17.859985 fill #0c0c0b radius 3 stroke 1 #332f27
+        text "—" @1020.375,814.036 #b98aff JetBrains Mono 10.5
+        text "summary" @1031.9688,814.036 #7c7566 JetBrains Mono 10.5
       pop
-      text "2 repos · 3 files" @1469.9062,842.036 #7c7566 JetBrains Mono 10.5
-      text "STEP" @242,882.946 #7c7566 JetBrains Mono 9.5
-      text "02" @242,931.15594 #ffd23f Space Grotesk 40
-      text "/04" @291.71875,938.164 #7c7566 Space Grotesk 16
-      text "Invoices round each line once" @378,891.95197 #ece6d8 Space Grotesk 19
-      text "Exactly one place:" @378,917.6609 #b3ab99 Inter 13.5
-      rect 502.40625,903.5 62.578125x18.5 fill #161615 radius 3
-      text "NewLine" @506.40625,917.25 #ece6d8 JetBrains Mono 12.5
-      text "." @564.9844,917.6609 #b3ab99 Inter 13.5
-      rect 378,934 129.84375x26 radius 6 stroke 1 #332f27
-      text "Ask about this step" @388,951.36523 #ece6d8 Inter 12
-      rect 515.84375,934 110.921875x26 radius 6 stroke 1 #332f27
-      text "Comment on L6" @525.84375,951.36523 #ece6d8 Inter 12
-      text "written by fake from the session's own context" @634.7656,951.00146 #7c7566 Inter 11
-      rect 1511.0938,873.256 31.453125x26 radius 6 stroke 1 #332f27
-      text "←" @1521.0938,890.6212 #ece6d8 Inter 12
-      rect 1550.5469,873.256 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
-      text "→" @1560.5469,890.6212 #ece6d8 Inter 12
+      text "2 repos · 3 files" @1469.9062,814.036 #7c7566 JetBrains Mono 10.5
+      text "STEP" @318,854.946 #7c7566 JetBrains Mono 9.5
+      text "02" @318,903.15594 #ffd23f Space Grotesk 40
+      text "/04" @367.71875,910.164 #7c7566 Space Grotesk 16
+      text "Invoices round each line once" @454,863.95197 #ece6d8 Space Grotesk 19
+      text "Exactly one place:" @454,889.6609 #b3ab99 Inter 13.5
+      rect 578.40625,875.5 62.578125x18.5 fill #161615 radius 3
+      text "NewLine" @582.40625,889.25 #ece6d8 JetBrains Mono 12.5
+      text "." @640.9844,889.6609 #b3ab99 Inter 13.5
+      rect 454,906 129.84375x26 radius 6 stroke 1 #332f27
+      text "Ask about this step" @464,923.36523 #ece6d8 Inter 12
+      rect 591.84375,906 110.921875x26 radius 6 stroke 1 #332f27
+      text "Comment on L6" @601.84375,923.36523 #ece6d8 Inter 12
+      text "written by fake from the session's own context" @710.7656,923.00146 #7c7566 Inter 11
+      rect 1511.0938,845.256 31.453125x26 radius 6 stroke 1 #332f27
+      text "←" @1521.0938,862.6212 #ece6d8 Inter 12
+      rect 1550.5469,845.256 31.453125x26 fill #191815 radius 6 stroke 1 #332f27
+      text "→" @1560.5469,862.6212 #ece6d8 Inter 12
     pop
   pop
 pop
+rect 300,946 1300x28 fill #0c0c0b
+rect 300,946 1300x28 fill #0c0c0b
+clip 300,946 1300x28 r 0
+  rect 312,956.5 7x7 fill #4fe0a0 radius 3.5
+  text "Claude" @327,964.36523 #ece6d8 Inter 12
+  rect 1476.8594,948.74 111.140625x22.52002 radius 5 stroke 1 #24221d
+  text "Activity" @1484.8594,964.18335 #b3ab99 Inter 11.5
+  rect 1534.2188,950.74 33.78125x18.52002 fill #121210 radius 4 stroke 1 #332f27
+  text "⇧⌘A" @1541.2188,963.95996 #b3ab99 JetBrains Mono 11
+  text "▴" @1574,963.6377 #7c7566 Inter 10
+pop
+rect 300,946 1300x28 stroke 1 #24221d
 rect 0,974 1600x26 fill #0c0c0b
 rect 0,980.07 78.97624x13.859985 fill #ff7ad6
 text "EXPLAIN" @12,990.78 #141006 JetBrains Mono 10.5
@@ -364,66 +427,66 @@ text "✕" @457.8825,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @469.47626,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @490.07,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @501.66376,990.95996 #b3ab99 JetBrains Mono 11
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
-        clip 224,111 714.0625x241 r 0
-          rect 286,226 2x21 fill #4cc9f0
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
+        clip 300,158 714.0625x241 r 0
+          rect 362,273 2x21 fill #4cc9f0
         pop
       pop
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
-        clip 224,111 714.0625x241 r 0
-          rect 286,247 2x21 fill #4cc9f0
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
+        clip 300,158 714.0625x241 r 0
+          rect 362,294 2x21 fill #4cc9f0
         pop
       pop
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
-        clip 224,111 714.0625x241 r 0
-          rect 286,268 2x21 fill #4cc9f0
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
+        clip 300,158 714.0625x241 r 0
+          rect 362,315 2x21 fill #4cc9f0
         pop
       pop
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
-        clip 224,111 714.0625x241 r 0
-          rect 286,289 2x21 fill #4cc9f0
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
+        clip 300,158 714.0625x241 r 0
+          rect 362,336 2x21 fill #4cc9f0
         pop
       pop
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
-        clip 224,111 714.0625x241 r 0
-          rect 286,310 2x21 fill #ff7ad6
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
+        clip 300,158 714.0625x241 r 0
+          rect 362,357 2x21 fill #ff7ad6
         pop
       pop
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
-        clip 224,111 1376x703.256 r 0
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
+        clip 300,158 1300x628.256 r 0
           path 4 segments stroke 1 #4cc9f0cc
           path 6 segments fill #4cc9f0
           path 4 segments stroke 1 #ff7ad6cc
@@ -433,68 +496,68 @@ clip 224,50 1376x924 r 0
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
-        rect 1008.0625,206.5 440x63.179993 fill #0c0c0b radius 2 stroke 1 #4cc9f073
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
+        rect 1084.0625,253.5 440x63.179993 fill #0c0c0b radius 2 stroke 1 #4cc9f073
         path 5 segments fill #4cc9f0
-        text "A" @1028.0625,230.06401 #060606 JetBrains Mono 9.900001
-        text "ROUNDED ONCE, AT CREATION" @1048.0625,230.09999 #4cc9f0 JetBrains Mono 10
-        rect 1022.0625,240.5 80.03125x17.179993 fill #161615 radius 3
-        text "RoundMinor" @1026.0625,253.23 #ece6d8 JetBrains Mono 11.5
-        text "can fail." @1105.75,253.63712 #b3ab99 Inter 12.5
+        text "A" @1104.0625,277.064 #060606 JetBrains Mono 9.900001
+        text "ROUNDED ONCE, AT CREATION" @1124.0625,277.1 #4cc9f0 JetBrains Mono 10
+        rect 1098.0625,287.5 80.03125x17.179993 fill #161615 radius 3
+        text "RoundMinor" @1102.0625,300.23 #ece6d8 JetBrains Mono 11.5
+        text "can fail." @1181.75,300.63712 #b3ab99 Inter 12.5
       pop
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
         path 4 segments fill #060606
         path 2 segments stroke 1 #4cc9f073
       pop
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
         path 4 segments fill #060606
         path 2 segments stroke 1 #4cc9f073
       pop
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
-        rect 1008.0625,290.5 440x61.12451 fill #0c0c0b radius 2 stroke 1 #ff7ad673
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
+        rect 1084.0625,337.5 440x61.12451 fill #0c0c0b radius 2 stroke 1 #ff7ad673
         path 5 segments fill #ff7ad6
-        text "B" @1028.0625,314.064 #060606 JetBrains Mono 9.900001
-        text "THE MODE IS STORED" @1048.0625,314.1 #ff7ad6 JetBrains Mono 10
-        text "Each line records how it was rounded." @1022.0625,336.60938 #b3ab99 Inter 12.5
+        text "B" @1104.0625,361.064 #060606 JetBrains Mono 9.900001
+        text "THE MODE IS STORED" @1124.0625,361.1 #ff7ad6 JetBrains Mono 10
+        text "Each line records how it was rounded." @1098.0625,383.60938 #b3ab99 Inter 12.5
       pop
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
         path 4 segments fill #060606
         path 2 segments stroke 1 #ff7ad673
       pop
     pop
   pop
 pop
-clip 224,50 1376x924 r 0
-  clip 224,81 1376x893 r 0
-    clip 224,81 1376x893 r 0
-      clip 224,111 1376x703.256 r 0
+clip 300,97 1300x849 r 0
+  clip 300,128 1300x818 r 0
+    clip 300,128 1300x818 r 0
+      clip 300,158 1300x628.256 r 0
         path 4 segments fill #060606
         path 2 segments stroke 1 #ff7ad673
       pop

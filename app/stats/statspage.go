@@ -23,8 +23,9 @@ import (
 // statsTop is how many groups the chart draws apart; the rest are one "other" series.
 const statsTop = 6
 
+// page is the Stats section of Home.
 func (x *Stats) page(c *ui.Ctx) {
-	if !x.open || c.Theme().IsProbe() {
+	if c.Theme().IsProbe() {
 		return
 	}
 	q := x.query()
@@ -39,7 +40,7 @@ func (x *Stats) page(c *ui.Ctx) {
 	}
 	x.hovering = -1
 	defer func() { x.hover = x.hovering }()
-	widget.Page(c, "stats", &x.open, widget.PageOpts{KeyMode: StatsKeyMode, Label: "Stats", Help: "agent/stats#page"},
+	c.Column("stats", ui.Style{W: ui.Flex(1), H: ui.Flex(1)},
 		func(c *ui.Ctx) {
 			th := c.Theme()
 			x.header(c, q, r, meta)
@@ -129,9 +130,6 @@ func (x *Stats) header(c *ui.Ctx, q stats.Query, r stats.Report, meta reportMeta
 		}
 		if widget.Button(c, "csv", "Copy as CSV", widget.ButtonOpts{Help: "agent/stats#table"}) {
 			x.run("stats.copy", nil)
-		}
-		if widget.Button(c, "close", "Close", widget.ButtonOpts{Key: "esc", Help: "agent/stats#page"}) {
-			x.open = false
 		}
 	})
 	widget.Rule(c, "rule")

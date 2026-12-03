@@ -458,7 +458,7 @@ func (x *Repos) submitDialog() {
 			if x.dialog == f {
 				x.dialog = nil
 			}
-			if f.then == nil && x.open {
+			if f.then == nil && x.pageOpen() {
 				x.sel = r.ID
 			}
 			if err := x.then(context.Background(), f.then, r.ID); err != nil {

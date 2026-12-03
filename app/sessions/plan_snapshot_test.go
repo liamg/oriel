@@ -128,9 +128,9 @@ func TestPlanSnapshot(t *testing.T) {
 	s.Lint("the plan view")
 	s.Golden("plan")
 	text := s.Text()
-	for _, want := range []string{"PLAN DOCS", "3 files", "PLAN.md", "api.md", "ui.md", "SOURCE", "ENG-2231", "PROJECTS", "pricing", "billing-ui",
-		"rethink/rounding", "READINESS", "3 open", "Start work unlocks when every thread",
-		"PLAN", "Round invoice lines half-to-even", "claude opus · drafting rev 4", "agent editing PLAN.md", "Preview diff", "Start work",
+	for _, want := range []string{"DOCS", "PLAN.md", "api.md", "ui.md", "SOURCE", "ENG-2231", "REPOS", "pricing", "billing-ui",
+		"rethink/rounding", "3 open",
+		"PLAN", "pricing-rounding", "1 of 4 threads settled", "editing PLAN.md", "Start work", "Round invoice lines half-to-even",
 		"PLAN.MD · REV 4", "Goal · Approach · Pieces · Risks", "Round each line in minor units, ties to even.", "AGENT EDITED 4S AGO",
 		"a hard-coded table in", "MERMAID · FLOWCHART", "usage.Meter", "pricing.Round", "billing.Invoice", "14", "31", "· L14 ·", "NEEDS YOU", "Is half-even what finance",
 		"L22", "RESOLVED", "CLAUDE · WORKING", "How do we guarantee this?"} {
@@ -138,8 +138,18 @@ func TestPlanSnapshot(t *testing.T) {
 			t.Errorf("the frame lacks %q", want)
 		}
 	}
-	if strings.Contains(text, "Should mode be optional?") {
+	if strings.Contains(text, "Preview diff") {
+		t.Error("the strip offers Preview diff: a plan has no change to diff")
+	}
+	if strings.Contains(s.Text(), "Should mode be optional?") {
 		t.Error("api.md's thread shows in PLAN.md's margin")
+	}
+	// The plan's docs lead its navigator, above the repos; Start work is in its strip, off while threads are open.
+	if docs, project := s.Node("Plan docs").Bounds, s.Node("pricing").Bounds; docs.Min.Y >= project.Min.Y {
+		t.Errorf("Plan docs (y %v) isn't above the repos (y %v) in the navigator", docs.Min.Y, project.Min.Y)
+	}
+	if start := s.Node("Start work ⌘↵"); !start.Disabled || start.Bounds.Min.Y > 100 {
+		t.Errorf("Start work isn't in the strip, dimmed while 3 threads are open: %+v", start)
 	}
 }
 
@@ -159,6 +169,43 @@ func TestPlanThreadsSitBesideTheirLines(t *testing.T) {
 		if d := card.Y - line.Y; d < 0 || d > 120 {
 			t.Errorf("%q is %vpx from its line", pair[1], d)
 		}
+	}
+}
+
+// While planning there's one place for a doc's threads, its margin: the navigator has no Requests list, and its Docs
+// has the requests that aren't in a margin instead: those on the whole plan, the plan's own first, then those on lines
+// of code, with New request. Once work has started, Requests is back, with every thread.
+func TestPlanDocThreadsAreInTheirMarginOnly(t *testing.T) {
+	s := planScene(t)
+	se, _ := s.Store().State().Session("pricing-rounding")
+	snap := se.Snapshot()
+	snap.Threads = append(snap.Threads, core.Thread{ID: "t-code", Anchor: &core.Anchor{Project: snap.Projects[0].Name, File: "internal/pricing/round.go", Line: 40},
+		Comments: []core.Comment{{ID: "c-code", Author: core.AuthorAgent, Body: "Floor here drops the half-cent before it can round."}}})
+	s.Apply(core.SessionSynced{Session: snap})
+	s.Run("plan.open", nil)
+	s.SettleReads()
+	s.Frames(2)
+	if !s.Has("Is half-even what finance") {
+		t.Fatal("PLAN.md's thread isn't in its margin")
+	}
+	if s.FindRole(render.RoleList, "Requests") != nil {
+		t.Error("planning, the navigator has a Requests list beside the doc's margin")
+	}
+	whole := s.TextOf(s.Find("On the whole plan"))
+	if !apptest.HasAll(whole, "Rounding on invoices drifts", "ON THE CODE", "Floor here", "round.go:40", "New request") ||
+		strings.Contains(whole, "Is half-even") {
+		t.Errorf("Docs' requests on the whole plan and the code:\n%s", whole)
+	}
+	s.ClickNode("New request")
+	s.Until("a new request's composer", func() bool { return s.Has("Write a request") })
+
+	se, _ = s.Store().State().Session("pricing-rounding")
+	snap = se.Snapshot()
+	snap.Started = true
+	s.Apply(core.SessionSynced{Session: snap})
+	s.Frames(2)
+	if l := s.TextOf(s.FindRole(render.RoleList, "Requests")); !apptest.HasAll(l, "Is half-even", "How do we guarantee", "Floor here") {
+		t.Errorf("work started, the Requests list lacks the plan docs' threads:\n%s", l)
 	}
 }
 
@@ -200,8 +247,8 @@ func TestPlanClosedThreadUnfoldsWithoutReopening(t *testing.T) {
 	s.Run("plan.open", nil)
 	s.Until("the plan", func() bool { return s.Has("PLAN.MD · REV 4") })
 	s.Frames(3)
-	if s.Has("Where does precision come from?") {
-		t.Fatal("the resolved thread's comment shows before it's unfolded")
+	if s.Find("Collapse the thread") != nil { // folded, its line quotes the comment, as far as it fits
+		t.Fatal("the resolved thread shows its card before it's unfolded")
 	}
 	replies := s.Count("Reply to the thread")
 	s.ClickNode("Show the thread")
@@ -218,7 +265,7 @@ func TestPlanClosedThreadUnfoldsWithoutReopening(t *testing.T) {
 		t.Errorf("unfolding made the thread %s", th.Status)
 	}
 	s.ClickNode("Collapse the thread")
-	if s.Has("Where does precision come from?") {
+	if s.Find("Collapse the thread") != nil || s.Find("Show the thread") == nil {
 		t.Error("the thread didn't fold back")
 	}
 }

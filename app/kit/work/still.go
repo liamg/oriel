@@ -23,9 +23,11 @@ type stillAt struct {
 	version uint64
 	at      time.Time
 	waking  bool
+	waited  bool // the wake's timer ran out at version
 }
 
-// Ready says k has been at version for Wait; if not, Wake is called once it has, unless it changes first.
+// Ready says k has been at version for Wait; if not, Wake is called once it has, unless it changes first. The wake's
+// timer running out is enough, so a clock whose time stands still while its timers run gets there too.
 func (s *Still[K]) Ready(k K, version uint64) bool {
 	if s.Wait <= 0 {
 		return true
@@ -41,7 +43,7 @@ func (s *Still[K]) Ready(k K, version uint64) bool {
 		at = stillAt{version: version, at: c.Now()}
 	}
 	wait := s.Wait - c.Now().Sub(at.at)
-	if wait <= 0 {
+	if at.waited || wait <= 0 {
 		s.seen[k] = at
 		return true
 	}
@@ -50,7 +52,7 @@ func (s *Still[K]) Ready(k K, version uint64) bool {
 		c.AfterFunc(wait, func() {
 			s.mu.Lock()
 			if cur, ok := s.seen[k]; ok && cur.version == version {
-				cur.waking = false
+				cur.waking, cur.waited = false, true
 				s.seen[k] = cur
 			}
 			s.mu.Unlock()

@@ -33,7 +33,6 @@ type Repos struct {
 	kit.Disposer
 	h plugin.Host
 
-	open    bool
 	sel     core.RepoID
 	filter  string
 	confirm string // what's asked "Sure?" about: "remove", "clean"
@@ -91,12 +90,8 @@ func (x *Repos) Activate(_ context.Context, h plugin.Host) error {
 		k.Mode = ReposKeyMode
 		x.Add(h.Keymap(k))
 	}
-	x.Add(h.Contribute(kit.PagePlace("repos", "Repos", "repos.open", &x.open)))
-	x.Add(h.Contribute(uireg.RailEntry{Name: "repos", Icon: "repos", Title: "Repos", Command: "repos.open", Scope: uireg.ScopeGlobalEntry, Order: 5,
-		Active: func(string) bool { return x.open }}))
-	x.Add(h.Contribute(uireg.StartEntry{Name: "repos", Icon: "repos", Title: "Repos", Desc: "Your checkouts: add, clean up, tag", Command: "repos.open",
-		Order: 75, Link: true, Note: x.count}))
-	x.Add(h.View(kit.OverlayPrefix+"repos", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "repos", Fn: x.page} })))
+	x.Add(h.Contribute(uireg.HomeSection{Name: reposSection, Title: "Repos", Icon: "repos", Order: 50, KeyMode: ReposKeyMode, Command: "repos.open",
+		Note: x.count, Build: func(c *ui.Ctx, _ uireg.ViewCtx) { x.page(c) }}))
 	x.Add(h.View(kit.OverlayPrefix+"new-repo", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "reposnew", Fn: x.dialogView} })))
 	return nil
 }
@@ -264,8 +259,15 @@ func (x *Repos) then(ctx context.Context, then []kit.Call, id core.RepoID) error
 	return nil
 }
 
+// reposSection is the Repos section's name in Home.
+const reposSection = "repos"
+
+// pageOpen says Home shows the Repos section.
+func (x *Repos) pageOpen() bool { return kit.HomeShows(x.h, reposSection) }
+
 func (x *Repos) openPage(ref core.RepoID) error {
-	x.open, x.err, x.confirm = true, "", ""
+	x.err, x.confirm = "", ""
+	defer func() { _ = kit.OpenHome(x.h, reposSection) }()
 	if ref == "" {
 		return nil
 	}

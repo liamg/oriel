@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/liamg/oriel/app/apptest"
-	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/core"
 	gh "github.com/liamg/oriel/integ/github"
 	"github.com/liamg/oriel/registry"
@@ -18,12 +18,10 @@ func TestClosingAnApprovedReviewDeletesIt(t *testing.T) {
 	for a.Spec.Pack.Name != "review" {
 		a = lw.Fake.WaitStarted(t)
 	}
-	s.Until("the PR's diff", func() bool { return s.Showing(kit.DiffView) })
-	s.Run("ship.pr.open", nil)
-	s.Until("the review tab", func() bool { return s.Has("YOUR REVIEW") })
+	s.Until("the Brief", func() bool { return s.Showing(prui.PRView) && s.Has("Start reading") })
 	s.Run("review.pr.preview", registry.Args{"id": string(id), "verdict": "approve"})
-	s.Until("the approval's preview", func() bool { return s.Has("Post: Approved") })
-	s.ClickText("Post: Approved")
+	s.Until("Send, on an approval", func() bool { return s.Has("Post: Approve") })
+	s.ClickText("Post: Approve")
 	s.Until("the approval on GitHub", func() bool {
 		rs := hub.Reviews("acme/api", pr.Number)
 		return len(rs) == 1 && rs[0].State == gh.ReviewApproved
@@ -99,10 +97,10 @@ func TestApprovedReviewIsQuiet(t *testing.T) {
 	sess, _ := s.Store().State().Session(id)
 	a.Call(t, "reply", map[string]any{"thread": string(sess.Snapshot().Threads[0].ID), "body": "Looks fine bar the cost."})
 	s.Run("ship.pr.open", nil)
-	s.Until("the review tab", func() bool { return s.Has("YOUR REVIEW") })
+	s.Until("the Brief", func() bool { return s.Has("Start reading") })
 	s.Run("review.pr.preview", registry.Args{"id": string(id), "verdict": "approve"})
-	s.Until("the approval's preview", func() bool { return s.Has("Post: Approved") })
-	s.ClickText("Post: Approved")
+	s.Until("Send, on an approval", func() bool { return s.Has("Post: Approve") })
+	s.ClickText("Post: Approve")
 	s.Until("the approval on GitHub", func() bool {
 		rs := hub.Reviews("acme/api", pr.Number)
 		return len(rs) == 1 && rs[0].State == gh.ReviewApproved
@@ -119,19 +117,29 @@ func TestApprovedReviewIsQuiet(t *testing.T) {
 }
 
 // The agent's verdict on its request (review.md: "a first line **Approve**, **Request changes** or **Comment**, then a
-// short paragraph") shows at the top of the review tab, and Reply… opens the request's thread to answer it.
-func TestTheAgentsVerdictShowsOnTheReviewTab(t *testing.T) {
+// short paragraph") has its own line in the navigator, spinning while the agent reviews and then marked with the
+// verdict and its gist, and its own page on the review tab, apart from the Brief; Reply… opens the request's thread.
+func TestTheAgentsVerdictHasItsOwnPage(t *testing.T) {
 	s, lw, _, _, id, _ := prReviewScene(t, false)
 	a := lw.Fake.WaitStarted(t)
 	for a.Spec.Pack.Name != "review" {
 		a = lw.Fake.WaitStarted(t)
 	}
+	s.Until("the navigator's verdict spinning", func() bool { return s.Has("VERDICT", "The agent is reviewing") })
 	sess, _ := s.Store().State().Session(id)
 	req := sess.Snapshot().Threads[0].ID
 	a.Call(t, "reply", map[string]any{"thread": string(req), "body": "**Request changes**\n\nThe bucket takes a token whatever the cost."})
-	s.Run("ship.pr.open", nil)
-	s.Until("the verdict on the review tab", func() bool {
-		return s.Has("THE AGENT'S VERDICT") && s.Has("Request changes") && s.Has("The bucket takes a token whatever the cost.")
+	s.Until("its line marked, with its gist", func() bool {
+		return !s.Has("The agent is reviewing") && s.Has("Request changes", "The bucket takes a token")
+	})
+	s.Run("review.brief.open", nil)
+	s.Until("the Brief", func() bool { return s.Showing(prui.PRView) && s.Has("Adds a token bucket") })
+	if s.Has("THE AGENT'S VERDICT") {
+		t.Error("the verdict is still on the Brief")
+	}
+	s.Click(apptest.Centre(s.Node("Open the agent's verdict").Bounds), 0)
+	s.Until("its page on the review tab", func() bool {
+		return s.Has("THE AGENT'S VERDICT", "Verdict · ") && !s.Has("Adds a token bucket")
 	})
 	s.ClickText("Reply…")
 	s.Until("the request's thread", func() bool {

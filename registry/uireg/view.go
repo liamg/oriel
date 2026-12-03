@@ -23,6 +23,35 @@ type ViewCtx struct {
 	Instance      string
 	Focused       bool
 	Project       string // the project the instance was opened for (view.open's project); "" for a session's view
+	// Bare is a view drawn in a host that heads it, as a navigator's section: the host shows its title and, if it's
+	// Headed, its controls.
+	Bare bool
+}
+
+// Wide is a page that takes the main area's whole width, as a work session's Ship does: while it's in front of the main
+// view's group, the view's companion folds behind it.
+type Wide interface {
+	Wide()
+}
+
+// Shrunk is a docked view's form while its dock is shrunk to a strip along its edge: its icon and count, or along the
+// bottom a line of its own, which answers a click (the agent console's ticker).
+type Shrunk struct {
+	Icon  string
+	Count int
+	Tone  string // the count's colour, a theme token
+	Line  func(c *ui.Ctx) bool
+}
+
+// Shrinkable is a view that says how it looks shrunk; any other shows its title.
+type Shrinkable interface {
+	Shrunk(instance string) Shrunk
+}
+
+// Headed is a view that, drawn Bare, puts its controls on its host's heading: the Explorer's scope switch on the
+// navigator's Repos.
+type Headed interface {
+	Heading(c *ui.Ctx, vc ViewCtx)
 }
 
 // EdgeToEdge is a view drawn right to its pane's edges, with no padding around it: an editor, a terminal.

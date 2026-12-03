@@ -34,6 +34,8 @@ type Server struct {
 	lag           bool                    // PRs made while it's set are left out of listings, as GitHub's search lags
 	hold          chan struct{}           // while set, creating a PR waits for it to close
 	holdReactions chan struct{}           // while set, adding or taking back a reaction waits for it to close
+	holdReviews   chan struct{}           // while set, submitting a review waits for it to close
+	holdPRReads   chan struct{}           // while set, reading a pull request waits for it to close
 	holdList      *heldList               // while set, the next listing of PRs answers as of when it was asked, once released
 	heldReads     chan chan struct{}      // while set, a read of reactions, once answered, is handed here and waits
 	allowance     map[string]gh.Allowance // what each rate limit's headers say is left, by resource
@@ -175,6 +177,15 @@ func (s *Server) AddPR(repo string, p gh.PR) gh.PR {
 	return p
 }
 
+// EditPR changes a pull request as its author would on GitHub: its title, description or branches.
+func (s *Server) EditPR(repo string, number int, edit func(p *gh.PR)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, p := s.findNum(repo, number); p != nil {
+		edit(p)
+	}
+}
+
 // Merge merges a pull request, as someone on GitHub would.
 func (s *Server) Merge(repo string, number int) {
 	s.mu.Lock()
@@ -262,11 +273,7 @@ func (s *Server) restPR(repo string, p *gh.PR) map[string]any {
 	if p.Merged {
 		merged = p.Created
 	}
-	var user any
-	if p.Author != "" {
-		user = map[string]string{"login": p.Author}
-	}
-	return map[string]any{"number": p.Number, "node_id": p.NodeID, "title": p.Title, "user": user, "body": p.Body, "html_url": p.URL, "state": p.State,
+	return map[string]any{"number": p.Number, "node_id": p.NodeID, "title": p.Title, "user": user(cmp.Or(p.Author, s.login)), "body": p.Body, "html_url": p.URL, "state": p.State,
 		"draft": p.Draft, "merged_at": merged, "created_at": p.Created, "head": map[string]any{"ref": p.Head, "sha": s.sha(repo, p),
 			"repo": map[string]any{"owner": map[string]string{"login": cmp.Or(p.HeadOwner, owner)}}}, "base": map[string]string{"ref": p.Base},
 		"requested_reviewers": users, "requested_teams": teams}
@@ -291,6 +298,28 @@ func (s *Server) HoldCreates(t interface{ Cleanup(func()) }) (release func()) {
 	defer s.mu.Unlock()
 	hold := make(chan struct{})
 	s.hold = hold
+	release = sync.OnceFunc(func() { close(hold) })
+	t.Cleanup(release)
+	return release
+}
+
+// HoldReviews makes submitting a review wait until release is called, which a test's cleanup calls too.
+func (s *Server) HoldReviews(t interface{ Cleanup(func()) }) (release func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	hold := make(chan struct{})
+	s.holdReviews = hold
+	release = sync.OnceFunc(func() { close(hold) })
+	t.Cleanup(release)
+	return release
+}
+
+// HoldPRReads makes reading a pull request wait until release is called, which a test's cleanup calls too.
+func (s *Server) HoldPRReads(t interface{ Cleanup(func()) }) (release func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	hold := make(chan struct{})
+	s.holdPRReads = hold
 	release = sync.OnceFunc(func() { close(hold) })
 	t.Cleanup(release)
 	return release

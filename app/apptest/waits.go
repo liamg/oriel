@@ -2,6 +2,7 @@ package apptest
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/app/editor"
+	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/watch"
@@ -35,9 +37,10 @@ func (w *Window) WaitProject(dir string) {
 	w.WaitFor("the window on "+dir, func() bool { return filepath.Clean(w.Host.Here().Project) == filepath.Clean(dir) })
 }
 
-// WaitSessionOpen waits for the session named name to be in front with the window moved onto its project, and
-// answers it. The move lands after the session comes to the front and closes any page open over the old directory,
-// so a test clicks nothing before it.
+// WaitSessionOpen waits for the session named name to be in front with the window moved onto its project and laid
+// out there (Window.Arrived: its kind's layout landed, and drawn), and answers it. The move lands after the session
+// comes to the front, and the layout after the move, so a test does nothing before them that they'd undo: where
+// focus is, or what's where.
 func (w *Window) WaitSessionOpen(name string) core.SessionState {
 	w.T.Helper()
 	st := w.UntilState(name+" in front", func(st core.State) bool { return FocusedOn(st, name) })
@@ -45,6 +48,11 @@ func (w *Window) WaitSessionOpen(name string) core.SessionState {
 	snap := se.Snapshot()
 	if p, ok := snap.Primary(); ok {
 		w.WaitProject(p.Dir)
+		w.WaitFor("the window laid out on "+p.Dir, func() bool {
+			win, ok := kit.WindowOf(w.Host)
+			return !ok || win.Arrived()
+		})
+		w.Taken()
 	}
 	return snap
 }
@@ -57,18 +65,22 @@ func (w *Window) Drain() {
 	w.Idle()
 }
 
-// Taken waits for the events sent to the window to be taken and handled: none left to read, then two frames built,
-// as a key read while a frame is owed goes in once it's drawn. It's for a click or a key or two; a key typed behind
-// several kept ones can wait longer, so a test of what keys did waits for that. It doesn't wait for work they started.
+// Taken waits for the events sent to the window to be taken and handled: none left to read, none kept for a frame
+// (the loop's "input" busy), then a frame built after them. It doesn't wait for work they started.
 func (w *Window) Taken() {
 	w.T.Helper()
 	Poll(w.T, "the window to take what was sent", func() bool { return w.Win.Pending() == 0 })
-	for range 2 {
-		_, built := w.look()
-		Recv(w.T, "a frame after what was sent", built)
-	}
-	if err := w.Do(func() error { return nil }); err != nil {
-		w.T.Fatal(err)
+	deadline := time.After(Timeout)
+	for {
+		busy, built := w.look()
+		select {
+		case <-built:
+		case <-deadline:
+			w.T.Fatal("the window never handled what was sent")
+		}
+		if !slices.Contains(busy, "input") {
+			return
+		}
 	}
 }
 

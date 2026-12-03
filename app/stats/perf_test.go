@@ -33,7 +33,8 @@ func TestTheHUDOpensThePerformancePage(t *testing.T) {
 	s.Run("hud.toggle", nil)
 	s.Frame()
 	s.ClickText("Performance ↗")
-	if s.Find("Performance") == nil {
+	s.Frame()
+	if !s.Shown("perf") || s.Find("Performance section") == nil {
 		t.Fatalf("no Performance page:\n%s", s.Text())
 	}
 	s.Until("two samples of the processes", func() bool {
@@ -49,7 +50,7 @@ func TestTheHUDOpensThePerformancePage(t *testing.T) {
 	}
 	s.Press("<Esc>")
 	s.Frame()
-	if s.Find("Performance") != nil {
-		t.Error("Escape left the Performance page up")
+	if s.Shown("perf") || s.Find("Performance section") != nil {
+		t.Error("Escape didn't go back to the session")
 	}
 }

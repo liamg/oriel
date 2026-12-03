@@ -53,9 +53,7 @@ func RequestsSession(now time.Time, dir string) core.SessionState {
 			{ID: "c2", Author: core.AuthorAgent, Name: "claude", Model: "opus · high", Time: ago(2),
 				Body:     "Right — `Floor` rounds toward -∞, so `-2.5` floors to `-3` and the tie check then picks the odd neighbour. Switching to `Truncate` with sign handling, and the negative cases are in the table now.",
 				Evidence: []core.Evidence{{Kind: "test-run", Ref: "40ab", Label: "14 passed", OK: true}}},
-		},
-		Touched: []core.Touched{{Project: "pricing", Path: "internal/pricing/round.go", Added: 7, Removed: 1},
-			{Project: "pricing", Path: "internal/pricing/round_test.go", Added: 18}}}
+		}}
 	threads := []core.Thread{t1,
 		{ID: "2b81c3d4", Status: core.ThreadOpen, Created: ago(9), Updated: ago(4), Anchor: &core.Anchor{File: "PLAN.md", Line: 22},
 			Comments: []core.Comment{

@@ -209,7 +209,7 @@ func TestAssistantWhatNeedsMe(t *testing.T) {
 	s.Type("Esc")
 	s.Frame()
 
-	// Minimised to Ori on the rail, what it says next is counted there until the window shows it.
+	// Minimised to Ori in the title bar, what it says next is counted there until the window shows it.
 	s.ClickNode("Minimise")
 	if assistantOf(s).Open() {
 		t.Fatal("– didn't minimise the window")
@@ -331,7 +331,7 @@ func TestPluginToolsReachTheAssistant(t *testing.T) {
 	s.Until("the call", func() bool { return s.Has("✓ MY_TICKETS") })
 	s.WantFrame("builds", "linear", "request review", "asks first")
 
-	// With the drawer away, its card stacks over the window with the inbox's, and is answered there.
+	// With the drawer away, its card comes up in the middle of the window as a prompt, and is answered there.
 	s.Run("assistant.close", nil)
 	done := asstCall(ua, "request_review", map[string]any{"pr": "acme/api#4421", "who": "maria"})
 	s.Until("its card", func() bool { return strings.Contains(s.Text(), "Ask for a review") })

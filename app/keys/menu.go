@@ -146,12 +146,12 @@ func (m *Menus) closeTabs(name, label string, order int, close func(i, at int) b
 }
 
 // where is what node t at p is in: the view whose tab it is, or else the pane's view (the smallest pane holding
-// p), and what that view says is there. A page or dialog over the panes is in none of them.
+// p), and what that view says is there. A popup or dialog over the panes is in none of them.
 func (m *Menus) where(t ui.ID, p render.Point, help, subject string) registry.MenuCtx {
 	at := registry.MenuCtx{Help: help, Subject: subject}
 	if v, ok := m.h.PaneTab(t); ok {
 		at.View, at.Instance, at.Project = v.ID, v.Instance, v.Project
-	} else if m.h.UI().LayerOf(t) < ui.LayerPage {
+	} else if m.h.UI().LayerOf(t) < ui.LayerPopup {
 		best := float32(-1)
 		for _, v := range m.h.Layout().Visible() {
 			r, ok := m.h.PaneRect(v)
@@ -161,6 +161,9 @@ func (m *Menus) where(t ui.ID, p render.Point, help, subject string) registry.Me
 			if area := r.Dx() * r.Dy(); best < 0 || area < best {
 				best, at.View, at.Instance, at.Project = area, v.ID, v.Instance, v.Project
 			}
+		}
+		if at.View == "" {
+			at.View, at.Instance, at.Project, _ = uireg.EdgeViewAt(m.h, p.X, p.Y) // the navigator's
 		}
 	}
 	if view, ok := m.h.ViewByID(at.View); ok {

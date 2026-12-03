@@ -118,6 +118,7 @@ func WalkSceneAt(t *testing.T, size render.Point) (s *Scene, f *FakeExplainer, p
 		Agent: core.AgentState{Provider: "claude"}}
 	s.Apply(core.SessionSynced{Session: se}, core.SessionFocused{ID: se.ID})
 	s.WaitGit()
+	s.Quiet() // laid out as a work session is, before anything opens the walkthrough
 	f = &FakeExplainer{answer: rig.WalkAnswer}
 	s.Registry().Contribute(registry.Explainer{Name: "fake", Explain: f.Explain, Label: func() string { return "fork of fake · knows this session" },
 		Byline: func() string { return "written by fake from the session's own context" }})

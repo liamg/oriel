@@ -56,7 +56,9 @@ func (x *Host) threads(ctx context.Context, r registry.CodeRepo, pr registry.PR)
 	if err != nil {
 		reacted = nil // unknown: the comments show none
 	}
-	states := gh.ReviewStatesAt(reviews, pr.Head, pr.Reviewers)
+	// GitHub keeps the author's replies in review threads as reviews, but nobody reviews their own PR.
+	others := slices.DeleteFunc(slices.Clone(reviews), func(rv gh.Review) bool { return strings.EqualFold(rv.User, pr.Author) })
+	states, behind := gh.ReviewStatesAt(others, pr.Head, pr.Reviewers), gh.ReviewedBehind(others, pr.Head)
 	state := func(user string) registry.ReviewState {
 		if s := states[user]; s != "" {
 			return reviewWord(s)
@@ -115,7 +117,7 @@ func (x *Host) threads(ctx context.Context, r registry.CodeRepo, pr registry.PR)
 		convo.State = state(convo.Reviewer)
 	}
 	for _, user := range slices.Sorted(maps.Keys(states)) {
-		convo.Reviewers = append(convo.Reviewers, registry.PRReviewer{Login: user, State: reviewWord(states[user])})
+		convo.Reviewers = append(convo.Reviewers, registry.PRReviewer{Login: user, State: reviewWord(states[user]), Behind: behind[user]})
 	}
 	return append(out, convo), nil
 }

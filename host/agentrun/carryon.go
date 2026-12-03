@@ -13,6 +13,10 @@ const carryOnMax = 3
 // resumedLead opens the carry-on notice of an agent started again after Oriel was.
 const resumedLead = "Oriel restarted and started you again in this conversation; a turn that was running was cut off. "
 
+// restartedLead opens the carry-on notice of an agent Oriel restarted, with why.
+const restartedLead = "Oriel started you again in this conversation (%s). Anything you had running stopped with you, " +
+	"subagents too: start again what you still need. "
+
 // busy says something of the agent's is still running to wake it, or it waits on the user's answer.
 func busy(se core.SessionState) bool {
 	if len(se.Agent.Background) > 0 || len(se.Agent.Queue) > 0 || len(se.Asks) > 0 {

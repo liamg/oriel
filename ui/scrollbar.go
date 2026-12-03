@@ -96,12 +96,20 @@ func grow(r render.Rect, by float32) render.Rect {
 	return render.Rect{Min: render.Point{X: r.Min.X - by, Y: r.Min.Y - by}, Max: render.Point{X: r.Max.X + by, Y: r.Max.Y + by}}
 }
 
-// barAt is the scrollbar of the topmost scrolling box under p whose bar is shown there, if any.
+// barAt is the scrollbar of the topmost scrolling box under p whose bar is shown there, if any, short of a float over
+// it that takes presses there (a window's grip, a popup).
 func (u *UI) barAt(p render.Point) (ID, int, bar, bool) {
+	top := 0
 	for _, id := range u.Hit(p) {
 		f := u.flags[id]
+		if f.interactive {
+			top = max(top, u.LayerOf(id))
+		}
 		if !f.scrollX && !f.scrollY {
 			continue
+		}
+		if u.LayerOf(id) < top {
+			break
 		}
 		bs, ok := u.bars(id)
 		for axis := range 2 {

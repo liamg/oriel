@@ -1,19 +1,24 @@
 ---
 id: agent/tickets
-covers: [Tickets, tickets.open, tickets.refresh, tickets.plan.start, tickets.work.start, tickets.browse, tickets.filter, app.overlay.tickets]
+covers: [Tickets, tickets.open, tickets.refresh, tickets.plan.start, tickets.work.start, tickets.browse, tickets.filter]
 related: [agent/launcher, plugins/secrets]
 ---
 
 # Tickets
 
 The tickets assigned to you in your ticket trackers (Linear, or any tracker a plugin adds), and where you start
-work on one. `:Tickets` lists every tracker's; `:Tickets linear`, or a tracker's own sidebar or start view entry,
-lists one tracker's.
+work on one. Tickets is a section of [Home](shell/home): `:Tickets` or Home's **Tickets** lists every tracker's;
+`:Tickets linear` lists one tracker's.
 
-## The page {#page}
+## On Home › Now {#home}
+
+Now lists your tickets, each with **Plan** to start on it, or **Continue** into the session it already has; a click on
+one opens it here.
+
+## The section {#page}
 
 The header counts the tickets and says when they were last asked for. A tracker's list is kept for ten minutes;
-**Refresh** (`r`) asks again now. `esc` or `✕` closes the page.
+**Refresh** (`r`) asks again now. `esc` goes back to the session behind Home.
 
 ## The list {#list}
 
@@ -40,7 +45,7 @@ docs open its ticket this way.
 
 A session started from a ticket moves it into progress, then into review once its PR is raised, and links the PR
 back. Once the session's PRs are all merged, with nothing left uncommitted in its projects, Oriel asks whether to mark
-the ticket done (an Inbox card): a ticket may need more PRs, or something done by hand, so it's never marked done
+the ticket done (a question in [the queue](shell/needs#notices)): a ticket may need more PRs, or something done by hand, so it's never marked done
 without a yes. Uncommitted changes are more for the ticket, so with any left it doesn't ask; it asks when their PR
 merges. **Not yet** leaves it as it is.
 

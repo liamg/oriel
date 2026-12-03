@@ -60,14 +60,16 @@ type Node struct {
 func (n *Node) IsLeaf() bool { return n.Split == "" }
 
 type Dock struct {
-	Leaf *Node   `json:"leaf"`
-	Size float32 `json:"size"` // width, or height for the bottom dock
-	Open bool    `json:"open"`
+	Leaf   *Node   `json:"leaf"`
+	Size   float32 `json:"size"` // width, or height for the bottom dock
+	Open   bool    `json:"open"`
+	Shrunk bool    `json:"shrunk,omitempty"` // open as a strip along its edge: its views' icons, or a line of their own
 }
 
 type Float struct {
 	Leaf *Node       `json:"leaf"`
 	Rect render.Rect `json:"rect"`
+	From Edge        `json:"from,omitempty"` // the dock it was popped out of, to go back to
 }
 
 // Root is a whole layout.
@@ -79,6 +81,7 @@ type Root struct {
 	Zoomed   *ViewRef       `json:"zoomed,omitempty"`
 	Focus    *ViewRef       `json:"focus,omitempty"`
 	Fixed    []ViewRef      `json:"fixed,omitempty"` // views that can't be dragged out of where they are
+	Pair     *Pair          `json:"pair,omitempty"`  // the main view's companion, when it has one
 	prev     *ViewRef       // focus before the last FocusDir, which breaks its ties
 	onClose  []func(ViewRef)
 	onShow   []func(ViewRef)
@@ -135,7 +138,7 @@ func (r *Root) Visible() []ViewRef {
 		}
 	}
 	for _, e := range []Edge{Left, Right, Bottom} {
-		if d := r.Docks[e]; d != nil && d.Open {
+		if d := r.Docks[e]; d != nil && d.Open && !d.Shrunk {
 			leaf(d.Leaf)
 		}
 	}
@@ -148,11 +151,15 @@ func (r *Root) Visible() []ViewRef {
 	return out
 }
 
-// All is every view in the layout: main's tabs, then the docks', the drop-down's and the floats'.
+// All is every view in the layout: main's tabs, then the docks', the drop-down's and the floats', then a shrunk
+// companion's.
 func (r *Root) All() []ViewRef {
 	var out []ViewRef
 	for _, n := range r.leaves() {
 		out = append(out, n.Tabs...)
+	}
+	if r.Pair != nil && r.Pair.Shrunk {
+		out = append(out, r.Pair.Views...)
 	}
 	return out
 }
@@ -279,12 +286,14 @@ type Opts struct {
 	Side   Side        `json:"side,omitempty"`
 	Beside *ViewRef    `json:"beside,omitempty"`
 	Rect   render.Rect `json:"rect,omitzero"`
-	Size   float32     `json:"size,omitempty"`  // a closed dock opens at this size
-	Alone  bool        `json:"alone,omitempty"` // in a dock, by itself: what was there closes
-	Fixed  bool        `json:"fixed,omitempty"` // it can't be dragged away
+	Size   float32     `json:"size,omitempty"`   // a closed dock opens at this size
+	Alone  bool        `json:"alone,omitempty"`  // in a dock, by itself: what was there closes
+	Fixed  bool        `json:"fixed,omitempty"`  // it can't be dragged away
+	Shrunk bool        `json:"shrunk,omitempty"` // in a dock, shrunk to its strip; else a dock opened to shows it whole
 }
 
-// Open puts v at p and focuses it. A view already open is moved instead.
+// Open puts v at p and focuses it. A view already open is moved instead, but one already in the main area, opened as a
+// tab there, is shown where it is: beside its companion, say.
 func (r *Root) Open(v ViewRef, p Placement, o Opts) error {
 	if err := r.open(v, p, o); err != nil {
 		return err
@@ -294,6 +303,13 @@ func (r *Root) Open(v ViewRef, p Placement, o Opts) error {
 }
 
 func (r *Root) open(v ViewRef, p Placement, o Opts) error {
+	if r.Pair != nil && r.Pair.Shrunk && slices.Contains(r.Pair.Views, v) {
+		r.UnshrinkPair()
+		if w := r.Find(v); w != nil && (p == Companion || p == Tab) {
+			w.Leaf.Active, r.Focus = slices.Index(w.Leaf.Tabs, v), &v
+			return nil
+		}
+	}
 	if d, ok := r.Docks[o.Edge]; ok && p == Docked && o.Alone {
 		for _, other := range slices.Clone(d.Leaf.Tabs) {
 			if other != v {
@@ -301,7 +317,12 @@ func (r *Root) open(v ViewRef, p Placement, o Opts) error {
 			}
 		}
 	}
-	if r.Find(v) != nil {
+	if w := r.Find(v); w != nil {
+		if p == Tab && w.Placement == Tab && o.Beside == nil {
+			w.Leaf.Active = slices.Index(w.Leaf.Tabs, v)
+			r.Focus = &v
+			return nil
+		}
 		return r.Move(v, p, o)
 	}
 	switch p {
@@ -317,7 +338,16 @@ func (r *Root) open(v ViewRef, p Placement, o Opts) error {
 		if !d.Open && o.Size > 0 {
 			d.Size = o.Size
 		}
-		d.Leaf.add(v)
+		switch whole := d.Open && !d.Shrunk && len(d.Leaf.Tabs) > 0; {
+		case o.Shrunk && whole:
+			d.Leaf.Tabs = append(d.Leaf.Tabs, v) // a dock you have open stays as it is: v waits behind its tab
+		case o.Shrunk:
+			d.Leaf.add(v)
+			d.Shrunk = true
+		default:
+			d.Leaf.add(v)
+			d.Shrunk = false
+		}
 		d.Open = true
 	case Tab:
 		r.mainLeaf(o.Beside).add(v)
@@ -341,13 +371,17 @@ func (r *Root) open(v ViewRef, p Placement, o Opts) error {
 	case DropDown:
 		r.DropDown.Leaf.add(v)
 		r.DropDown.Open = true
+	case Companion:
+		r.openCompanion(v)
 	default:
 		return fmt.Errorf("unknown placement %q", p)
 	}
 	if o.Fixed && !r.IsFixed(v) {
 		r.Fixed = append(r.Fixed, v)
 	}
-	r.Focus = &v
+	if !(p == Docked && o.Shrunk) { // shrunk to its strip, it isn't where you are
+		r.Focus = &v
+	}
 	return nil
 }
 
@@ -475,9 +509,10 @@ func (r *Root) Find(v ViewRef) *Where {
 
 // Close removes v, tidying away an empty leaf, split or float, and tells OnClose.
 func (r *Root) Close(v ViewRef) {
-	if !r.detach(v) {
+	if !r.detach(v) && (r.Pair == nil || !r.Pair.Shrunk || !slices.Contains(r.Pair.Views, v)) {
 		return
 	}
+	r.forget(v)
 	r.Fixed = slices.DeleteFunc(r.Fixed, func(f ViewRef) bool { return f == v })
 	for _, fn := range r.onClose {
 		if fn != nil {
@@ -546,6 +581,9 @@ func (r *Root) Move(v ViewRef, p Placement, o Opts) error {
 	}
 	if p == Split && o.Beside != nil && *o.Beside == v {
 		o.Beside = nil
+	}
+	if p != Companion {
+		r.forget(v)
 	}
 	r.detach(v)
 	return r.Open(v, p, o)
@@ -707,6 +745,41 @@ func (r *Root) ToggleDock(e Edge) {
 	}
 }
 
+// ShrinkDock shrinks an open dock to its strip along its edge, or opens it whole again.
+func (r *Root) ShrinkDock(e Edge, shrunk bool) {
+	if d, ok := r.Docks[e]; ok && d.Open {
+		d.Shrunk = shrunk
+	}
+}
+
+// PopOut floats v's dock's front view over the layout, remembering the dock to go back to (Dock).
+func (r *Root) PopOut(v ViewRef, rect render.Rect) error {
+	w := r.Find(v)
+	if w == nil || w.Placement != Docked {
+		return fmt.Errorf("%s isn't docked", v)
+	}
+	if err := r.Move(v, Floating, Opts{Rect: rect}); err != nil {
+		return err
+	}
+	r.Floats[len(r.Floats)-1].From = w.Edge
+	return nil
+}
+
+// DockBack puts a view popped out of a dock back in it.
+func (r *Root) DockBack(v ViewRef) error {
+	w := r.Find(v)
+	if w == nil || w.Placement != Floating {
+		return fmt.Errorf("%s isn't floating", v)
+	}
+	edge := Bottom
+	for _, f := range r.Floats {
+		if f.Leaf == w.Leaf && f.From != "" {
+			edge = f.From
+		}
+	}
+	return r.Move(v, Docked, Opts{Edge: edge})
+}
+
 // Equalize evens out every split's weights.
 func (r *Root) Equalize() {
 	var walk func(n *Node)
@@ -774,17 +847,28 @@ func (r *Root) Dump() string {
 	for _, e := range []Edge{Left, Right, Bottom} {
 		d := r.Docks[e]
 		if d.Open || len(d.Leaf.Tabs) > 0 {
-			w(0, "dock %s open=%v %s", e, d.Open, tabs(d.Leaf))
+			shrunk := ""
+			if d.Shrunk {
+				shrunk = " shrunk"
+			}
+			w(0, "dock %s open=%v%s %s", e, d.Open, shrunk, tabs(d.Leaf))
 		}
 	}
 	for _, f := range r.Floats {
-		w(0, "float %v,%v %vx%v %s", f.Rect.Min.X, f.Rect.Min.Y, f.Rect.Dx(), f.Rect.Dy(), tabs(f.Leaf))
+		from := ""
+		if f.From != "" {
+			from = " from " + string(f.From)
+		}
+		w(0, "float %v,%v %vx%v%s %s", f.Rect.Min.X, f.Rect.Min.Y, f.Rect.Dx(), f.Rect.Dy(), from, tabs(f.Leaf))
 	}
 	if r.DropDown.Open || len(r.DropDown.Leaf.Tabs) > 0 {
 		w(0, "dropdown open=%v %s", r.DropDown.Open, tabs(r.DropDown.Leaf))
 	}
 	if r.Zoomed != nil {
 		w(0, "zoomed %s", r.Zoomed)
+	}
+	if r.Pair != nil {
+		w(0, "pair tabs=%v pinned=%v %s", r.Pair.Tabs, r.Pair.Pinned, tabs(&Node{Tabs: r.Pair.Views, Active: -1}))
 	}
 	if r.Focus != nil {
 		w(0, "focus %s", r.Focus)

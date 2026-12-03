@@ -17,7 +17,11 @@ A pane shows one window on a buffer. Keys go to the input engine (vim by default
 - Long lines run past the edge: the window scrolls sideways to follow the cursor (`editor.side_scroll`,
   `editor.side_scroll_off`), `zl`/`zh`/`zL`/`zH`/`zs`/`ze` scroll it, and so does a sideways wheel or trackpad.
 - A file that changes on disk reloads by itself, unless you've changed it too: then Oriel asks. It does while
-  another view shows it too, such as the diff of a file open behind it.
+  another view shows it too, such as the diff of a file open behind it. Only the lines that differ change, so threads
+  and marks on the others stay with them, and an answer you're typing in a thread keeps its place.
+- A read-only file (outside the session, a repo a plan only reads, a binary) says why beside its name, and can't be
+  changed: insert mode, operators, put, undo and the rest refuse as they start, saying why, rather than taking the
+  edit and failing to write it.
 
 ## Wrapping {#wrap}
 

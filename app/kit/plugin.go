@@ -6,6 +6,7 @@ import (
 
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/registry/services"
 	"github.com/liamg/oriel/registry/uireg"
 )
 
@@ -100,3 +101,11 @@ func CopyText(h plugin.Host, s string) {
 		h.Log().Warn("copy", "err", err)
 	}
 }
+
+// OpenHome brings Home to the front on section: a page of what no session owns, as Reviews and Settings are.
+func OpenHome(h plugin.Host, section string) error {
+	return h.Run(context.Background(), "home.open", registry.Args{"section": section})
+}
+
+// HomeShows says Home is what the window shows, on section.
+func HomeShows(h plugin.Host, section string) bool { return services.HomeShowing(h) == section }

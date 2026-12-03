@@ -80,9 +80,10 @@ func (x *Ship) prStep(c *ui.Ctx, se core.SessionState, s shipRead) {
 	}, func(c *ui.Ctx) {
 		x.checks(c, s)
 		c.Row("fresh", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { checksFoot(c, s) })
-		x.reviewersLine(c, s, s.PR.Reviewers, s.Owners)
+		x.raisedReviewers(c, se, s)
 		x.links(c, se, s)
 		c.Row("buttons", ui.Style{W: ui.Flex(1), Gap: 8}, func(c *ui.Ctx) {
+			x.rerequestButton(c, se, s)
 			x.readyButton(c, se, s)
 			if s.PR.Open() && widget.Button(c, "edit", "Edit "+w.Short, widget.ButtonOpts{Help: "git/ship#raise"}) {
 				x.run("ship.pr.open", registry.Args{"project": s.Project, "edit": true})
@@ -136,8 +137,53 @@ func (x *Ship) prBadge(c *ui.Ctx, se core.SessionState, s shipRead) {
 // prStatus is where a raised PR stands, from its state and its reviewers' latest verdicts, as its threads were
 // mirrored.
 func (x *Ship) prStatus(se core.SessionState, s shipRead) prui.PRStatus {
-	reviews := slices.Collect(maps.Values(services.ReviewVerdicts(x.h, se.ID, s.PR.URL)))
+	var reviews []registry.ReviewState
+	for r := range maps.Values(services.ReviewVerdicts(x.h, se.ID, s.PR.URL)) {
+		reviews = append(reviews, r.State)
+	}
 	return prui.PRStatusOf(s.PR.State, s.PR.Merged, s.PR.Draft, reviews)
+}
+
+// raisedReviewers is a raised PR's REVIEWERS line: everyone asked or who has reviewed, with where they stand; each
+// whose review the PR has changed since can be asked for a fresh one.
+func (x *Ship) raisedReviewers(c *ui.Ctx, se core.SessionState, s shipRead) {
+	th := c.Theme()
+	rs := x.reviewersOf(se.ID, s)
+	stale := x.staleReviewers(se.ID, s)
+	c.Row("reviewers", ui.Style{W: ui.Flex(1), Gap: 12, Cross: ui.Center, Clip: true}, func(c *ui.Ctx) {
+		prui.SectionCap(c, "REVIEWERS")
+		if len(rs) == 0 {
+			c.Text("none", "none yet", widget.UIFont(12, th.C(theme.FgFaint)))
+			return
+		}
+		for _, r := range rs {
+			word, tone := prui.ReviewerWord(th, r.State)
+			if slices.Contains(stale, r.Login) {
+				word, tone = word+" · changed since", th.C(prui.TReviewStale)
+			}
+			c.Row(r.Login, ui.Style{Gap: 6, Cross: ui.Center, Role: ui.RoleText, Label: r.Login + " " + word}, func(c *ui.Ctx) {
+				prui.ReviewerAvatar(c, r.Login)
+				c.Text("n", prui.ReviewerName(r.Login), widget.UIFont(12, th.C(theme.FgMuted)))
+				c.Text("s", word, widget.MonoFont(10.5, tone))
+			})
+		}
+	})
+}
+
+// rerequestButton is Re-request review, while the PR has changed since one or more of its reviewers looked: it asks
+// each of them again.
+func (x *Ship) rerequestButton(c *ui.Ctx, se core.SessionState, s shipRead) {
+	stale := x.staleReviewers(se.ID, s)
+	if len(stale) == 0 {
+		return
+	}
+	label := "Re-request review"
+	if len(stale) == 1 {
+		label += " from " + prui.ReviewerName(stale[0])
+	}
+	if widget.Button(c, "rerequest", label, x.stepOpts(se.ID, s.Project, rerequestStep, widget.ButtonOpts{Primary: true, Help: "git/ship#pr"})) {
+		x.run("ship.review.ask", registry.Args{"project": s.Project, "all": true})
+	}
 }
 
 // prStateWord is where a PR stands, in a word: open, draft, merged or closed.

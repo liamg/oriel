@@ -86,67 +86,63 @@ func (x *Update) pageView(c *ui.Ctx) {
 	if drain != nil {
 		drain.Hide(true)
 	}
-	widget.Page(c, "updating", &open, widget.PageOpts{Label: "Updating Oriel", Help: updateHelp + "#page"}, func(c *ui.Ctx) {
-		c.Column("centre", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Main: ui.Center, Cross: ui.Center, Pad: ui.PadXY(24, 24)}, func(c *ui.Ctx) {
-			c.Column("box", ui.Style{W: ui.Px(min(640, c.Size().X-48)), Gap: 14}, func(c *ui.Ctx) {
-				c.Text("title", "UPDATING ORIEL", ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Display, Size: 16, Weight: typeset.Bold, Tracking: .24},
-					Color: th.C(theme.Fg)})
-				c.Text("versions", r.from+"  →  "+r.to, widget.MonoFont(12, th.C(theme.FgMuted)))
-				frac := -1.0
+	widget.Modal(c, "updating", &open, widget.ModalOpts{Title: "Updating Oriel", Width: min(640, c.Size().X-48), Help: updateHelp + "#page"}, func(c *ui.Ctx) {
+		c.Column("box", ui.Style{W: ui.Flex(1), Gap: 14}, func(c *ui.Ctx) {
+			c.Text("versions", r.from+"  →  "+r.to, widget.MonoFont(12, th.C(theme.FgMuted)))
+			frac := -1.0
+			switch {
+			case r.failed != "":
+				frac = 0
+			case r.total > 0 && r.done < r.total:
+				frac = float64(r.done) / float64(r.total)
+			case r.installed && !r.restart:
+				frac = 1
+			}
+			widget.ProgressBar(c, "bar", widget.ProgressOpts{Frac: frac, Height: 6, Label: "Update progress", Help: updateHelp + "#page"})
+			c.Column("log", ui.Style{W: ui.Flex(1), Gap: 6, Pad: ui.Insets{T: 4}, Role: ui.RoleList, Label: "Update steps"}, func(c *ui.Ctx) {
+				for i, l := range r.lines {
+					updateStepRow(c, i, l)
+				}
+				if r.installed && r.restart {
+					x.drainSteps(c, drain, r.to)
+				}
+			})
+			if r.failed != "" {
+				widget.Wrap(c, "err", r.failed, 600, widget.MonoFont(11, th.C(theme.Error)))
+			}
+			c.Row("foot", ui.Style{W: ui.Flex(1), Gap: 10, Cross: ui.Center, Main: ui.End, Pad: ui.Insets{T: 8}}, func(c *ui.Ctx) {
 				switch {
 				case r.failed != "":
-					frac = 0
-				case r.total > 0 && r.done < r.total:
-					frac = float64(r.done) / float64(r.total)
+					if widget.Button(c, "close", "Close", widget.ButtonOpts{Key: "esc", Help: updateHelp + "#page"}) {
+						open = false
+					}
+					if widget.Button(c, "retry", "Try again", widget.ButtonOpts{Primary: true, Help: updateHelp + "#page"}) {
+						x.mu.Lock()
+						x.run = nil
+						x.mu.Unlock()
+						if err := x.update(updateOpts{page: true, restart: r.restart}); err != nil {
+							x.setFailed(err.Error())
+						}
+					}
+				case drain != nil:
+					if widget.Button(c, "cancel", "Not now", widget.ButtonOpts{Disabled: drain.Handing(), Help: updateHelp + "#page"}) {
+						drain.Cancel()
+					}
+					if widget.Button(c, "now", "Restart now", widget.ButtonOpts{Primary: true, Disabled: drain.Handing(), Help: updateHelp + "#page"}) {
+						drain.Now()
+					}
 				case r.installed && !r.restart:
-					frac = 1
+					if widget.Button(c, "later", "Later", widget.ButtonOpts{Key: "esc", Help: updateHelp + "#page"}) {
+						open = false
+					}
+					if widget.Button(c, "restart", "Restart", widget.ButtonOpts{Primary: true, Help: updateHelp + "#ready"}) {
+						x.command("update.restart")
+					}
+				case !r.installed:
+					if widget.Button(c, "hide", "Hide", widget.ButtonOpts{Key: "esc", Help: updateHelp + "#page"}) {
+						open = false
+					}
 				}
-				widget.ProgressBar(c, "bar", widget.ProgressOpts{Frac: frac, Height: 6, Label: "Update progress", Help: updateHelp + "#page"})
-				c.Column("log", ui.Style{W: ui.Flex(1), Gap: 6, Pad: ui.Insets{T: 4}, Role: ui.RoleList, Label: "Update steps"}, func(c *ui.Ctx) {
-					for i, l := range r.lines {
-						updateStepRow(c, i, l)
-					}
-					if r.installed && r.restart {
-						x.drainSteps(c, drain, r.to)
-					}
-				})
-				if r.failed != "" {
-					widget.Wrap(c, "err", r.failed, 600, widget.MonoFont(11, th.C(theme.Error)))
-				}
-				c.Row("foot", ui.Style{W: ui.Flex(1), Gap: 10, Cross: ui.Center, Main: ui.End, Pad: ui.Insets{T: 8}}, func(c *ui.Ctx) {
-					switch {
-					case r.failed != "":
-						if widget.Button(c, "close", "Close", widget.ButtonOpts{Key: "esc", Help: updateHelp + "#page"}) {
-							open = false
-						}
-						if widget.Button(c, "retry", "Try again", widget.ButtonOpts{Primary: true, Help: updateHelp + "#page"}) {
-							x.mu.Lock()
-							x.run = nil
-							x.mu.Unlock()
-							if err := x.update(updateOpts{page: true, restart: r.restart}); err != nil {
-								x.setFailed(err.Error())
-							}
-						}
-					case drain != nil:
-						if widget.Button(c, "cancel", "Not now", widget.ButtonOpts{Disabled: drain.Handing(), Help: updateHelp + "#page"}) {
-							drain.Cancel()
-						}
-						if widget.Button(c, "now", "Restart now", widget.ButtonOpts{Primary: true, Disabled: drain.Handing(), Help: updateHelp + "#page"}) {
-							drain.Now()
-						}
-					case r.installed && !r.restart:
-						if widget.Button(c, "later", "Later", widget.ButtonOpts{Key: "esc", Help: updateHelp + "#page"}) {
-							open = false
-						}
-						if widget.Button(c, "restart", "Restart", widget.ButtonOpts{Primary: true, Help: updateHelp + "#ready"}) {
-							x.command("update.restart")
-						}
-					case !r.installed:
-						if widget.Button(c, "hide", "Hide", widget.ButtonOpts{Key: "esc", Help: updateHelp + "#page"}) {
-							open = false
-						}
-					}
-				})
 			})
 		})
 	})

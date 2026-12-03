@@ -133,7 +133,7 @@ func TestExplainChangeFromTheOmniboxAndKeys(t *testing.T) {
 	walkKeys(s, "<CR>")
 	walkSettle(s)
 	wantText(t, s, "an answer with no steps", "Try again")
-	if !strings.Contains(s.FullText(), `the answer has no walkthrough in it (its steps should be JSON in a `+"```json"+` block); it began "I'd rather chat about it."`) {
+	if !strings.Contains(strings.ReplaceAll(s.FullText(), "\n", " "), `the answer has no walkthrough in it (its steps should be JSON in a `+"```json"+` block); it began "I'd rather chat about it."`) {
 		t.Errorf("the error:\n%s", s.FullText())
 	}
 	f.SetAnswer(rig.WalkAnswer)
@@ -205,8 +205,10 @@ func TestExplainChangeAskedOfTheSessionsFork(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.Run("explain.change.open", nil)
-	// The fake fork echoes the end of its prompt, which is the format, and that isn't a walkthrough.
+	// The fake fork echoes the end of its prompt, which is the format, and that isn't a walkthrough; the message
+	// wraps, so its lines are read run together.
 	r.WaitFrame("the fork's answer", func(s string) bool {
+		s = strings.ReplaceAll(s, "\n", " ")
 		return apptest.HasAll(s, "EXPLAIN THIS CHANGE", "fork says:", walkFormatText()[len(walkFormatText())-25:], "Try again")
 	})
 	a.NoneSent(t)

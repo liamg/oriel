@@ -23,10 +23,12 @@ import (
 	"github.com/liamg/oriel/ui/widget"
 )
 
+// walkView is the walkthrough: a page of its own, as wide as the main area, for code with its notes beside it.
 type walkView struct{ x *Walkthrough }
 
 func (v walkView) Title(string) string { return "Explain this change" }
 func (v walkView) EdgeToEdge()         {}
+func (v walkView) Wide()               {}
 func (v walkView) ModeLabel(string) (string, string) {
 	return "EXPLAIN", tWalkMode.Name()
 }
@@ -73,15 +75,19 @@ func (x *Walkthrough) asking(c *ui.Ctx, w *walkthrough) {
 	})
 }
 
-// message stands in for the stage: what's happening, or what went wrong with Try again.
+// message stands in for the stage: what's happening, or what went wrong with Try again, wrapped to be read whole.
 func (x *Walkthrough) message(c *ui.Ctx, msg string, failed bool) {
 	th := c.Theme()
+	width := float32(560)
+	if r, ok := c.Rect(c.Next("msg")); ok {
+		width = max(min(width, r.Dx()-48), 160)
+	}
 	c.Column("msg", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Main: ui.Center, Cross: ui.Center, Gap: 12}, func(c *ui.Ctx) {
 		tok := theme.FgFaint
 		if failed {
 			tok = theme.Error
 		}
-		c.Text("t", msg, widget.UIFont(13, th.C(tok)))
+		widget.Wrap(c, "t", msg, width, widget.UIFont(13, th.C(tok)))
 		if failed && widget.Button(c, "again", "Try again", widget.ButtonOpts{Help: walkHelp}) {
 			x.w = nil
 			x.run("explain.change.open", nil)

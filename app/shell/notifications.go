@@ -169,7 +169,7 @@ func (n *notices) Activate(_ context.Context, h plugin.Host) error {
 	n.Add(h.View("status-line.left.50-counts", uireg.GlobalView{View: uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "status", Fn: n.status}
 	})}))
-	n.Add(h.Contribute(uireg.InboxSource{Name: "notices", Cards: n.inboxCards}))
+	n.Add(h.Contribute(uireg.NeedsSource{Name: "notices", Items: n.needsItems}))
 	n.Add(h.View("log", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "log", Fn: n.panel.build}
 	})))
@@ -194,13 +194,14 @@ func argSeq(a registry.Args) (uint64, bool) {
 	return 0, false
 }
 
-// toasts shows the notices still due, at the top right: no errors from a session that isn't in front.
+// toasts shows the notices still due, at the bottom right: no errors from a session that isn't in front, and no
+// question that confirms, which the queue draws as a dialog.
 func (n *notices) toasts(c *ui.Ctx) {
 	st := n.h.State()
 	now := c.Now()
 	var due []core.Notification
 	for _, row := range st.Notifications {
-		if row.Dismissed || asks(row) || row.Severity == core.SevError && row.Session != "" && row.Session != st.Focus {
+		if row.Dismissed || asks(row) && row.Confirm || row.Severity == core.SevError && row.Session != "" && row.Session != st.Focus {
 			continue
 		}
 		if ttl := toastTTL(row); ttl > 0 {
@@ -226,8 +227,9 @@ func (n *notices) toasts(c *ui.Ctx) {
 	if len(due) == 0 {
 		return
 	}
-	corner := render.Point{X: c.Size().X - 16, Y: 12}
-	c.Column("toasts", ui.Style{Gap: 8, Z: ui.LayerToast, Float: &ui.Float{Point: &corner, Self: render.Point{X: 1}}, Role: ui.RoleGroup, Label: "Notifications"}, func(c *ui.Ctx) {
+	// Bottom right, over the status line: clear of the title bar, which nothing covers, and the strip's primary action.
+	corner := render.Point{X: c.Size().X - 16, Y: c.Size().Y - kit.StatusH - 12}
+	c.Column("toasts", ui.Style{Gap: 8, Z: ui.LayerToast, Float: &ui.Float{Point: &corner, Self: render.Point{X: 1, Y: 1}}, Role: ui.RoleGroup, Label: "Notifications"}, func(c *ui.Ctx) {
 		for _, row := range due {
 			n.toast(c, row, now)
 		}
@@ -277,25 +279,25 @@ func (n *notices) toast(c *ui.Ctx, row core.Notification, now time.Time) {
 	}
 }
 
-// asks says a notice waits on an answer: a question. It's an inbox card, not a toast.
+// asks says a notice waits on an answer: a question. It waits in the queue too, and its toast stays until it's answered.
 func asks(n core.Notification) bool { return n.Severity == core.SevQuestion }
 
-// inboxCards are the notices that ask: stacked while they wait, history once answered or dismissed.
-func (n *notices) inboxCards() []uireg.InboxCard {
-	var out []uireg.InboxCard
+// needsItems are the notices that ask and wait on an answer, in the queue.
+func (n *notices) needsItems() []uireg.NeedsItem {
+	var out []uireg.NeedsItem
 	for _, row := range n.h.State().Notifications {
-		if !asks(row) {
+		if !asks(row) || row.Dismissed {
 			continue
 		}
-		card := uireg.InboxCard{ID: fmt.Sprint(row.Seq), Type: "notice", Mine: true, Session: string(row.Session), Icon: "!",
+		card := uireg.NeedsItem{ID: fmt.Sprint(row.Seq), Type: "notice", Mine: true, Session: string(row.Session), Icon: "!",
 			Tone: "accent", Kicker: titleOf(row), Title: row.Text, Sub: row.Source, Detail: row.Detail, Created: row.Time,
-			Interrupt: !row.Dismissed, Dialog: row.Confirm, Done: row.Dismissed}
+			Dialog: row.Confirm}
 		answer := func() { _ = n.h.Apply(core.Dismissal(row)) }
 		if row.Confirm {
 			card.Dismissed = answer // closing a confirm is its no
 		}
 		for _, a := range row.Actions {
-			card.Actions = append(card.Actions, uireg.InboxAction{Label: a.Title, Primary: len(card.Actions) == 0, Run: func() {
+			card.Actions = append(card.Actions, uireg.NeedsAction{Label: a.Title, Primary: len(card.Actions) == 0, Run: func() {
 				if err := n.h.Run(context.Background(), a.Command, registry.Args(a.Args)); err != nil {
 					kit.NotifyFailure(n.h, core.Notice{ID: "action.failed", AutoClear: true, Source: "core"}, fmt.Errorf("%s: %w", a.Title, err))
 				}
@@ -303,7 +305,7 @@ func (n *notices) inboxCards() []uireg.InboxCard {
 			}})
 		}
 		if !slices.ContainsFunc(row.Actions, func(a core.Action) bool { return a.Command == "notice.dismiss" }) {
-			card.Actions = append(card.Actions, uireg.InboxAction{Label: "Dismiss", Run: answer})
+			card.Actions = append(card.Actions, uireg.NeedsAction{Label: "Dismiss", Run: answer})
 		}
 		out = append(out, card)
 	}

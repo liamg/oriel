@@ -5,118 +5,119 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-clip 101.9375,0 1354.2438x50 r 0
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+clip 145.9375,0 1183.6031x50 r 0
 pop
-text "INBOX" @1488.1813,28.779999 #b3ab99 JetBrains Mono 10.5
+path 6 segments fill #060606
+path 6 segments stroke 1.4 #ffd23f
+effect glow 1354.9407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+effect glow 1358.8407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+path 2 segments stroke 0.8 #ffd23f
+rect 1399.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
+text "nothing needs you" @1408.5406,29.365234 #7c7566 Inter 12
 rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
 text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
-rect 0,50 44x924 fill #0c0c0b
-clip 0,50 43x924 r 0
-  text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1
-  path 7 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  rect 9.5,254 24x1 fill #332f27
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 4 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 6 segments fill #060606
-  path 6 segments stroke 1.4 #ffd23f
-  effect glow 18.9,920.9 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  effect glow 22.8,920.9 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  path 2 segments stroke 0.8 #ffd23f
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-pop
-rect 43,50 1x924 fill #24221d
-rect 44,50 1556x924 fill #060606
-clip 44,50 1556x924 r 0
-  rect 78,76 1488x184.20398 fill #0c0c0b radius 12
-  clip 78,76 1488x184.20398 r 12
-    text "notes" @96,107.712 #ece6d8 Space Grotesk 18
-    text "~/notes" @165.11874,105.444 #7c7566 JetBrains Mono 11
-    rect 78,126.968 1488x1 fill #24221d
-    clip 78,127.968 330x132.23598 r 0
-      text "LANGUAGES" @96,151.658 #7c7566 JetBrains Mono 9.5
-      text "52" @96,190.092 #ece6d8 Space Grotesk 26
-      text "lines · 2 files" @132.92188,194.384 #7c7566 JetBrains Mono 11
-      rect 96,211.68399 294x10 fill #4cc9f0 radius 2
-      rect 96,234.94398 8x8 fill #4cc9f0 radius 2
-      text "Markdown" @111,242.90399 #b3ab99 JetBrains Mono 11
-      text "100%" @363.625,242.90399 #7c7566 JetBrains Mono 11
+rect 0,50 300x924 fill #0c0c0b
+rect 6,56 30x28 fill #1f1c0f radius 6
+path 7 segments stroke 1.3636364 #ffd23f
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+text "«" @278.10156,74.356 #7c7566 JetBrains Mono 12.1
+rect 0,90 299x1 fill #24221d
+clip 0,91 299x882 r 0
+  text "⌄" @10,109.729004 #7c7566 Inter 13
+  text "REPOS" @26,108.420006 #b3ab99 JetBrains Mono 9.5
+  clip 153.5,93 109.5x24 r 5
+    rect 222.15001,93 40.84999x24 fill #1f1c0f
+    text "CHANGED" @163.5,108.420006 #7c7566 JetBrains Mono 9.5
+    text "ALL" @232.15001,108.420006 #ffd23f JetBrains Mono 9.5
+  pop
+  rect 153.5,93 109.5x24 radius 5 stroke 1 #332f27
+  path 6 segments stroke 1.25 #7c7566
+  path 6 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  clip 0,119 299x854 r 0
+    text "▾" @10,135.22 #7c7566 JetBrains Mono 11
+    rect 25,127.26 8x8.000008 fill #4cc9f0 radius 2
+    clip 39,124 234x14.520004 r 0
+      text "notes" @39,135.22 #ece6d8 JetBrains Mono 11
     pop
-    rect 408,127.968 1x132.23598 fill #24221d
-    clip 409,127.968 856x100.09999 r 0
-      text "SIZE" @427,151.658 #7c7566 JetBrains Mono 9.5
-      clip 427,164.508 803.40625x14.520004 r 0
-        text "files" @427,175.728 #b3ab99 JetBrains Mono 11
+    clip 10,140.52 263x0 r 0
+    pop
+    text "⋯" @284.10156,136.616 #7c7566 JetBrains Mono 12.1
+    rect 0,145.52 299x827.48 fill #0c0c0b
+    text "Not a git repository" @14,169.25 #b3ab99 JetBrains Mono 11.5
+    text "Open a directory inside a work tree to s…" @14,189.41002 #7c7566 JetBrains Mono 10.5
+  pop
+pop
+rect 0,973 299x1 fill #24221d
+rect 299,50 1x924 fill #24221d
+rect 300,50 1300x924 fill #060606
+clip 300,50 1300x924 r 0
+  rect 334,76 1232x184.20398 fill #0c0c0b radius 12
+  clip 334,76 1232x184.20398 r 12
+    text "notes" @352,107.712 #ece6d8 Space Grotesk 18
+    text "~/notes" @421.11874,105.444 #7c7566 JetBrains Mono 11
+    rect 334,126.968 1232x1 fill #24221d
+    clip 334,127.968 330x132.23598 r 0
+      text "LANGUAGES" @352,151.658 #7c7566 JetBrains Mono 9.5
+      text "52" @352,190.092 #ece6d8 Space Grotesk 26
+      text "lines · 2 files" @388.92188,194.384 #7c7566 JetBrains Mono 11
+      rect 352,211.68399 294x10 fill #4cc9f0 radius 2
+      rect 352,234.94398 8x8 fill #4cc9f0 radius 2
+      text "Markdown" @367,242.90399 #b3ab99 JetBrains Mono 11
+      text "100%" @619.625,242.90399 #7c7566 JetBrains Mono 11
+    pop
+    rect 664,127.968 1x132.23598 fill #24221d
+    clip 665,127.968 600x100.09999 r 0
+      text "SIZE" @683,151.658 #7c7566 JetBrains Mono 9.5
+      clip 683,164.508 547.40625x14.520004 r 0
+        text "files" @683,175.728 #b3ab99 JetBrains Mono 11
       pop
       text "2" @1240.4062,175.728 #7c7566 JetBrains Mono 11
-      clip 427,182.028 803.40625x14.520004 r 0
-        text "directories" @427,193.248 #b3ab99 JetBrains Mono 11
+      clip 683,182.028 547.40625x14.520004 r 0
+        text "directories" @683,193.248 #b3ab99 JetBrains Mono 11
       pop
       text "2" @1240.4062,193.248 #7c7566 JetBrains Mono 11
-      clip 427,199.548 777.03125x14.520004 r 0
-        text "on disk" @427,210.768 #b3ab99 JetBrains Mono 11
+      clip 683,199.548 521.03125x14.520004 r 0
+        text "on disk" @683,210.768 #b3ab99 JetBrains Mono 11
       pop
       text "472 B" @1214.0312,210.768 #7c7566 JetBrains Mono 11
     pop
@@ -133,8 +134,8 @@ clip 44,50 1556x924 r 0
       text "12" @1534.8125,193.248 #7c7566 JetBrains Mono 11
     pop
   pop
-  rect 78,76 1488x184.20398 radius 12 stroke 1 #24221d
-  text "open a file with ␣␣ · search with ␣ / · everything with ⌘K" @630.78125,293.42398 #4f4a40 JetBrains Mono 11
+  rect 334,76 1232x184.20398 radius 12 stroke 1 #24221d
+  text "open a file with ␣␣ · search with ␣ / · everything with ⌘K" @758.78125,293.42398 #4f4a40 JetBrains Mono 11
 pop
 rect 0,974 1600x26 fill #0c0c0b
 text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11

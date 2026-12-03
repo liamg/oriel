@@ -61,15 +61,15 @@ var focusFields = []focusField{
 	{"omnibox", runOpen("omnibox.open", nil), "Search", false},
 }
 
-// grabbers are the views that hold focus as they're used: each is open beside a field, in turn.
+// grabbers are the views that hold focus as they're used: each is open beside a field, in turn, in the main area (the
+// navigator holds a field's tool or section).
 var grabbers = []struct {
 	name string
 	open func(s *apptest.Scene)
 }{
 	{"editor", runOpen("editor.open", registry.Args{"path": "notes.txt"})},
-	{"inbox", runOpen("inbox.open", nil)},
 	{"agent console", openConsole},
-	{"requests", openRequests},
+	{"requests", runOpen("view.open", registry.Args{"id": kit.RequestsView, "place": "tab", "title": "Requests"})},
 }
 
 // focusScene is the app on a project with a file and two sessions.
@@ -89,6 +89,7 @@ func focusScene(t *testing.T) *apptest.Scene {
 		}
 	}
 	s.SetNow(apptest.At(14, 7, 21))
+	s.Quiet() // the session laid out as its kind lays it out, before anything's clicked
 	s.Frame()
 	return s
 }

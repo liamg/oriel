@@ -60,6 +60,9 @@ func (x *Diff) view(c *ui.Ctx, vc uireg.ViewCtx) {
 	if st.seekLine() {
 		c.WakeAt(c.Now())
 	}
+	if r, ok := c.Rect(root); ok {
+		st.width = r.Dx()
+	}
 	st.focused = c.FocusWithin(root)
 	if st.focused || x.focus == nil {
 		x.focus = st
@@ -78,17 +81,24 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 		if st.sel.file != "" && !slices.ContainsFunc(files, func(f gitx.FileState) bool { return f.Path == st.sel.file }) {
 			files = append(slices.Clone(files), gitx.FileState{Path: st.sel.file}) // asked for, and unchanged
 		}
+		files = x.ordered(st.root, files)
 		st.files = files
-		st.drawn, st.marks = map[string]*diffFile{}, map[string]map[string]bool{}
-		for _, f := range files {
-			d := x.made(tree.Root(), f.Path, st.head)
+		st.drawn, st.marks, st.reviews = map[string]*diffFile{}, nil, nil
+		made := x.madeAll(tree.Root(), files, st.head)
+		for i, f := range files {
+			d := made[i]
 			if st.isOpen(f.Path) || st.sel.file == f.Path {
 				d, _ = x.diffFor(tree, gs, f, true, st.head)
 			}
 			if d != nil {
 				st.drawn[f.Path] = d
+				if on, ok := st.toRead[f.Path]; ok {
+					delete(st.toRead, f.Path)
+					if err := x.reviewFile(st, f.Path, &on); err != nil {
+						kit.NotifyError(x.h, "diff.review", err, false)
+					}
+				}
 			}
-			st.marks[f.Path] = x.marks(st.root, f.Path)
 		}
 		if st.sel.file == "" && len(files) > 0 {
 			st.sel.file = files[0].Path
@@ -101,7 +111,8 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 			})
 		}
 		c.Column("center", ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
-			c.Row("header", ui.Style{W: ui.Flex(1), Cross: ui.Center}, func(c *ui.Ctx) {
+			c.Column("top", ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) { x.slots(c, kit.DiffTop, st.root, vc.Width) })
+			c.Row("header", ui.Style{W: ui.Flex(1), Pad: ui.Insets{R: 12}, Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 				x.slots(c, kit.DiffHeader, st.root, vc.Width)
 				expandAllButton(c, st)
@@ -110,11 +121,53 @@ func (x *Diff) loaded(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, tree services.
 			lineKeys(c, st)
 		})
 		if len(right) > 0 {
-			c.Column("right", ui.Style{W: ui.Px(360), H: ui.Flex(1), Fill: th.C(tDiffFiles)}, func(c *ui.Ctx) {
-				x.slots(c, kit.DiffRight, st.root, 360)
-			})
+			x.rightColumn(c, st, right)
 		}
 	})
+}
+
+// rightColumn is the columns plugins put at the diff's right (a second opinion): beside the change, or shrunk to a
+// strip along the edge that reads their titles; as it was left, else shrunk in a diff too narrow for it. › shrinks
+// it, and a click on the strip opens it.
+func (x *Diff) rightColumn(c *ui.Ctx, st *diffState, right []string) {
+	th := c.Theme()
+	shrunk := st.width > 0 && st.width < diffRightMin
+	if st.rightShrunk != nil {
+		shrunk = *st.rightShrunk
+	}
+	if shrunk {
+		items, titles := make([]widget.SideStripItem, len(right)), make([]string, len(right))
+		for i, id := range right {
+			titles[i] = x.slotTitle(id, st.root)
+			items[i] = widget.SideStripItem{Title: titles[i]}
+		}
+		if widget.SideStrip(c, "right", widget.SideStripOpts{Items: items, Right: true, Label: "Show " + strings.Join(titles, ", "), Help: "files/diff#side"}) {
+			open := false
+			st.rightShrunk = &open
+		}
+		return
+	}
+	c.Column("right", ui.Style{W: ui.Px(360), H: ui.Flex(1), Fill: th.C(tDiffFiles)}, func(c *ui.Ctx) {
+		c.Row("fold", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(6, 2), Main: ui.End}, func(c *ui.Ctx) {
+			if widget.IconButton(c, "shrink", "›", widget.IconButtonOpts{Label: "Shrink the side column", Help: "files/diff#side", Size: 22}) {
+				on := true
+				st.rightShrunk = &on
+			}
+		})
+		x.slots(c, kit.DiffRight, st.root, 360)
+	})
+}
+
+// slotTitle is a slot view's title for root, else its name.
+func (x *Diff) slotTitle(id, root string) string {
+	if v, ok := x.h.ViewByID(id); ok {
+		if t, ok := uireg.As[uireg.Titled](v); ok {
+			if s := t.Title(root); s != "" {
+				return s
+			}
+		}
+	}
+	return id[strings.LastIndex(id, ".")+1:]
 }
 
 // expandAllButton shows every file, or folds them all once every one shows: as zA does.
@@ -126,7 +179,7 @@ func expandAllButton(c *ui.Ctx, st *diffState) {
 	if st.anyFolded() {
 		label = "Expand all"
 	}
-	c.Row("expand-all", ui.Style{Pad: ui.PadXY(12, 4)}, func(c *ui.Ctx) {
+	c.Row("expand-all", ui.Style{Pad: ui.PadXY(0, 4)}, func(c *ui.Ctx) {
 		if widget.Button(c, "go", label, widget.ButtonOpts{Help: "files/diff#files"}) {
 			expandAll(st)
 		}
@@ -205,13 +258,16 @@ func (x *Diff) slotIDs(prefix, root string) []string {
 // slots draws the views registered under a prefix, each built for the diff's repo. kit.DiffRight's share the column's
 // height, each scrolling what it holds.
 func (x *Diff) slots(c *ui.Ctx, prefix, root string, width float32) {
-	h := ui.Size{}
-	if prefix == kit.DiffRight {
+	w, h := ui.Flex(1), ui.Size{}
+	switch prefix {
+	case kit.DiffRight:
 		h = ui.Flex(1)
+	case kit.DiffHeader:
+		w = ui.Size{} // together at the header's right, each as wide as it draws
 	}
 	for _, id := range x.slotIDs(prefix, root) {
 		if v, ok := x.h.ViewByID(id); ok {
-			c.Column(id, ui.Style{W: ui.Flex(1), H: h}, func(c *ui.Ctx) {
+			c.Column(id, ui.Style{W: w, H: h}, func(c *ui.Ctx) {
 				c.Node(v.Build(uireg.ViewCtx{Width: width, Instance: root}))
 			})
 		}
@@ -220,7 +276,12 @@ func (x *Diff) slots(c *ui.Ctx, prefix, root string, width float32) {
 
 // fileCheck is a file's reviewed box: on when every hunk is marked, mixed when some are.
 func fileCheck(d *diffFile, marks map[string]bool) (widget.CheckState, int) {
-	if d == nil || len(d.hunks) == 0 {
+	switch {
+	case d == nil:
+		return widget.CheckOff, 0
+	case len(d.hunks) == 0 && marks[fileMark]:
+		return widget.CheckOn, 0
+	case len(d.hunks) == 0:
 		return widget.CheckOff, 0
 	}
 	n := 0
@@ -251,7 +312,7 @@ func (x *Diff) body(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, gs *gitx.State, 
 	if st.ids == nil {
 		st.ids = map[diffSel]ui.ID{}
 	}
-	layout := x.layout()
+	layout := x.layoutOf(st)
 	if len(st.files) == 0 {
 		base := "its base"
 		if gs.Base != "" {
@@ -394,25 +455,25 @@ func (x *Diff) row(c *ui.Ctx, st *diffState, f gitx.FileState, fr *fileRows, r d
 		if fr.pairs == nil {
 			x.unifiedRow(c, st, at, r.line, h)
 			if l := h.Lines[r.line]; l.New > 0 {
-				reveal = lineBlocks(c, dec, "new", l.New, false)
+				reveal = lineBlocks(c, st, dec, "new", l.New, false)
 			} else if l.Op == '-' {
-				reveal = lineBlocks(c, dec, "old", l.Old, true)
+				reveal = lineBlocks(c, st, dec, "old", l.Old, true)
 			}
 			return reveal
 		}
 		p := fr.pairs[r.hunk][r.line]
 		x.splitRow(c, st, at, r.line, p, h)
 		if p[1] >= 0 {
-			reveal = lineBlocks(c, dec, "new", h.Lines[p[1]].New, false)
+			reveal = lineBlocks(c, st, dec, "new", h.Lines[p[1]].New, false)
 		}
 		if p[0] >= 0 && h.Lines[p[0]].Op == '-' {
-			reveal = append(reveal, lineBlocks(c, dec, "old", h.Lines[p[0]].Old, true)...)
+			reveal = append(reveal, lineBlocks(c, st, dec, "old", h.Lines[p[0]].Old, true)...)
 		}
 	case rowContext:
 		k := r.line
 		l := gitx.DiffLine{Op: ' ', Text: fr.d.lines[k-1], New: k, Old: k + fr.gaps[r.gap].delta}
 		x.contextRow(c, st, f.Path, l, x.hiddenLine(fr.d, f.Path, k, r.lo, r.hi), layout)
-		reveal = lineBlocks(c, x.decorOf(c, st, f.Path, fr.d, decor), "new", k, false)
+		reveal = lineBlocks(c, st, x.decorOf(c, st, f.Path, fr.d, decor), "new", k, false)
 	case rowExpander:
 		x.expander(c, fr.fc, fr.gaps[r.gap], r.lo, r.hi)
 	}
@@ -440,14 +501,14 @@ func (x *Diff) fileHead(c *ui.Ctx, st *diffState, f gitx.FileState, d *diffFile,
 	c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(34), Pad: ui.Insets{R: 14}, Gap: 10, Cross: ui.Center, Fill: th.C(tDiffFileHead), Role: ui.RoleGroup,
 		Label: f.Path}, func(c *ui.Ctx) {
 		if widget.Clickable(c, "toggle", ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Insets{L: 14}, Gap: 10, Cross: ui.Center,
-			Label: f.Path, Help: "files/diff#files"}, func(c *ui.Ctx) {
+			Label: f.Path, Selected: st.sel.file == f.Path, Help: "files/diff#files"}, func(c *ui.Ctx) {
 			c.Box("mark", ui.Style{W: ui.Px(9), H: ui.Px(9), Radius: 2, Fill: th.C(tDiffFileMark)}, nil)
 			c.Text("p", f.Path, widget.MonoFont(12, th.C(theme.Fg)))
 			if f.Old != "" {
 				c.Text("old", "← "+f.Old, widget.MonoFont(11, th.C(theme.FgFaint)))
 			}
 			widget.DiffStat(c, "stat", f.Add, f.Del, widget.DiffStatOpts{Binary: f.Binary})
-			if check, n := fileCheck(d, st.marks[f.Path]); check == widget.CheckOn {
+			if check, n := fileCheck(d, x.marksOf(st, f.Path)); check == widget.CheckOn {
 				widget.Chip(c, "rv", "reviewed", th.C(tDiffReviewed), "files/diff#review")
 			} else if d != nil && len(d.hunks) > 0 {
 				c.Text("rv", fmt.Sprintf("%d/%d hunks reviewed", n, len(d.hunks)), widget.MonoFont(10, th.C(theme.FgGhost)))
@@ -514,7 +575,7 @@ func (x *Diff) hunkHead(c *ui.Ctx, st *diffState, file string, i int, h diffHunk
 	th := c.Theme()
 	at := diffSel{file: file, hunk: i, line: -1}
 	selHunk := st.sel.file == file && st.sel.hunk == i
-	done := reviewed(h, st.marks[file])
+	done := reviewed(h, x.marksOf(st, file))
 	st.ids[at] = c.Next("head")
 	fill := th.C(tDiffHunkBg)
 	if selHunk && st.sel.line < 0 {
@@ -552,17 +613,19 @@ func (x *Diff) hunkHead(c *ui.Ctx, st *diffState, file string, i int, h diffHunk
 
 // lineBlocks draws the Block decorations of line (from 1) under it, the old file's line when old, and returns those
 // that asked to be brought into view.
-func lineBlocks(c *ui.Ctx, decor map[int][]uireg.Decoration, key any, line int, old bool) (reveal []ui.ID) {
+func lineBlocks(c *ui.Ctx, st *diffState, decor map[int][]uireg.Decoration, key any, line int, old bool) (reveal []ui.ID) {
 	for _, d := range decor[line-1] {
 		if d.Kind != uireg.Block || d.Node == nil || line <= 0 || d.Old != old {
 			continue
 		}
-		k := fmt.Sprint(key, ".", d.Priority)
+		k, moves := fmt.Sprint(key, ".", d.Priority), ""
 		if f, ok := d.Node.(*ui.Func); ok && f.Key != nil {
+			// Keyed, it's the same block from row to row as its line moves: what has focus in it keeps it.
 			k = fmt.Sprint(f.Key)
+			moves = fmt.Sprintf("diff.%p.%s", st, k)
 		}
 		id := c.Next(k)
-		c.Box(k, ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 62, R: 14, T: 8, B: 10}}, func(c *ui.Ctx) {
+		c.Box(k, ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 62, R: 14, T: 8, B: 10}, Moves: moves}, func(c *ui.Ctx) {
 			if f, ok := d.Node.(*ui.Func); ok {
 				f.Fn(c)
 				return

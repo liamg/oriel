@@ -106,6 +106,22 @@ func ReviewStatesAt(rs []Review, head string, requested []string) map[string]str
 	return out
 }
 
+// ReviewedBehind says, for each reviewer, whether their latest review is of an older commit than head: the PR has
+// changed since they looked. A review of a commit the host didn't say isn't behind.
+func ReviewedBehind(rs []Review, head string) map[string]bool {
+	last := map[string]Review{}
+	for _, r := range rs {
+		if r.State != ReviewDismissed && r.State != ReviewPending {
+			last[r.User] = r
+		}
+	}
+	out := map[string]bool{}
+	for who, r := range last {
+		out[who] = !SameCommit(r.Commit, head)
+	}
+	return out
+}
+
 // Stale says approval r no longer stands on a PR at head with requested asked for now: it approved an older commit,
 // or its reviewer has been asked again since.
 func Stale(r Review, head string, requested []string) bool {

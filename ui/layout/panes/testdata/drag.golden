@@ -52,7 +52,7 @@ dock left open=true [*explorer]
 dock bottom open=true [*problems]
 focus terminal#1
 === the left window edge at 5,300
-lit 0,0 250x30 radius 6 stroke 1.5 #ffd23f
+lit 0,0 196x30 radius 6 stroke 1.5 #ffd23f
 
 label "Tab with explorer"
 main
@@ -80,7 +80,7 @@ dock left open=true [*explorer]
 dock bottom open=true [problems *terminal#1]
 focus terminal#1
 === the left dock at 120,300
-lit 0,0 250x30 radius 6 stroke 1.5 #ffd23f
+lit 0,0 196x30 radius 6 stroke 1.5 #ffd23f
 
 label "Tab with explorer"
 main

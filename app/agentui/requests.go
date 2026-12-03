@@ -74,6 +74,8 @@ type Requests struct {
 	focusReply core.ThreadID                    // a thread whose reply field takes focus
 	unfolded   map[core.ThreadID]bool           // closed threads opened to read in a presentation's margin
 	expanded   map[core.ThreadID]bool           // long threads showing all their comments
+	turns      map[string]bool                  // the agent's replies whose turn's work is unfolded, by comment
+	work       map[string]workMade              // each reply's turn's work, by comment, for the transcript it's read from
 
 	hostFiles hostFiles // request.file.*: attaching a file on this machine, and saving one attached
 
@@ -136,14 +138,18 @@ func (x *Requests) Activate(_ context.Context, h plugin.Host) error {
 	x.shown, x.bubbles, x.lineNow = map[string]threadsShown{}, map[string]map[int]core.ThreadID{}, map[core.ThreadID]int{}
 	x.unfolded = map[core.ThreadID]bool{}
 	x.expanded = map[core.ThreadID]bool{}
+	x.turns = map[string]bool{}
 	x.hostFiles = hostFiles{x: x}
 	for _, c := range append(append(x.commands(), x.proposalCommand()), x.hostFiles.commands()...) {
 		x.Add(h.Command(c))
 	}
 	x.Add(h.Picker(x.hostFiles.attachSource()))
 	x.Add(h.Picker(x.hostFiles.saveSource()))
+	x.Add(h.Contribute(uireg.NavSection{Name: "requests", Title: "Requests", Icon: "requests", Order: 10, View: kit.RequestsView, Grow: true,
+		When: func(se core.SessionState) bool { return se.ID != "" }, Count: x.waiting}))
 	x.Add(registry.DisposeFunc(x.hostFiles.chooser.Stop))
 	x.Add(h.Contribute(uireg.ThreadFoot{Name: "proposal", Draw: x.proposalFoot}))
+	x.Add(h.Contribute(uireg.NeedsSource{Name: "requests", Items: x.replyItems}))
 	x.Add(h.View(kit.OverlayPrefix+"comment-markdown", x.mdViewer()))
 	x.Add(h.Contribute(registry.MenuItem{Name: "request.rename", Label: "Rename…", Group: "pane", Order: 80,
 		When: registry.MenuWhen{View: kit.RequestView, Help: panes.HelpTab}, Command: "request.rename"}))
@@ -303,6 +309,7 @@ func (x *Requests) keymaps() []registry.Keymap {
 		out = append(out, k)
 	}
 	return append(out, []registry.Keymap{
+		{Mode: "global", Keys: "<D-r>", Command: "request.new", Desc: "New request"},
 		{Mode: RequestComposerKeyMode, Keys: "<D-CR>", Command: "request.send", Args: registry.Args{"urgent": true},
 			Desc: "Send now, interrupting the turn"},
 		{Mode: "n", Keys: "<Leader>r", Command: "picker.open", Args: registry.Args{"source": "threads"}, Desc: "Threads"},
@@ -360,10 +367,15 @@ func (x *Requests) target(st *requestsState) core.ThreadID {
 	return st.sel
 }
 
-// visible are the session's requests in the list's order, as searched: by group, then the latest first.
+// visible are the requests in the list, in its order, as searched.
 func (x *Requests) visible(se core.SessionState, st *requestsState) []core.Thread {
+	return slices.DeleteFunc(searched(se, st.query), func(t core.Thread) bool { return !x.listed(se, t) })
+}
+
+// searched are the session's requests that match query: by group, then the latest first.
+func searched(se core.SessionState, query string) []core.Thread {
 	var out []core.Thread
-	q := strings.ToLower(strings.TrimSpace(st.query))
+	q := strings.ToLower(strings.TrimSpace(query))
 	for _, t := range se.Threads {
 		if q != "" && !strings.Contains(strings.ToLower(t.Heading()), q) && !slices.ContainsFunc(t.Comments, func(c core.Comment) bool {
 			return strings.Contains(strings.ToLower(c.Body), q)
@@ -433,7 +445,7 @@ func (x *Requests) move(d int) {
 // openRequest shows the request view in the main area.
 func (x *Requests) openRequest(ctx context.Context) error {
 	for _, v := range x.h.Layout().Visible() {
-		if v.ID == kit.RequestView {
+		if v.ID == kit.RequestView && !x.h.State().Home { // under Home it isn't seen: showing it puts Home away
 			return nil
 		}
 	}
@@ -607,7 +619,7 @@ func (x *Requests) threadsSource() uireg.PickerSource {
 			}
 			var out []uireg.PickerItem
 			now := time.Now()
-			for _, t := range x.visible(se, &requestsState{}) {
+			for _, t := range searched(se, "") {
 				g := kit.GroupOf(t)
 				detail := threadPlace(t)
 				if p := projectBadge(se, t); p != "" {
@@ -702,7 +714,35 @@ func avatar(c *ui.Ctx, key any, cm core.Comment) {
 	})
 }
 
-// requestsArgs are view.toggle's args for the Requests panel, as the rail and its key run it.
+// waiting is how many of a session's requests wait on you: in Needs you, or with an ask of the agent's in them.
+func (x *Requests) waiting(id core.SessionID) (int, string) {
+	ref, ok := x.h.Session(id)
+	if !ok {
+		return 0, ""
+	}
+	se, n := ref.Snapshot(), 0
+	for _, t := range se.Threads {
+		if !x.listed(se, t) {
+			continue
+		}
+		if kit.GroupOf(t) == kit.GroupNeedsYou || slices.ContainsFunc(se.Asks, func(a core.Ask) bool { return a.InThread() && a.Thread == t.ID }) {
+			n++
+		}
+	}
+	return n, "status.needs_you"
+}
+
+// listed says thread t is in the Requests list: not one a place of its own draws beside its lines (AnchorPlace.Threads:
+// a plan doc's margin, while planning).
+func (x *Requests) listed(se core.SessionState, t core.Thread) bool {
+	if t.Anchor == nil {
+		return true
+	}
+	p, ok := uireg.AnchorPlaceFor(x.h, string(se.ID), kit.AnchorPath(se, t.Anchor))
+	return !ok || p.Threads == nil || !p.Threads(string(se.ID))
+}
+
+// requestsArgs are view.toggle's args for the Requests section, as its key runs it.
 func requestsArgs() registry.Args {
 	return kit.SidebarArgs("view.toggle", registry.Args{"id": kit.RequestsView, "place": "dock", "edge": "left", "title": "Requests"})
 }

@@ -49,6 +49,11 @@ func CmdlineHints(r Contributions, line string) []string {
 	return out
 }
 
+// ControlKeyMode is the mode of keys for wherever focus isn't in a text field: on a list, a button, a view, or
+// nothing. It comes after the focused widget's own mode and before "global", so a field keeps such a key for itself:
+// ⌘⏎ takes a session's next step, and submits a multi-line field.
+const ControlKeyMode = "control"
+
 // ExclusiveKeys is a key mode that stands alone while Active says so (nil: always): keys resolving in it, the modes
 // after it ("n", "global") lend it only the keymaps Allow lets through (nil: none), and none of their longer keys, so
 // a screen keeps to its own keys (the start view to its entries'). Key layers before it are untouched.

@@ -24,11 +24,11 @@ end)
 	s.SettleStats()
 	s.Quiet()
 	mid := func(n *render.AccessNode) float32 { return (n.Bounds.Min.Y + n.Bounds.Max.Y) / 2 }
-	want := mid(s.NodeRole(render.RoleButton, "Inbox"))
+	want := mid(s.NodeRole(render.RoleButton, "nothing needs you"))
 	for _, label := range []string{"Claude Max usage", "HUD", "Deploy"} {
 		n := s.NodeRole(render.RoleButton, label)
 		if d := mid(n) - want; d < -0.5 || d > 0.5 {
-			t.Errorf("%s is centred at %.1f, the inbox at %.1f: %v", label, mid(n), want, n.Bounds)
+			t.Errorf("%s is centred at %.1f, the queue's pill at %.1f: %v", label, mid(n), want, n.Bounds)
 		}
 	}
 }

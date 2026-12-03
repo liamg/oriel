@@ -5,506 +5,530 @@ effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
 path 6 segments stroke 1.76 #ffd23f
 path 5 segments fill #ff8a1f
 text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
-clip 101.9375,0 1354.2438x50 r 0
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+clip 145.9375,0 1183.6031x50 r 0
 pop
-text "INBOX" @1488.1813,28.779999 #b3ab99 JetBrains Mono 10.5
+path 6 segments fill #060606
+path 6 segments stroke 1.4 #ffd23f
+effect glow 1354.9407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+effect glow 1358.8407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+path 2 segments stroke 0.8 #ffd23f
+rect 1399.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
+text "nothing needs you" @1408.5406,29.365234 #7c7566 Inter 12
 rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
 text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
-rect 0,50 44x924 fill #0c0c0b
-clip 0,50 43x924 r 0
-  text "»" @17.601562,69.356 #7c7566 JetBrains Mono 12.1
-  path 7 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  rect 9.5,254 24x1 fill #332f27
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 4 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 2 segments stroke 1.4545455 #4f4a40
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 3 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 4 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 5 segments stroke 1.4545455 #7c7566
-  path 6 segments fill #060606
-  path 6 segments stroke 1.4 #ffd23f
-  effect glow 18.9,920.9 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  effect glow 22.8,920.9 1.2999992x3.5999756 blur 2 #ff8a1f73
-  path 5 segments fill #ff8a1f
-  path 2 segments stroke 0.8 #ffd23f
-  path 6 segments stroke 1.4545455 #7c7566
-  path 6 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
-  path 2 segments stroke 1.4545455 #7c7566
+rect 0,50 300x924 fill #0c0c0b
+rect 6,56 30x28 fill #1f1c0f radius 6
+path 7 segments stroke 1.3636364 #ffd23f
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+text "«" @278.10156,74.356 #7c7566 JetBrains Mono 12.1
+rect 0,90 299x1 fill #24221d
+clip 0,91 299x882 r 0
+  text "⌄" @10,109.729004 #7c7566 Inter 13
+  text "REPOS" @26,108.420006 #b3ab99 JetBrains Mono 9.5
+  clip 125.700005,93 137.29999x24 r 5
+    rect 208.25,93 54.75x24 fill #1f1c0f
+    text "CHANGED 0" @135.70001,108.420006 #7c7566 JetBrains Mono 9.5
+    text "ALL 6" @218.25,108.420006 #ffd23f JetBrains Mono 9.5
+  pop
+  rect 125.700005,93 137.29999x24 radius 5 stroke 1 #332f27
+  path 6 segments stroke 1.25 #7c7566
+  path 6 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  clip 0,119 299x854 r 0
+    text "▾" @10,135.22 #7c7566 JetBrains Mono 11
+    rect 25,127.26 8x8.000008 fill #4cc9f0 radius 2
+    clip 39,124 234x14.520004 r 0
+      text "usage" @39,135.22 #ece6d8 JetBrains Mono 11
+    pop
+    clip 10,140.52 263x13.199997 r 0
+      text "fix/stale-results" @25,150.72 #7c7566 JetBrains Mono 10
+      text "·" @131,150.72 #7c7566 JetBrains Mono 10
+      text "clean" @141,150.72 #7c7566 JetBrains Mono 10
+    pop
+    text "⋯" @284.10156,143.21599 #7c7566 JetBrains Mono 12.1
+    rect 0,158.72 299x814.28 fill #0c0c0b
+    clip 0,158.72 299x814.28 r 0
+      rect 0,158.72 299x22 fill #1f1c0f
+      rect 0,158.72 2x22 fill #ffd23f
+      path 3 segments stroke 1.3 #ece6d8
+      clip 26,162.15775 257x15.124512 r 0
+        text "db" @26,174.26712 #ece6d8 Inter 12.5
+      pop
+      path 3 segments stroke 1.3 #b3ab99
+      clip 26,184.15775 257x15.124512 r 0
+        text "deploy" @26,196.26712 #b3ab99 Inter 12.5
+      pop
+      path 3 segments stroke 1.3 #b3ab99
+      clip 26,206.15775 257x15.124512 r 0
+        text "internal" @26,218.26712 #b3ab99 Inter 12.5
+      pop
+      clip 12,228.15775 271x15.124512 r 0
+        text "Makefile" @12,240.26712 #b3ab99 Inter 12.5
+      pop
+      clip 12,250.15775 271x15.124512 r 0
+        text "README.md" @12,262.26712 #b3ab99 Inter 12.5
+      pop
+    pop
+  pop
 pop
-rect 43,50 1x924 fill #24221d
-rect 44,50 1556x924 fill #060606
-clip 44,50 1556x924 r 0
-  rect 78,76 1488x438.47498 fill #0c0c0b radius 12
-  clip 78,76 1488x438.47498 r 12
-    text "usage" @96,107.712 #ece6d8 Space Grotesk 18
-    text "~/src/usage" @168.05624,105.444 #7c7566 JetBrains Mono 11
+rect 0,973 299x1 fill #24221d
+rect 299,50 1x924 fill #24221d
+rect 300,50 1300x924 fill #060606
+clip 300,50 1300x924 r 0
+  rect 334,76 1232x438.47498 fill #0c0c0b radius 12
+  clip 334,76 1232x438.47498 r 12
+    text "usage" @352,107.712 #ece6d8 Space Grotesk 18
+    text "~/src/usage" @424.05624,105.444 #7c7566 JetBrains Mono 11
     rect 1410.5469,97.98399 7x7 fill #4cc9f0 radius 3.5
     text "fix/stale-results" @1425.5469,105.624 #b3ab99 JetBrains Mono 11.5
-    rect 78,126.968 1488x1 fill #24221d
-    clip 78,127.968 330x169.27602 r 0
-      text "LANGUAGES" @96,151.658 #7c7566 JetBrains Mono 9.5
-      text "1,300" @96,190.092 #ece6d8 Space Grotesk 26
-      text "lines · 6 files" @169.6875,194.384 #7c7566 JetBrains Mono 11
-      rect 96,211.68399 200.20001x10 fill #4cc9f0 radius 2
-      rect 298.2,211.68399 37.399994x10 fill #b98aff radius 2
-      rect 337.6,211.68399 19.799988x10 fill #4fe0a0 radius 2
-      rect 359.4,211.68399 15.399994x10 fill #ff9b45 radius 2
-      rect 376.8,211.68399 13.200012x10 fill #4f4a40 radius 2
-      rect 96,234.94398 8x8 fill #4cc9f0 radius 2
-      text "Go" @111,242.90399 #b3ab99 JetBrains Mono 11
-      text "70%" @216.21875,242.90399 #7c7566 JetBrains Mono 11
-      rect 250,234.94398 8x8 fill #b98aff radius 2
-      text "SQL" @265,242.90399 #b3ab99 JetBrains Mono 11
-      text "13%" @370.21875,242.90399 #7c7566 JetBrains Mono 11
-      rect 96,253.46399 8x8 fill #4fe0a0 radius 2
-      text "YAML" @111,261.42398 #b3ab99 JetBrains Mono 11
-      text "7%" @222.8125,261.42398 #7c7566 JetBrains Mono 11
-      rect 250,253.46399 8x8 fill #ff9b45 radius 2
-      text "Markdown" @265,261.42398 #b3ab99 JetBrains Mono 11
-      text "5%" @376.8125,261.42398 #7c7566 JetBrains Mono 11
-      rect 96,271.984 8x8 fill #4f4a40 radius 2
-      text "Other" @111,279.944 #b3ab99 JetBrains Mono 11
-      text "5%" @376.8125,279.944 #7c7566 JetBrains Mono 11
+    rect 334,126.968 1232x1 fill #24221d
+    clip 334,127.968 330x169.27602 r 0
+      text "LANGUAGES" @352,151.658 #7c7566 JetBrains Mono 9.5
+      text "1,300" @352,190.092 #ece6d8 Space Grotesk 26
+      text "lines · 6 files" @425.6875,194.384 #7c7566 JetBrains Mono 11
+      rect 352,211.68399 200.20001x10 fill #4cc9f0 radius 2
+      rect 554.2,211.68399 37.400024x10 fill #b98aff radius 2
+      rect 593.60004,211.68399 19.799988x10 fill #4fe0a0 radius 2
+      rect 615.4,211.68399 15.400024x10 fill #ff9b45 radius 2
+      rect 632.80005,211.68399 13.200012x10 fill #4f4a40 radius 2
+      rect 352,234.94398 8x8 fill #4cc9f0 radius 2
+      text "Go" @367,242.90399 #b3ab99 JetBrains Mono 11
+      text "70%" @472.21875,242.90399 #7c7566 JetBrains Mono 11
+      rect 506,234.94398 8x8 fill #b98aff radius 2
+      text "SQL" @521,242.90399 #b3ab99 JetBrains Mono 11
+      text "13%" @626.21875,242.90399 #7c7566 JetBrains Mono 11
+      rect 352,253.46399 8x8 fill #4fe0a0 radius 2
+      text "YAML" @367,261.42398 #b3ab99 JetBrains Mono 11
+      text "7%" @478.8125,261.42398 #7c7566 JetBrains Mono 11
+      rect 506,253.46399 8x8 fill #ff9b45 radius 2
+      text "Markdown" @521,261.42398 #b3ab99 JetBrains Mono 11
+      text "5%" @632.8125,261.42398 #7c7566 JetBrains Mono 11
+      rect 352,271.984 8x8 fill #4f4a40 radius 2
+      text "Other" @367,279.944 #b3ab99 JetBrains Mono 11
+      text "5%" @632.8125,279.944 #7c7566 JetBrains Mono 11
     pop
-    rect 408,127.968 1x244.31953 fill #24221d
-    clip 409,127.968 856x244.31953 r 0
-      text "COMMIT ACTIVITY" @427,151.658 #7c7566 JetBrains Mono 9.5
-      text "60 commits in the last year · busiest Tue" @427,175.218 #7c7566 JetBrains Mono 10.5
-      rect 427,188.368 12x12 fill #191815 radius 2
-      rect 427,203.368 12x12 fill #191815 radius 2
-      rect 427,218.368 12x12 fill #191815 radius 2
-      rect 427,233.368 12x12 fill #191815 radius 2
-      rect 427,248.368 12x11.999985 fill #191815 radius 2
-      rect 427,263.36798 12x12 fill #ffd23f radius 2
-      rect 427,278.36798 12x12 fill #191815 radius 2
-      rect 442.84314,188.368 12x12 fill #191815 radius 2
-      rect 442.84314,203.368 12x12 fill #191815 radius 2
-      rect 442.84314,218.368 12x12 fill #191815 radius 2
-      rect 442.84314,233.368 12x12 fill #191815 radius 2
-      rect 442.84314,248.368 12x11.999985 fill #ffd23f radius 2
-      rect 442.84314,263.36798 12x12 fill #191815 radius 2
-      rect 442.84314,278.36798 12x12 fill #191815 radius 2
-      rect 458.68628,188.368 12x12 fill #191815 radius 2
-      rect 458.68628,203.368 12x12 fill #ffd23f radius 2
-      rect 458.68628,218.368 12x12 fill #191815 radius 2
-      rect 458.68628,233.368 12x12 fill #191815 radius 2
-      rect 458.68628,248.368 12x11.999985 fill #191815 radius 2
-      rect 458.68628,263.36798 12x12 fill #191815 radius 2
-      rect 458.68628,278.36798 12x12 fill #191815 radius 2
-      rect 474.52942,188.368 12x12 fill #ffd23f radius 2
-      rect 474.52942,203.368 12x12 fill #191815 radius 2
-      rect 474.52942,218.368 12x12 fill #191815 radius 2
-      rect 474.52942,233.368 12x12 fill #191815 radius 2
-      rect 474.52942,248.368 12x11.999985 fill #191815 radius 2
-      rect 474.52942,263.36798 12x12 fill #ffd23f radius 2
-      rect 474.52942,278.36798 12x12 fill #191815 radius 2
-      rect 490.37256,188.368 12x12 fill #191815 radius 2
-      rect 490.37256,203.368 12x12 fill #191815 radius 2
-      rect 490.37256,218.368 12x12 fill #191815 radius 2
-      rect 490.37256,233.368 12x12 fill #ffd23f radius 2
-      rect 490.37256,248.368 12x11.999985 fill #191815 radius 2
-      rect 490.37256,263.36798 12x12 fill #191815 radius 2
-      rect 490.37256,278.36798 12x12 fill #191815 radius 2
-      rect 506.2157,188.368 12x12 fill #191815 radius 2
-      rect 506.2157,203.368 12x12 fill #191815 radius 2
-      rect 506.2157,218.368 12x12 fill #191815 radius 2
-      rect 506.2157,233.368 12x12 fill #191815 radius 2
-      rect 506.2157,248.368 12x11.999985 fill #191815 radius 2
-      rect 506.2157,263.36798 12x12 fill #191815 radius 2
-      rect 506.2157,278.36798 12x12 fill #191815 radius 2
-      rect 522.05884,188.368 12x12 fill #ffd23f radius 2
-      rect 522.05884,203.368 12x12 fill #191815 radius 2
-      rect 522.05884,218.368 12x12 fill #191815 radius 2
-      rect 522.05884,233.368 12x12 fill #191815 radius 2
-      rect 522.05884,248.368 12x11.999985 fill #191815 radius 2
-      rect 522.05884,263.36798 12x12 fill #191815 radius 2
-      rect 522.05884,278.36798 12x12 fill #ffd23f radius 2
-      rect 537.902,188.368 12x12 fill #191815 radius 2
-      rect 537.902,203.368 12x12 fill #191815 radius 2
-      rect 537.902,218.368 12x12 fill #191815 radius 2
-      rect 537.902,233.368 12x12 fill #ffd23f radius 2
-      rect 537.902,248.368 12x11.999985 fill #191815 radius 2
-      rect 537.902,263.36798 12x12 fill #191815 radius 2
-      rect 537.902,278.36798 12x12 fill #191815 radius 2
-      rect 553.7451,188.368 12x12 fill #191815 radius 2
-      rect 553.7451,203.368 12x12 fill #191815 radius 2
-      rect 553.7451,218.368 12x12 fill #ffd23f radius 2
-      rect 553.7451,233.368 12x12 fill #191815 radius 2
-      rect 553.7451,248.368 12x11.999985 fill #191815 radius 2
-      rect 553.7451,263.36798 12x12 fill #191815 radius 2
-      rect 553.7451,278.36798 12x12 fill #191815 radius 2
-      rect 569.58826,188.368 12x12 fill #ffd23f radius 2
-      rect 569.58826,203.368 12x12 fill #191815 radius 2
-      rect 569.58826,218.368 12x12 fill #191815 radius 2
-      rect 569.58826,233.368 12x12 fill #191815 radius 2
-      rect 569.58826,248.368 12x11.999985 fill #191815 radius 2
-      rect 569.58826,263.36798 12x12 fill #ffd23f radius 2
-      rect 569.58826,278.36798 12x12 fill #191815 radius 2
-      rect 585.4314,188.368 12x12 fill #191815 radius 2
-      rect 585.4314,203.368 12x12 fill #191815 radius 2
-      rect 585.4314,218.368 12x12 fill #191815 radius 2
-      rect 585.4314,233.368 12x12 fill #191815 radius 2
-      rect 585.4314,248.368 12x11.999985 fill #191815 radius 2
-      rect 585.4314,263.36798 12x12 fill #191815 radius 2
-      rect 585.4314,278.36798 12x12 fill #191815 radius 2
-      rect 601.27454,188.368 12x12 fill #191815 radius 2
-      rect 601.27454,203.368 12x12 fill #191815 radius 2
-      rect 601.27454,218.368 12x12 fill #ffd23f radius 2
-      rect 601.27454,233.368 12x12 fill #191815 radius 2
-      rect 601.27454,248.368 12x11.999985 fill #191815 radius 2
-      rect 601.27454,263.36798 12x12 fill #191815 radius 2
-      rect 601.27454,278.36798 12x12 fill #191815 radius 2
-      rect 617.1177,188.368 12x12 fill #191815 radius 2
-      rect 617.1177,203.368 12x12 fill #ffd23f radius 2
-      rect 617.1177,218.368 12x12 fill #191815 radius 2
-      rect 617.1177,233.368 12x12 fill #191815 radius 2
-      rect 617.1177,248.368 12x11.999985 fill #191815 radius 2
-      rect 617.1177,263.36798 12x12 fill #ffd23f radius 2
-      rect 617.1177,278.36798 12x12 fill #191815 radius 2
-      rect 632.9608,188.368 12x12 fill #191815 radius 2
-      rect 632.9608,203.368 12x12 fill #191815 radius 2
-      rect 632.9608,218.368 12x12 fill #191815 radius 2
-      rect 632.9608,233.368 12x12 fill #191815 radius 2
-      rect 632.9608,248.368 12x11.999985 fill #ffd23f radius 2
-      rect 632.9608,263.36798 12x12 fill #191815 radius 2
-      rect 632.9608,278.36798 12x12 fill #191815 radius 2
-      rect 648.8039,188.368 12x12 fill #191815 radius 2
-      rect 648.8039,203.368 12x12 fill #191815 radius 2
-      rect 648.8039,218.368 12x12 fill #ffd23f radius 2
-      rect 648.8039,233.368 12x12 fill #191815 radius 2
-      rect 648.8039,248.368 12x11.999985 fill #191815 radius 2
-      rect 648.8039,263.36798 12x12 fill #191815 radius 2
-      rect 648.8039,278.36798 12x12 fill #191815 radius 2
-      rect 664.64703,188.368 12x12 fill #191815 radius 2
-      rect 664.64703,203.368 12x12 fill #ffd23f radius 2
-      rect 664.64703,218.368 12x12 fill #191815 radius 2
-      rect 664.64703,233.368 12x12 fill #191815 radius 2
-      rect 664.64703,248.368 12x11.999985 fill #191815 radius 2
-      rect 664.64703,263.36798 12x12 fill #191815 radius 2
-      rect 664.64703,278.36798 12x12 fill #191815 radius 2
-      rect 680.4902,188.368 12x12 fill #191815 radius 2
-      rect 680.4902,203.368 12x12 fill #191815 radius 2
-      rect 680.4902,218.368 12x12 fill #191815 radius 2
-      rect 680.4902,233.368 12x12 fill #191815 radius 2
-      rect 680.4902,248.368 12x11.999985 fill #ffd23f radius 2
-      rect 680.4902,263.36798 12x12 fill #191815 radius 2
-      rect 680.4902,278.36798 12x12 fill #191815 radius 2
-      rect 696.3333,188.368 12x12 fill #191815 radius 2
-      rect 696.3333,203.368 12x12 fill #191815 radius 2
-      rect 696.3333,218.368 12x12 fill #191815 radius 2
-      rect 696.3333,233.368 12x12 fill #ffd23f radius 2
-      rect 696.3333,248.368 12x11.999985 fill #191815 radius 2
-      rect 696.3333,263.36798 12x12 fill #191815 radius 2
-      rect 696.3333,278.36798 12x12 fill #191815 radius 2
-      rect 712.17645,188.368 12x12 fill #ffd23f radius 2
-      rect 712.17645,203.368 12x12 fill #191815 radius 2
-      rect 712.17645,218.368 12x12 fill #191815 radius 2
-      rect 712.17645,233.368 12x12 fill #191815 radius 2
-      rect 712.17645,248.368 12x11.999985 fill #191815 radius 2
-      rect 712.17645,263.36798 12x12 fill #191815 radius 2
-      rect 712.17645,278.36798 12x12 fill #ffd23f radius 2
-      rect 728.0196,188.368 12x12 fill #191815 radius 2
-      rect 728.0196,203.368 12x12 fill #191815 radius 2
-      rect 728.0196,218.368 12x12 fill #191815 radius 2
-      rect 728.0196,233.368 12x12 fill #191815 radius 2
-      rect 728.0196,248.368 12x11.999985 fill #ffd23f radius 2
-      rect 728.0196,263.36798 12x12 fill #191815 radius 2
-      rect 728.0196,278.36798 12x12 fill #191815 radius 2
-      rect 743.86273,188.368 12x12 fill #191815 radius 2
-      rect 743.86273,203.368 12x12 fill #191815 radius 2
-      rect 743.86273,218.368 12x12 fill #191815 radius 2
-      rect 743.86273,233.368 12x12 fill #ffd23f radius 2
-      rect 743.86273,248.368 12x11.999985 fill #191815 radius 2
-      rect 743.86273,263.36798 12x12 fill #191815 radius 2
-      rect 743.86273,278.36798 12x12 fill #191815 radius 2
-      rect 759.7059,188.368 12x12 fill #191815 radius 2
-      rect 759.7059,203.368 12x12 fill #191815 radius 2
-      rect 759.7059,218.368 12x12 fill #191815 radius 2
-      rect 759.7059,233.368 12x12 fill #191815 radius 2
-      rect 759.7059,248.368 12x11.999985 fill #191815 radius 2
-      rect 759.7059,263.36798 12x12 fill #191815 radius 2
-      rect 759.7059,278.36798 12x12 fill #ffd23f radius 2
-      rect 775.549,188.368 12x12 fill #191815 radius 2
-      rect 775.549,203.368 12x12 fill #191815 radius 2
-      rect 775.549,218.368 12x12 fill #191815 radius 2
-      rect 775.549,233.368 12x12 fill #191815 radius 2
-      rect 775.549,248.368 12x11.999985 fill #191815 radius 2
-      rect 775.549,263.36798 12x12 fill #ffd23f radius 2
-      rect 775.549,278.36798 12x12 fill #191815 radius 2
-      rect 791.39215,188.368 12x12 fill #191815 radius 2
-      rect 791.39215,203.368 12x12 fill #191815 radius 2
-      rect 791.39215,218.368 12x12 fill #ffd23f radius 2
-      rect 791.39215,233.368 12x12 fill #191815 radius 2
-      rect 791.39215,248.368 12x11.999985 fill #191815 radius 2
-      rect 791.39215,263.36798 12x12 fill #191815 radius 2
-      rect 791.39215,278.36798 12x12 fill #191815 radius 2
-      rect 807.2353,188.368 12x12 fill #191815 radius 2
-      rect 807.2353,203.368 12x12 fill #ffd23f radius 2
-      rect 807.2353,218.368 12x12 fill #191815 radius 2
-      rect 807.2353,233.368 12x12 fill #191815 radius 2
-      rect 807.2353,248.368 12x11.999985 fill #191815 radius 2
-      rect 807.2353,263.36798 12x12 fill #191815 radius 2
-      rect 807.2353,278.36798 12x12 fill #ffd23f radius 2
-      rect 823.0784,188.368 12x12 fill #191815 radius 2
-      rect 823.0784,203.368 12x12 fill #191815 radius 2
-      rect 823.0784,218.368 12x12 fill #191815 radius 2
-      rect 823.0784,233.368 12x12 fill #191815 radius 2
-      rect 823.0784,248.368 12x11.999985 fill #191815 radius 2
-      rect 823.0784,263.36798 12x12 fill #ffd23f radius 2
-      rect 823.0784,278.36798 12x12 fill #191815 radius 2
-      rect 838.9216,188.368 12x12 fill #191815 radius 2
-      rect 838.9216,203.368 12x12 fill #191815 radius 2
-      rect 838.9216,218.368 12x12 fill #191815 radius 2
-      rect 838.9216,233.368 12x12 fill #191815 radius 2
-      rect 838.9216,248.368 12x11.999985 fill #191815 radius 2
-      rect 838.9216,263.36798 12x12 fill #191815 radius 2
-      rect 838.9216,278.36798 12x12 fill #191815 radius 2
-      rect 854.76465,188.368 12x12 fill #191815 radius 2
-      rect 854.76465,203.368 12x12 fill #ffd23f radius 2
-      rect 854.76465,218.368 12x12 fill #191815 radius 2
-      rect 854.76465,233.368 12x12 fill #191815 radius 2
-      rect 854.76465,248.368 12x11.999985 fill #191815 radius 2
-      rect 854.76465,263.36798 12x12 fill #191815 radius 2
-      rect 854.76465,278.36798 12x12 fill #191815 radius 2
-      rect 870.6078,188.368 12x12 fill #ffd23f radius 2
-      rect 870.6078,203.368 12x12 fill #191815 radius 2
-      rect 870.6078,218.368 12x12 fill #191815 radius 2
-      rect 870.6078,233.368 12x12 fill #191815 radius 2
-      rect 870.6078,248.368 12x11.999985 fill #ffd23f radius 2
-      rect 870.6078,263.36798 12x12 fill #191815 radius 2
-      rect 870.6078,278.36798 12x12 fill #191815 radius 2
-      rect 886.4509,188.368 12x12 fill #191815 radius 2
-      rect 886.4509,203.368 12x12 fill #191815 radius 2
-      rect 886.4509,218.368 12x12 fill #191815 radius 2
-      rect 886.4509,233.368 12x12 fill #ffd23f radius 2
-      rect 886.4509,248.368 12x11.999985 fill #191815 radius 2
-      rect 886.4509,263.36798 12x12 fill #191815 radius 2
-      rect 886.4509,278.36798 12x12 fill #191815 radius 2
-      rect 902.29407,188.368 12x12 fill #191815 radius 2
-      rect 902.29407,203.368 12x12 fill #ffd23f radius 2
-      rect 902.29407,218.368 12x12 fill #191815 radius 2
-      rect 902.29407,233.368 12x12 fill #191815 radius 2
-      rect 902.29407,248.368 12x11.999985 fill #191815 radius 2
-      rect 902.29407,263.36798 12x12 fill #191815 radius 2
-      rect 902.29407,278.36798 12x12 fill #191815 radius 2
-      rect 918.1372,188.368 12x12 fill #ffd23f radius 2
-      rect 918.1372,203.368 12x12 fill #191815 radius 2
-      rect 918.1372,218.368 12x12 fill #191815 radius 2
-      rect 918.1372,233.368 12x12 fill #191815 radius 2
-      rect 918.1372,248.368 12x11.999985 fill #191815 radius 2
-      rect 918.1372,263.36798 12x12 fill #191815 radius 2
-      rect 918.1372,278.36798 12x12 fill #191815 radius 2
-      rect 933.98035,188.368 12x12 fill #191815 radius 2
-      rect 933.98035,203.368 12x12 fill #191815 radius 2
-      rect 933.98035,218.368 12x12 fill #191815 radius 2
-      rect 933.98035,233.368 12x12 fill #ffd23f radius 2
-      rect 933.98035,248.368 12x11.999985 fill #191815 radius 2
-      rect 933.98035,263.36798 12x12 fill #191815 radius 2
-      rect 933.98035,278.36798 12x12 fill #191815 radius 2
-      rect 949.8235,188.368 12x12 fill #191815 radius 2
-      rect 949.8235,203.368 12x12 fill #191815 radius 2
-      rect 949.8235,218.368 12x12 fill #ffd23f radius 2
-      rect 949.8235,233.368 12x12 fill #191815 radius 2
-      rect 949.8235,248.368 12x11.999985 fill #191815 radius 2
-      rect 949.8235,263.36798 12x12 fill #191815 radius 2
-      rect 949.8235,278.36798 12x12 fill #ffd23f radius 2
-      rect 965.6666,188.368 12x12 fill #191815 radius 2
-      rect 965.6666,203.368 12x12 fill #191815 radius 2
-      rect 965.6666,218.368 12x12 fill #191815 radius 2
-      rect 965.6666,233.368 12x12 fill #191815 radius 2
-      rect 965.6666,248.368 12x11.999985 fill #191815 radius 2
-      rect 965.6666,263.36798 12x12 fill #ffd23f radius 2
-      rect 965.6666,278.36798 12x12 fill #191815 radius 2
-      rect 981.50977,188.368 12x12 fill #191815 radius 2
-      rect 981.50977,203.368 12x12 fill #191815 radius 2
-      rect 981.50977,218.368 12x12 fill #191815 radius 2
-      rect 981.50977,233.368 12x12 fill #ffd23f radius 2
-      rect 981.50977,248.368 12x11.999985 fill #191815 radius 2
-      rect 981.50977,263.36798 12x12 fill #191815 radius 2
-      rect 981.50977,278.36798 12x12 fill #191815 radius 2
-      rect 997.3529,188.368 12x12 fill #191815 radius 2
-      rect 997.3529,203.368 12x12 fill #191815 radius 2
-      rect 997.3529,218.368 12x12 fill #ffd23f radius 2
-      rect 997.3529,233.368 12x12 fill #191815 radius 2
-      rect 997.3529,248.368 12x11.999985 fill #191815 radius 2
-      rect 997.3529,263.36798 12x12 fill #191815 radius 2
-      rect 997.3529,278.36798 12x12 fill #191815 radius 2
-      rect 1013.19604,188.368 12x12 fill #191815 radius 2
-      rect 1013.19604,203.368 12x12 fill #191815 radius 2
-      rect 1013.19604,218.368 12x12 fill #191815 radius 2
-      rect 1013.19604,233.368 12x12 fill #191815 radius 2
-      rect 1013.19604,248.368 12x11.999985 fill #191815 radius 2
-      rect 1013.19604,263.36798 12x12 fill #ffd23f radius 2
-      rect 1013.19604,278.36798 12x12 fill #191815 radius 2
-      rect 1029.0392,188.368 12x12 fill #191815 radius 2
-      rect 1029.0392,203.368 12x12 fill #191815 radius 2
-      rect 1029.0392,218.368 12x12 fill #191815 radius 2
-      rect 1029.0392,233.368 12x12 fill #191815 radius 2
-      rect 1029.0392,248.368 12x11.999985 fill #ffd23f radius 2
-      rect 1029.0392,263.36798 12x12 fill #191815 radius 2
-      rect 1029.0392,278.36798 12x12 fill #191815 radius 2
-      rect 1044.8823,188.368 12x12 fill #191815 radius 2
-      rect 1044.8823,203.368 12x12 fill #191815 radius 2
-      rect 1044.8823,218.368 12x12 fill #ffd23f radius 2
-      rect 1044.8823,233.368 12x12 fill #191815 radius 2
-      rect 1044.8823,248.368 12x11.999985 fill #191815 radius 2
-      rect 1044.8823,263.36798 12x12 fill #191815 radius 2
-      rect 1044.8823,278.36798 12x12 fill #191815 radius 2
-      rect 1060.7255,188.368 12x12 fill #ffd23f radius 2
-      rect 1060.7255,203.368 12x12 fill #191815 radius 2
-      rect 1060.7255,218.368 12x12 fill #191815 radius 2
-      rect 1060.7255,233.368 12x12 fill #191815 radius 2
-      rect 1060.7255,248.368 12x11.999985 fill #191815 radius 2
-      rect 1060.7255,263.36798 12x12 fill #ffd23f radius 2
-      rect 1060.7255,278.36798 12x12 fill #191815 radius 2
-      rect 1076.5686,188.368 12x12 fill #191815 radius 2
-      rect 1076.5686,203.368 12x12 fill #191815 radius 2
-      rect 1076.5686,218.368 12x12 fill #191815 radius 2
-      rect 1076.5686,233.368 12x12 fill #191815 radius 2
-      rect 1076.5686,248.368 12x11.999985 fill #ffd23f radius 2
-      rect 1076.5686,263.36798 12x12 fill #191815 radius 2
-      rect 1076.5686,278.36798 12x12 fill #191815 radius 2
-      rect 1092.4117,188.368 12x12 fill #191815 radius 2
-      rect 1092.4117,203.368 12x12 fill #191815 radius 2
-      rect 1092.4117,218.368 12x12 fill #191815 radius 2
-      rect 1092.4117,233.368 12x12 fill #191815 radius 2
-      rect 1092.4117,248.368 12x11.999985 fill #191815 radius 2
-      rect 1092.4117,263.36798 12x12 fill #191815 radius 2
-      rect 1092.4117,278.36798 12x12 fill #191815 radius 2
-      rect 1108.2549,188.368 12x12 fill #ffd23f radius 2
-      rect 1108.2549,203.368 12x12 fill #191815 radius 2
-      rect 1108.2549,218.368 12x12 fill #191815 radius 2
-      rect 1108.2549,233.368 12x12 fill #191815 radius 2
-      rect 1108.2549,248.368 12x11.999985 fill #191815 radius 2
-      rect 1108.2549,263.36798 12x12 fill #191815 radius 2
-      rect 1108.2549,278.36798 12x12 fill #ffd23f radius 2
-      rect 1124.098,188.368 12x12 fill #191815 radius 2
-      rect 1124.098,203.368 12x12 fill #191815 radius 2
-      rect 1124.098,218.368 12x12 fill #191815 radius 2
-      rect 1124.098,233.368 12x12 fill #191815 radius 2
-      rect 1124.098,248.368 12x11.999985 fill #ffd23f radius 2
-      rect 1124.098,263.36798 12x12 fill #191815 radius 2
-      rect 1124.098,278.36798 12x12 fill #191815 radius 2
-      rect 1139.9412,188.368 12x12 fill #191815 radius 2
-      rect 1139.9412,203.368 12x12 fill #191815 radius 2
-      rect 1139.9412,218.368 12x12 fill #ffd23f radius 2
-      rect 1139.9412,233.368 12x12 fill #191815 radius 2
-      rect 1139.9412,248.368 12x11.999985 fill #191815 radius 2
-      rect 1139.9412,263.36798 12x12 fill #191815 radius 2
-      rect 1139.9412,278.36798 12x12 fill #191815 radius 2
-      rect 1155.7843,188.368 12x12 fill #ffd23f radius 2
-      rect 1155.7843,203.368 12x12 fill #191815 radius 2
-      rect 1155.7843,218.368 12x12 fill #191815 radius 2
-      rect 1155.7843,233.368 12x12 fill #191815 radius 2
-      rect 1155.7843,248.368 12x11.999985 fill #191815 radius 2
-      rect 1155.7843,263.36798 12x12 fill #191815 radius 2
-      rect 1155.7843,278.36798 12x12 fill #ffd23f radius 2
-      rect 1171.6274,188.368 12x12 fill #191815 radius 2
-      rect 1171.6274,203.368 12x12 fill #191815 radius 2
-      rect 1171.6274,218.368 12x12 fill #191815 radius 2
-      rect 1171.6274,233.368 12x12 fill #191815 radius 2
-      rect 1171.6274,248.368 12x11.999985 fill #191815 radius 2
-      rect 1171.6274,263.36798 12x12 fill #ffd23f radius 2
-      rect 1171.6274,278.36798 12x12 fill #191815 radius 2
-      rect 1187.4706,188.368 12x12 fill #191815 radius 2
-      rect 1187.4706,203.368 12x12 fill #191815 radius 2
-      rect 1187.4706,218.368 12x12 fill #ffd23f radius 2
-      rect 1187.4706,233.368 12x12 fill #191815 radius 2
-      rect 1187.4706,248.368 12x11.999985 fill #191815 radius 2
-      rect 1187.4706,263.36798 12x12 fill #191815 radius 2
-      rect 1187.4706,278.36798 12x12 fill #191815 radius 2
-      rect 1203.3137,188.368 12x12 fill #191815 radius 2
-      rect 1203.3137,203.368 12x12 fill #ffd23f radius 2
-      rect 1203.3137,218.368 12x12 fill #191815 radius 2
-      rect 1203.3137,233.368 12x12 fill #191815 radius 2
-      rect 1203.3137,248.368 12x11.999985 fill #191815 radius 2
-      rect 1203.3137,263.36798 12x12 fill #191815 radius 2
-      rect 1203.3137,278.36798 12x12 fill #ffd23f radius 2
-      rect 1219.1569,188.368 12x12 fill #191815 radius 2
-      rect 1219.1569,203.368 12x12 fill #191815 radius 2
-      rect 1219.1569,218.368 12x12 fill #191815 radius 2
-      rect 1219.1569,233.368 12x12 fill #191815 radius 2
-      rect 1219.1569,248.368 12x11.999985 fill #ffd23f radius 2
-      rect 1219.1569,263.36798 12x12 fill #191815 radius 2
-      rect 1219.1569,278.36798 12x12 fill #191815 radius 2
-      rect 1235,188.368 12x12 fill #191815 radius 2
-      rect 1235,203.368 12x12 fill #191815 radius 2
-      rect 1235,218.368 12x12 fill #ffd23f radius 2
-      rect 1235,233.368 12x12 fill #191815 radius 2
-      rect 1235,248.368 12x11.999985 fill #191815 radius 2
-      rect 1235,263.36798 12x12 fill #191815 radius 2
-      rect 1235,278.36798 12x12 fill #191815 radius 2
-      text "Nov" @427,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "Dec" @499.9091,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "Jan" @572.8182,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "Feb" @645.7273,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "Mar" @718.63635,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "Apr" @791.5454,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "May" @864.4545,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "Jun" @937.36365,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "Jul" @1010.2727,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "Aug" @1083.1818,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "Sep" @1156.0908,310.05798 #4f4a40 JetBrains Mono 9.5
-      text "Oct" @1228.9999,310.05798 #4f4a40 JetBrains Mono 9.5
-      rect 427,326.908 2x31.379547 fill #332f27
-      text "Change 1" @439,338.533 #b3ab99 Inter 12
-      text "1a1346b · Liam Galvin · 3w ago" @439,355.1375 #7c7566 JetBrains Mono 10.5
+    rect 664,127.968 1x244.31953 fill #24221d
+    clip 665,127.968 600x244.31953 r 0
+      text "COMMIT ACTIVITY" @683,151.658 #7c7566 JetBrains Mono 9.5
+      text "60 commits in the last year · busiest Tue" @683,175.218 #7c7566 JetBrains Mono 10.5
+      rect 683,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 683,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 683,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 683,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 683,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 683,242.88724 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 683,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 693.9039,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 693.9039,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 693.9039,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 693.9039,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 693.9039,231.98338 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 693.9039,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 693.9039,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 704.8077,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 704.8077,199.27185 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 704.8077,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 704.8077,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 704.8077,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 704.8077,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 704.8077,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 715.71155,188.368 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 715.71155,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 715.71155,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 715.71155,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 715.71155,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 715.71155,242.88724 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 715.71155,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 726.61536,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 726.61536,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 726.61536,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 726.61536,221.07953 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 726.61536,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 726.61536,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 726.61536,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 737.5192,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 737.5192,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 737.5192,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 737.5192,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 737.5192,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 737.5192,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 737.5192,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 748.4231,188.368 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 748.4231,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 748.4231,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 748.4231,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 748.4231,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 748.4231,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 748.4231,253.79108 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 759.3269,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 759.3269,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 759.3269,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 759.3269,221.07953 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 759.3269,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 759.3269,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 759.3269,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 770.2308,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 770.2308,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 770.2308,210.17569 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 770.2308,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 770.2308,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 770.2308,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 770.2308,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 781.13464,188.368 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 781.13464,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 781.13464,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 781.13464,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 781.13464,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 781.13464,242.88724 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 781.13464,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 792.03845,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 792.03845,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 792.03845,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 792.03845,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 792.03845,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 792.03845,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 792.03845,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 802.9423,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 802.9423,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 802.9423,210.17569 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 802.9423,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 802.9423,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 802.9423,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 802.9423,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 813.8461,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 813.8461,199.27185 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 813.8461,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 813.8461,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 813.8461,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 813.8461,242.88724 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 813.8461,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 824.75,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 824.75,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 824.75,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 824.75,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 824.75,231.98338 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 824.75,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 824.75,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 835.6538,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 835.6538,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 835.6538,210.17569 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 835.6538,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 835.6538,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 835.6538,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 835.6538,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 846.5577,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 846.5577,199.27185 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 846.5577,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 846.5577,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 846.5577,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 846.5577,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 846.5577,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 857.46155,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 857.46155,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 857.46155,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 857.46155,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 857.46155,231.98338 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 857.46155,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 857.46155,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 868.36536,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 868.36536,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 868.36536,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 868.36536,221.07953 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 868.36536,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 868.36536,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 868.36536,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 879.2692,188.368 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 879.2692,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 879.2692,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 879.2692,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 879.2692,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 879.2692,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 879.2692,253.79108 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 890.1731,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 890.1731,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 890.1731,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 890.1731,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 890.1731,231.98338 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 890.1731,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 890.1731,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 901.0769,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 901.0769,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 901.0769,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 901.0769,221.07953 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 901.0769,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 901.0769,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 901.0769,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 911.9808,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 911.9808,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 911.9808,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 911.9808,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 911.9808,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 911.9808,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 911.9808,253.79108 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 922.88464,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 922.88464,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 922.88464,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 922.88464,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 922.88464,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 922.88464,242.88724 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 922.88464,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 933.78845,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 933.78845,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 933.78845,210.17569 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 933.78845,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 933.78845,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 933.78845,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 933.78845,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 944.69226,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 944.69226,199.27185 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 944.69226,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 944.69226,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 944.69226,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 944.69226,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 944.69226,253.79108 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 955.5961,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 955.5961,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 955.5961,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 955.5961,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 955.5961,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 955.5961,242.88724 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 955.5961,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 966.5,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 966.5,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 966.5,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 966.5,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 966.5,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 966.5,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 966.5,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 977.4038,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 977.4038,199.27185 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 977.4038,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 977.4038,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 977.4038,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 977.4038,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 977.4038,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 988.3077,188.368 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 988.3077,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 988.3077,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 988.3077,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 988.3077,231.98338 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 988.3077,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 988.3077,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 999.21155,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 999.21155,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 999.21155,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 999.21155,221.07953 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 999.21155,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 999.21155,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 999.21155,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 1010.11536,188.368 7.9038696x7.903839 fill #191815 radius 2
+      rect 1010.11536,199.27185 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 1010.11536,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 1010.11536,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 1010.11536,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 1010.11536,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 1010.11536,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 1021.0192,188.368 7.9038696x7.903839 fill #ffd23f radius 2
+      rect 1021.0192,199.27185 7.9038696x7.903839 fill #191815 radius 2
+      rect 1021.0192,210.17569 7.9038696x7.903839 fill #191815 radius 2
+      rect 1021.0192,221.07953 7.9038696x7.903839 fill #191815 radius 2
+      rect 1021.0192,231.98338 7.9038696x7.903839 fill #191815 radius 2
+      rect 1021.0192,242.88724 7.9038696x7.903839 fill #191815 radius 2
+      rect 1021.0192,253.79108 7.9038696x7.903839 fill #191815 radius 2
+      rect 1031.9231,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1031.9231,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1031.9231,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1031.9231,221.07953 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1031.9231,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1031.9231,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1031.9231,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1042.8269,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1042.8269,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1042.8269,210.17569 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1042.8269,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1042.8269,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1042.8269,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1042.8269,253.79108 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1053.7307,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1053.7307,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1053.7307,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1053.7307,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1053.7307,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1053.7307,242.88724 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1053.7307,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1064.6346,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1064.6346,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1064.6346,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1064.6346,221.07953 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1064.6346,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1064.6346,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1064.6346,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1075.5385,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1075.5385,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1075.5385,210.17569 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1075.5385,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1075.5385,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1075.5385,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1075.5385,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1086.4423,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1086.4423,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1086.4423,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1086.4423,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1086.4423,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1086.4423,242.88724 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1086.4423,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1097.3462,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1097.3462,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1097.3462,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1097.3462,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1097.3462,231.98338 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1097.3462,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1097.3462,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1108.25,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1108.25,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1108.25,210.17569 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1108.25,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1108.25,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1108.25,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1108.25,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1119.1538,188.368 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1119.1538,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1119.1538,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1119.1538,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1119.1538,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1119.1538,242.88724 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1119.1538,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1130.0576,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1130.0576,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1130.0576,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1130.0576,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1130.0576,231.98338 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1130.0576,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1130.0576,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1140.9615,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1140.9615,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1140.9615,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1140.9615,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1140.9615,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1140.9615,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1140.9615,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1151.8654,188.368 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1151.8654,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1151.8654,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1151.8654,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1151.8654,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1151.8654,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1151.8654,253.79108 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1162.7693,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1162.7693,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1162.7693,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1162.7693,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1162.7693,231.98338 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1162.7693,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1162.7693,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1173.6731,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1173.6731,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1173.6731,210.17569 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1173.6731,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1173.6731,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1173.6731,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1173.6731,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1184.5769,188.368 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1184.5769,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1184.5769,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1184.5769,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1184.5769,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1184.5769,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1184.5769,253.79108 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1195.4807,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1195.4807,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1195.4807,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1195.4807,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1195.4807,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1195.4807,242.88724 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1195.4807,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1206.3845,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1206.3845,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1206.3845,210.17569 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1206.3845,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1206.3845,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1206.3845,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1206.3845,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1217.2885,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1217.2885,199.27185 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1217.2885,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1217.2885,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1217.2885,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1217.2885,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1217.2885,253.79108 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1228.1923,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1228.1923,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1228.1923,210.17569 7.9038086x7.903839 fill #191815 radius 2
+      rect 1228.1923,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1228.1923,231.98338 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1228.1923,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1228.1923,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      rect 1239.0962,188.368 7.9038086x7.903839 fill #191815 radius 2
+      rect 1239.0962,199.27185 7.9038086x7.903839 fill #191815 radius 2
+      rect 1239.0962,210.17569 7.9038086x7.903839 fill #ffd23f radius 2
+      rect 1239.0962,221.07953 7.9038086x7.903839 fill #191815 radius 2
+      rect 1239.0962,231.98338 7.9038086x7.903839 fill #191815 radius 2
+      rect 1239.0962,242.88724 7.9038086x7.903839 fill #191815 radius 2
+      rect 1239.0962,253.79108 7.9038086x7.903839 fill #191815 radius 2
+      text "Nov" @683,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "Dec" @732.63635,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "Jan" @782.2727,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "Feb" @831.90906,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "Mar" @881.5455,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "Apr" @931.1818,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "May" @980.8182,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "Jun" @1030.4546,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "Jul" @1080.0908,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "Aug" @1129.7273,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "Sep" @1179.3635,310.05798 #4f4a40 JetBrains Mono 9.5
+      text "Oct" @1229,310.05798 #4f4a40 JetBrains Mono 9.5
+      rect 683,326.908 2x31.379547 fill #332f27
+      text "Change 1" @695,338.533 #b3ab99 Inter 12
+      text "1a1346b · Liam Galvin · 3w ago" @695,355.1375 #7c7566 JetBrains Mono 10.5
     pop
     rect 1265,127.968 1x244.31953 fill #24221d
     clip 1266,127.968 300x176.39998 r 0
@@ -543,16 +567,16 @@ clip 44,50 1556x924 r 0
       text "12" @1534.8125,262.288 #7c7566 JetBrains Mono 10.5
       text "+ 1 more · 5 people" @1284,287.218 #7c7566 JetBrains Mono 10.5
     pop
-    rect 78,372.2875 1488x1 fill #24221d
-    text "README.MD" @96,396.9775 #7c7566 JetBrains Mono 9.5
-    text "Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words." @96,422.42126 #b3ab99 Inter 13
-    text "Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words." @96,441.15076 #b3ab99 Inter 13
-    text "Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words." @96,459.88025 #b3ab99 Inter 13
-    text "Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words." @96,478.60974 #b3ab99 Inter 13
-    text "Some words. Some words." @96,497.33923 #b3ab99 Inter 13
+    rect 334,372.2875 1232x1 fill #24221d
+    text "README.MD" @352,396.9775 #7c7566 JetBrains Mono 9.5
+    text "Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words." @352,422.42126 #b3ab99 Inter 13
+    text "Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words." @352,441.15076 #b3ab99 Inter 13
+    text "Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words." @352,459.88025 #b3ab99 Inter 13
+    text "Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words." @352,478.60974 #b3ab99 Inter 13
+    text "Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words. Some words." @352,497.33923 #b3ab99 Inter 13
   pop
-  rect 78,76 1488x438.47498 radius 12 stroke 1 #24221d
-  text "open a file with ␣␣ · search with ␣ / · everything with ⌘K" @630.78125,547.69495 #4f4a40 JetBrains Mono 11
+  rect 334,76 1232x438.47498 radius 12 stroke 1 #24221d
+  text "open a file with ␣␣ · search with ␣ / · everything with ⌘K" @758.78125,547.69495 #4f4a40 JetBrains Mono 11
 pop
 rect 0,974 1600x26 fill #0c0c0b
 text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11

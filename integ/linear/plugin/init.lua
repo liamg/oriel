@@ -34,8 +34,6 @@ L.ticket.tracker{ name = "linear", title = "Linear", icon = "linear", order = 10
 -- Its entry points stay hidden until the key is set.
 local function keyed() return L.secret.has("LINEAR_TOKEN") end
 
-L.rail.add{ name = "linear", scope = "global", icon = "linear", title = "Linear tickets", order = 25,
-  command = "tickets.open", args = { tracker = "linear" }, shown = keyed }
 L.start.add{ name = "linear", icon = "linear", title = "Linear tickets", desc = "Your assigned tickets: pick one to plan",
   order = 25, command = "tickets.open", args = { tracker = "linear" }, shown = keyed }
 

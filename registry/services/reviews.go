@@ -37,15 +37,15 @@ const PRReviewsService = "pr.reviews"
 
 // PRReviews is the PRReviewsService.
 type PRReviews interface {
-	// Reviews are each reviewer's latest verdict on the PR at url in session id: registry.ReviewChanges,
-	// ReviewApproved, ReviewStale or ReviewCommented.
-	Reviews(id core.SessionID, url string) map[string]registry.ReviewState
+	// Reviews are each reviewer of the PR at url in session id, by login: their latest verdict (registry.ReviewChanges,
+	// ReviewApproved, ReviewStale or ReviewCommented), and whether the PR has changed since.
+	Reviews(id core.SessionID, url string) map[string]registry.PRReviewer
 }
 
 // ReviewVerdicts are each reviewer's latest verdict on the PR at url in session id, from whichever plugin keeps them.
-func ReviewVerdicts(r registry.Contributions, id core.SessionID, url string) map[string]registry.ReviewState {
+func ReviewVerdicts(r registry.Contributions, id core.SessionID, url string) map[string]registry.PRReviewer {
 	if s, ok := registry.ServiceOf[PRReviews](r, PRReviewsService); ok {
-		var out map[string]registry.ReviewState
+		var out map[string]registry.PRReviewer
 		registry.IgnorePanic(func() { out = s.Reviews(id, url) })
 		return out
 	}
