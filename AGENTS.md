@@ -78,7 +78,10 @@ If the issue is silent or ambiguous on something that matters, ask rather than i
   `go test ./...` (`docs/architecture.md`, "Testing"). Work off the loop starts through `plugin.Go`, a
   `plugin.Load`, a contributed `work.Busy` or `work.Work` (`app/kit/work`) (its `Loop` for what lives as long as the plugin), never a
   bare `go`, so a wait sees it; a snapshot or assertion comes after `Quiet` (`WantFrame`, `Golden`), or inside
-  `Midway` when it's of the work under way. `make test-chaos` slows that work at random: run it on what you change.
+  `Midway` when it's of the work under way. A failing scene test lists the reads of the frame it took while work was
+  still busy (`ORIEL_TEST_LOOKS=strict` fails at each one, to hunt them). A channel is waited on with `waitfor.Recv`
+  (`apptest.Recv` in the app), never a `select` on a timer of the test's own. `make test-chaos` slows that work at
+  random; `make test-chaos-changed` (CI's `chaos` job) runs the tests your change touches that way, three times each.
 - **Test the way it's used.** Drive a control through the toolkit (click it, press keys on it, with timeouts on and
   over other overlays), not by setting the state it would set; a test that turns off a timeout or opens one view
   alone misses the bugs people hit.
@@ -109,9 +112,10 @@ If the issue is silent or ambiguous on something that matters, ask rather than i
 
 - `tools/ratchet` counts what the code is moving away from: kind special cases, `*shell` outside `app/shell` (at 0),
   `cfg.Store`/`cfg.Host`, long functions and files in `app/` and `host/` (both at 0) and long functions elsewhere, `Focus` calls (at 0),
-  multi-line `widget.Input`s outside `ui/`, and `time.Sleep` in tests: a test waits for the work (`apptest`'s `Quiet`,
-  a `registry.Busy`) or moves a clock of its own (`internal/clock/clocktest`), never for a while
-  (`docs/architecture.md`, "Testing"). A count may only fall: never raise a ceiling; lower it when your change
+  multi-line `widget.Input`s outside `ui/`, and in tests `time.Sleep`, timers (`time.After`, `NewTimer`…), context
+  timeouts and spin-waits (a loop on `runtime.Gosched` or a `time.Now` deadline, at 0): a test waits for the work
+  (`apptest`'s `Quiet`, a `registry.Busy`, `internal/waitfor`'s `Poll`, `Change` and `Recv`) or moves a clock of its
+  own (`internal/clock/clocktest`), never for a while (`docs/architecture.md`, "Testing"). A count may only fall: never raise a ceiling; lower it when your change
   drops a count.
 - `tools/layout` keeps `app/<feature>` packages apart: a feature never imports another, nor the root `app`; features
   share `app/kit` and meet through registry services, and their tests drive the app through `app/apptest`.
