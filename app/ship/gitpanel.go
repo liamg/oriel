@@ -183,7 +183,10 @@ func (x *Ship) gitBranch(c *ui.Ctx, se core.SessionState, s shipRead) {
 				Color: th.C(theme.Fg)})
 		})
 	}
-	parts := []string{"→ " + cmp.Or(s.Base, "?"), words.Counted(s.Commits, "commit")}
+	parts := []string{words.Counted(s.Commits, "commit") + " ahead of " + cmp.Or(s.Base, "its base")}
+	if s.Branch != "" && s.Branch == s.trunk() {
+		parts = []string{"the default branch"}
+	}
 	if s.Behind > 0 {
 		parts = append(parts, fmt.Sprintf("%d behind", s.Behind))
 	}
@@ -239,6 +242,9 @@ func (x *Ship) gitBranch(c *ui.Ctx, se core.SessionState, s shipRead) {
 		widget.Wrap(c, "failed", f, 280, widget.MonoFont(10.5, th.C(theme.Error)))
 	}
 }
+
+// trunk is the branch that isn't for committing on: the repo's default, else the one PRs merge into.
+func (s shipRead) trunk() string { return cmp.Or(s.Default, s.Base) }
 
 // gitMore is the branch's less used steps, in a menu: merging into the default branch without a PR.
 func (x *Ship) gitMore(c *ui.Ctx, se core.SessionState, s shipRead) {

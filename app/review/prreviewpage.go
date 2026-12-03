@@ -129,7 +129,7 @@ func (x *PRReview) pageHead(c *ui.Ctx, se core.SessionState, src registry.HostSi
 			widget.Wrap(c, "t", title, 860, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Display, Size: 22, Weight: typeset.SemiBold}, Color: th.C(theme.Fg)})
 		})
 		if done && full.Request.Author != "" {
-			c.Text("who", fmt.Sprintf("%s wants to merge %s → %s · +%d −%d in %s", full.Request.Author, cmp.Or(full.Head, "?"), cmp.Or(full.Base, "?"),
+			c.Text("who", fmt.Sprintf("%s wants to merge %s · +%d −%d in %s", full.Request.Author, kit.HeadIntoBase(full.Head, full.Base),
 				full.Request.Adds, full.Request.Dels, words.Counted(len(full.Files), "file")), widget.MonoFont(11.5, th.C(theme.FgMuted)))
 		}
 	})

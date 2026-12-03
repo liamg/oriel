@@ -627,7 +627,7 @@ func (x *Reviews) pageDetail(c *ui.Ctx, r reviewRow) {
 		if q.Author != "" {
 			wants := q.Author
 			if done && full.Head != "" {
-				wants += " wants to merge " + full.Head + " → " + cmp.Or(full.Base, "?")
+				wants += " wants to merge " + kit.HeadIntoBase(full.Head, full.Base)
 			}
 			parts = append(parts, widget.AgoPart{Text: wants})
 		}

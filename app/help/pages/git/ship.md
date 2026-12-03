@@ -30,7 +30,7 @@ back.
 
 **Git** is a tool in the navigator's head (`⌘⇧G`), its figure how many projects have changes to commit. **Commit…** on
 a repo's node, or Git in its **⋯**, opens it on that project. Each project is a section: its branch and how far it is
-from its base, **Rebase on main**, **Push** and **Rename…**, **Raise PR…** once it has commits and no pull request,
+from its base ("2 commits ahead of main · 1 behind", or "the default branch" when it's on it), **Rebase on main**, **Push** and **Rename…**, **Raise PR…** once it has commits and no pull request,
 then what's uncommitted with its own commit box, and the commits left to push. On a branch other than the session's
 it says so first (see [Branch](git/ship#branch)). **↺** on a file throws its changes away, after asking.
 
@@ -86,7 +86,9 @@ Nothing is adopted by itself: only the button, or the command, does it.
 ## Commit {#commit}
 
 The uncommitted files, each with its lines added and removed. Untick a file to leave it out. The message starts as the
-agent's draft; type to make it yours. **Commit** commits with your git identity; **Commit all** on the page commits
+agent's draft; type to make it yours. Over **Commit** a line names the branch the commit goes on, the one checked out:
+"api · on liam/feature". On the repo's default branch it says so in amber ("on main, the default branch"), as it does
+with no branch checked out ("on no branch (detached HEAD)"). **Commit** commits with your git identity; **Commit all** on the page commits
 each project with its message. While it commits the button says **Committing…** and the box can't be changed, until
 the project's been read again and shows the commit; one git refuses says why, with the message kept.
 
@@ -134,7 +136,8 @@ someone else pushed to the branch since, the push is refused and nothing of thei
 
 ## Raise PR {#raise}
 
-**Raise PR…** opens a main tab: the title, the body (the agent's draft, else the first commit's message and the repo's template) with a preview,
+**Raise PR…** opens a main tab. Its first line, **MERGES**, names both branches in the code host's order, the
+branch merged into the one it merges into ("liam/feature → main"), and the commits it brings; then the title, the body (the agent's draft, else the first commit's message and the repo's template) with a preview,
 reviewers (CODEOWNERS of the change first; add or take off any), and the session's other PRs it ships with, in merge
 order. Typing in **Add a reviewer** offers the people and teams of the repo's org that match, as its code host lists
 them (read once an hour): ↓ and ↑ move through them, ⏎ or Tab adds one, and a click adds one too. Any login or
