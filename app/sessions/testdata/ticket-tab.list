@@ -158,20 +158,20 @@ clip 0,454.04453 299x518.95544 r 0
       text "rethink/rounding" @25,513.7645 #7c7566 JetBrains Mono 10
     pop
     text "⋯" @284.10156,506.26056 #7c7566 JetBrains Mono 12.1
-    rect 0,521.7645 299x411.51544 fill #0c0c0b
+    rect 0,521.7645 299x59.039978 fill #0c0c0b
     text "Not a git repository" @14,545.4945 #b3ab99 JetBrains Mono 11.5
     text "Open a directory inside a work tree to s…" @14,565.65454 #7c7566 JetBrains Mono 10.5
-    text "▸" @10,949.49994 #7c7566 JetBrains Mono 11
-    rect 25,941.54 8x8 fill #b98aff radius 2
-    clip 39,938.27997 209.1875x14.52002 r 0
-      text "billing-ui" @39,949.49994 #b3ab99 JetBrains Mono 11
+    text "▸" @10,597.0245 #7c7566 JetBrains Mono 11
+    rect 25,589.0645 8x8 fill #b98aff radius 2
+    clip 39,585.8045 209.1875x14.52002 r 0
+      text "billing-ui" @39,597.0245 #b3ab99 JetBrains Mono 11
     pop
-    rect 254.1875,938.6 18.8125x13.880005 radius 3 stroke 1 #332f27
-    text "⌃2" @258.1875,948.77997 #7c7566 JetBrains Mono 9
-    clip 10,954.8 263x13.200012 r 0
-      text "rethink/rounding" @25,965 #7c7566 JetBrains Mono 10
+    rect 254.1875,586.1245 18.8125x13.880005 radius 3 stroke 1 #332f27
+    text "⌃2" @258.1875,596.3045 #7c7566 JetBrains Mono 9
+    clip 10,602.3245 263x13.200012 r 0
+      text "rethink/rounding" @25,612.52454 #7c7566 JetBrains Mono 10
     pop
-    text "⋯" @284.10156,957.4959 #7c7566 JetBrains Mono 12.1
+    text "⋯" @284.10156,605.02045 #7c7566 JetBrains Mono 12.1
   pop
 pop
 rect 0,973 299x1 fill #24221d
