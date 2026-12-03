@@ -15,7 +15,9 @@ one, and leaves the queue with it.
 ## The pill {#pill}
 
 **● 3 need you** in the title bar counts the queue; a click (or `⌘⇧I`) opens it. Each session's tab counts its own, in
-the colour of its first.
+the colour of its first, and Home's tab counts only what no session's tab shows: items in no session (a review
+request, failing checks on your pull request, a question from someone else's agent) and those in a session whose tab
+you've closed. With none of those waiting, Home's tab shows no count.
 
 ## The queue {#queue}
 

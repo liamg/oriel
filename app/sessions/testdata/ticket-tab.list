@@ -8,16 +8,14 @@ text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
 path 3 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
-rect 138.9375,21.5 15.40625x15 fill #ff5f6d radius 7.5
-text "1" @143.9375,32.24 #141006 JetBrains Mono 9
-clip 168.34375,0 947.4x50 r 0
+clip 145.9375,0 969.8063x50 r 0
   path 9 segments fill #0c0c0b
-  text "!" @194.40625,24.637695 #ff5f6d Inter 10
-  text "pricing-rounding" @208.34375,25.54712 #ece6d8 Inter 12.5
-  text "needs you" @206.34375,42.600002 #ff5f6d JetBrains Mono 10
-  rect 267.34375,31.5 15.40625x15 fill #ff5f6d radius 7.5
-  text "1" @272.34375,42.24 #141006 JetBrains Mono 9
-  text "⌘1" @289.75,42.42 #4f4a40 JetBrains Mono 9.5
+  text "!" @172,24.637695 #ff5f6d Inter 10
+  text "pricing-rounding" @185.9375,25.54712 #ece6d8 Inter 12.5
+  text "needs you" @183.9375,42.600002 #ff5f6d JetBrains Mono 10
+  rect 244.9375,31.5 15.40625x15 fill #ff5f6d radius 7.5
+  text "1" @249.9375,42.24 #141006 JetBrains Mono 9
+  text "⌘1" @267.34375,42.42 #4f4a40 JetBrains Mono 9.5
 pop
 path 6 segments fill #060606
 path 6 segments stroke 1.4 #ffd23f

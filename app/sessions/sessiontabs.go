@@ -216,14 +216,19 @@ func (t *SessionTabs) build(c *ui.Ctx, h plugin.Host, vc uireg.ViewCtx) {
 	})
 }
 
-// homeTab is Home's tab, first and pinned: its mark, with what needs you counted beside it, in front while Home shows.
+// homeTab is Home's tab, first and pinned: its mark, with what needs you that no session's tab counts beside it, in
+// front while Home shows.
 func (t *SessionTabs) homeTab(c *ui.Ctx, h plugin.Host) {
 	th := c.Theme()
 	showing := services.HomeShowing(h)
 	on := showing != "" && !kit.HomeSectionPinned(h, showing)
 	n := 0
 	if needs, ok := services.NeedsOf(h); ok {
-		n = needs.Waiting()
+		var tabs []string
+		for _, id := range h.State().Tabs {
+			tabs = append(tabs, string(id))
+		}
+		n = needs.Outside(tabs)
 	}
 	mark := th.C(tTabName)
 	if on {

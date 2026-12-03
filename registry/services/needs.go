@@ -10,8 +10,11 @@ const NeedsService = "needs"
 type Needs interface {
 	// Count is how many items wait on you in session, snoozed ones left out, and the tone of the first: its tab's badge.
 	Count(session string) (n int, tone string)
-	// Waiting is how many items wait on you in every session and none: Home's tab's count.
+	// Waiting is how many items wait on you in every session and none: the pill's count.
 	Waiting() int
+	// Outside is how many items wait on you in none of sessions, snoozed ones left out: those with no session, and
+	// those for a session not listed. Home's tab counts them, given the sessions with a tab.
+	Outside(sessions []string) int
 	// Calling says a Prompt item waits in session while another session is in front: the newest's key (a new one
 	// calls again) and tone. Its tab calls for you.
 	Calling(session string) (key, tone string, ok bool)

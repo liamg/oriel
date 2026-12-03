@@ -14,7 +14,8 @@ tabs inside it. More tabs than fit shrink, then fold into the overflow ([Many se
 A tab's mark is its status, by shape as well as colour: a red `!` needs you, a
 violet `?` wants permission, a cyan spinner is working, a blue `◌` is waiting on CI, a pink `…` is with a reviewer, a
 green `✓` is quiet, a grey `○` is off. The HUD uses the same marks. A `✕` and a number mean errors
-in that session you haven't seen yet.
+in that session you haven't seen yet. A count in a tab's state line is what waits on you in that session; Home's tab
+counts only what no session's tab shows ([The pill](shell/needs#pill)).
 
 A tab behind with a permission waiting calls for you: it pulses in the permission's colour a few times as each one
 comes, then stays lit until you go to it, when the permission comes up at once
