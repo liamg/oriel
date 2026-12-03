@@ -56,6 +56,8 @@ func (h *session) handle(sess agent.Session, ev agent.Event) {
 		x.env.GoLasting("a permission", func() { h.permission(sess, ev) })
 	case agent.Question:
 		x.env.GoLasting("a question", func() { h.question(sess, ev) })
+	case agent.AskWithdrawn:
+		h.withdraw(ev.ID)
 	case agent.Subagent:
 		h.subagent(ev, now)
 	case agent.TurnEnd:
