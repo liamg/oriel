@@ -27,12 +27,20 @@ var (
 )
 
 // repos is the Repos section: a node for each of the session's repos, its branch and state on its second line, and
-// under the open one, its files (the Explorer).
+// under the open one, its files (the Explorer): as tall as they are while another repo follows, so its node sits right
+// under them.
 func (x *Navigator) repos(c *ui.Ctx, vc uireg.ViewCtx) {
 	w := kit.ProjectsIn(x.h.Here().Project, vc.Session)
 	for i, p := range w.Projects {
 		open := p.Name == w.Open || !w.Many()
-		c.Column(p.Name, ui.Style{W: ui.Flex(1), H: map[bool]ui.Size{true: ui.Flex(1)}[open && !w.Folded()]}, func(c *ui.Ctx) {
+		var h ui.Size
+		if open && !w.Folded() {
+			h = ui.Flex(1)
+			if i < len(w.Projects)-1 {
+				h = h.UpToContent()
+			}
+		}
+		c.Column(p.Name, ui.Style{W: ui.Flex(1), H: h}, func(c *ui.Ctx) {
 			x.repoNode(c, w, p, i, open)
 			if !open || w.Folded() {
 				return

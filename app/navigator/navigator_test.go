@@ -260,3 +260,34 @@ func TestAFileFromTheNavigatorOpensBeside(t *testing.T) {
 		t.Errorf("package.json isn't beside the conversation, in Changes' group:\n%s", root.Dump())
 	}
 }
+
+// The next repo's node sits right under the open one's last row of files, however few rows it shows: the open repo is
+// no taller than what it draws.
+func TestTheNextRepoFollowsTheOpenOnesFiles(t *testing.T) {
+	s := apptest.SessionScene(t, core.KindWork, apptest.SidebarProjects(t), wide)
+	s.SettleGit()
+	s.Quiet()
+	gap := func(when string) {
+		t.Helper()
+		var last *render.AccessNode
+		for _, n := range s.Within("Navigator", "Files").Children {
+			if n.Role == render.RoleTreeItem {
+				last = n
+			}
+		}
+		next := s.FindRole(render.RoleButton, "api")
+		if last == nil || next == nil {
+			t.Fatalf("%s: no rows of files, or no api node", when)
+		}
+		if d := next.Bounds.Min.Y - last.Bounds.Max.Y; d < 0 || d > 1 {
+			t.Errorf("%s: api's node is %.1f px under admin-ui's last row of files (%q)", when, d, last.Name)
+		}
+	}
+	gap("all the folders open")
+	s.Click(apptest.Centre(s.Within("Files", "src ● 4").Bounds), 0)
+	s.Quiet()
+	if s.FindRole(render.RoleTreeItem, "FilterBar.tsx M") != nil {
+		t.Fatal("a click on src didn't fold it")
+	}
+	gap("src folded")
+}

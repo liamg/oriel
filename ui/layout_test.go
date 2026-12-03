@@ -319,3 +319,34 @@ func TestClippingGrowBoxTakesItsShare(t *testing.T) {
 		t.Errorf("a box that doesn't clip is %v wide, want its content's 300", w)
 	}
 }
+
+// A box that grows up to its content takes its share of what's left only as far as its content goes, so the next
+// box sits right under it; with less room than its content, it shrinks as any grow box does.
+func TestGrowUpToContent(t *testing.T) {
+	u := newUI()
+	var room float32
+	build := func(c *Ctx) {
+		c.Column("col", Style{W: Flex(1), H: Px(room)}, func(c *Ctx) {
+			c.Column("open", Style{W: Flex(1), H: Flex(1).UpToContent()}, func(c *Ctx) {
+				c.Box("rows", Style{W: Flex(1), H: Flex(1), ScrollY: true}, func(c *Ctx) {
+					c.Box("row", Style{W: Flex(1), H: Px(60)}, nil)
+				})
+			})
+			c.Box("next", Style{W: Flex(1), H: Px(20)}, nil)
+		})
+	}
+	rect := func(key string) render.Rect {
+		r, _ := u.Rect(childID(childID(0, "col"), key))
+		return r
+	}
+	for _, c := range []struct{ room, open float32 }{{200, 60}, {50, 30}} {
+		room = c.room
+		u.Layout(render.Point{X: 100, Y: 300}, build)
+		if h := rect("open").Dy(); h != c.open {
+			t.Errorf("in %v px, the box is %v tall, want %v", c.room, h, c.open)
+		}
+		if top := rect("next").Min.Y; top != rect("open").Max.Y {
+			t.Errorf("in %v px, the next box's top is %v, not the box's bottom %v", c.room, top, rect("open").Max.Y)
+		}
+	}
+}
