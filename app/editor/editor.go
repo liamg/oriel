@@ -549,10 +549,10 @@ func (x *Editor) unsearchable() []string {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.dir != dir || !u.ok {
-		u.dir, u.files, u.at, u.ok = dir, x.unsearchableIn(dir), time.Now(), true
+		u.dir, u.files, u.at, u.ok = dir, x.unsearchableIn(dir), x.h.Clock().Now(), true
 		return u.files
 	}
-	if !u.walking && time.Since(u.at) >= fileFresh {
+	if !u.walking && x.h.Clock().Now().Sub(u.at) >= fileFresh {
 		u.walking = true
 		x.busy.Go(func() {
 			files := x.unsearchableIn(dir)
@@ -560,7 +560,7 @@ func (x *Editor) unsearchable() []string {
 			defer u.mu.Unlock()
 			u.walking = false
 			if u.dir == dir {
-				u.files, u.at = files, time.Now()
+				u.files, u.at = files, x.h.Clock().Now()
 			}
 		})
 	}

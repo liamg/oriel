@@ -3,7 +3,6 @@ package editor
 import (
 	"path/filepath"
 	"strconv"
-	"time"
 
 	"github.com/liamg/oriel/internal/pathx"
 	"github.com/liamg/oriel/registry/services"
@@ -49,7 +48,7 @@ func (s editors) Buffer(path string) (services.EditorBuffer, bool) {
 	if !ok {
 		return services.EditorBuffer{}, false
 	}
-	s.x.lookAtDisk(time.Now())
+	s.x.lookAtDisk(kit.WindowNow(s.x.h))
 	return fileBuffer(f), true
 }
 
@@ -63,7 +62,7 @@ func (s editors) Buffers() []services.EditorBuffer {
 	if s.x.e == nil {
 		return nil
 	}
-	s.x.lookAtDisk(time.Now())
+	s.x.lookAtDisk(kit.WindowNow(s.x.h))
 	var out []services.EditorBuffer
 	for _, f := range s.x.e.Files() {
 		if f.File != nil {

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/app/kit/work"
+	"github.com/liamg/oriel/internal/clock"
 
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/gitx"
@@ -198,6 +199,7 @@ var pickerKeys = []struct{ keys, source, desc string }{
 // a list older than fileFresh is walked again in the background, the old one shown until the new is done.
 type fileList struct {
 	redraw func()
+	clock  clock.Clock
 	dir    string // (mu)
 
 	mu      sync.Mutex
@@ -217,7 +219,7 @@ const (
 func (l *fileList) list() (files []string, loading bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if !l.walking && (!l.done || time.Since(l.at) >= fileFresh) {
+	if !l.walking && (!l.done || l.clock.Now().Sub(l.at) >= fileFresh) {
 		l.walking = true
 		dir, first := l.dir, !l.done
 		l.busy.Go(func() { l.walk(dir, first) })
@@ -241,10 +243,10 @@ func (l *fileList) setDir(dir string) {
 }
 
 func (l *fileList) walk(dir string, first bool) {
-	shown := time.Now()
+	shown := l.clock.Now()
 	found := walkFiles(dir, func(found []string) {
-		if first && time.Since(shown) > 100*time.Millisecond {
-			shown = time.Now()
+		if first && l.clock.Now().Sub(shown) > 100*time.Millisecond {
+			shown = l.clock.Now()
 			l.mu.Lock()
 			if l.dir == dir {
 				l.files = slices.Clone(found)
@@ -256,7 +258,7 @@ func (l *fileList) walk(dir string, first bool) {
 	l.mu.Lock()
 	l.walking = false
 	if l.dir == dir { // a walk of the directory the window has left finds nothing to keep
-		l.files, l.at, l.done = found, time.Now(), true
+		l.files, l.at, l.done = found, l.clock.Now(), true
 	}
 	l.mu.Unlock()
 	l.redraw()
@@ -299,7 +301,7 @@ type filesKey struct {
 
 // filesSource is the files of the editor's directory; open ones and shallower paths rank higher.
 func (x *Editor) filesSource() uireg.PickerSource {
-	files := &fileList{dir: x.dir, redraw: x.h.Redraw}
+	files := &fileList{dir: x.dir, redraw: x.h.Redraw, clock: x.h.Clock()}
 	x.listed = files
 	x.Add(registry.DisposeFunc(files.busy.Wait))
 	openNames := func() []string {
