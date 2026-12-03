@@ -1,0 +1,341 @@
+backdrop #060606
+rect 0,0 1600x50 fill #1a1a18
+effect glow-disc 16.86,20.16 11x11 blur 4 #ff8a1f38
+effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
+path 6 segments stroke 1.76 #ffd23f
+path 5 segments fill #ff8a1f
+text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+rect 138.9375,21.5 15.40625x15 fill #ff5f6d radius 7.5
+text "2" @143.9375,32.24 #141006 JetBrains Mono 9
+clip 168.34375,0 1161.525x50 r 0
+  path 9 segments fill #0c0c0b
+  path 6 segments stroke 1.5 #232220
+  path 25 segments stroke 1.5 #4cc9f0
+  text "api#790" @208.34375,25.54712 #ece6d8 Inter 12.5
+  text "review" @206.34375,42.600002 #7c7566 JetBrains Mono 10
+  text "⌘1" @249.34375,42.42 #4f4a40 JetBrains Mono 9.5
+  text "+" @295.4453,33.356 #7c7566 JetBrains Mono 12.1
+pop
+path 6 segments fill #060606
+path 6 segments stroke 1.4 #ffd23f
+effect glow 1355.2688,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+effect glow 1359.1688,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+path 2 segments stroke 0.8 #ffd23f
+rect 1399.8688,13 125.28125x24 fill #ff5f6d14 radius 12 stroke 1 #ff5f6d73
+rect 1408.8688,21.5 7x7 fill #ff5f6d radius 3.5
+text "2 need you" @1422.8688,29.365234 #ff5f6d Inter 12
+rect 1494.15,17.4 22x15.199999 fill #121210 radius 4 stroke 1 #332f27
+text "⌘J" @1499.15,28.599998 #b3ab99 JetBrains Mono 10
+rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
+text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
+rect 0,50 1600x46 fill #0c0c0b
+rect 16,64.4 54x17.200005 radius 3 stroke 1 #b98aff
+text "REVIEW" @22,76.6 #b98aff JetBrains Mono 10
+clip 80,64.53027 55.59375x16.939453 r 0
+  text "api#790" @80,78.09277 #ece6d8 Inter 14
+pop
+clip 145.59375,64.73 688.625x16.54 r 0
+  text "HEAD" @145.59375,76.96001 #b3ab99 JetBrains Mono 11
+  text "#790" @181.96875,76.96001 #b3ab99 JetBrains Mono 11
+  rect 218.34375,64.73 86.26999x16.54 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
+  text "FAKE · IDLE" @225.34375,76.420006 #4fe0a0 JetBrains Mono 9.5
+pop
+rect 844.21875,62.740234 41.578125x20.519531 fill #252010 radius 5
+text "Brief" @851.21875,77.365234 #ffd23f Inter 12
+text "→" @889.7969,76.6 #4f4a40 JetBrains Mono 10
+text "Read" @906.7969,77.365234 #4f4a40 Inter 12
+text "0/1" @940.59375,76.6 #4f4a40 JetBrains Mono 10
+text "→" @969.59375,76.6 #4f4a40 JetBrains Mono 10
+text "Submit review" @986.59375,77.365234 #4f4a40 Inter 12
+rect 1082.4531,60 196.9375x26 radius 6 stroke 1 #332f27
+text "⌘J next: chore(deps): sweep ›" @1092.4531,77.365234 #ece6d8 Inter 12
+rect 1289.3906,60 107.203125x26 radius 6 stroke 1 #332f27
+text "Open in GitHub" @1299.3906,77.365234 #ece6d8 Inter 12
+rect 1406.5938,57 143.40625x32 fill #ffd23f radius 6 stroke 1 #ffd23f
+text "Start reading" @1422.5938,77.729004 #141006 Inter 13
+rect 1510.0469,65.5 23.953125x15 radius 3 stroke 1 #14100666
+text "⌘↵" @1514.0469,76.420006 #141006cc JetBrains Mono 9.5
+text "⋯" @1567.7969,77.752 #7c7566 JetBrains Mono 13.200001
+rect 0,96 1600x1 fill #24221d
+rect 0,97 300x877 fill #0c0c0b
+rect 6,103 30x28 fill #1f1c0f radius 6
+path 7 segments stroke 1.3636364 #ffd23f
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+text "«" @278.10156,121.356 #7c7566 JetBrains Mono 12.1
+rect 0,137 299x1 fill #24221d
+text "⌄" @10,156.729 #7c7566 Inter 13
+text "BRIEF" @26,155.42 #b3ab99 JetBrains Mono 9.5
+text "Rate-limit the search endpoint per API key" @14,180.10938 #ece6d8 Inter 12.5
+text "#790 · 0/1 read" @14,196.83452 #7c7566 JetBrains Mono 10.5
+rect 0,209.98451 299x1 fill #24221d
+text "⌄" @10,229.71352 #7c7566 Inter 13
+text "VERDICT" @26,228.40451 #b3ab99 JetBrains Mono 9.5
+path 6 segments stroke 1.5 #232220
+path 25 segments stroke 1.5 #ffd23f
+text "The agent is reviewing…" @32,251.64076 #7c7566 Inter 11
+rect 0,264.29407 299x1 fill #24221d
+clip 0,265.29407 299x323.5932 r 0
+  text "⌄" @10,284.02307 #7c7566 Inter 13
+  text "FILES" @26,282.71408 #b3ab99 JetBrains Mono 9.5
+  clip 0,293.29407 299x295.5932 r 0
+    clip 0,293.29407 299x295.5932 r 0
+      text "pricing · read-only" @14,308.00406 #7c7566 JetBrains Mono 10.5
+      text "0/1 read" @232.25,308.00406 #b3ab99 JetBrains Mono 10.5
+      clip 14,320.15405 271x15.179993 r 0
+        text "○" @14,331.70404 #4f4a40 JetBrains Mono 11
+        text "bucket.go" @26.59375,331.88406 #ece6d8 JetBrains Mono 11.5
+      pop
+    pop
+  pop
+pop
+rect 0,588.88727 299x1 fill #24221d
+clip 0,589.88727 299x323.5932 r 0
+  text "⌄" @10,608.6163 #7c7566 Inter 13
+  text "FINDINGS" @26,607.30725 #b3ab99 JetBrains Mono 9.5
+  clip 0,617.88727 299x295.5932 r 0
+    text "REVIEW" @12,637.30725 #7c7566 JetBrains Mono 9.5
+    clip 63.980003,633.88727 223.01999x0 r 0
+    pop
+    rect 0,649.88727 299x1 fill #24221d
+    clip 0,650.88727 299x173.13861 r 0
+      text "The agent is reviewing the PR: its comments l…" @12,672.0279 #7c7566 Inter 11.5
+    pop
+    rect 0,824.0259 299x1 fill #24221d
+    text "SECOND OPINION" @12,844.7159 #7c7566 JetBrains Mono 9.5
+    text "Another agent reads the PR and changes nothi…" @12,866.7065 #b3ab99 Inter 11.5
+    rect 12,877.4804 141.26562x26 fill #191815 radius 6 stroke 1 #332f27
+    text "Get a second opinion" @22,894.84564 #ece6d8 Inter 12
+  pop
+pop
+rect 0,913.48047 299x1 fill #24221d
+text "⌄" @10,933.2095 #7c7566 Inter 13
+text "CONVERSATION" @26,931.90045 #b3ab99 JetBrains Mono 9.5
+clip 8,942.48047 283x22.519531 r 0
+  text "Nobody else has said anything on the PR yet." @14,958.10547 #7c7566 Inter 12
+pop
+rect 0,973 299x1 fill #24221d
+rect 299,97 1x877 fill #24221d
+rect 300,97 1300x877 fill #060606
+clip 300,97 1300x849 r 0
+  rect 300,97 1300x30 fill #0c0c0b
+  clip 300,97 1300x30 r 0
+    rect 300,97 130.20312x30 fill #121210
+    text "Brief · api#790" @314,115.365234 #ece6d8 Inter 12
+    text "✕" @410.90625,114.96 #7c7566 JetBrains Mono 11
+    rect 300,125 130.20312x2 fill #ffd23f
+  pop
+  rect 300,127 1300x1 fill #24221d
+  clip 300,128 1300x818 r 0
+    rect 310,138 1280x798 fill #060606
+    rect 310,138 1280x42 fill #121210
+    clip 328,151.43774 1102.2969x15.124512 r 0
+      text "This pull request was merged: there's nothing left to review." @328,163.54712 #ece6d8 Inter 12.5
+    pop
+    rect 1440.2969,146 131.70312x26 fill #ffd23f radius 6 stroke 1 #ffd23f
+    text "Archive this review" @1450.2969,163.36523 #141006 Inter 12
+    rect 310,180 1280x1 fill #24221d
+    clip 310,181 979x703 r 0
+      text "THE PULL REQUEST · GITHUB API#790" @342,223.42 #7c7566 JetBrains Mono 9.5
+      rect 593.89,205 97.515625x30 radius 7 stroke 1 #b98affbf
+      path 6 segments stroke 1.6363636 #b98aff
+      path 6 segments stroke 1.6363636 #b98aff
+      path 6 segments stroke 1.6363636 #b98aff
+      path 2 segments stroke 1.6363636 #b98aff
+      path 2 segments stroke 1.6363636 #b98aff
+      text "Merged" @628.89,224.91089 #b98aff Inter 13.5
+      text "Rate-limit the search endpoint per API key" @342,264.648 #ece6d8 Space Grotesk 22
+      text "mkhan wants to merge mk/search-ratelimit → main · +3 −0 in 1 file" @342,290.802 #b3ab99 JetBrains Mono 11.5
+      rect 342,310.252 915x56.2695 radius 6 stroke 1 #b98affbf
+      text "DESCRIPTION" @354,329.94202 #7c7566 JetBrains Mono 9.5
+      text "Adds a token bucket per API key." @354,353.38577 #b3ab99 Inter 13
+    pop
+    rect 1289,181 1x703 fill #24221d
+    rect 1290,181 300x703 fill #0c0c0b
+    clip 1290,181 300x656 r 0
+      rect 1306,197 268x78.73999 fill #060606 radius 6
+      clip 1306,197 268x78.73999 r 6
+        text "CHECKS" @1316,214.69 #7c7566 JetBrains Mono 9.5
+        clip 1316,219.54 248x24 r 0
+          text "✓" @1316,236.269 #4fe0a0 Inter 13
+          text "All checks passed (1)" @1338,236.08711 #4fe0a0 Inter 12.5
+        pop
+        rect 1306,251.54001 268x1 fill #24221d
+        clip 1306,252.54001 268x23.200012 r 0
+          text "checked just now · at b1b1b1b" @1316,267.74002 #7c7566 JetBrains Mono 10
+        pop
+      pop
+      rect 1306,197 268x78.73999 radius 6 stroke 1 #b98affbf
+      rect 1306,285.74 268x93.06 fill #060606 radius 6
+      clip 1306,285.74 268x93.06 r 6
+        text "PULL REQUEST" @1316,303.43 #7c7566 JetBrains Mono 9.5
+        text "✓" @1316,323.82712 #4fe0a0 Inter 12.5
+        clip 1338,311.71774 178.4375x15.124512 r 0
+          text "State" @1338,323.82712 #ece6d8 Inter 12.5
+        pop
+        text "merged" @1524.4375,323.06 #b3ab99 JetBrains Mono 10.5
+        text "○" @1316,347.82712 #7c7566 Inter 12.5
+        clip 1338,335.71774 171.84375x15.124512 r 0
+          text "Mergeable" @1338,347.82712 #ece6d8 Inter 12.5
+        pop
+        text "unknown" @1517.8438,347.06 #b3ab99 JetBrains Mono 10.5
+        text "CHECKOUT" @1316,365.97 #7c7566 JetBrains Mono 9.5
+        text "7214fcc · read-only" @1416,367.5 #ece6d8 JetBrains Mono 11
+      pop
+      rect 1306,285.74 268x93.06 radius 6 stroke 1 #b98affbf
+      rect 1306,388.8 268x76.54001 fill #060606 radius 6
+      clip 1306,388.8 268x76.54001 r 6
+        text "REVIEWS" @1316,406.49 #7c7566 JetBrains Mono 9.5
+        rect 1316,413.84 17x17 fill #ff9b45 radius 4
+        text "YO" @1319.7031,425.22 #141006 JetBrains Mono 8
+        clip 1341,415.08023 168.84375x14.519531 r 0
+          text "you" @1341,426.70523 #ece6d8 Inter 12
+        pop
+        text "waiting" @1517.8438,426.12 #b3ab99 JetBrains Mono 10.5
+        rect 1316,437.84 17x17 fill #ff9b45 radius 4
+        text "PR" @1319.7031,449.22 #141006 JetBrains Mono 8
+        clip 1341,439.08023 162.25x14.519531 r 0
+          text "priya" @1341,450.70523 #ece6d8 Inter 12
+        pop
+        text "approved" @1511.25,450.12 #4fe0a0 JetBrains Mono 10.5
+      pop
+      rect 1306,388.8 268x76.54001 radius 6 stroke 1 #b98affbf
+      rect 1306,475.34 268x317.93454 fill #060606 radius 6
+      clip 1306,475.34 268x317.93454 r 6
+        text "TIMELINE" @1316,493.03 #7c7566 JetBrains Mono 9.5
+        rect 1316,506.88 18x18 fill #5c8dff29 radius 9 stroke 1 #5c8dffe6
+        text "○" @1320.4297,519.5177 #5c8dff Inter 10
+        rect 1324,524.88 2x6.5195312 fill #332f27
+        clip 1342,506.88 200x14.519531 r 0
+          text "mkhan" @1342,518.505 #ece6d8 Inter 12
+          text "opened this" @1385.2188,518.505 #b3ab99 Inter 12
+        pop
+        text "3h" @1548,517.73975 #7c7566 JetBrains Mono 10
+        rect 1324,531.39954 2x3 fill #332f27
+        rect 1316,534.39954 18x18 fill #7c756629 radius 9 stroke 1 #7c7566e6
+        text "↑" @1320.5938,547.03723 #7c7566 Inter 10
+        rect 1324,552.39954 2x21.829102 fill #332f27
+        clip 1342,534.39954 200x14.519531 r 0
+          text "liam" @1342,546.02454 #ece6d8 Inter 12
+          text "pushed 3 commits" @1369.9844,546.02454 #b3ab99 Inter 12
+        pop
+        text "1h" @1548,545.25934 #7c7566 JetBrains Mono 10
+        clip 1342,550.91907 218x13.30957 r 0
+          text "a3a3a3a · feat: back off on 429" @1342,561.5753 #7c7566 Inter 11
+        pop
+        rect 1324,574.22864 2x3 fill #332f27
+        rect 1316,577.22864 18x18 fill #ff5f6d29 radius 9 stroke 1 #ff5f6de6
+        text "✗" @1320.5781,589.86633 #ff5f6d Inter 10
+        rect 1324,595.22864 2x21.829102 fill #332f27
+        clip 1342,577.22864 200x14.519531 r 0
+          text "CI failed · 2 checks" @1342,588.85364 #b3ab99 Inter 12
+        pop
+        text "1h" @1548,588.08844 #7c7566 JetBrains Mono 10
+        clip 1342,593.74817 218x13.30957 r 0
+          text "a3a3a3a" @1342,604.4044 #7c7566 Inter 11
+        pop
+        rect 1324,617.05774 2x3 fill #332f27
+        rect 1316,620.05774 18x18 fill #ff5f6d29 radius 9 stroke 1 #ff5f6de6
+        text "✗" @1320.5781,632.69543 #ff5f6d Inter 10
+        rect 1324,638.05774 2x6.5195312 fill #332f27
+        clip 1342,620.05774 200x14.519531 r 0
+          text "priya" @1342,631.68274 #ece6d8 Inter 12
+          text "requested changes" @1375.3438,631.68274 #b3ab99 Inter 12
+        pop
+        text "1h" @1548,630.91754 #7c7566 JetBrains Mono 10
+        rect 1324,644.5773 2x3 fill #332f27
+        rect 1316,647.5773 18x18 fill #7c756629 radius 9 stroke 1 #7c7566e6
+        text "↑" @1320.5938,660.21497 #7c7566 Inter 10
+        rect 1324,665.5773 2x21.829102 fill #332f27
+        clip 1342,647.5773 200x14.519531 r 0
+          text "bob" @1342,659.2023 #ece6d8 Inter 12
+          text "pushed a commit" @1368.2812,659.2023 #b3ab99 Inter 12
+        pop
+        text "1h" @1548,658.4371 #7c7566 JetBrains Mono 10
+        clip 1342,664.0968 218x13.30957 r 0
+          text "b1b1b1b · fix: cap the wait" @1342,674.75305 #7c7566 Inter 11
+        pop
+        rect 1324,687.4064 2x3 fill #332f27
+        rect 1316,690.4064 18x18 fill #4fe0a029 radius 9 stroke 1 #4fe0a0e6
+        text "✓" @1320.5859,703.04407 #4fe0a0 Inter 10
+        rect 1324,708.4064 2x21.829102 fill #332f27
+        clip 1342,690.4064 200x14.519531 r 0
+          text "CI passed" @1342,702.0314 #b3ab99 Inter 12
+        pop
+        text "1h" @1548,701.2662 #7c7566 JetBrains Mono 10
+        clip 1342,706.9259 218x13.30957 r 0
+          text "b1b1b1b" @1342,717.58215 #7c7566 Inter 11
+        pop
+        rect 1324,730.2355 2x3 fill #332f27
+        rect 1316,733.2355 18x18 fill #4fe0a029 radius 9 stroke 1 #4fe0a0e6
+        text "✓" @1320.5859,745.87317 #4fe0a0 Inter 10
+        rect 1324,751.2355 2x6.5195312 fill #332f27
+        clip 1342,733.2355 194x14.519531 r 0
+          text "priya" @1342,744.8605 #ece6d8 Inter 12
+          text "approved" @1375.3438,744.8605 #b3ab99 Inter 12
+        pop
+        text "40m" @1542,744.0953 #7c7566 JetBrains Mono 10
+        rect 1324,757.755 2x3 fill #332f27
+        rect 1316,760.755 18x18 fill #b98aff29 radius 9 stroke 1 #b98affe6
+        text "◆" @1319.7109,773.3927 #b98aff Inter 10
+        clip 1342,760.755 194x14.519531 r 0
+          text "you" @1342,772.38 #ece6d8 Inter 12
+          text "merged this into main" @1367.7188,772.38 #b3ab99 Inter 12
+        pop
+        text "39m" @1542,771.6148 #7c7566 JetBrains Mono 10
+      pop
+      rect 1306,475.34 268x317.93454 radius 6 stroke 1 #b98affbf
+    pop
+    rect 1290,837 300x1 fill #24221d
+    clip 1306,854.07 173.35938x13.859985 r 0
+      text "Synced just now" @1306,864.78 #7c7566 JetBrains Mono 10.5
+    pop
+    rect 1487.3594,848 86.640625x26 radius 6 stroke 1 #332f27
+    text "Fetch latest" @1497.3594,865.36523 #ece6d8 Inter 12
+    clip 310,884 1280x52 r 0
+      rect 328,897 125.140625x26 fill #ffd23f radius 6 stroke 1 #ffd23f
+      text "Start reading" @338,914.36523 #141006 Inter 12
+      rect 419.1875,902.5 23.953125x15 radius 3 stroke 1 #14100666
+      text "⌘↵" @423.1875,913.42 #141006cc JetBrains Mono 9.5
+      clip 465.14062,902.74023 810.6406x14.519531 r 0
+        text "From bucket.go, in reading order: sources first, then tests, docs last. Findings show on their lines." @465.14062,914.36523 #b3ab99 Inter 12
+      pop
+      rect 1287.7812,902.5 20x15 radius 3 stroke 1 #332f27
+      text "]f" @1291.7812,913.42 #b3ab99 JetBrains Mono 9.5
+      text "next file" @1312.7812,914.00146 #7c7566 Inter 11
+      rect 1366.2031,902.5 20x15 radius 3 stroke 1 #332f27
+      text "]t" @1370.2031,913.42 #b3ab99 JetBrains Mono 9.5
+      text "next finding" @1391.2031,914.00146 #7c7566 Inter 11
+      rect 1464.7031,902.5 14x15 radius 3 stroke 1 #332f27
+      text "R" @1468.7031,913.42 #b3ab99 JetBrains Mono 9.5
+      text "mark read & next" @1483.7031,914.00146 #7c7566 Inter 11
+    pop
+  pop
+pop
+rect 300,946 1300x28 fill #0c0c0b
+rect 300,946 1300x28 fill #0c0c0b
+clip 300,946 1300x28 r 0
+  rect 312,956.5 7x7 fill #4fe0a0 radius 3.5
+  text "Fake" @327,964.36523 #ece6d8 Inter 12
+  text "on" @362.39062,964.18335 #7c7566 Inter 11.5
+  text "Review api#790" @384.6875,964.18335 #b3ab99 Inter 11.5
+  rect 1476.8594,948.74 111.140625x22.52002 radius 5 stroke 1 #24221d
+  text "Activity" @1484.8594,964.18335 #b3ab99 Inter 11.5
+  rect 1534.2188,950.74 33.78125x18.52002 fill #121210 radius 4 stroke 1 #332f27
+  text "⇧⌘A" @1541.2188,963.95996 #b3ab99 JetBrains Mono 11
+  text "▴" @1574,963.6377 #7c7566 Inter 10
+pop
+rect 300,946 1300x28 stroke 1 #24221d
+rect 0,974 1600x26 fill #0c0c0b
+text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11
+text "0" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
+text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
+text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11

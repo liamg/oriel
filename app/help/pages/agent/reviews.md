@@ -97,7 +97,9 @@ author's words, and under **Ticket** the tickets it names (in its branch's name,
 your trackers finds: a word that only looks like a key (GPT-4) and that no tracker has isn't a ticket and isn't
 listed. A ticket's key opens it in a tab of its own (`ticket.open`), and **Open in Linear** (or its tracker's name) in the browser. **The agent's verdict** (approve, request changes or comment, and why) has a
 page of its own on the tab (`review.verdict.open`), with **Reply…** to answer it in the request's thread. Its side has
-the PR's checks, state, reviewers and activity. Its
+the PR's checks, state and reviewers, and its [timeline](git/ship#timeline): what's happened to it, oldest
+first (opened, pushes grouped by who made them, CI on each head, reviews, comments, the merge), each a click from the
+code host, read again when the PR is. Its
 header has a badge of where the PR stands: **Merged** (purple) or **Closed** (red) over anything a reviewer said, then
 **Changes requested** (amber), **Approved** (green), **Draft** or **Open**. When the agent answers its request and
 stops, a **Review done** notice says how many comments it has for you to triage.

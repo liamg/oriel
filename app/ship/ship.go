@@ -80,6 +80,8 @@ type Ship struct {
 	cache   prCache
 	people  peopleCache // who each org's PRs can ask to review
 
+	timelines *prui.Timelines // the PR tabs' timelines; on the loop
+
 	// On the loop: what's typed, by session/project.
 	commits  map[string]*commitForm
 	prs      map[string]*prForm
@@ -116,6 +118,7 @@ func (x *Ship) Activate(_ context.Context, h plugin.Host) error {
 	x.h = h
 	x.reports = map[core.SessionID]*shipReport{}
 	x.commits, x.prs, x.renaming = map[string]*commitForm{}, map[string]*prForm{}, map[string]*renameForm{}
+	x.timelines = prui.NewTimelines(h)
 	x.ctx, x.cancel = context.WithCancel(context.Background())
 	x.Add(h.DeclareEvent(registry.EventInfo{Name: "ShipCommit", Fired: true, Payload: ShipCommit{},
 		Doc: "A commit about to be made from the Ship page; a veto stops it (its reason shows in the commit box), a rewrite changes it. { session, project, message, files }"}))

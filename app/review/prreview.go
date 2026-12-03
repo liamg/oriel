@@ -60,6 +60,7 @@ type PRReview struct {
 	briefOpen map[core.SessionID]bool              // the brief over the PR's diff unfolded; on the loop
 	tickets   map[string]*briefTicket              // by key
 	posting   map[core.SessionID]time.Time         // reviews being submitted, since when; on the loop
+	timelines *prui.Timelines                      // the Brief's timelines; on the loop
 }
 
 // reviewForm is the tab's own state: the summary as typed, the comment selected and being edited, and the last fetch.
@@ -125,6 +126,7 @@ func (x *PRReview) Activate(_ context.Context, h plugin.Host) error {
 	x.fetching, x.saved = map[core.SessionID]bool{}, map[core.SessionID]int{}
 	x.drafts, x.asking, x.heard = map[core.SessionID]*core.ReviewDraft{}, map[core.SessionID]bool{}, map[core.SessionID]int{}
 	x.tabSteps, x.briefOpen, x.posting = map[core.SessionID]string{}, map[core.SessionID]bool{}, map[core.SessionID]time.Time{}
+	x.timelines = prui.NewTimelines(h)
 	x.contributeKind()
 	x.Add(h.Contribute(x.pullRequestTool()))
 	for _, o := range x.options() {

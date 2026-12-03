@@ -195,7 +195,24 @@ The **Pull request** panel in the dock reads top to bottom:
 Once a project's PR is raised, its tab (**View PR** on the Pull request panel) is the PR as it stands: its title, its
 link (click it to open the PR in the browser) with **Copy link** to share it, the checks as they run, the description
 as it reads on the code host, and the review: each reviewer's thread and the conversation, with **Open** to take one
-up in Requests.
+up in Requests. Its side has the [timeline](#timeline).
+
+## The timeline {#timeline}
+
+**TIMELINE**, at the side of a raised PR's tab (and of a review session's Brief), is what has happened to the PR,
+oldest first, down a rail: who did what, in plain words, and how long ago. It was opened; a run of one person's pushes
+with nothing between them is one line (**liam pushed 3 commits**, with the latest commit under it); each head's checks
+once they've all finished (**CI failed · 2 checks**, **CI passed**), not each check; each review (**priya requested
+changes**, **priya approved**) and comment; marked ready or made a draft again; retitled; closed, reopened and
+**merged into main**. Its dot is green for an approval, passing checks and a pass, red for changes asked for, failing
+checks and a close, purple for the merge, and quiet for pushes and comments. A click on one opens it on the code host:
+the commit, the review, the checks. A long timeline shows its first event and its latest, its middle folded into
+**Show 12 earlier events** until that's clicked.
+
+It's read from the code host in one call when the tab first shows it, and again each time the PR is read again
+(**↻**, a push, a poll). GitHub tells the lot; GitLab and Azure DevOps tell what their pull request says of itself:
+when it was opened, its pushes, reviews and comments where their plugin gives them, the checks on its head, and
+whether it's merged or closed. A plugin's code host gives its own with `timeline` (`oriel.code.host`).
 
 ## Merge {#merge}
 

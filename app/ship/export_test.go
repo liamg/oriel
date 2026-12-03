@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/registry"
 )
 
 // What the package's outside tests read and set of its plugins.
@@ -92,3 +93,6 @@ func (x *Ship) WholeReads(id core.SessionID) int {
 	}
 	return 0
 }
+
+// FixTimeline makes url's PR timeline events, never read from its code host. It's called on the loop.
+func (x *Ship) FixTimeline(url string, events []registry.PREvent) { x.timelines.Fix(url, events) }
