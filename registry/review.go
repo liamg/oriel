@@ -95,21 +95,126 @@ type PRReaction struct {
 
 // What a PREvent is.
 const (
-	PREventPush    = "push"
-	PREventReview  = "review"
-	PREventComment = "comment"
+	PREventOpened   = "opened"
+	PREventPush     = "push"
+	PREventReview   = "review"
+	PREventComment  = "comment"
+	PREventCI       = "ci"       // the checks on a head finished: State CheckOK or CheckFailed, Count how many failed
+	PREventReady    = "ready"    // taken out of draft
+	PREventDraft    = "draft"    // put back to draft
+	PREventRenamed  = "renamed"  // retitled: Text is the new title
+	PREventClosed   = "closed"   // closed unmerged
+	PREventReopened = "reopened" // opened again after closing
+	PREventMerged   = "merged"   // Text is the branch it went into
 )
 
-// PREvent is something that happened on a pull request: a commit pushed, a review submitted, a comment made.
+// PREvent is something that happened on a pull request: opened, a commit pushed, a review submitted, a comment made,
+// its checks finished, its state changed. Count is how many it stands for when more than one: a push's commits.
 type PREvent struct {
 	Kind      string       `json:"kind"`
 	Who       string       `json:"who,omitempty"`
 	At        time.Time    `json:"at,omitzero"`
-	Text      string       `json:"text,omitempty"`  // a commit's subject, a review's or comment's body
-	State     string       `json:"state,omitempty"` // a review's: approved, changes, commented, dismissed
-	Ref       string       `json:"ref,omitempty"`   // a push's commit; a line comment's path:line
+	Text      string       `json:"text,omitempty"`  // a commit's subject, a review's or comment's body, a new title, a merge's base
+	State     string       `json:"state,omitempty"` // a review's: approved, changes, commented, dismissed; a CI's: ok, failed
+	Ref       string       `json:"ref,omitempty"`   // a push's commit, a CI's head; a line comment's path:line
 	URL       string       `json:"url,omitempty"`
+	Count     int          `json:"count,omitempty"`
 	Reactions []PRReaction `json:"reactions,omitempty"`
+}
+
+// Times is how many the event stands for: Count, else one.
+func (e PREvent) Times() int { return max(e.Count, 1) }
+
+// GroupPREvents is a PR's history as a timeline shows it, oldest first: a run of pushes by the same person with
+// nothing between them is one push of all their commits, as is a run of their comments; and a head's checks are
+// told once, as they last finished.
+func GroupPREvents(events []PREvent) []PREvent {
+	var out []PREvent
+	for _, e := range events {
+		if len(out) > 0 {
+			last := &out[len(out)-1]
+			switch {
+			case (e.Kind == PREventPush || e.Kind == PREventComment) && last.Kind == e.Kind && last.Who == e.Who:
+				n := last.Times() + e.Times()
+				*last = e
+				last.Count = n
+				continue
+			case e.Kind == PREventCI && last.Kind == PREventCI && last.Ref == e.Ref:
+				*last = e
+				continue
+			}
+		}
+		out = append(out, e)
+	}
+	return out
+}
+
+// PRTimeline asks s for url's pull request's history, grouped (GroupPREvents). A host without Timeline gives what
+// its Lookup knows (TimelineOf).
+func PRTimeline(ctx context.Context, s HostSite, url string) ([]PREvent, error) {
+	url = strings.TrimSpace(url)
+	var out []PREvent
+	err := RecoverAsError(func() (err error) {
+		switch {
+		case s.Timeline != nil:
+			out, err = s.Timeline(ctx, s.Site, url)
+		case s.Lookup != nil:
+			var d ReviewDetail
+			d, err = s.Lookup(ctx, s.Site, url)
+			out = TimelineOf(d)
+		}
+		return err
+	})
+	return GroupPREvents(out), err
+}
+
+// TimelineOf is what a PR in full says of its history, oldest first: when it was opened and by whom, its events, the
+// checks on its head once none is running, and its merge or close.
+func TimelineOf(d ReviewDetail) []PREvent {
+	var out []PREvent
+	if !d.Request.Opened.IsZero() {
+		out = append(out, PREvent{Kind: PREventOpened, Who: d.Request.Author, At: d.Request.Opened, URL: d.Request.URL})
+	}
+	out = append(out, d.Events...)
+	if ci, ok := checksEvent(d.Checks, d.Commit); ok {
+		out = append(out, ci)
+	}
+	switch d.State {
+	case core.PRMerged:
+		out = append(out, PREvent{Kind: PREventMerged, At: d.Request.Updated, Text: d.Base, URL: d.Request.URL})
+	case core.PRClosed:
+		out = append(out, PREvent{Kind: PREventClosed, At: d.Request.Updated, URL: d.Request.URL})
+	}
+	slices.SortStableFunc(out, func(a, b PREvent) int {
+		if a.At.IsZero() || b.At.IsZero() {
+			return 0
+		}
+		return a.At.Compare(b.At)
+	})
+	return out
+}
+
+// checksEvent is the CI event of a head's checks once none is still running: failed if any failed, at when the last
+// finished.
+func checksEvent(checks []Check, head string) (PREvent, bool) {
+	e := PREvent{Kind: PREventCI, State: string(CheckOK), Ref: head}
+	ran := false
+	for _, c := range checks {
+		switch {
+		case c.Pending():
+			return PREvent{}, false
+		case c.State == CheckSkipped:
+			continue
+		case c.State == CheckFailed:
+			e.State = string(CheckFailed)
+			e.Count++
+		}
+		ran = true
+		if c.Completed.After(e.At) {
+			e.At = c.Completed
+		}
+	}
+	return e, ran
 }
 
 // PRReviewer is someone asked to review, or who did: "requested", "approved", "stale", "changes", "commented".

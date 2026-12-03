@@ -63,6 +63,9 @@ type Server struct {
 	mergeable  map[string][2]string // by owner/name#number: mergeable, mergeStateStatus
 	mergedWith map[string]string    // by owner/name#number
 	deleted    []string
+
+	pushed  map[string]gh.PRCommit // by owner/name@sha: who pushed it, when
+	history map[string][]happening // by owner/name#number
 }
 
 // New starts a fake GitHub that closes with the test.
@@ -190,8 +193,9 @@ func (s *Server) EditPR(repo string, number int, edit func(p *gh.PR)) {
 func (s *Server) Merge(repo string, number int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, p := s.findNum(repo, number); p != nil {
+	if _, p := s.findNum(repo, number); p != nil && !p.Merged {
 		p.State, p.Merged = "closed", true
+		s.happened(repo, number, gh.EventMerged, s.login, p.Base)
 	}
 }
 
@@ -199,8 +203,9 @@ func (s *Server) Merge(repo string, number int) {
 func (s *Server) ClosePR(repo string, number int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, p := s.findNum(repo, number); p != nil {
+	if _, p := s.findNum(repo, number); p != nil && p.State != "closed" {
 		p.State = "closed"
+		s.happened(repo, number, gh.EventClosed, s.login, "")
 	}
 }
 
@@ -450,6 +455,9 @@ func (s *Server) editPR(w http.ResponseWriter, r *http.Request) {
 	var in map[string]any
 	_ = json.NewDecoder(r.Body).Decode(&in)
 	if t, ok := in["title"].(string); ok {
+		if t != p.Title {
+			s.happened(repo, p.Number, gh.EventRenamed, s.login, t)
+		}
 		p.Title = t
 	}
 	if b, ok := in["body"].(string); ok {
@@ -566,6 +574,10 @@ func (s *Server) graphql(w http.ResponseWriter, r *http.Request) {
 		Variables map[string]any `json:"variables"`
 	}
 	_ = json.NewDecoder(r.Body).Decode(&in)
+	if strings.Contains(in.Query, "query PRTimeline") {
+		s.timeline(w, in.Variables)
+		return
+	}
 	if strings.Contains(in.Query, "mergeStateStatus") {
 		s.mergeState(w, in.Variables)
 		return
@@ -596,10 +608,11 @@ func (s *Server) graphql(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, ps := range s.prs {
+	for repo, ps := range s.prs {
 		for _, p := range ps {
 			if p.NodeID == in.Variables["id"] {
 				p.Draft = false
+				s.happened(repo, p.Number, gh.EventReady, s.login, "")
 				reply(w, 200, map[string]any{"data": map[string]any{"markPullRequestReadyForReview": map[string]any{"pullRequest": map[string]bool{"isDraft": false}}}})
 				return
 			}

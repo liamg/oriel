@@ -24,11 +24,7 @@ func (s *Server) AddTeam(team string, logins ...string) {
 func (s *Server) AddCommit(repo string, number int, sha string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	k := prKey(repo, number)
-	s.commits[k] = append(s.commits[k], sha)
-	z := s.sizes[k]
-	z.HeadSHA = sha
-	s.sizes[k] = z
+	s.addCommit(repo, number, gh.PRCommit{SHA: sha, Date: s.now})
 }
 
 func (s *Server) ask(repo string, number int, who string) {

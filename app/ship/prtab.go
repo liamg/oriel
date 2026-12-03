@@ -110,6 +110,9 @@ func (x *Ship) prTabContent(c *ui.Ctx, se core.SessionState, s shipRead, f *prFo
 		widget.VRule(c, "divider")
 		c.Column("side", ui.Style{W: ui.Px(260), H: ui.Flex(1), Fill: th.C(prui.TShipSide), Pad: ui.PadXY(16, 16), Gap: 8, ScrollY: true}, func(c *ui.Ctx) {
 			x.gatesList(c, se)
+			if overview && s.CodeHost != nil {
+				x.timelines.TimelineBox(c, registry.HostSite{CodeHost: *s.CodeHost, Site: s.Site}, s.PR.URL, s.PRRead, "git/ship#timeline")
+			}
 			x.previous(c, se, s.Project)
 			x.ticket(c, se)
 			c.Box("gap", ui.Style{H: ui.Flex(1)}, nil)

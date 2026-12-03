@@ -151,6 +151,8 @@ type Client interface {
 	PRFiles(ctx context.Context, repo Repo, number int) ([]PRFile, error)
 	// PRCommits are a pull request's commits, oldest first.
 	PRCommits(ctx context.Context, repo Repo, number int) ([]PRCommit, error)
+	// PRTimeline is a pull request's history, oldest first, its commits' checks rolled up.
+	PRTimeline(ctx context.Context, repo Repo, number int) ([]Event, error)
 	// PRReactions are a pull request's own reactions.
 	PRReactions(ctx context.Context, repo Repo, number int) (Reactions, error)
 	// ReactPR reacts to a pull request (ReactionNames).
