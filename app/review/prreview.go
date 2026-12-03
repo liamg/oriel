@@ -96,8 +96,10 @@ type reviewItem struct {
 	sev     string // the reviewer's rating
 	cat     string // the finding's kind: security, correctness…
 	title   string
-	body    string // the reviewer's words: what the author gets, unless the user or a later reply changed them
-	note    string // the agent's note to the user about it, when its words are its outgoing part
+	body    string       // the reviewer's words: what the author gets, unless the user or a later reply changed them
+	note    string       // the agent's note to the user about it, when its words are its outgoing part
+	cur     core.Comment // the comment on its thread whose outgoing part is its words, if one's is
+	curAt   int          // where cur is in the thread
 	at      core.Anchor
 	pick    core.ReviewPick
 }
@@ -108,8 +110,28 @@ func (it reviewItem) severity() string { return cmp.Or(it.pick.Severity, it.sev)
 // label is its kind and severity as its chip and badge say them: "security: critical".
 func (it reviewItem) label() string { return core.FindingLabel(it.cat, it.severity()) }
 
-// words are what the author gets: the user's, else the reviewer's.
-func (it reviewItem) words() string { return cmp.Or(it.pick.Body, it.body) }
+// words are what the author gets: the newest outgoing part on its thread, else the user's, else the reviewer's.
+func (it reviewItem) words() string {
+	if it.cur.ID != "" {
+		return it.cur.Outgoing
+	}
+	return cmp.Or(it.pick.Body, it.body)
+}
+
+// settled is the pick with the item's words as they are now settled, through the thread's last comment: an outgoing
+// part only a newer one would replace.
+func (it reviewItem) settled(se core.SessionState) core.ReviewPick {
+	p := it.pick
+	t, ok := se.Thread(it.thread)
+	if !ok || len(t.Comments) == 0 {
+		return p
+	}
+	if it.cur.ID != "" {
+		p.Body, p.From = it.cur.Outgoing, it.cur.ID
+	}
+	p.Upto = t.Comments[len(t.Comments)-1].ID
+	return p
+}
 
 // kept says it goes in the review: as the user decided, else when it's the user's own or worse than low.
 func (it reviewItem) kept() bool {
@@ -443,6 +465,9 @@ func reviewItems(se core.SessionState, d core.ReviewDraft) []reviewItem {
 			body: c.Body, at: *t.Anchor, pick: d.Picks[string(t.ID)]}
 		if c.Outgoing != "" {
 			it.body, it.note = c.Outgoing, c.Body
+		}
+		if i := it.pick.Current(t); i >= 0 && !t.Outgoing {
+			it.cur, it.curAt = t.Comments[i], i
 		}
 		out = append(out, it)
 	}

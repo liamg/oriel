@@ -20,24 +20,34 @@ func TestToSend(t *testing.T) {
 	}
 }
 
-// A review item's words are its first comment's outgoing part until the pick has words of its own; then those of
-// the comment they came from, while they're unchanged.
-func TestReviewPickUses(t *testing.T) {
-	th := Thread{Comments: []Comment{{ID: "f", Outgoing: "first"}, {ID: "q", Author: AuthorYou, Body: "really?"}, {ID: "r", Outgoing: "second"}}}
+// A review item's words are the newest outgoing part on its thread, over the user's own words written before it; a
+// rewording waits for the user, and what they settle stays until a newer part comes.
+func TestReviewPickCurrent(t *testing.T) {
+	th := Thread{ID: "t", Comments: []Comment{
+		{ID: "f", Author: AuthorAgent, Outgoing: "first"},
+		{ID: "q", Author: AuthorYou, Body: "really?"},
+		{ID: "r", Author: AuthorAgent, Body: "a note", Outgoing: "second"},
+		{ID: "n", Author: AuthorAgent, Body: "just a note"},
+		{ID: "w", Author: AuthorYou, Body: "This is a rework request"},
+		{ID: "x", Author: AuthorAgent, Outgoing: "reworded"},
+	}}
 	for _, tc := range []struct {
 		name string
 		p    ReviewPick
-		want []bool // f, q, r
+		want int
 	}{
-		{"the finding's own", ReviewPick{}, []bool{true, false, false}},
-		{"a reply's, used", ReviewPick{Body: "second", From: "r"}, []bool{false, false, true}},
-		{"a reply's, edited since", ReviewPick{Body: "second, edited"}, []bool{false, false, false}},
-		{"from a reply, changed under it", ReviewPick{Body: "older", From: "r"}, []bool{false, false, false}},
+		{"the newest part", ReviewPick{}, 5},
+		{"a rewording waits for the user", ReviewPick{Rework: "t", ReworkAt: 5}, 2},
+		{"your words, settled after the parts", ReviewPick{Body: "mine", Upto: "x"}, -1},
+		{"your words, with a newer part since", ReviewPick{Body: "mine", Upto: "n"}, 5},
+		{"a rewording kept out, the reply before it settled", ReviewPick{Body: "second", From: "r", Upto: "x"}, 2},
+		{"a rewording used", ReviewPick{Body: "reworded", From: "x", Upto: "x"}, 5},
 	} {
-		for i, c := range th.Comments {
-			if got := tc.p.Uses(th, c); got != tc.want[i] {
-				t.Errorf("%s: uses %s = %v, want %v", tc.name, c.ID, got, tc.want[i])
-			}
+		if got := tc.p.Current(th); got != tc.want {
+			t.Errorf("%s: %d, want %d", tc.name, got, tc.want)
 		}
+	}
+	if (ReviewPick{}).Uses(Thread{Comments: []Comment{{ID: "f", Author: AuthorAgent, Body: "an older finding"}}}, Comment{ID: "f"}) {
+		t.Error("a finding with no outgoing part has its words used")
 	}
 }

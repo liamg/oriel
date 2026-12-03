@@ -1,6 +1,6 @@
 ---
 id: agent/reviews
-covers: [Reviews, reviews.open, reviews.refresh, reviews.start, reviews.browse, reviews.filter, reviews.scope.set, review.pr.fetch, review.pr.recheck, review.pr.include, review.pr.submit, review.pr.pick, review.pr.severity.set, review.pr.edit, review.pr.rework, review.pr.rework.accept, review.pr.rework.discard, review.pr.outgoing.apply, review.pr.summary.ask, review.pr.next, review.pr.item.reveal, review.pr.assessment.accept, review.pr.assessment.reset, review.pr.preview, review.severity_badges, review.auto_rereview, review.brief.open, review.send.open, review.reading.start, review.brief.toggle, diff.top.10-brief, diff.header.10-reading]
+covers: [Reviews, reviews.open, reviews.refresh, reviews.start, reviews.browse, reviews.filter, reviews.scope.set, review.pr.fetch, review.pr.recheck, review.pr.include, review.pr.submit, review.pr.pick, review.pr.severity.set, review.pr.edit, review.pr.rework, review.pr.rework.accept, review.pr.rework.discard, review.pr.summary.ask, review.pr.next, review.pr.item.reveal, review.pr.assessment.accept, review.pr.assessment.reset, review.pr.preview, review.severity_badges, review.auto_rereview, review.brief.open, review.send.open, review.reading.start, review.brief.toggle, diff.top.10-brief, diff.header.10-reading]
 related: [agent/launcher, plugins/secrets, files/ai-review]
 ---
 
@@ -181,9 +181,10 @@ Everything the agent writes is to you, except its **outgoing** part: the words f
 own under its note, headed **FOR @author** (with the comment's badge on a review item, as the author will see it).
 
 - A finding's note says why it's real and what was checked; its outgoing part is what the author gets, and all they get.
-- When you ask the agent about a finding, its answer is a note to you, and may carry new words for the author.
-  **Use in review** on them puts them in the review in place of the finding's (`review.pr.outgoing.apply`), and keeps the
-  comment if you'd dropped it. The row on Submit review is then tagged *from reply*.
+- When you ask the agent about a finding, its answer is a note to you, and may carry new words for the author. The
+  newest words on the thread are what the review sends, in place of the finding's, even over an edit of yours from
+  before them. The row on Submit review is then tagged *from reply*, or *reply after your edit*.
+- A rework's answer waits for you: **Use it** or **Keep original**, under it and on Submit review.
 - Each card's foot says where it stands: **✓ in your review** for the words that go (**Edit in review ↗** opens them on
   Submit review), **replaced** once other words go, **dropped: not sent**, and **✓ sent in your review** once posted.
 - Submit review shows the note under the words the author gets, folded: unfold it to read why the agent thinks it's real.

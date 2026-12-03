@@ -92,14 +92,15 @@ func (x *PRReview) triageCommands() []registry.Command {
 					return nil
 				}
 				body := strings.TrimSpace(a.String("body"))
-				if body == strings.TrimSpace(it.body) {
-					body = ""
+				if body != strings.TrimSpace(it.words()) {
+					settled := it.settled(se)
+					x.setPick(se.ID, it.id, func(p *core.ReviewPick) {
+						p.Body, p.From, p.Upto = body, "", settled.Upto
+						if body == "" {
+							p.Upto = "" // the reviewer's: the thread's newest part
+						}
+					})
 				}
-				x.setPick(se.ID, it.id, func(p *core.ReviewPick) {
-					if body != p.Body {
-						p.Body, p.From = body, ""
-					}
-				})
 				x.form(se.ID).editing = ""
 				return nil
 			})},
@@ -122,29 +123,16 @@ func (x *PRReview) reworkCommands() []registry.Command {
 				if c.Outgoing != "" {
 					from = c.ID
 				}
-				x.setPick(se.ID, it.id, func(p *core.ReviewPick) { p.Body, p.From, p.Rework, p.ReworkAt = text, from, "", 0 })
+				upto := it.settled(se).Upto
+				x.setPick(se.ID, it.id, func(p *core.ReviewPick) { p.Body, p.From, p.Upto, p.Rework, p.ReworkAt = text, from, upto, "", 0 })
 				return x.endRework(ctx, se, it)
-			})},
-		{ID: "review.pr.outgoing.apply", Grant: registry.Open, Title: "Put the outgoing part of {comment}, a reply on the review's {item}, in the review in place of its words, and keep it",
-			Available: x.inReview, Args: []registry.Arg{registry.StringArg("comment"), registry.StringArg("id"), registry.StringArg("item")},
-			Run: x.onItem(func(ctx registry.Ctx, se core.SessionState, it reviewItem, a registry.Args) error {
-				t, _ := se.Thread(it.thread)
-				i := slices.IndexFunc(t.Comments, func(c core.Comment) bool { return c.ID == a.String("comment") })
-				if i < 0 || t.Comments[i].Outgoing == "" {
-					return fmt.Errorf("no reply %q with words for the author on the review's %s", a.String("comment"), it.id)
-				}
-				c := t.Comments[i]
-				x.setPick(se.ID, it.id, func(p *core.ReviewPick) {
-					p.State, p.From, p.Body = core.PickKeep, c.ID, c.Outgoing
-					if i == 0 {
-						p.From, p.Body = "", "" // the item's own words
-					}
-				})
-				return x.settle(ctx, se, it, core.PickKeep)
 			})},
 		{ID: "review.pr.rework.discard", Grant: registry.Open, Title: "Keep your words for the review's {item}, not the agent's rewording", Available: x.inReview,
 			Args: []registry.Arg{registry.StringArg("id"), registry.StringArg("item")}, Run: x.onItem(func(ctx registry.Ctx, se core.SessionState, it reviewItem, _ registry.Args) error {
-				x.setPick(se.ID, it.id, func(p *core.ReviewPick) { p.Rework, p.ReworkAt = "", 0 })
+				settled := it.settled(se) // the rewording, if it's come, stays out
+				x.setPick(se.ID, it.id, func(p *core.ReviewPick) {
+					p.Body, p.From, p.Upto, p.Rework, p.ReworkAt = settled.Body, settled.From, settled.Upto, "", 0
+				})
 				return x.endRework(ctx, se, it)
 			})},
 		{ID: "review.pr.summary.ask", Grant: string(plugin.CapAgentPrompt), Title: "Ask session {id}'s agent to draft the review's summary from the comments kept; it fills the summary box",

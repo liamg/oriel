@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"fmt"
 	"path"
-	"slices"
 	"strings"
 	"time"
 
@@ -356,9 +355,11 @@ func itemTags(it reviewItem) []string {
 		tags = append(tags, "second opinion")
 	}
 	switch {
-	case it.pick.From != "":
+	case it.curAt > 0 && it.pick.Body != "" && it.pick.From == "":
+		tags = append(tags, "reply after your edit")
+	case it.curAt > 0:
 		tags = append(tags, "from reply")
-	case it.pick.Body != "":
+	case it.cur.ID == "" && it.pick.Body != "":
 		tags = append(tags, "reworded")
 	}
 	if it.pick.Severity != "" {
@@ -414,19 +415,6 @@ func (x *PRReview) itemMenu(c *ui.Ctx, se core.SessionState, it reviewItem) {
 	x.run(acts[i].cmd, a)
 }
 
-// wordsFrom is the reply an item's words came from, when they're a later reply's outgoing part.
-func wordsFrom(se core.SessionState, it reviewItem) (core.Comment, bool) {
-	t, ok := se.Thread(it.thread)
-	if !ok || it.pick.From == "" {
-		return core.Comment{}, false
-	}
-	i := slices.IndexFunc(t.Comments, func(c core.Comment) bool { return c.ID == it.pick.From })
-	if i <= 0 || !it.pick.Uses(t, t.Comments[i]) {
-		return core.Comment{}, false
-	}
-	return t.Comments[i], true
-}
-
 // itemDetail is the selected comment opened: the words the author gets, or the field editing them, and the agent's
 // rewording when one was asked for.
 func (x *PRReview) itemDetail(c *ui.Ctx, se core.SessionState, f *reviewForm, it reviewItem, width float32) {
@@ -450,7 +438,7 @@ func (x *PRReview) itemDetail(c *ui.Ctx, se core.SessionState, f *reviewForm, it
 			c.Row("cap", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 				c.Text("t", "WHAT THE AUTHOR GETS", widget.MonoFont(9.5, th.C(theme.FgFaint)))
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-				if r, ok := wordsFrom(se, it); ok {
+				if r := it.cur; it.curAt > 0 {
 					widget.AgoLine(c, "from", widget.AgoLineOpts{Text: widget.MonoFont(10, th.C(theme.FgFaint))},
 						widget.AgoPart{Text: "from " + services.ProviderTitle(x.h, cmp.Or(r.Name, se.Agent.Provider)) + "'s reply"}, widget.AgoPart{At: r.Time})
 				}

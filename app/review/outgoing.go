@@ -73,32 +73,35 @@ func (x *PRReview) outgoingHead(c *ui.Ctx, session, thread, comment string, _ fl
 	}
 }
 
-// outgoingState is where a review item's outgoing part stands, and whether Use in review is offered for it.
-func outgoingState(t core.Thread, i int, pk core.ReviewPick) (state string, use bool) {
-	used := slices.IndexFunc(t.Comments, func(c core.Comment) bool { return pk.Uses(t, c) })
+// outgoingState is where a review item's outgoing part, comment i of its thread, stands.
+func outgoingState(t core.Thread, i int, pk core.ReviewPick) string {
+	cur := pk.Current(t)
 	switch {
-	case pk.Sent != "" && used == i:
-		return "✓ sent in your review", false
+	case pk.Sent != "" && cur == i:
+		return "✓ sent in your review"
 	case pk.Sent != "":
-		return "not sent", false
+		return "not sent"
+	case pk.Reworking(t, i):
+		return "a rewording: not in your review until you use it"
 	case pk.State == core.PickDrop:
-		return "dropped: not sent", true
-	case used == i:
-		return "✓ in your review", false
-	case i == 0 || used > i:
-		return "replaced", true
+		return "dropped: not sent"
+	case cur == i:
+		return "✓ in your review"
+	case cur < 0 && pk.Body != "":
+		return "replaced by your words"
 	}
-	return "not in your review", true
+	return "replaced"
 }
 
-// outgoingFoot is a review item's outgoing part's state, with Use in review, or Edit in review for the words it has.
+// outgoingFoot is a review item's outgoing part's state: Edit in review for the words it has, and Use it or Keep
+// original for a rewording.
 func (x *PRReview) outgoingFoot(c *ui.Ctx, session, thread, comment string, _ float32) {
 	th := c.Theme()
 	_, t, i, pk, ok := x.outgoingItem(session, thread, comment)
 	if !ok {
 		return
 	}
-	state, use := outgoingState(t, i, pk)
+	state := outgoingState(t, i, pk)
 	tone := th.C(theme.FgFaint)
 	if strings.HasPrefix(state, "✓") {
 		tone = th.C(theme.OK)
@@ -107,11 +110,15 @@ func (x *PRReview) outgoingFoot(c *ui.Ctx, session, thread, comment string, _ fl
 	c.Row("review.acts", ui.Style{Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 		c.Text("state", state, widget.MonoFont(10, tone))
 		switch {
-		case use:
-			if widget.Button(c, "use", "Use in review", widget.ButtonOpts{Primary: true, Tone: th.C(prui.TReviewAccent), Help: "agent/reviews#outgoing"}) {
-				x.run("review.pr.outgoing.apply", registry.Args{"id": session, "item": thread, "comment": comment})
+		case pk.Sent != "":
+		case pk.Reworking(t, i):
+			if widget.Button(c, "use", "Use it", widget.ButtonOpts{Primary: true, Tone: th.C(prui.TReviewAccent), Help: "agent/reviews#outgoing"}) {
+				x.run("review.pr.rework.accept", a)
 			}
-		case pk.Sent == "":
+			if widget.Button(c, "keep", "Keep original", widget.ButtonOpts{Ghost: true, Help: "agent/reviews#outgoing"}) {
+				x.run("review.pr.rework.discard", a)
+			}
+		case pk.Current(t) == i:
 			if widget.Button(c, "edit", "Edit in review ↗", widget.ButtonOpts{Ghost: true, Help: "agent/reviews#outgoing"}) {
 				x.run("review.pr.edit", a)
 				x.run("review.send.open", registry.Args{"id": session})
