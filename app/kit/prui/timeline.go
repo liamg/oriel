@@ -28,15 +28,15 @@ type Timelines struct {
 
 type timeline struct {
 	load *plugin.Load[[]registry.PREvent]
-	read time.Time // the PR's read the timeline was asked for with
+	read any // the PR's read the timeline was asked for with
 }
 
 // NewTimelines are timelines read through h's code hosts.
 func NewTimelines(h plugin.Host) *Timelines { return &Timelines{h: h, loads: map[string]*timeline{}} }
 
-// For is url's timeline on hs, read again when read (when the PR was last read) has moved on since it was asked for.
-// It's called on the loop.
-func (t *Timelines) For(hs registry.HostSite, url string, read time.Time) *plugin.Load[[]registry.PREvent] {
+// For is url's timeline on hs, read again when read (what changes each time the PR is read: when, or a count) has
+// moved on since it was asked for. It's called on the loop.
+func (t *Timelines) For(hs registry.HostSite, url string, read any) *plugin.Load[[]registry.PREvent] {
 	tl := t.loads[url]
 	if tl == nil {
 		tl = &timeline{load: plugin.NewLoad(t.h, func(ctx context.Context, _ func(string, float64)) ([]registry.PREvent, error) {
@@ -46,7 +46,7 @@ func (t *Timelines) For(hs registry.HostSite, url string, read time.Time) *plugi
 		tl.read = read
 		tl.load.Start()
 	}
-	if !read.Equal(tl.read) {
+	if read != tl.read {
 		tl.read = read
 		tl.load.Reload()
 	}
@@ -55,7 +55,7 @@ func (t *Timelines) For(hs registry.HostSite, url string, read time.Time) *plugi
 
 // TimelineBox is a PR's timeline in a box of its status column: url's on hs, read again when read moves on. A click
 // on an event opens it on the host.
-func (t *Timelines) TimelineBox(c *ui.Ctx, hs registry.HostSite, url string, read time.Time, help string) {
+func (t *Timelines) TimelineBox(c *ui.Ctx, hs registry.HostSite, url string, read any, help string) {
 	if url == "" {
 		return
 	}

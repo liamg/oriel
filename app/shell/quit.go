@@ -133,7 +133,7 @@ func (sh *shell) handOver(r *quitDrain) error {
 	expired := make(chan struct{})
 	wait := windowClock{sh}.AfterFunc(r.deadline.Sub(sh.now()), func() { close(expired) })
 	defer wait.Stop()
-	tick := work.NewTicker(sh.polls, 200*time.Millisecond)
+	tick := work.NewTicker(windowClock{sh}, sh.polls, 200*time.Millisecond)
 	defer tick.Stop()
 	// A quit as the window opens waits for the host plugin to bring the host's calls.
 	jobs, err := sessionkit.JobCalls(sh.cfg.Registry)
