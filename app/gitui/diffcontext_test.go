@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/gitx/gittest"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/render"
@@ -176,6 +177,7 @@ func TestDiffKeysShowHiddenLines(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(r.Dir, "lines.txt"), []byte(strings.Replace(new, "  keep 30\n", "  CHANGED 30\n", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	s.Advance(kit.StatFresh) // the diff stats its file again once the last stat is this old
 	s.Until("the new change", func() bool { return strings.Contains(s.Text(), "CHANGED 30") })
 	s.Quiet()
 	if got := keeps(s); got[1] || got[20] || got[60] || !got[27] {

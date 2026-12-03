@@ -301,7 +301,7 @@ func (e *Explorer) remove(path string, confirm, permanent bool) error {
 		if err := os.RemoveAll(path); err != nil {
 			return err
 		}
-	} else if err := trash(path); err != nil {
+	} else if err := trash(path, e.h.Clock().Now()); err != nil {
 		kit.NotifyFailure(e.h, core.Notice{ID: "explorer.delete", Source: "explorer", // stays: it offers what to do
 			Actions: []core.Action{{Title: "Delete for good…", Command: "explorer.delete", Args: map[string]any{"path": path, "permanent": true}}}}, err)
 		return nil

@@ -12,8 +12,8 @@ import (
 )
 
 // trash moves path to the user's trash: ~/.Trash on macOS, the freedesktop.org trash ($XDG_DATA_HOME/Trash) on
-// Linux, with what restoring it needs. It moves, never copies: a path on another disk from the trash is refused.
-func trash(path string) error {
+// Linux, with what restoring it needs (deleted at now). It moves, never copies: a path on another disk from the trash is refused.
+func trash(path string, now time.Time) error {
 	path, err := filepath.Abs(path)
 	if err != nil {
 		return err
@@ -41,7 +41,7 @@ func trash(path string) error {
 		if err := os.MkdirAll(filepath.Join(trash, "info"), 0o700); err != nil {
 			return err
 		}
-		info := fmt.Sprintf("[Trash Info]\nPath=%s\nDeletionDate=%s\n", (&url.URL{Path: path}).EscapedPath(), time.Now().Format("2006-01-02T15:04:05"))
+		info := fmt.Sprintf("[Trash Info]\nPath=%s\nDeletionDate=%s\n", (&url.URL{Path: path}).EscapedPath(), now.Format("2006-01-02T15:04:05"))
 		return os.WriteFile(filepath.Join(trash, "info", name+".trashinfo"), []byte(info), 0o600)
 	})
 }

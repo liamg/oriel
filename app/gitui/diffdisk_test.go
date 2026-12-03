@@ -28,6 +28,7 @@ func TestDiffOfAFileOpenInTheEditorShowsAChangeOnDisk(t *testing.T) {
 	if err := os.WriteFile(file, []byte("package pricing\n\nfunc Round() {}\n"+agent+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	s.Advance(time.Second) // the editor looks at its buffers' files every second
 	if !s.Headless.Until(5*time.Second, func() bool { b, ok := newText(); return ok && bytes.Contains(b, []byte(agent)) }) {
 		b, _ := newText()
 		t.Errorf("the diff still shows the editor's text from before the change on disk:\n%s", b)

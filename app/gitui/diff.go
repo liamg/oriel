@@ -687,7 +687,8 @@ func (x *Diff) stat(k diffKey) (size, mtime int64, read bool) {
 	if !seen {
 		x.stats[k] = kit.FileStat{}
 	}
-	stale := !seen || time.Since(st.Read) > kit.StatFresh
+	now := x.h.Clock().Now()
+	stale := !st.In || now.Sub(st.Read) > kit.StatFresh
 	start := stale && !x.statting
 	if start {
 		x.statting = true
@@ -701,22 +702,23 @@ func (x *Diff) stat(k diffKey) (size, mtime int64, read bool) {
 		x.busy.Go(x.restat)
 	}
 	if recheck {
-		time.AfterFunc(time.Until(st.Read.Add(kit.StatFresh))+time.Millisecond, func() {
+		x.h.Clock().AfterFunc(st.Read.Add(kit.StatFresh).Sub(now)+time.Millisecond, func() {
 			x.mu.Lock()
 			x.rechecking = false
 			x.mu.Unlock()
 			x.h.Redraw()
 		})
 	}
-	return st.Size, st.MTime, !st.Read.IsZero()
+	return st.Size, st.MTime, st.In
 }
 
 // restat reads again every file whose read is older than kit.StatFresh.
 func (x *Diff) restat() {
 	x.mu.Lock()
 	var due []diffKey
+	now := x.h.Clock().Now()
 	for k, st := range x.stats {
-		if time.Since(st.Read) > kit.StatFresh {
+		if !st.In || now.Sub(st.Read) > kit.StatFresh {
 			due = append(due, k)
 		}
 	}
@@ -724,17 +726,17 @@ func (x *Diff) restat() {
 	changed := false
 	read := make(map[diffKey]kit.FileStat, len(due))
 	for _, k := range due {
-		read[k] = kit.StatNow(filepath.Join(k.repo, filepath.FromSlash(k.path)))
+		read[k] = kit.StatNow(filepath.Join(k.repo, filepath.FromSlash(k.path)), x.h.Clock().Now())
 	}
 	x.mu.Lock()
 	for k, st := range read {
-		if old := x.stats[k]; old.Read.IsZero() || old.Size != st.Size || old.MTime != st.MTime {
+		if old := x.stats[k]; !old.In || old.Size != st.Size || old.MTime != st.MTime {
 			changed = true
 		}
 		x.stats[k] = st
 	}
 	for _, st := range x.stats {
-		changed = changed || st.Read.IsZero() // asked for while this read ran: the next frame reads it
+		changed = changed || !st.In // asked for while this read ran: the next frame reads it
 	}
 	x.statting = false
 	if changed {
