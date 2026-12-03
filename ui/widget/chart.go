@@ -2,6 +2,7 @@ package widget
 
 import (
 	"fmt"
+	"image/color"
 	"math"
 	"strings"
 
@@ -327,14 +328,8 @@ func chartPlot(c *ui.Ctx, series []ChartSeries, o ChartOpts) ChartResult {
 	// What the pointer is on, from the last frame's rect.
 	in := Clickable(c, "plot", ui.Style{Dir: ui.Column, W: ui.Flex(1), NoHover: true, Cursor: render.CursorDefault, Role: ui.RoleText,
 		Label: o.Label, Help: o.Help}, func(c *ui.Ctx) {
-		var markRuns []*typeset.Run
-		for _, m := range o.Marks {
-			markRuns = append(markRuns, c.Shaper().Shape(m.Label, font))
-		}
-		var bandRuns []*typeset.Run
-		for _, b := range o.Bands {
-			bandRuns = append(bandRuns, c.Shaper().Shape(b.Label, font))
-		}
+		markRuns := shapeEach(c, font, len(o.Marks), func(i int) string { return o.Marks[i].Label })
+		bandRuns := shapeEach(c, font, len(o.Bands), func(i int) string { return o.Bands[i].Label })
 		var tickRuns []*typeset.Run
 		if axis {
 			for t := 0; t <= o.YTicks; t++ {
@@ -344,24 +339,7 @@ func chartPlot(c *ui.Ctx, series []ChartSeries, o ChartOpts) ChartResult {
 		hl := o.Highlight
 		c.Paint("canvas", ui.Flex(1), ui.Px(h), func(f render.Frame, r render.Rect) {
 			gm := g(r)
-			for i, b := range o.Bands {
-				x0, x1 := gm.x(b.From), gm.x(b.To)
-				if !lines {
-					x0, x1 = gm.r.Min.X+float32(b.From)*gm.slot, gm.r.Min.X+float32(b.To)*gm.slot
-				}
-				br := render.Rect{Min: render.Point{X: x0, Y: gm.r.Min.Y}, Max: render.Point{X: x1, Y: gm.r.Max.Y}}
-				f.Rect(br, render.Style{Fill: band})
-				f.PushClip(br, 0)
-				var p render.Path
-				for x := br.Min.X - br.Dy(); x < br.Max.X; x += 6 * k {
-					p.MoveTo(render.Point{X: x, Y: br.Max.Y}).LineTo(render.Point{X: x + br.Dy(), Y: br.Min.Y})
-				}
-				f.Path(&p, render.Style{Stroke: hatch, Width: 1})
-				f.Pop()
-				if run := bandRuns[i]; run.Advance > 0 && run.Advance < br.Dx() {
-					f.Glyphs(run, render.Point{X: (br.Min.X + br.Max.X - run.Advance) / 2, Y: br.Min.Y + run.Ascent + 3*k}, axisFg)
-				}
-			}
+			drawBands(f, gm, o.Bands, bandRuns, k, band, hatch, axisFg)
 			if axis {
 				for t, run := range tickRuns {
 					y := gm.r.Max.Y - float32(t)/float32(o.YTicks)*gm.r.Dy()
@@ -372,22 +350,7 @@ func chartPlot(c *ui.Ctx, series []ChartSeries, o ChartOpts) ChartResult {
 				f.Rect(render.XYWH(gm.r.Min.X, gm.r.Max.Y-.5, gm.r.Dx(), .5), render.Style{Fill: grid})
 			}
 			drawSeries(f, gm, series, o, hl)
-			for i, m := range o.Marks {
-				x := gm.x(m.At)
-				tone := m.Tone
-				if tone.A == 0 {
-					tone = markFg
-				}
-				if m.Dashed {
-					f.Path(render.Dashed([]render.Point{{X: x, Y: gm.r.Min.Y}, {X: x, Y: gm.r.Max.Y}}, 3*k, 3*k), render.Style{Stroke: tone, Width: 1})
-				} else {
-					f.Rect(render.XYWH(x-.5, gm.r.Min.Y, 1, gm.r.Dy()), render.Style{Fill: tone})
-				}
-				if run := markRuns[i]; run.Advance > 0 {
-					lx := min(x+3*k, gm.r.Max.X-run.Advance)
-					f.Glyphs(run, render.Point{X: lx, Y: gm.r.Min.Y + run.Ascent + 1}, tone)
-				}
-			}
+			drawMarks(f, gm, o.Marks, markRuns, k, markFg)
 		})
 		if len(o.Ticks) > 0 {
 			label := c.Shaper().Shape(o.TicksLabel, font)
@@ -445,6 +408,57 @@ func chartPlot(c *ui.Ctx, series []ChartSeries, o ChartOpts) ChartResult {
 		chartCard(c, series, o, res.Point, p)
 	}
 	return res
+}
+
+// shapeEach shapes n labels, label(i) each, in font.
+func shapeEach(c *ui.Ctx, font typeset.FontSpec, n int, label func(i int) string) []*typeset.Run {
+	var runs []*typeset.Run
+	for i := range n {
+		runs = append(runs, c.Shaper().Shape(label(i), font))
+	}
+	return runs
+}
+
+// drawBands draws the hatched bands, each labelled with its run when that fits, at scale k.
+func drawBands(f render.Frame, gm chartGeom, bands []ChartBand, runs []*typeset.Run, k float32, band, hatch, labelFg color.NRGBA) {
+	for i, b := range bands {
+		x0, x1 := gm.x(b.From), gm.x(b.To)
+		if !gm.lines {
+			x0, x1 = gm.r.Min.X+float32(b.From)*gm.slot, gm.r.Min.X+float32(b.To)*gm.slot
+		}
+		br := render.Rect{Min: render.Point{X: x0, Y: gm.r.Min.Y}, Max: render.Point{X: x1, Y: gm.r.Max.Y}}
+		f.Rect(br, render.Style{Fill: band})
+		f.PushClip(br, 0)
+		var p render.Path
+		for x := br.Min.X - br.Dy(); x < br.Max.X; x += 6 * k {
+			p.MoveTo(render.Point{X: x, Y: br.Max.Y}).LineTo(render.Point{X: x + br.Dy(), Y: br.Min.Y})
+		}
+		f.Path(&p, render.Style{Stroke: hatch, Width: 1})
+		f.Pop()
+		if run := runs[i]; run.Advance > 0 && run.Advance < br.Dx() {
+			f.Glyphs(run, render.Point{X: (br.Min.X + br.Max.X - run.Advance) / 2, Y: br.Min.Y + run.Ascent + 3*k}, labelFg)
+		}
+	}
+}
+
+// drawMarks draws the marks, solid or dashed lines in their tones (markFg by default) with their runs as labels.
+func drawMarks(f render.Frame, gm chartGeom, marks []ChartMark, runs []*typeset.Run, k float32, markFg color.NRGBA) {
+	for i, m := range marks {
+		x := gm.x(m.At)
+		tone := m.Tone
+		if tone.A == 0 {
+			tone = markFg
+		}
+		if m.Dashed {
+			f.Path(render.Dashed([]render.Point{{X: x, Y: gm.r.Min.Y}, {X: x, Y: gm.r.Max.Y}}, 3*k, 3*k), render.Style{Stroke: tone, Width: 1})
+		} else {
+			f.Rect(render.XYWH(x-.5, gm.r.Min.Y, 1, gm.r.Dy()), render.Style{Fill: tone})
+		}
+		if run := runs[i]; run.Advance > 0 {
+			lx := min(x+3*k, gm.r.Max.X-run.Advance)
+			f.Glyphs(run, render.Point{X: lx, Y: gm.r.Min.Y + run.Ascent + 1}, tone)
+		}
+	}
 }
 
 // seriesAt is the series at y on point i: the stack segment under it, else the nearest line within a few pixels.

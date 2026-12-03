@@ -530,16 +530,7 @@ func (ff *fieldFrame) edit(key string, k render.KeyEvent, shift bool, mods rende
 	ff.moved = true
 	switch key {
 	case "undo", "redo":
-		from, to := &st.undo, &st.redo
-		if key == "redo" {
-			from, to = to, from
-		}
-		if n := len(*from); n > 0 {
-			*to = append(*to, ff.now())
-			ff.restore((*from)[n-1])
-			*from = (*from)[:n-1]
-		}
-		st.join = ""
+		ff.history(key == "redo")
 		return
 	case "submit":
 		ff.res.Submitted = true
@@ -553,21 +544,7 @@ func (ff *fieldFrame) edit(key string, k render.KeyEvent, shift bool, mods rende
 			c.FocusNext(map[bool]int{false: 1, true: -1}[shift])
 		}
 	case "up", "down":
-		ls := ff.spans()
-		n := lineOf(ls, st.cursor)
-		if !st.hasGoal {
-			st.goal, st.hasGoal = ff.advance(ls[n].from, st.cursor), true
-		}
-		switch {
-		case key == "up" && n == 0:
-			move(0)
-		case key == "down" && n == len(ls)-1:
-			move(len(ff.runes))
-		case key == "up":
-			move(ff.nearest(ls[n-1], st.goal))
-		default:
-			move(ff.nearest(ls[n+1], st.goal))
-		}
+		move(ff.lineMove(key == "up"))
 	case "left":
 		if lo != hi && !shift {
 			move(lo)
@@ -635,6 +612,41 @@ func (ff *fieldFrame) edit(key string, k render.KeyEvent, shift bool, mods rende
 		}
 	}
 	ff.record(before, join)
+}
+
+// history undoes the last edit, or redoes the last undone with redo.
+func (ff *fieldFrame) history(redo bool) {
+	st := ff.st
+	from, to := &st.undo, &st.redo
+	if redo {
+		from, to = to, from
+	}
+	if n := len(*from); n > 0 {
+		*to = append(*to, ff.now())
+		ff.restore((*from)[n-1])
+		*from = (*from)[:n-1]
+	}
+	st.join = ""
+}
+
+// lineMove is where the cursor goes a line up, or down: nearest the column it set out from, or the text's end
+// from its first or last line.
+func (ff *fieldFrame) lineMove(up bool) int {
+	st := ff.st
+	ls := ff.spans()
+	n := lineOf(ls, st.cursor)
+	if !st.hasGoal {
+		st.goal, st.hasGoal = ff.advance(ls[n].from, st.cursor), true
+	}
+	switch {
+	case up && n == 0:
+		return 0
+	case !up && n == len(ls)-1:
+		return len(ff.runes)
+	case up:
+		return ff.nearest(ls[n-1], st.goal)
+	}
+	return ff.nearest(ls[n+1], st.goal)
 }
 
 // access takes an assistive technology's action: setting the value, selecting, or stepping a number.

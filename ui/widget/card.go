@@ -85,22 +85,7 @@ func ActionCard(c *ui.Ctx, key any, o ActionCardOpts, body func(c *ui.Ctx)) Acti
 	if settling {
 		c.WakeAt(up.at.Add(CardKeyGuard))
 	}
-	passOn(c, id, in.Keys, func(k render.KeyEvent) bool {
-		if settling {
-			return true // typed as it appeared: taken, so it reaches nothing under the card either
-		}
-		if o.Dismiss && k.Mods == 0 && k.Key == "Esc" {
-			res.Dismissed = true
-			return true
-		}
-		for i, a := range o.Actions {
-			if a.Key != "" && cardKey(k) == a.Key {
-				res.Action = i
-				return true
-			}
-		}
-		return false
-	})
+	cardKeys(c, id, in.Keys, o, settling, &res)
 	w := o.Width
 	if w == (ui.Size{}) {
 		w = ui.Flex(1)
@@ -124,24 +109,7 @@ func ActionCard(c *ui.Ctx, key any, o ActionCardOpts, body func(c *ui.Ctx)) Acti
 	if r, ok := c.Rect(id); ok {
 		avail = r.Dx() - 28
 	}
-	widths := make([]float32, len(o.Actions))
-	all := float32(0)
-	for i, a := range o.Actions {
-		widths[i] = buttonWidth(c, a.Label, keyLabel(a.Key))
-		all += widths[i] + 8
-	}
-	title := c.Shaper().Shape(o.Title, uiText(c, 12.5, typeset.SemiBold, col(c, tCardFg)).Font).Advance
-	inline := o.Inline && (avail == 0 || title+all+40 < avail)
-	var rows [][]int
-	line := float32(0)
-	for i := range o.Actions {
-		if len(rows) == 0 || avail > 0 && line+widths[i] > avail {
-			rows, line = append(rows, nil), 0
-		}
-		rows[len(rows)-1] = append(rows[len(rows)-1], i)
-		line += widths[i] + 8
-	}
-	noteBeside := o.Note == "" || avail == 0 || line+c.Shaper().Shape(o.Note, monoText(9.5, typeset.Normal, col(c, tCardMuted), 0).Font).Advance+16 < avail
+	inline, rows, noteBeside := cardActionRows(c, o, avail)
 	muted := monoText(9.5, typeset.Normal, col(c, tCardMuted), 0)
 	corner := func(c *ui.Ctx) {
 		if o.Countdown > 0 {
@@ -172,22 +140,7 @@ func ActionCard(c *ui.Ctx, key any, o ActionCardOpts, body func(c *ui.Ctx)) Acti
 			} else {
 				c.Box("dot", ui.Style{W: ui.Px(7), H: ui.Px(7), Radius: 3.5, Fill: o.Tone}, nil)
 			}
-			// The title and detail wrap to the width their column had last frame, so a long one (a question, a
-			// command's purpose) is read whole rather than cut off; the first frame, with none yet, draws them a line.
-			tid := c.Next("titles")
-			c.Column("titles", ui.Style{W: ui.Flex(1), Gap: 3}, func(c *ui.Ctx) {
-				text := func(key, s string, ts ui.TextStyle) {
-					if r, ok := c.Rect(tid); ok && r.Dx() > 0 {
-						Wrap(c, key, s, r.Dx(), ts)
-						return
-					}
-					c.Text(key, s, ts)
-				}
-				text("title", o.Title, uiText(c, 12.5, typeset.SemiBold, col(c, tCardFg)))
-				if o.Detail != "" {
-					text("detail", o.Detail, muted)
-				}
-			})
+			cardTitles(c, o.Title, o.Detail, muted)
 			if o.Kicker == "" && o.Meta != "" {
 				c.Text("meta", o.Meta, muted)
 			}
@@ -232,6 +185,68 @@ func ActionCard(c *ui.Ctx, key any, o ActionCardOpts, body func(c *ui.Ctx)) Acti
 		}
 	})
 	return res
+}
+
+// cardKeys takes the keys typed on card id that pick its actions, or dismiss it, into res; while settling, every key.
+func cardKeys(c *ui.Ctx, id ui.ID, keys []render.KeyEvent, o ActionCardOpts, settling bool, res *ActionCardResult) {
+	passOn(c, id, keys, func(k render.KeyEvent) bool {
+		if settling {
+			return true // typed as it appeared: taken, so it reaches nothing under the card either
+		}
+		if o.Dismiss && k.Mods == 0 && k.Key == "Esc" {
+			res.Dismissed = true
+			return true
+		}
+		for i, a := range o.Actions {
+			if a.Key != "" && cardKey(k) == a.Key {
+				res.Action = i
+				return true
+			}
+		}
+		return false
+	})
+}
+
+// cardActionRows lays out a card's actions in avail, the width it had last frame (0 for none yet): whether they
+// fit inline beside the title, else the rows they wrap to, and whether the note fits beside the last.
+func cardActionRows(c *ui.Ctx, o ActionCardOpts, avail float32) (inline bool, rows [][]int, noteBeside bool) {
+	widths := make([]float32, len(o.Actions))
+	all := float32(0)
+	for i, a := range o.Actions {
+		widths[i] = buttonWidth(c, a.Label, keyLabel(a.Key))
+		all += widths[i] + 8
+	}
+	title := c.Shaper().Shape(o.Title, uiText(c, 12.5, typeset.SemiBold, col(c, tCardFg)).Font).Advance
+	inline = o.Inline && (avail == 0 || title+all+40 < avail)
+	line := float32(0)
+	for i := range o.Actions {
+		if len(rows) == 0 || avail > 0 && line+widths[i] > avail {
+			rows, line = append(rows, nil), 0
+		}
+		rows[len(rows)-1] = append(rows[len(rows)-1], i)
+		line += widths[i] + 8
+	}
+	noteBeside = o.Note == "" || avail == 0 || line+c.Shaper().Shape(o.Note, monoText(9.5, typeset.Normal, col(c, tCardMuted), 0).Font).Advance+16 < avail
+	return inline, rows, noteBeside
+}
+
+// cardTitles is a card's title and detail. They wrap to the width their column had last frame, so a long one (a
+// question, a command's purpose) is read whole rather than cut off; the first frame, with none yet, draws them a line.
+func cardTitles(c *ui.Ctx, title, detail string, muted ui.TextStyle) {
+	tid := c.Next("titles")
+	c.Column("titles", ui.Style{W: ui.Flex(1), Gap: 3}, func(c *ui.Ctx) {
+		text := func(key, s string, ts ui.TextStyle) {
+			if r, ok := c.Rect(tid); ok && r.Dx() > 0 {
+				Wrap(c, key, s, r.Dx(), ts)
+				return
+			}
+			c.Text(key, s, ts)
+		}
+		text("title", title, uiText(c, 12.5, typeset.SemiBold, col(c, tCardFg)))
+		if detail != "" {
+			text("detail", detail, muted)
+		}
+	})
 }
 
 // countdownRing is a small ring emptying as left runs out of all, with left as m:ss inside.

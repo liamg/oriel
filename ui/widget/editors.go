@@ -286,20 +286,7 @@ func MapEditor(c *ui.Ctx, key any, open *bool, m map[string]string, o MapEditorO
 		}
 	}
 	kl, vl := cmp.Or(o.KeyLabel, "key"), cmp.Or(o.ValueLabel, "value")
-	check := func(i int, e entry) error {
-		if strings.TrimSpace(e.k) == "" {
-			return fmt.Errorf("each %s needs a %s", vl, kl)
-		}
-		for j, x := range st.entries {
-			if j != i && x.k == e.k {
-				return fmt.Errorf("%q is there twice", e.k)
-			}
-		}
-		if o.Validate != nil {
-			return o.Validate(e.k, e.v)
-		}
-		return nil
-	}
+	check := func(i int, e entry) error { return st.check(i, e, kl, vl, o.Validate) }
 	var out map[string]string
 	saved, closing := false, false
 	size := c.Size()
@@ -375,14 +362,7 @@ func MapEditor(c *ui.Ctx, key any, open *bool, m map[string]string, o MapEditorO
 					closing = true
 				}
 				if Button(c, "save", "Save", ButtonOpts{Primary: true, Disabled: !valid || o.Disabled, Help: o.Help}) {
-					out = map[string]string{}
-					for _, e := range st.entries {
-						out[e.k] = e.v
-					}
-					if st.addK != "" {
-						out[st.addK] = st.addV
-					}
-					saved = true
+					out, saved = st.result(), true
 				}
 			})
 		})
@@ -393,4 +373,33 @@ func MapEditor(c *ui.Ctx, key any, open *bool, m map[string]string, o MapEditorO
 		*open = false
 	}
 	return out, saved
+}
+
+// check says why entry e, the ith (-1 for the one being added), can't be saved: no key, a key another has, or
+// what validate says; nil if it can. kl and vl name keys and values.
+func (st *mapEditorState) check(i int, e entry, kl, vl string, validate func(k, v string) error) error {
+	if strings.TrimSpace(e.k) == "" {
+		return fmt.Errorf("each %s needs a %s", vl, kl)
+	}
+	for j, x := range st.entries {
+		if j != i && x.k == e.k {
+			return fmt.Errorf("%q is there twice", e.k)
+		}
+	}
+	if validate != nil {
+		return validate(e.k, e.v)
+	}
+	return nil
+}
+
+// result is the map as edited, with what's typed in the add row.
+func (st *mapEditorState) result() map[string]string {
+	out := map[string]string{}
+	for _, e := range st.entries {
+		out[e.k] = e.v
+	}
+	if st.addK != "" {
+		out[st.addK] = st.addV
+	}
+	return out
 }
