@@ -60,7 +60,9 @@ func schema(props map[string]any, required ...string) json.RawMessage {
 }
 
 // gatewayTools are GitHub's tools for a sandboxed agent's gateway.
-func gatewayTools() []registry.GatewayTool { return append(ghActionsTools(), ghRefTools()...) }
+func gatewayTools() []registry.GatewayTool {
+	return append(append(ghActionsTools(), ghRefTools()...), ghPRTools()...)
+}
 
 // ghArgs are the arguments every gh_* tool takes beside its own.
 type ghArgs struct {
