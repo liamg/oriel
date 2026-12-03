@@ -13,8 +13,8 @@ on:
 permissions:
   contents: read
 
-# A pull request's new push cancels its run still going; every other run (main's pushes, a release's) has a group of
-# its own, so none is cancelled or skipped.
+# A pull request's new push cancels its run still going; a release's run has a group of its own, so it's never
+# cancelled.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
