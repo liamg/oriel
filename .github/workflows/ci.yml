@@ -22,7 +22,8 @@ concurrency:
 
 jobs:
   # What doesn't depend on the platform runs once, on Linux; what does (vet, the suite, the native build) runs on
-  # both. The suite is split in two (make test-shard) so its halves run at once.
+  # both. The suite is split in two (make test-shard) so its halves run at once. The heavy jobs start from the build
+  # cache warm.yml saves from main (.github/actions/go).
   lint:
     runs-on: ubuntu-latest
     steps:
