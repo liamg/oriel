@@ -51,6 +51,7 @@ type Diff struct {
 	clock clock.Clock // what its remakes are paced by; the system's if nil
 
 	by    map[string]*diffState // by instance: the repo's root
+	texts kit.FileTexts         // files with threads the diff doesn't list, read to see if their code is still there
 	focus *diffState            // the diff with focus, or the last to have it
 	wrap  bool                  // long lines wrap ('wrap'), as of this frame
 

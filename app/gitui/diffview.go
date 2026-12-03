@@ -323,6 +323,7 @@ func (x *Diff) body(c *ui.Ctx, vc uireg.ViewCtx, st *diffState, gs *gitx.State, 
 		})
 	}
 	st.panLines(c)
+	x.offDiffStrip(c, st)
 	l := st.list(layout)
 	at := st.revealItem(c, bodyID, l)
 	var reveal []ui.ID

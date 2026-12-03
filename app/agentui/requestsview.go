@@ -394,16 +394,18 @@ func (x *Requests) fileLines(path string) []string {
 	return f.Lines()
 }
 
-// anchorCard is the request's anchored code, where it is now.
+// anchorCard is the request's anchored code, where it is now; or, once that code is gone from the file, the code it
+// was on when it was made, saying so.
 func (x *Requests) anchorCard(c *ui.Ctx, se core.SessionState, t core.Thread, width float32) {
 	th := c.Theme()
 	a := t.Anchor
 	lines := x.fileLines(kit.AnchorPath(se, a))
-	at := anchoredLine(lines, a)
+	at, found := a.Find(lines)
+	gone := !found && a.Text != ""
 	end := at + max(a.EndLine-a.Line, 0)
 	from := max(at-3, 0)
 	var shown []string
-	if len(lines) > 0 && at < len(lines) {
+	if !gone && len(lines) > 0 && at < len(lines) {
 		shown = lines[from:min(end+1, len(lines))]
 	} else if a.Text != "" {
 		from, at, end = a.Line-1, a.Line-1, a.Line-1+strings.Count(strings.TrimRight(a.Text, "\n"), "\n")
@@ -420,7 +422,11 @@ func (x *Requests) anchorCard(c *ui.Ctx, se core.SessionState, t core.Thread, wi
 			}
 			c.Text("l", span, widget.MonoFont(11, th.C(theme.FgGhost)))
 			c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-			c.Text("n", "anchored · follows edits", widget.MonoFont(10, th.C(theme.FgGhost)))
+			if gone {
+				c.Text("n", "the code it was on is gone: as it was", widget.MonoFont(10, th.C(theme.Warn)))
+			} else {
+				c.Text("n", "anchored · follows edits", widget.MonoFont(10, th.C(theme.FgGhost)))
+			}
 			if widget.Link(c, "open", strings.ToLower(x.anchorLabel(se, t))+" ↗", "agent/requests#request") {
 				x.run("request.anchor", registry.Args{"line": at + 1})
 			}
@@ -444,7 +450,11 @@ func (x *Requests) anchorCard(c *ui.Ctx, se core.SessionState, t core.Thread, wi
 					c.Box("n", ui.Style{W: ui.Px(44), Pad: ui.Insets{L: 10}}, func(c *ui.Ctx) {
 						c.Text("t", fmt.Sprint(n+1), widget.MonoFont(11.5, th.C(theme.FgGhost)))
 					})
-					c.Text("t", strings.ReplaceAll(l, "\t", "    "), widget.MonoFont(12, th.C(theme.Fg)))
+					tone := th.C(theme.Fg)
+					if gone {
+						tone = th.C(theme.FgFaint)
+					}
+					c.Text("t", strings.ReplaceAll(l, "\t", "    "), widget.MonoFont(12, tone))
 				}).Clicked {
 					x.run("request.anchor", registry.Args{"line": n + 1})
 				}

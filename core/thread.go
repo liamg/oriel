@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -318,4 +319,30 @@ func (t Thread) Heading() string {
 		}
 	}
 	return string(t.ID)
+}
+
+// Find is where the anchor's line is in lines now (0-based): its line while it still reads as it did when the thread
+// was made, or the nearest that does. found is false when none does: the code it was on is gone, and line is its old
+// line, kept within lines. An anchor that kept no text is found on its line.
+func (a Anchor) Find(lines []string) (line int, found bool) {
+	want := max(a.Line-1, 0)
+	first := ""
+	for _, l := range strings.Split(a.Text, "\n") {
+		if first = strings.TrimSpace(l); first != "" {
+			break
+		}
+	}
+	same := func(i int) bool { return i >= 0 && i < len(lines) && strings.TrimSpace(lines[i]) == first }
+	if first == "" || same(want) {
+		return min(want, max(len(lines)-1, 0)), true
+	}
+	for d := 1; d <= 200; d++ {
+		if same(want - d) {
+			return want - d, true
+		}
+		if same(want + d) {
+			return want + d, true
+		}
+	}
+	return min(want, max(len(lines)-1, 0)), false
 }

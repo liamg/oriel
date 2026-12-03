@@ -46,6 +46,9 @@ func (st *stall) check(s *Scene, what string) {
 		}
 		fmt.Fprintf(&set, "\n  in %s, set at %s", t.at.Sub(s.Now()), t.from)
 	}
+	if w := s.UI().NextFrame(); !w.IsZero() {
+		fmt.Fprintf(&set, "\n  the window's next frame: in %s", w.Sub(s.Now()))
+	}
 	s.T.Fatalf("waiting for %s: nothing is running, and nothing will change until the scene's clock moves%s.\n"+
 		"timers set:%s\nmove it on (s.Advance), or wait for what steps it (Quiet, a registry.Busy that's Waiting)%s",
 		what, held, set.String(), s.stuck())
