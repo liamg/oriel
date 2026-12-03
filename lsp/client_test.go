@@ -14,7 +14,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/jsonrpc"
@@ -81,21 +80,17 @@ func (s *server) keep(m jsonrpc.Message) {
 // await is what find picks from the messages kept, waiting for more until it picks one.
 func (s *server) await(what string, find func([]jsonrpc.Message) (json.RawMessage, bool)) json.RawMessage {
 	s.t.Helper()
-	hung := time.After(10 * time.Second)
-	for {
+	var p json.RawMessage
+	var more chan struct{}
+	waitfor.Change(s.t, "the client to send "+what, func() bool {
 		s.mu.Lock()
-		p, ok := find(s.got)
-		more := s.more
-		s.mu.Unlock()
-		if ok {
-			return p
-		}
-		select {
-		case <-more:
-		case <-hung:
-			s.t.Fatalf("the client never sent %s", what)
-		}
-	}
+		defer s.mu.Unlock()
+		var ok bool
+		p, ok = find(s.got)
+		more = s.more
+		return ok
+	}, func() <-chan struct{} { return more })
+	return p
 }
 
 // last is the params of the last message with method, waiting for it to arrive.
@@ -182,11 +177,7 @@ func startClient(t *testing.T, s *server, opts Options) *Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = c.Shutdown(ctx)
-	})
+	t.Cleanup(func() { _ = c.Shutdown(context.Background()) })
 	<-s.ready
 	return c
 }
@@ -430,11 +421,7 @@ func TestDiagnosticsDuringInitialize(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = c.Shutdown(ctx)
-	})
+	t.Cleanup(func() { _ = c.Shutdown(context.Background()) })
 	waitfor.Recv(t, "diagnostics", sets)
 }
 

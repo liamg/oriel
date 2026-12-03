@@ -116,7 +116,7 @@ func codeHostSpec(a *APIs, spec script.Table, where string) (registry.CodeHost, 
 
 // codeHostFuncs are a Lua code host's functions as h's: each answer is decoded from its JSON.
 func codeHostFuncs(a *APIs, spec script.Table, h *registry.CodeHost) {
-	fn := func(k string) *script.Fn { f, _ := spec[k].(*script.Fn); return f }
+	fn := func(k string) *script.Fn { return specFn(spec, k) }
 	requests := func(f *script.Fn) func(ctx context.Context, s registry.Site) ([]registry.ReviewRequest, error) {
 		return func(ctx context.Context, s registry.Site) ([]registry.ReviewRequest, error) {
 			var rows []any
@@ -209,6 +209,18 @@ func codeHostFuncs(a *APIs, spec script.Table, h *registry.CodeHost) {
 			return who, err
 		}
 	}
+	codeHostPRFuncs(a, spec, h)
+}
+
+// specFn is spec's function k; nil for none.
+func specFn(spec script.Table, k string) *script.Fn {
+	f, _ := spec[k].(*script.Fn)
+	return f
+}
+
+// codeHostPRFuncs are a Lua code host's functions on a repository's pull requests, as h's.
+func codeHostPRFuncs(a *APIs, spec script.Table, h *registry.CodeHost) {
+	fn := func(k string) *script.Fn { return specFn(spec, k) }
 	if f := fn("for_branch"); f != nil {
 		h.ForBranch = func(ctx context.Context, r registry.CodeRepo, branch string) (*registry.PR, error) {
 			var pr *registry.PR

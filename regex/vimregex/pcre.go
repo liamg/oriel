@@ -417,7 +417,7 @@ func (p *pcreParser) group() (*node, error) {
 	}
 	saved := p.flags
 	defer func() { p.flags = saved }()
-	capIdx, name := -1, ""
+	capIdx := -1
 	wrap := opEmpty
 	switch {
 	case p.has("?:"):
@@ -440,30 +440,10 @@ func (p *pcreParser) group() (*node, error) {
 	case p.has("?*") || p.has("?<*"):
 		return nil, p.unsupported("non-atomic assertions")
 	case p.has("?<") || p.has("?'") || p.has("?P<"):
-		if p.has("?P<") {
-			p.i += 3
-		} else {
-			p.i += 2
-		}
-		closer := byte('>')
-		if p.src[p.i-1] == '\'' {
-			closer = '\''
-		}
-		end := strings.IndexByte(p.src[p.i:], closer)
-		if end <= 0 {
-			return nil, p.errorf("syntax error in subpattern name")
-		}
-		name = p.src[p.i : p.i+end]
-		if err := p.checkName(name); err != nil {
+		var err error
+		if capIdx, err = p.namedGroup(); err != nil {
 			return nil, err
 		}
-		p.i += end + 1
-		if _, dup := p.names[name]; dup {
-			return nil, p.unsupported("duplicate group names")
-		}
-		capIdx = p.npar
-		p.names[name] = capIdx
-		p.npar++
 	case p.has("?P="):
 		p.i += 3
 		end := strings.IndexByte(p.src[p.i:], ')')
@@ -486,38 +466,8 @@ func (p *pcreParser) group() (*node, error) {
 	case p.has("?"):
 		// Option setting: (?imnsx-imnsx) or (?imnsx-imnsx: … ).
 		p.i++
-		on, caret := true, false
-		for p.more() && p.peek() != ')' && p.peek() != ':' {
-			switch p.peek() {
-			case '-':
-				if !on || caret {
-					return nil, p.errorf("invalid hyphen in option setting")
-				}
-				on = false
-			case '^':
-				p.flags = PCREFlags{}
-				caret = true
-			case 'i':
-				p.flags.Caseless = on
-			case 'm':
-				p.flags.Multiline = on
-			case 's':
-				p.flags.DotAll = on
-			case 'n':
-				p.flags.NoAuto = on
-			case 'x':
-				n := 1
-				for p.i+1 < len(p.src) && p.src[p.i+1] == 'x' {
-					p.i++
-					n++
-				}
-				p.flags.Extended, p.flags.ExtendedX = on, on && n > 1
-			case 'J', 'U':
-				return nil, p.unsupported("(?" + string(p.peek()) + ")")
-			default:
-				return nil, p.errorf("unrecognized character after (? or (?-")
-			}
-			p.i++
+		if err := p.options(); err != nil {
+			return nil, err
 		}
 		if !p.more() {
 			return nil, p.errorf("missing closing parenthesis")
@@ -554,6 +504,11 @@ func (p *pcreParser) group() (*node, error) {
 		p.groups[capIdx] = body
 		body = &node{op: opCapture, num: capIdx, subs: []*node{body}}
 	}
+	return p.wrapGroup(body, wrap, look)
+}
+
+// wrapGroup wraps a group's body in its kind, wrap: a look-around (look), \@> or none.
+func (p *pcreParser) wrapGroup(body *node, wrap op, look bool) (*node, error) {
 	switch wrap {
 	case opEmpty:
 		if p.asserts[body] {
@@ -580,6 +535,73 @@ func (p *pcreParser) group() (*node, error) {
 		p.asserts[n] = true
 	}
 	return n, nil
+}
+
+// namedGroup parses a named group's name, after its (, and numbers the group.
+func (p *pcreParser) namedGroup() (int, error) {
+	if p.has("?P<") {
+		p.i += 3
+	} else {
+		p.i += 2
+	}
+	closer := byte('>')
+	if p.src[p.i-1] == '\'' {
+		closer = '\''
+	}
+	end := strings.IndexByte(p.src[p.i:], closer)
+	if end <= 0 {
+		return -1, p.errorf("syntax error in subpattern name")
+	}
+	name := p.src[p.i : p.i+end]
+	if err := p.checkName(name); err != nil {
+		return -1, err
+	}
+	p.i += end + 1
+	if _, dup := p.names[name]; dup {
+		return -1, p.unsupported("duplicate group names")
+	}
+	idx := p.npar
+	p.names[name] = idx
+	p.npar++
+	return idx, nil
+}
+
+// options parses the letters of an option setting, after its (?, up to its ) or :, into p.flags.
+func (p *pcreParser) options() error {
+	on, caret := true, false
+	for p.more() && p.peek() != ')' && p.peek() != ':' {
+		switch p.peek() {
+		case '-':
+			if !on || caret {
+				return p.errorf("invalid hyphen in option setting")
+			}
+			on = false
+		case '^':
+			p.flags = PCREFlags{}
+			caret = true
+		case 'i':
+			p.flags.Caseless = on
+		case 'm':
+			p.flags.Multiline = on
+		case 's':
+			p.flags.DotAll = on
+		case 'n':
+			p.flags.NoAuto = on
+		case 'x':
+			n := 1
+			for p.i+1 < len(p.src) && p.src[p.i+1] == 'x' {
+				p.i++
+				n++
+			}
+			p.flags.Extended, p.flags.ExtendedX = on, on && n > 1
+		case 'J', 'U':
+			return p.unsupported("(?" + string(p.peek()) + ")")
+		default:
+			return p.errorf("unrecognized character after (? or (?-")
+		}
+		p.i++
+	}
+	return nil
 }
 
 // widths is the fewest and most characters n can match, if the most is bounded, as a lookbehind needs. A back
@@ -1070,9 +1092,8 @@ func (p *pcreParser) class() (*node, error) {
 		neg = true
 		p.i++
 	}
-	set := &charSet{}
-	// Negated classes inside the class ([\D], [[:^alpha:]]) are unions with complements: kept as sub-sets.
-	var subs []*node
+	b := &classParts{set: &charSet{}}
+	set := b.set
 	first := true
 	prev := rune(-1) // the last single character; -2 after a class like \d, which no range may follow
 	for {
@@ -1102,61 +1123,20 @@ func (p *pcreParser) class() (*node, error) {
 			return nil, p.errorf("invalid range in character class")
 		}
 		if c == '[' && (p.has("[:") || p.has("[=") || p.has("[.")) {
-			end := -1
-			if e, ok := posixSyntax(p.src, p.i+1); ok {
-				end = e - (p.i + 2)
-			}
-			if end >= 0 {
-				name := p.src[p.i+2 : p.i+2+end]
-				if p.src[p.i+1] != ':' {
-					return nil, p.errorf("POSIX collating elements are not supported")
-				}
-				p.i += end + 4
-				cneg := strings.HasPrefix(name, "^")
-				fill, ok := posixClasses[strings.TrimPrefix(name, "^")]
-				if !ok {
-					return nil, p.errorf("unknown POSIX class name")
-				}
-				cs := &charSet{}
-				fill(cs)
-				if cneg {
-					subs = append(subs, negated(cs, false))
-				} else {
-					set.ranges = append(set.ranges, cs.ranges...)
-					set.nl = set.nl || cs.nl
-				}
+			if ok, err := p.classPOSIX(b); err != nil {
+				return nil, err
+			} else if ok {
 				prev = -2
 				continue
 			}
 		}
 		var r rune
 		if c == '\\' {
-			if p.i+1 < len(p.src) {
-				if cs, cneg, ok := pcreClass(p.src[p.i+1]); ok {
-					p.i += 2
-					if cneg {
-						subs = append(subs, negated(cs, false))
-					} else {
-						set.ranges = append(set.ranges, cs.ranges...)
-						set.nl = set.nl || cs.nl
-					}
-					prev = -2
-					continue
-				}
-				if q := p.src[p.i+1]; q == 'p' || q == 'P' {
-					p.i += 2
-					cs, cneg, err := p.property(q == 'P')
-					if err != nil {
-						return nil, err
-					}
-					if cneg {
-						subs = append(subs, negated(cs, false))
-					} else {
-						set.ranges = append(set.ranges, cs.ranges...)
-					}
-					prev = -2
-					continue
-				}
+			if ok, err := p.classEscape(b); err != nil {
+				return nil, err
+			} else if ok {
+				prev = -2
+				continue
 			}
 			var err error
 			if r, err = p.literalEscape(true); err != nil {
@@ -1181,23 +1161,9 @@ func (p *pcreParser) class() (*node, error) {
 				set.add('-')
 				continue
 			}
-			var hi rune
-			if p.peek() == '\\' {
-				if p.i+1 < len(p.src) {
-					if _, _, isCls := pcreClass(p.src[p.i+1]); isCls {
-						return nil, p.errorf("invalid range in character class")
-					}
-				}
-				var err error
-				if hi, err = p.literalEscape(true); err != nil {
-					return nil, err
-				}
-			} else if p.has("[:") {
-				return nil, p.errorf("invalid range in character class")
-			} else {
-				var n int
-				hi, n = utf8.DecodeRuneInString(p.src[p.i:])
-				p.i += n
+			hi, err := p.rangeEnd()
+			if err != nil {
+				return nil, err
 			}
 			if hi < r {
 				return nil, p.errorf("range out of order in character class")
@@ -1216,7 +1182,11 @@ func (p *pcreParser) class() (*node, error) {
 		prev = r
 	}
 	_ = prev
-	fold := p.flags.Caseless
+	return bracketNode(set, b.subs, neg, p.flags.Caseless), nil
+}
+
+// bracketNode is a class of set and the negated sets subs, or its complement with neg.
+func bracketNode(set *charSet, subs []*node, neg, fold bool) *node {
 	var n *node
 	if len(subs) == 0 {
 		n = &node{op: opSet, set: set, fold: fold}
@@ -1225,7 +1195,7 @@ func (p *pcreParser) class() (*node, error) {
 		} else {
 			n.nl = set.nl
 		}
-		return n, nil
+		return n
 	}
 	// A union of the set and the negated parts: an alternation, matched as one character.
 	alts := []*node{{op: opSet, set: set, fold: fold, nl: set.nl}}
@@ -1235,9 +1205,93 @@ func (p *pcreParser) class() (*node, error) {
 	}
 	union := &node{op: opAlt, subs: alts}
 	if neg {
-		return &node{op: opConcat, subs: []*node{{op: opNotAhead, subs: []*node{union}}, {op: opAny, nl: true}}}, nil
+		return &node{op: opConcat, subs: []*node{{op: opNotAhead, subs: []*node{union}}, {op: opAny, nl: true}}}
 	}
-	return union, nil
+	return union
+}
+
+// classParts are what a class holds: its set, and the negated classes inside it ([\D], [[:^alpha:]]), unions
+// with complements kept as sub-sets.
+type classParts struct {
+	set  *charSet
+	subs []*node
+}
+
+// add puts class cs in, or its complement with neg; with nl, its newline too.
+func (b *classParts) add(cs *charSet, neg, nl bool) {
+	if neg {
+		b.subs = append(b.subs, negated(cs, false))
+		return
+	}
+	b.set.ranges = append(b.set.ranges, cs.ranges...)
+	if nl {
+		b.set.nl = b.set.nl || cs.nl
+	}
+}
+
+// classPOSIX parses a POSIX [:name:] or [:^name:] inside a class into b; false if there's none at p.
+func (p *pcreParser) classPOSIX(b *classParts) (bool, error) {
+	e, ok := posixSyntax(p.src, p.i+1)
+	if !ok {
+		return false, nil
+	}
+	end := e - (p.i + 2)
+	if end < 0 {
+		return false, nil
+	}
+	name := p.src[p.i+2 : p.i+2+end]
+	if p.src[p.i+1] != ':' {
+		return false, p.errorf("POSIX collating elements are not supported")
+	}
+	p.i += end + 4
+	fill, ok := posixClasses[strings.TrimPrefix(name, "^")]
+	if !ok {
+		return false, p.errorf("unknown POSIX class name")
+	}
+	cs := &charSet{}
+	fill(cs)
+	b.add(cs, strings.HasPrefix(name, "^"), true)
+	return true, nil
+}
+
+// classEscape parses a \d-style class or a \p property inside a class into b; false if there's none at p.
+func (p *pcreParser) classEscape(b *classParts) (bool, error) {
+	if p.i+1 >= len(p.src) {
+		return false, nil
+	}
+	if cs, cneg, ok := pcreClass(p.src[p.i+1]); ok {
+		p.i += 2
+		b.add(cs, cneg, true)
+		return true, nil
+	}
+	if q := p.src[p.i+1]; q == 'p' || q == 'P' {
+		p.i += 2
+		cs, cneg, err := p.property(q == 'P')
+		if err != nil {
+			return false, err
+		}
+		b.add(cs, cneg, false)
+		return true, nil
+	}
+	return false, nil
+}
+
+// rangeEnd parses the character that ends a range in a class, after its -.
+func (p *pcreParser) rangeEnd() (rune, error) {
+	switch {
+	case p.peek() == '\\':
+		if p.i+1 < len(p.src) {
+			if _, _, isCls := pcreClass(p.src[p.i+1]); isCls {
+				return 0, p.errorf("invalid range in character class")
+			}
+		}
+		return p.literalEscape(true)
+	case p.has("[:"):
+		return 0, p.errorf("invalid range in character class")
+	}
+	hi, n := utf8.DecodeRuneInString(p.src[p.i:])
+	p.i += n
+	return hi, nil
 }
 
 // SubstituteError is a replacement string PCRE2 rejects, with where.

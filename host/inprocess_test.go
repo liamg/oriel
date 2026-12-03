@@ -15,6 +15,7 @@ import (
 	"github.com/liamg/oriel/core/logs"
 	"github.com/liamg/oriel/host/hostapi"
 	"github.com/liamg/oriel/internal/clock/clocktest"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/sysload"
 )
 
@@ -169,11 +170,7 @@ func TestHandOverStopsTheAgentsTogether(t *testing.T) {
 	done := make(chan struct{})
 	go func() { r.w.HandOver(); close(done) }()
 	for range ids {
-		select {
-		case <-r.fake.Closing:
-		case <-time.After(waitTimeout):
-			t.Fatal("the agents stop one after another")
-		}
+		waitfor.Recv(t, "the agents to stop one after another", r.fake.Closing)
 	}
 	release()
 	<-done

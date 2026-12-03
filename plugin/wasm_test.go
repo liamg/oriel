@@ -59,6 +59,7 @@ func TestWASMPlugin(t *testing.T) {
 	if got, err := own.Request(ctx, "ask", map[string]string{"path": "/etc/hostname"}); err != nil || string(got) != `"from lua: fs.read"` {
 		t.Errorf("the plugin's own handler: %s, %v", got, err)
 	}
+	//oriel:realtime a deadline is what stops a module that never returns, and nothing says when it's spinning to cancel then
 	tctx, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer cancel()
 	if _, err := m.Call(tctx, "spin"); err == nil {

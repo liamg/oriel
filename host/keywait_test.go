@@ -127,13 +127,8 @@ func TestCancellingTheKeyStopsTheOperation(t *testing.T) {
 	if err := r.w.run.Answer(hostapi.AnswerReq{Session: id, Ask: a.ID, Decision: "deny"}); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case err := <-done:
-		if !errors.Is(err, agentrun.ErrKeyCancelled) {
-			t.Errorf("the cancelled commit returned %v", err)
-		}
-	case <-time.After(waitTimeout):
-		t.Fatal("cancelling never stopped the commit")
+	if err := waitfor.Recv(t, "cancelling to stop the commit", done); !errors.Is(err, agentrun.ErrKeyCancelled) {
+		t.Errorf("the cancelled commit returned %v", err)
 	}
 	r.eventually(id, "the key ask gone", func(se core.SessionState) bool { _, ok := keyAsk(se); return !ok })
 	// Cancelling stops what git started too: the signing program doesn't go on waiting for a key nobody will touch.

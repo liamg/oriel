@@ -116,15 +116,7 @@ func parseSequence(lines []line) (*Sequence, error) {
 					continue
 				}
 				if m := seqNoteRe.FindStringSubmatch(st); m != nil {
-					it := SeqItem{Kind: Note, Text: labelText(m[3])}
-					switch strings.ToLower(m[1]) {
-					case "left of":
-						it.Side = LeftOf
-					case "over":
-						it.Side = Over
-					}
-					a, b, _ := strings.Cut(m[2], ",")
-					it.From, it.To = strings.TrimSpace(a), strings.TrimSpace(b)
+					it := seqNoteItem(m)
 					use(it.From)
 					if it.To != "" {
 						use(it.To)
@@ -153,20 +145,7 @@ func parseSequence(lines []line) (*Sequence, error) {
 				if m == nil {
 					return nil, &SyntaxError{l.n, "expected a message at " + quoteStart(st)}
 				}
-				it := SeqItem{Kind: Message, From: strings.TrimSpace(m[1]), To: strings.TrimSpace(m[4]), Text: labelText(m[5])}
-				arrow := m[2]
-				it.Dotted = strings.Count(arrow, "-") >= 2
-				switch {
-				case strings.HasPrefix(arrow, "<<"):
-					it.Head, it.Both = ArrowHead, true
-				case strings.HasSuffix(arrow, ">>"):
-					it.Head = ArrowHead
-				case strings.HasSuffix(arrow, "x"):
-					it.Head = CrossMark
-				case strings.HasSuffix(arrow, ")"):
-					it.Head, it.Async = ArrowHead, true
-				}
-				it.On, it.Off = m[3] == "+", m[3] == "-"
+				it := seqMessageItem(m)
 				use(it.From)
 				use(it.To)
 				s.Items = append(s.Items, it)
@@ -180,4 +159,37 @@ func parseSequence(lines []line) (*Sequence, error) {
 		return nil, errEmpty
 	}
 	return s, nil
+}
+
+// seqNoteItem is the note seqNoteRe matched as m.
+func seqNoteItem(m []string) SeqItem {
+	it := SeqItem{Kind: Note, Text: labelText(m[3])}
+	switch strings.ToLower(m[1]) {
+	case "left of":
+		it.Side = LeftOf
+	case "over":
+		it.Side = Over
+	}
+	a, b, _ := strings.Cut(m[2], ",")
+	it.From, it.To = strings.TrimSpace(a), strings.TrimSpace(b)
+	return it
+}
+
+// seqMessageItem is the message seqMessage matched as m.
+func seqMessageItem(m []string) SeqItem {
+	it := SeqItem{Kind: Message, From: strings.TrimSpace(m[1]), To: strings.TrimSpace(m[4]), Text: labelText(m[5])}
+	arrow := m[2]
+	it.Dotted = strings.Count(arrow, "-") >= 2
+	switch {
+	case strings.HasPrefix(arrow, "<<"):
+		it.Head, it.Both = ArrowHead, true
+	case strings.HasSuffix(arrow, ">>"):
+		it.Head = ArrowHead
+	case strings.HasSuffix(arrow, "x"):
+		it.Head = CrossMark
+	case strings.HasSuffix(arrow, ")"):
+		it.Head, it.Async = ArrowHead, true
+	}
+	it.On, it.Off = m[3] == "+", m[3] == "-"
+	return it
 }

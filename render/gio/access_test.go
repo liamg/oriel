@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/render"
 )
 
@@ -161,13 +161,8 @@ func TestAccessActDoesNotBlock(t *testing.T) {
 		}
 		done <- n
 	}()
-	select {
-	case n := <-done:
-		if n != cap(a.actions) {
-			t.Errorf("queued %d, want %d", n, cap(a.actions))
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("act blocked on a full queue")
+	if n := waitfor.Recv(t, "act to return with a full queue", done); n != cap(a.actions) {
+		t.Errorf("queued %d, want %d", n, cap(a.actions))
 	}
 }
 

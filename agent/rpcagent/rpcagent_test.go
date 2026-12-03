@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os/exec"
 	"reflect"
@@ -18,6 +19,7 @@ import (
 	"github.com/liamg/oriel/agent/hostexec"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/internal/isolate"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // behind is p behind the protocol: Serve on one end of a pipe, a Client dialled on the other.
@@ -28,9 +30,7 @@ func behind(t *testing.T, name string, p agent.Provider) agent.Provider {
 	br, aw := io.Pipe()
 	done := make(chan error, 1)
 	go func() { done <- Serve(br, bw, func(Init) (agent.Provider, error) { return p, nil }) }()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	c, err := Dial(ctx, Options{Name: name, Dial: Pipe(ar, aw)})
+	c, err := Dial(t.Context(), Options{Name: name, Dial: Pipe(ar, aw)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,14 +118,8 @@ func TestEventsCrossWhole(t *testing.T) {
 		fs.Emit(ev)
 	}
 	var got []agent.Event
-	timeout := time.After(10 * time.Second)
 	for len(got) < len(evs)+1 {
-		select {
-		case ev := <-s.Events():
-			got = append(got, ev)
-		case <-timeout:
-			t.Fatalf("got %d events: %+v", len(got), got)
-		}
+		got = append(got, waitfor.Recv(t, "the events", s.Events(), func() string { return fmt.Sprintf("got %d: %+v", len(got), got) }))
 	}
 	if r, ok := got[0].(agent.Ready); !ok || r.ID != fs.ID() || first != fs.ID() || s.ID() != "again" {
 		t.Errorf("first = %+v, id %q then %q; want Ready %s, then again", got[0], first, s.ID(), fs.ID())
@@ -314,14 +308,8 @@ func TestTerminalCrosses(t *testing.T) {
 		b, live, detach := term.Attach()
 		defer detach()
 		got := string(b)
-		hung := time.After(10 * time.Second)
 		for !strings.Contains(got, want) {
-			select {
-			case b := <-live:
-				got += string(b)
-			case <-hung:
-				t.Fatalf("the terminal showed %q", got)
-			}
+			got += string(waitfor.Recv(t, "the terminal to show "+want, live, func() string { return fmt.Sprintf("it showed %q", got) }))
 		}
 	}
 	if _, err := term.Write([]byte("before\r")); err != nil {

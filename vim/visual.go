@@ -172,8 +172,8 @@ func (e *Engine) execVisual(c cmd) {
 		}
 	case c.key == "/" || c.key == "?":
 		e.startCmdline(c.key[0], c, "")
-	case motions[c.key] != nil:
-		t, ok := motions[c.key](e, v, motionCtx{count: c.count, arg: c.arg, key: c.key})
+	case e.motion(c.key) != nil:
+		t, ok := e.motion(c.key)(e, v, motionCtx{count: c.count, arg: c.arg, key: c.key})
 		if !ok {
 			return
 		}
@@ -278,14 +278,16 @@ func (e *Engine) restoreArea(v *view, s *visualSize) {
 	}
 }
 
-func (e *Engine) visualCmd(v *view, c cmd) {
+// visualModeCmd runs a Visual-mode command that moves about the area or leaves it rather than operating on it;
+// false for any other.
+func (e *Engine) visualModeCmd(v *view, c cmd) bool {
 	key := c.key
 	switch key {
 	case "<Esc>", "<C-c>":
 		e.endVisual()
 		e.mode = Normal
 		e.clamp(v)
-		return
+		return true
 	case "v", "V", "<C-v>":
 		m := map[string]rune{"v": 'v', "V": 'V', "<C-v>": ctrlV}[key]
 		if m == e.vmode {
@@ -294,7 +296,7 @@ func (e *Engine) visualCmd(v *view, c cmd) {
 		} else {
 			e.vmode = m
 		}
-		return
+		return true
 	case "o", "O":
 		if key == "O" && e.vmode == ctrlV {
 			a := *e.visual
@@ -303,20 +305,28 @@ func (e *Engine) visualCmd(v *view, c cmd) {
 			e.cur.Col = acol
 			e.clampVisual(v)
 			e.setWant(v)
-			return
+			return true
 		}
 		a := *e.visual
 		e.visual = &Pos{e.cur.Line, e.cur.Col}
 		e.cur = a
 		e.setWant(v)
-		return
+		return true
 	case "gv":
 		e.reselect()
-		return
+		return true
 	case ":":
 		e.startCmdline(':', c, "'<,'>")
+		return true
+	}
+	return false
+}
+
+func (e *Engine) visualCmd(v *view, c cmd) {
+	if e.visualModeCmd(v, c) {
 		return
 	}
+	key := c.key
 	// Everything else is an operator on the area.
 	e.rec = &dotCmd{count: c.count, reg: c.reg, body: c.body, vis: e.size(v)}
 	e.lastVisSize = e.rec.vis
@@ -359,22 +369,7 @@ func (e *Engine) visualCmd(v *view, c cmd) {
 		key = "gU"
 	}
 	if fk := strings.TrimPrefix(key, "z"); fk != key && len(fk) == 1 && strings.Contains("dDoOcC", fk) {
-		start, end := *e.visual, e.cur
-		if less(end, start) {
-			start, end = end, start
-		}
-		e.endVisual()
-		e.rec = nil
-		e.cur = start
-		switch fk {
-		case "d", "D":
-			if e.foldManualAllowed(false) {
-				e.deleteFolds(start.Line, end.Line, fk == "D")
-			}
-		default:
-			e.foldRange(start.Line, end.Line, fk == "o" || fk == "O", fk == "O" || fk == "C")
-		}
-		e.clamp(e.view())
+		e.visualFold(fk)
 		return
 	}
 	if strings.HasSuffix(key, "<C-a>") || strings.HasSuffix(key, "<C-x>") {
@@ -430,6 +425,26 @@ func (e *Engine) visualCmd(v *view, c cmd) {
 	if e.mode == Normal {
 		e.clamp(e.view())
 	}
+}
+
+// visualFold runs the fold command z followed by fk on the area's lines.
+func (e *Engine) visualFold(fk string) {
+	start, end := *e.visual, e.cur
+	if less(end, start) {
+		start, end = end, start
+	}
+	e.endVisual()
+	e.rec = nil
+	e.cur = start
+	switch fk {
+	case "d", "D":
+		if e.foldManualAllowed(false) {
+			e.deleteFolds(start.Line, end.Line, fk == "D")
+		}
+	default:
+		e.foldRange(start.Line, end.Line, fk == "o" || fk == "O", fk == "O" || fk == "C")
+	}
+	e.clamp(e.view())
 }
 
 func (e *Engine) visualReplace(v *view, r oprange, ch rune) {

@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/lsp/snippet"
 	"github.com/liamg/oriel/text"
@@ -350,10 +349,16 @@ func TestInlayHints(t *testing.T) {
 
 func TestCancelledRequest(t *testing.T) {
 	block := make(chan struct{})
-	c, s, path := withDoc(t, `{"hoverProvider":true}`, "x\n", func(string, json.RawMessage) (any, error) { <-block; return nil, nil })
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	if _, err := c.Hover(ctx, Loc{Path: path}); !errors.Is(err, context.DeadlineExceeded) {
+	c, s, path := withDoc(t, `{"hoverProvider":true}`, "x\n", func(method string, _ json.RawMessage) (any, error) {
+		if method == "textDocument/hover" {
+			cancel() // the caller gives up while the server is on it
+			<-block
+		}
+		return nil, nil
+	})
+	if _, err := c.Hover(ctx, Loc{Path: path}); !errors.Is(err, context.Canceled) {
 		t.Errorf("hover = %v", err)
 	}
 	close(block)

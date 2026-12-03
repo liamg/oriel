@@ -2,7 +2,10 @@
 // is the system's; a test's (clocktest) moves only when the test moves it, so what's timed happens exactly then.
 package clock
 
-import "time"
+import (
+	"context"
+	"time"
+)
 
 // Clock tells the time and runs functions later.
 type Clock interface {
@@ -26,6 +29,19 @@ func Or(c Clock) Clock {
 		return real{}
 	}
 	return c
+}
+
+// Sleep waits d on c (the system's when nil), or until ctx ends, saying whether d passed.
+func Sleep(ctx context.Context, c Clock, d time.Duration) bool {
+	done := make(chan struct{})
+	t := Or(c).AfterFunc(d, func() { close(done) })
+	select {
+	case <-done:
+		return true
+	case <-ctx.Done():
+		t.Stop()
+		return false
+	}
 }
 
 type real struct{}

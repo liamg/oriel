@@ -65,3 +65,22 @@ func TestBudgetsAreBehindThePerfTag(t *testing.T) {
 		}
 	}
 }
+
+// A timing hit marked "//oriel:realtime <reason>", on its line or the one above, isn't counted; a mark with no reason
+// is.
+func TestRealtimeMarks(t *testing.T) {
+	f := parsed(t, "p/a_test.go", `package p
+
+func TestA(t *testing.T) {
+	<-time.After(time.Second) //oriel:realtime the timeout under test is the system's
+	//oriel:realtime a kernel timer, measured as it fires
+	time.Sleep(time.Millisecond)
+	time.Sleep(time.Millisecond) //oriel:realtime
+	time.Sleep(time.Millisecond)
+}
+`)
+	hits := append(AnyPkgSelectors([]File{f}, "time", "After"), PkgSelectors([]File{f}, "time", "Sleep")...)
+	if got := Realtime([]File{f}, hits); len(got) != 2 {
+		t.Errorf("counted %d, want the 2 unmarked: %v", len(got), got)
+	}
+}

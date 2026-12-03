@@ -6,12 +6,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/liamg/oriel/dap"
 	"github.com/liamg/oriel/dap/daptest"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // Re-record with the adapters installed: go test ./dap -run TestLive -record
@@ -129,23 +131,18 @@ type events struct {
 
 func (e *events) next(t *testing.T) dap.Event {
 	t.Helper()
-	select {
-	case ev := <-e.ch:
-		switch ev := ev.(type) {
-		case dap.Output:
-			if ev.Category != "telemetry" {
-				e.output.WriteString(ev.Text)
-			}
-		case dap.Exited:
-			e.exited = &ev
-		case dap.Terminated:
-			e.ended = true
+	ev := waitfor.RecvFor(t, time.Minute, "an event from the adapter", e.ch, func() string { return "output " + strconv.Quote(e.output.String()) })
+	switch ev := ev.(type) {
+	case dap.Output:
+		if ev.Category != "telemetry" {
+			e.output.WriteString(ev.Text)
 		}
-		return ev
-	case <-time.After(60 * time.Second):
-		t.Fatal("no event from the adapter in 60s")
-		return nil
+	case dap.Exited:
+		e.exited = &ev
+	case dap.Terminated:
+		e.ended = true
 	}
+	return ev
 }
 
 func (e *events) stopped(t *testing.T) dap.Stopped {
@@ -164,8 +161,7 @@ func (e *events) stopped(t *testing.T) dap.Stopped {
 // steps in, over and out, the stack, scopes and variables, watch and REPL evaluation in two frames, then runs to
 // the end.
 func script(t *testing.T, fx fixture, launch dap.Launcher, root string) *result {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
+	ctx := t.Context()
 	main := filepath.Join(root, fx.main)
 	ev := &events{ch: make(chan dap.Event, 1024)}
 	r := &result{}

@@ -9,7 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 func newTS(t *testing.T, onLoad func()) *Typesetter {
@@ -171,11 +172,7 @@ func TestFallbackLandsOffTheFramePath(t *testing.T) {
 	if first.Glyphs[1].Face != mono {
 		t.Fatalf("before the fallback lands, %q is drawn by %s", r, first.Glyphs[1].Face.Name)
 	}
-	select {
-	case <-loaded:
-	case <-time.After(5 * time.Second):
-		t.Fatal("no fallback landed")
-	}
+	waitfor.Recv(t, "the fallback to land", loaded)
 	again := ts.Shape("a"+string(r), spec)
 	if again.Glyphs[0].Face != mono || again.Glyphs[1].Face.Family != UI {
 		t.Errorf("after it lands: %s, %s", again.Glyphs[0].Face.Name, again.Glyphs[1].Face.Name)

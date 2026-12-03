@@ -202,24 +202,8 @@ func (e *engine) Snapshot(q vimtest.Query) (vimtest.Result, error) {
 		r.Visual = v
 	}
 
-	if len(q.Regs) > 0 {
-		r.Regs = map[rune]*string{}
-	}
-	for _, name := range q.Regs {
-		typ, err := e.c.call("nvim_call_function", "getregtype", []any{string(name)})
-		if err != nil {
-			return r, err
-		}
-		if typ == "" {
-			r.Regs[name] = nil
-			continue
-		}
-		v, err := e.c.call("nvim_call_function", "getreg", []any{string(name)})
-		if err != nil {
-			return r, err
-		}
-		s, _ := v.(string)
-		r.Regs[name] = &s
+	if r.Regs, err = e.regs(q.Regs); err != nil {
+		return r, err
 	}
 
 	if len(q.Marks) > 0 {
@@ -232,29 +216,8 @@ func (e *engine) Snapshot(q vimtest.Query) (vimtest.Result, error) {
 	}
 
 	if q.Jumps {
-		v, err := e.c.call("nvim_call_function", "getjumplist", []any{})
-		if err != nil {
+		if r.Jumps, err = e.jumps(); err != nil {
 			return r, err
-		}
-		v2, err := e.c.call("nvim_eval", "bufnr('%')")
-		if err != nil {
-			return r, err
-		}
-		cur, _ := v2.(int64)
-		r.Jumps = []vimtest.Jump{}
-		if l, ok := v.([]any); ok && len(l) > 0 {
-			entries, _ := l[0].([]any)
-			for _, en := range entries {
-				m, _ := en.(map[string]any)
-				line, _ := m["lnum"].(int64)
-				col, _ := m["col"].(int64)
-				buf, _ := m["bufnr"].(int64)
-				j := vimtest.Jump{Pos: vimtest.Pos{Line: int(line) - 1, Col: int(col)}}
-				if buf != cur {
-					j.Buf = int(buf)
-				}
-				r.Jumps = append(r.Jumps, j)
-			}
 		}
 	}
 
@@ -270,21 +233,15 @@ func (e *engine) Snapshot(q vimtest.Query) (vimtest.Result, error) {
 	}
 
 	if q.Top {
-		v, err := e.c.call("nvim_eval", "line('w0')")
-		if err != nil {
+		if r.Top, err = e.evalInt("line('w0')"); err != nil {
 			return r, err
 		}
-		top, _ := v.(int64)
-		r.Top = int(top)
 	}
 
 	if q.Left {
-		v, err := e.c.call("nvim_eval", "winsaveview().leftcol")
-		if err != nil {
+		if r.Left, err = e.evalInt("winsaveview().leftcol"); err != nil {
 			return r, err
 		}
-		left, _ := v.(int64)
-		r.Left = int(left)
 	}
 
 	if q.Bufs {
@@ -305,6 +262,69 @@ func (e *engine) Snapshot(q vimtest.Query) (vimtest.Result, error) {
 		r.Msg = lines[len(lines)-1]
 	}
 	return r, nil
+}
+
+// regs reads the registers names: nil for one that's unset; nil for no names.
+func (e *engine) regs(names []rune) (map[rune]*string, error) {
+	if len(names) == 0 {
+		return nil, nil
+	}
+	out := map[rune]*string{}
+	for _, name := range names {
+		typ, err := e.c.call("nvim_call_function", "getregtype", []any{string(name)})
+		if err != nil {
+			return out, err
+		}
+		if typ == "" {
+			out[name] = nil
+			continue
+		}
+		v, err := e.c.call("nvim_call_function", "getreg", []any{string(name)})
+		if err != nil {
+			return out, err
+		}
+		s, _ := v.(string)
+		out[name] = &s
+	}
+	return out, nil
+}
+
+// jumps reads the jump list, each jump's buffer given when it isn't the current one.
+func (e *engine) jumps() ([]vimtest.Jump, error) {
+	v, err := e.c.call("nvim_call_function", "getjumplist", []any{})
+	if err != nil {
+		return nil, err
+	}
+	cur, err := e.evalInt("bufnr('%')")
+	if err != nil {
+		return nil, err
+	}
+	out := []vimtest.Jump{}
+	if l, ok := v.([]any); ok && len(l) > 0 {
+		entries, _ := l[0].([]any)
+		for _, en := range entries {
+			m, _ := en.(map[string]any)
+			line, _ := m["lnum"].(int64)
+			col, _ := m["col"].(int64)
+			buf, _ := m["bufnr"].(int64)
+			j := vimtest.Jump{Pos: vimtest.Pos{Line: int(line) - 1, Col: int(col)}}
+			if int(buf) != cur {
+				j.Buf = int(buf)
+			}
+			out = append(out, j)
+		}
+	}
+	return out, nil
+}
+
+// evalInt evaluates expr, a number.
+func (e *engine) evalInt(expr string) (int, error) {
+	v, err := e.c.call("nvim_eval", expr)
+	if err != nil {
+		return 0, err
+	}
+	n, _ := v.(int64)
+	return int(n), nil
 }
 
 func (e *engine) cursor() (vimtest.Pos, error) {

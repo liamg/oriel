@@ -12,6 +12,7 @@ import (
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/internal/clock"
 )
 
 // The /usage probe: a hidden claude session started the way any other is, with Oriel's mod, in Oriel's own folder.
@@ -82,8 +83,10 @@ func (b *usageBook) started() <-chan struct{} {
 
 // probeRun is a probe that callers arriving while it runs wait on: done closes once err is set.
 type probeRun struct {
-	done chan struct{}
-	err  error
+	done    chan struct{}
+	err     error
+	sess    *session // the probe's claude, once started
+	waiting int      // the callers waiting on it
 }
 
 // remember keeps a reading of the plan's windows for Usage, unless a newer one is kept.
@@ -103,6 +106,7 @@ func (p *Provider) readUsage(ctx context.Context) error {
 	}
 	p.usage.mu.Lock()
 	if run := p.usage.probing; run != nil {
+		run.waiting++
 		p.usage.mu.Unlock()
 		select {
 		case <-run.done:
@@ -139,8 +143,11 @@ func (p *Provider) probeDir() string {
 
 // probe runs the hidden session until its mod reports the plan's windows.
 func (p *Provider) probe(ctx context.Context) (core.ProviderUsage, error) {
-	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
-	defer cancel()
+	clk := clock.Or(p.clock)
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	timeout := clk.AfterFunc(probeTimeout, func() { cancel(context.DeadlineExceeded) })
+	defer timeout.Stop()
 	dir := p.probeDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return core.ProviderUsage{}, err
@@ -163,8 +170,20 @@ func (p *Provider) probe(ctx context.Context) (core.ProviderUsage, error) {
 	}
 	s := sess.(*session)
 	defer func() { _ = s.Close() }()
-	ask := time.NewTicker(probeAsk)
-	defer ask.Stop()
+	p.usage.mu.Lock()
+	if p.usage.probing != nil {
+		p.usage.probing.sess = s
+	}
+	p.usage.mu.Unlock()
+	ask := make(chan struct{}, 1)
+	fire := func() {
+		select {
+		case ask <- struct{}{}:
+		default:
+		}
+	}
+	asking := clk.AfterFunc(probeAsk, fire)
+	defer func() { asking.Stop() }()
 	typed := false
 	for {
 		select {
@@ -187,17 +206,25 @@ func (p *Provider) probe(ctx context.Context) (core.ProviderUsage, error) {
 			case agent.AuthExpired:
 				return core.ProviderUsage{}, e
 			case agent.Exited:
+				if ctx.Err() != nil { // killed because the probe's time was up: say that, not the kill
+					return core.ProviderUsage{}, probeEnded(ctx, s, typed, logs)
+				}
 				return core.ProviderUsage{}, fmt.Errorf("claude: the /usage session exited: %s", e.Err)
 			}
-		case <-ask.C:
+		case <-ask:
+			asking = clk.AfterFunc(probeAsk, fire)
 			if typed && !s.queued("usage") {
 				s.queueCmd(waitOut{Kind: "usage"})
 			}
 		case <-ctx.Done():
-			return core.ProviderUsage{}, &ProbeError{Hello: typed, Screen: s.lastScreen(), Usage: s.usageFailure(),
-				Log: latestLog(logs), Err: ctx.Err()}
+			return core.ProviderUsage{}, probeEnded(ctx, s, typed, logs)
 		}
 	}
+}
+
+// probeEnded is the error of a probe whose context ended: what was on screen, why usage failed, and the cause.
+func probeEnded(ctx context.Context, s *session, typed bool, logs string) error {
+	return &ProbeError{Hello: typed, Screen: s.lastScreen(), Usage: s.usageFailure(), Log: latestLog(logs), Err: context.Cause(ctx)}
 }
 
 // latestLog is the debug log claude wrote last in dir, which it links as latest; dir when there's no link.

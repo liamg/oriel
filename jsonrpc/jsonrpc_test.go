@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/internal/waitfor"
 )
@@ -222,10 +221,10 @@ func TestEOFEndsTheConnection(t *testing.T) {
 }
 
 func TestCallContext(t *testing.T) {
-	c, _ := pair(t, Handlers{}, Handlers{Request: func(r *Request) {}}, Options{})
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	if err := c.Call(ctx, "slow", nil, nil); !errors.Is(err, context.DeadlineExceeded) {
+	c, _ := pair(t, Handlers{}, Handlers{Request: func(r *Request) { cancel() }}, Options{}) // never answered: the caller gives up
+	if err := c.Call(ctx, "slow", nil, nil); !errors.Is(err, context.Canceled) {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -256,8 +255,7 @@ func TestRequestsInFlightAreBounded(t *testing.T) {
 	if err := first.Reply(nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	go func() {
 		if err := (<-held).Reply("ok", nil); err != nil {
 			t.Error(err)
@@ -274,8 +272,11 @@ func TestCancelEndsTheRequestContext(t *testing.T) {
 	cancel := &Cancel{Method: "notifications/cancelled", Field: "requestId"}
 	ended := make(chan error, 1)
 	notes := make(chan string, 1)
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
 	server := Handlers{
 		Request: func(r *Request) {
+			stop() // the caller gives up once the request is in
 			go func() {
 				<-r.Context().Done()
 				ended <- r.Context().Err()
@@ -288,9 +289,7 @@ func TestCancelEndsTheRequestContext(t *testing.T) {
 		Notify: func(m string, _ json.RawMessage) { notes <- m },
 	}
 	c, _ := pair(t, Handlers{}, server, Options{Cancel: cancel})
-	ctx, stop := context.WithTimeout(context.Background(), 50*time.Millisecond)
-	defer stop()
-	if err := c.Call(ctx, "slow", nil, nil); !errors.Is(err, context.DeadlineExceeded) {
+	if err := c.Call(ctx, "slow", nil, nil); !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v", err)
 	}
 	if err := waitfor.Recv(t, "the request's context to end", ended); !errors.Is(err, context.Canceled) {

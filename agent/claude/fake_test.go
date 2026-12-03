@@ -267,6 +267,7 @@ func (f *fake) poll(turns chan<- string) {
 	for {
 		var w waitOut
 		if err := f.hook("wait", struct{}{}, &w); err != nil {
+			//oriel:realtime the fake claude is its own process, backing off its long-poll hook as claude's mod does
 			time.Sleep(100 * time.Millisecond)
 			continue
 		}
@@ -328,23 +329,25 @@ func (f *fake) terminal() {
 	}
 	sc := bufio.NewScanner(os.Stdin)
 	for sc.Scan() {
-		if strings.Trim(sc.Text(), " \x1b") == "/usage" {
+		line := strings.Trim(sc.Text(), " \x1b")
+		if line == "/usage" {
+			if dialog == "" {
+				f.mu.Lock()
+				f.usage = true // read before it's noted, so a test that sees the note asks after it
+				f.mu.Unlock()
+			}
 			note("usage")
 		}
 		if dialog != "" {
 			continue
 		}
-		switch strings.Trim(sc.Text(), " \x1b") {
+		switch line {
 		case "/giveup":
 			signal(f.giveUp)
 		case "":
 			signal(f.enter)
 		case "/login":
 			_, _ = os.Stdout.WriteString("\x1b[38;2;78;186;101mLogin successful. Press \x1b[1mEnter\x1b[22m to continue…\x1b[39m\r\n")
-		case "/usage":
-			f.mu.Lock()
-			f.usage = true
-			f.mu.Unlock()
 		case "/exit":
 			note("quit")
 			os.Exit(0)

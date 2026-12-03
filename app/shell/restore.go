@@ -188,17 +188,15 @@ func (w *stateWriter) write(path string, b []byte) {
 	w.path, w.pending = path, b
 	if !w.busy {
 		w.busy = true
-		w.done.Add(1)
 		end := func() {}
 		if w.track != nil {
 			end = w.track("writing " + filepath.Base(path))
 		}
-		go w.run(end)
+		w.done.Go(func() { w.run(end) })
 	}
 }
 
 func (w *stateWriter) run(end func()) {
-	defer w.done.Done()
 	defer end()
 	for {
 		w.mu.Lock()

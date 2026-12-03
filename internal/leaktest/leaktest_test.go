@@ -28,6 +28,7 @@ func TestCheckPassesWhatEndsInTheGrace(t *testing.T) {
 	Check(t)
 	stop := make(chan struct{})
 	go func() { <-stop }()
+	//oriel:realtime the check's grace is the OS's time for goroutines to wind down: this one ends inside it, after the check starts
 	t.Cleanup(func() { time.AfterFunc(20*time.Millisecond, func() { close(stop) }) })
 }
 

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/app/kit/work"
+	"github.com/liamg/oriel/internal/clock"
 
 	"github.com/liamg/oriel/agent/prompts"
 	"github.com/liamg/oriel/app/kit"
@@ -249,7 +250,7 @@ func (x *Assistant) Prompt() string {
 	registered := kit.Prompts(x.h)
 	o := prompts.Store{Dir: x.ConfigDir, Registered: registered}.Load()
 	return o.Render(assistantPromptID, map[string]string{
-		"date": time.Now().Format("Monday 2 January 2006, 15:04 MST"),
+		"date": x.h.Clock().Now().Format("Monday 2 January 2006, 15:04 MST"),
 	}, registered...)
 }
 
@@ -423,7 +424,9 @@ func (x *Assistant) action(id string, ok func(conversation.Entry) bool) (convers
 
 // undo takes an action back, off the loop: what undoes it may wait on the loop.
 func (x *Assistant) undo(id string) error {
-	e, err := x.action(id, func(e conversation.Entry) bool { return !e.Until.IsZero() && !e.Undone && time.Now().Before(e.Until) })
+	e, err := x.action(id, func(e conversation.Entry) bool {
+		return !e.Until.IsZero() && !e.Undone && clock.Or(x.conv.Clock).Now().Before(e.Until)
+	})
 	if err != nil {
 		return errors.New("nothing to undo")
 	}

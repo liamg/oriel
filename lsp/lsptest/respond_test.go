@@ -1,12 +1,10 @@
 package lsptest_test
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/lsp"
 	"github.com/liamg/oriel/lsp/lsptest"
@@ -38,8 +36,7 @@ func TestResponder(t *testing.T) {
 	m := lsp.NewManager(lsp.ManagerOpts{Servers: func() []lsp.ServerSpec { return []lsp.ServerSpec{spec} },
 		Find:   func(_ lsp.ServerSpec, _ string) (string, bool) { return "", true },
 		Client: lsp.Options{Launch: r.Launcher(), OnDiagnostics: func(s lsp.DiagnosticSet) { diags <- s }}})
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	ctx := t.Context()
 	main := filepath.Join(root, "main.go")
 	b, _ := os.ReadFile(main)
 	c, err := m.Open(ctx, main, "go", text.New(b, text.Author{}).Snapshot())

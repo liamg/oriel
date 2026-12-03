@@ -180,8 +180,9 @@ func (x *LSP) toolDiagnostics(ctx registry.Ctx, p registry.Args) (any, error) {
 			return nil, err
 		}
 		// A file just opened gets its diagnostics a moment later.
-		deadline := time.Now().Add(3 * time.Second)
+		deadline := time.Now().Add(3 * time.Second) //oriel:realtime waits on the language server, a process outside the app, while the call runs
 		for {
+			//oriel:realtime the language server's deadline, as above
 			if ds = x.h.DiagnosticsFor(path); len(ds) > 0 || time.Now().After(deadline) {
 				break
 			}

@@ -173,37 +173,9 @@ func build(c *ui.Ctx, v any, a *APIs) {
 		}
 		switch str(n, "type") {
 		case "row", "column":
-			st := ui.Style{Gap: 12, Cross: ui.Center, W: ui.Flex(1)}
-			if str(n, "type") == "column" {
-				st = ui.Style{Dir: ui.Column, Gap: 4, W: ui.Flex(1)}
-			}
-			if g, ok := n["gap"].(float64); ok {
-				st.Gap = float32(g)
-			}
-			if p, ok := n["pad"].(float64); ok {
-				st.Pad = ui.Pad(float32(p))
-			}
-			id := c.Box(nil, st, func(c *ui.Ctx) {
-				kids, _ := n["children"].([]any)
-				for _, x := range kids {
-					build(c, x, a)
-				}
-			})
-			if l, ok := n["lines"].([]any); ok && len(l) > 0 && a.part != nil {
-				from, _ := l[0].(float64)
-				to, _ := l[len(l)-1].(float64)
-				a.part(int(from)-1, int(to)-1, id)
-			}
+			buildBox(c, n, a)
 		case "text":
-			col := th.C(theme.Fg)
-			if tok, ok := styles[str(n, "style")]; ok {
-				col = th.C(tok)
-			}
-			font := typeset.FontSpec{Family: typeset.Mono, Size: 11}
-			if str(n, "style") == "title" {
-				font = typeset.FontSpec{Family: typeset.UI, Size: 14, Weight: typeset.SemiBold}
-			}
-			c.Text(nil, str(n, "text"), ui.TextStyle{Font: font, Color: col})
+			buildText(c, n)
 		case "ring":
 			size, _ := n["size"].(float64)
 			widget.Ring(c, cmp.Or(str(n, "id"), str(n, "name"), "ring"), widget.RingOpts{Frac: num(n["value"]), Label: str(n, "label"),
@@ -217,16 +189,7 @@ func build(c *ui.Ctx, v any, a *APIs) {
 			widget.Dots(c, cmp.Or(str(n, "id"), str(n, "name"), "dots"), widget.DotsOpts{Tone: tone(th, str(n, "color"), render.Color{}),
 				Size: float32(size), Name: str(n, "name"), Help: "plugins/lua#ui"})
 		case "busy":
-			size, _ := n["size"].(float64)
-			s, _ := a.loads().state(n)
-			o := widget.BusyOpts{Label: str(n, "label"), Size: float32(size), Tone: tone(th, str(n, "color"), render.Color{}), Help: "plugins/lua#ui"}
-			if v, ok := n["clock"].(float64); ok {
-				o.Clock = time.Duration(v * float64(time.Second))
-				if v < 0 {
-					o.Clock = -1
-				}
-			}
-			widget.Busy(c, cmp.Or(str(n, "id"), str(n, "label"), "busy"), s, o)
+			buildBusy(c, n, a)
 		case "progress":
 			h, _ := n["height"].(float64)
 			frac := -1.0
@@ -255,40 +218,7 @@ func build(c *ui.Ctx, v any, a *APIs) {
 				a.callback(n, "on_click")
 			}
 		case "input":
-			key := cmp.Or(str(n, "id"), str(n, "label"), "input")
-			text := str(n, "value")
-			c.Box(key, ui.Style{W: ui.Px(220)}, func(c *ui.Ctx) {
-				lines, _ := n["lines"].(float64)
-				enter, _ := n["enter_submits"].(bool)
-				label := cmp.Or(str(n, "label"), key)
-				var res widget.InputResult
-				if lines > 1 {
-					res = widget.Prose(c, "in", &text, widget.ProseOpts{Label: label, Placeholder: str(n, "placeholder"),
-						Help: "plugins/lua#ui", TabMoves: true, Lines: int(lines), EnterSubmits: enter})
-				} else if items, ok := suggestions(n["suggestions"]); ok {
-					most, _ := n["max"].(float64)
-					sr := widget.Suggest(c, "in", &text, items, widget.SuggestOpts{InputOpts: widget.InputOpts{Label: label,
-						Placeholder: str(n, "placeholder"), Help: "plugins/lua#ui", TabMoves: true}, Max: int(most)})
-					if sr.Picked != "" {
-						if _, has := n["on_pick"].(*script.Fn); has {
-							a.callback(n, "on_pick", sr.Picked)
-						} else {
-							a.callback(n, "on_change", sr.Picked)
-						}
-						return
-					}
-					res = sr.InputResult
-				} else {
-					res = widget.Input(c, "in", &text, widget.InputOpts{Label: label, Placeholder: str(n, "placeholder"),
-						Help: "plugins/lua#ui", TabMoves: true, EnterSubmits: enter})
-				}
-				if res.Changed {
-					a.callback(n, "on_change", text)
-				}
-				if res.Submitted {
-					a.callback(n, "on_submit", text)
-				}
-			})
+			buildInput(c, n, a)
 		case "toggle":
 			key := cmp.Or(str(n, "id"), str(n, "label"), "toggle")
 			on, _ := n["on"].(bool)
@@ -314,28 +244,125 @@ func build(c *ui.Ctx, v any, a *APIs) {
 				a.callback(n, "on_change", v.From.Format(time.DateOnly), v.To.Format(time.DateOnly))
 			}
 		case "list":
-			row, _ := n["row"].(*script.Fn)
-			items, _ := n["items"].([]any)
-			c.Column(nil, ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) {
-				for _, it := range items {
-					if row == nil {
-						build(c, it, a)
-						continue
-					}
-					out, err := a.VM.Call(row, it)
-					if err != nil {
-						callbackError(c, row, err)
-						continue
-					}
-					if len(out) > 0 {
-						build(c, out[0], a)
-					}
-				}
-			})
+			buildList(c, n, a)
 		}
 	default:
 		c.Text(nil, fmt.Sprint(v), ui.TextStyle{})
 	}
+}
+
+// buildBox adds a row or column node and its children to c.
+func buildBox(c *ui.Ctx, n script.Table, a *APIs) {
+	st := ui.Style{Gap: 12, Cross: ui.Center, W: ui.Flex(1)}
+	if str(n, "type") == "column" {
+		st = ui.Style{Dir: ui.Column, Gap: 4, W: ui.Flex(1)}
+	}
+	if g, ok := n["gap"].(float64); ok {
+		st.Gap = float32(g)
+	}
+	if p, ok := n["pad"].(float64); ok {
+		st.Pad = ui.Pad(float32(p))
+	}
+	id := c.Box(nil, st, func(c *ui.Ctx) {
+		kids, _ := n["children"].([]any)
+		for _, x := range kids {
+			build(c, x, a)
+		}
+	})
+	if l, ok := n["lines"].([]any); ok && len(l) > 0 && a.part != nil {
+		from, _ := l[0].(float64)
+		to, _ := l[len(l)-1].(float64)
+		a.part(int(from)-1, int(to)-1, id)
+	}
+}
+
+// buildText adds a text node to c, in its style.
+func buildText(c *ui.Ctx, n script.Table) {
+	th := c.Theme()
+	col := th.C(theme.Fg)
+	if tok, ok := styles[str(n, "style")]; ok {
+		col = th.C(tok)
+	}
+	font := typeset.FontSpec{Family: typeset.Mono, Size: 11}
+	if str(n, "style") == "title" {
+		font = typeset.FontSpec{Family: typeset.UI, Size: 14, Weight: typeset.SemiBold}
+	}
+	c.Text(nil, str(n, "text"), ui.TextStyle{Font: font, Color: col})
+}
+
+// buildBusy adds a busy node to c.
+func buildBusy(c *ui.Ctx, n script.Table, a *APIs) {
+	th := c.Theme()
+	size, _ := n["size"].(float64)
+	s, _ := a.loads().state(n)
+	o := widget.BusyOpts{Label: str(n, "label"), Size: float32(size), Tone: tone(th, str(n, "color"), render.Color{}), Help: "plugins/lua#ui"}
+	if v, ok := n["clock"].(float64); ok {
+		o.Clock = time.Duration(v * float64(time.Second))
+		if v < 0 {
+			o.Clock = -1
+		}
+	}
+	widget.Busy(c, cmp.Or(str(n, "id"), str(n, "label"), "busy"), s, o)
+}
+
+// buildInput adds an input node to c: a field, a prose box or a field with suggestions.
+func buildInput(c *ui.Ctx, n script.Table, a *APIs) {
+	key := cmp.Or(str(n, "id"), str(n, "label"), "input")
+	text := str(n, "value")
+	c.Box(key, ui.Style{W: ui.Px(220)}, func(c *ui.Ctx) {
+		lines, _ := n["lines"].(float64)
+		enter, _ := n["enter_submits"].(bool)
+		label := cmp.Or(str(n, "label"), key)
+		var res widget.InputResult
+		if lines > 1 {
+			res = widget.Prose(c, "in", &text, widget.ProseOpts{Label: label, Placeholder: str(n, "placeholder"),
+				Help: "plugins/lua#ui", TabMoves: true, Lines: int(lines), EnterSubmits: enter})
+		} else if items, ok := suggestions(n["suggestions"]); ok {
+			most, _ := n["max"].(float64)
+			sr := widget.Suggest(c, "in", &text, items, widget.SuggestOpts{InputOpts: widget.InputOpts{Label: label,
+				Placeholder: str(n, "placeholder"), Help: "plugins/lua#ui", TabMoves: true}, Max: int(most)})
+			if sr.Picked != "" {
+				if _, has := n["on_pick"].(*script.Fn); has {
+					a.callback(n, "on_pick", sr.Picked)
+				} else {
+					a.callback(n, "on_change", sr.Picked)
+				}
+				return
+			}
+			res = sr.InputResult
+		} else {
+			res = widget.Input(c, "in", &text, widget.InputOpts{Label: label, Placeholder: str(n, "placeholder"),
+				Help: "plugins/lua#ui", TabMoves: true, EnterSubmits: enter})
+		}
+		if res.Changed {
+			a.callback(n, "on_change", text)
+		}
+		if res.Submitted {
+			a.callback(n, "on_submit", text)
+		}
+	})
+}
+
+// buildList adds a list node to c, each item built by its row function if it has one.
+func buildList(c *ui.Ctx, n script.Table, a *APIs) {
+	row, _ := n["row"].(*script.Fn)
+	items, _ := n["items"].([]any)
+	c.Column(nil, ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) {
+		for _, it := range items {
+			if row == nil {
+				build(c, it, a)
+				continue
+			}
+			out, err := a.VM.Call(row, it)
+			if err != nil {
+				callbackError(c, row, err)
+				continue
+			}
+			if len(out) > 0 {
+				build(c, out[0], a)
+			}
+		}
+	})
 }
 
 func skeleton(c *ui.Ctx, n script.Table) {

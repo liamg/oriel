@@ -138,10 +138,7 @@ func (x *Ship) openMerge(se core.SessionState, p string) error {
 // readMerge reads, off the loop, the PR as it is now and what stands in its way.
 func (x *Ship) readMerge(a *mergeAsk) {
 	se, s, h, p := a.se, a.s, a.host, a.s.Project
-	a.loading, a.err, a.since = true, nil, time.Now()
-	if u := x.h.UI(); u != nil {
-		a.since = u.Now()
-	}
+	a.loading, a.err, a.since = true, nil, kit.WindowNow(x.h)
 	x.busy.Go(func() {
 		ctx, cancel := context.WithTimeout(x.ctx, time.Minute)
 		defer cancel()

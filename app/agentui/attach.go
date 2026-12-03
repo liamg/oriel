@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/sessionkit"
@@ -35,7 +34,7 @@ func pastedFiles(h plugin.Host, id core.SessionID) func(widget.Pasted) string {
 			if err != nil {
 				return ""
 			}
-			path, err := w.Attach(hostapi.AttachReq{Session: id, Name: "pasted-" + time.Now().Format("150405") + ".png", Data: p.Image})
+			path, err := w.Attach(hostapi.AttachReq{Session: id, Name: "pasted-" + h.Clock().Now().Format("150405") + ".png", Data: p.Image})
 			if err != nil {
 				fail(err)
 				return ""

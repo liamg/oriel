@@ -8,8 +8,8 @@ import (
 	"io"
 	"sync"
 	"testing"
-	"time"
 
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/jsonrpc"
 )
 
@@ -85,17 +85,12 @@ func servePipe(t *testing.T, s *Server) *pipeConn {
 		}
 	}()
 	t.Cleanup(func() {
+		defer func() { _ = outR.Close() }()
+		defer cancel()
 		_ = inW.Close()
-		select {
-		case err := <-done:
-			if err != nil {
-				t.Errorf("Serve: %v", err)
-			}
-		case <-time.After(5 * time.Second):
-			t.Error("Serve did not return on EOF")
+		if err := waitfor.Recv(t, "Serve to return on EOF", done); err != nil {
+			t.Errorf("Serve: %v", err)
 		}
-		cancel()
-		_ = outR.Close()
 	})
 	return c
 }
@@ -117,13 +112,7 @@ func (c *pipeConn) start(id, method, params string) chan *message {
 
 func (c *pipeConn) wait(ch chan *message) *message {
 	c.t.Helper()
-	select {
-	case m := <-ch:
-		return m
-	case <-time.After(5 * time.Second):
-		c.t.Fatal("timed out waiting for response")
-		return nil
-	}
+	return waitfor.Recv(c.t, "a response", ch)
 }
 
 func (c *pipeConn) call(id, method, params string) *message {
@@ -203,13 +192,8 @@ func TestServer(t *testing.T) {
 	}
 
 	s.NotifyToolsChanged()
-	select {
-	case n := <-c.notes:
-		if n.Method != "notifications/tools/list_changed" {
-			t.Fatalf("notification %q", n.Method)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("no list_changed notification")
+	if n := waitfor.Recv(t, "the list_changed notification", c.notes); n.Method != "notifications/tools/list_changed" {
+		t.Fatalf("notification %q", n.Method)
 	}
 }
 

@@ -40,7 +40,7 @@ func TestRelay(t *testing.T) {
 	if err := os.WriteFile(portFile, []byte(port+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	addr := PortFileAddr("127.0.0.1", portFile)
 	httpSock, rawSock := filepath.Join(dir, "h.sock"), filepath.Join(dir, "r.sock")

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/internal/clock/clocktest"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/ui"
 )
 
@@ -73,14 +74,7 @@ func (l *loop) until(t *testing.T, ok func() bool) {
 // wait looks at ok each time something is queued, until it holds.
 func (l *loop) wait(t *testing.T, ok func() bool) {
 	t.Helper()
-	deadline := time.After(10 * time.Second)
-	for !ok() {
-		select {
-		case <-l.poke:
-		case <-deadline:
-			t.Fatal("timed out")
-		}
-	}
+	waitfor.Change(t, "the loop's work to have done what the test waits for", ok, func() <-chan struct{} { return l.poke })
 }
 
 // queuedAll says n have been queued in all.

@@ -133,54 +133,7 @@ func PromptCard(c *ui.Ctx, key any, o PromptCardOpts) PromptCardResult {
 	detail := ui.Child(ui.Child(ui.Child(id, "detailbox"), "frame"), "detail")
 	_, view := c.ScrollExtent(detail)
 	st.sel = clampInt(st.sel, 0, max(len(o.Options)-1, 0))
-	passOn(c, id, in.Keys, func(k render.KeyEvent) bool {
-		if settling {
-			return true // typed as it appeared: taken, so it reaches nothing under the card either
-		}
-		switch {
-		case o.Dismiss && k.Mods == 0 && k.Key == "Esc":
-			res.Dismissed = true
-		case k.Mods == render.ModShift && (k.Key == "Up" || k.Key == "Down"):
-			d := float32(promptScroll * promptRowH)
-			if k.Key == "Up" {
-				d = -d
-			}
-			c.ScrollBy(detail, render.Point{Y: d})
-		case k.Mods == 0 && (k.Key == "PageUp" || k.Key == "PageDown"):
-			d := max(view.Y-promptRowH, promptRowH)
-			if k.Key == "PageUp" {
-				d = -d
-			}
-			c.ScrollBy(detail, render.Point{Y: d})
-		case k.Mods == 0 && k.Key == "Up":
-			st.sel = max(st.sel-1, 0)
-		case k.Mods == 0 && k.Key == "Down":
-			st.sel = min(st.sel+1, max(len(o.Options)-1, 0))
-		case k.Mods == 0 && k.Key == "CR" && len(o.Options) > 0:
-			res.Option = st.sel
-		case k.Mods == 0 && (k.Key == "Left" || k.Key == "Right") && o.Scope != nil && len(o.Scopes) > 0:
-			if k.Key == "Left" {
-				*o.Scope = max(*o.Scope-1, 0)
-			} else {
-				*o.Scope = min(*o.Scope+1, len(o.Scopes)-1)
-			}
-		default:
-			for i, a := range o.Options {
-				if a.Key != "" && cardKey(k) == a.Key {
-					res.Option = i
-					return true
-				}
-			}
-			for i, a := range o.Actions {
-				if a.Key != "" && cardKey(k) == a.Key {
-					res.Action = i
-					return true
-				}
-			}
-			return false
-		}
-		return true
-	})
+	promptKeys(c, id, in.Keys, o, st, detail, view.Y, settling, &res)
 	win := c.Size()
 	width := PromptWidth(c)
 	inner := width - 2*promptPad
@@ -241,6 +194,61 @@ func PromptCard(c *ui.Ctx, key any, o PromptCardOpts) PromptCardResult {
 		}
 	})
 	return res
+}
+
+// promptKeys takes the keys typed on prompt card id into res: ↑/↓ and ↵ pick from the list, an option's or an
+// action's key picks it, ←/→ the scope, and shift-↑/↓ and the page keys scroll the detail, whose view is viewH
+// high. While settling it takes every key.
+func promptKeys(c *ui.Ctx, id ui.ID, keys []render.KeyEvent, o PromptCardOpts, st *promptState, detail ui.ID, viewH float32, settling bool,
+	res *PromptCardResult) {
+	passOn(c, id, keys, func(k render.KeyEvent) bool {
+		if settling {
+			return true // typed as it appeared: taken, so it reaches nothing under the card either
+		}
+		switch {
+		case o.Dismiss && k.Mods == 0 && k.Key == "Esc":
+			res.Dismissed = true
+		case k.Mods == render.ModShift && (k.Key == "Up" || k.Key == "Down"):
+			d := float32(promptScroll * promptRowH)
+			if k.Key == "Up" {
+				d = -d
+			}
+			c.ScrollBy(detail, render.Point{Y: d})
+		case k.Mods == 0 && (k.Key == "PageUp" || k.Key == "PageDown"):
+			d := max(viewH-promptRowH, promptRowH)
+			if k.Key == "PageUp" {
+				d = -d
+			}
+			c.ScrollBy(detail, render.Point{Y: d})
+		case k.Mods == 0 && k.Key == "Up":
+			st.sel = max(st.sel-1, 0)
+		case k.Mods == 0 && k.Key == "Down":
+			st.sel = min(st.sel+1, max(len(o.Options)-1, 0))
+		case k.Mods == 0 && k.Key == "CR" && len(o.Options) > 0:
+			res.Option = st.sel
+		case k.Mods == 0 && (k.Key == "Left" || k.Key == "Right") && o.Scope != nil && len(o.Scopes) > 0:
+			if k.Key == "Left" {
+				*o.Scope = max(*o.Scope-1, 0)
+			} else {
+				*o.Scope = min(*o.Scope+1, len(o.Scopes)-1)
+			}
+		default:
+			for i, a := range o.Options {
+				if a.Key != "" && cardKey(k) == a.Key {
+					res.Option = i
+					return true
+				}
+			}
+			for i, a := range o.Actions {
+				if a.Key != "" && cardKey(k) == a.Key {
+					res.Action = i
+					return true
+				}
+			}
+			return false
+		}
+		return true
+	})
 }
 
 // promptWhy is the card's WHY: three lines of it, and the rest behind "more".

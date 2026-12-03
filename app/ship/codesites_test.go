@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/kit"
@@ -304,8 +303,7 @@ func TestLuaCodeHostCallbackError(t *testing.T) {
 		t.Fatal("the host didn't register")
 	}
 	got := make(chan error, 1)
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
+	ctx := t.Context()
 	go func() { _, err := h.Requested(ctx, registry.Site{Host: "broken.dev"}); got <- err }()
 	s.Until("the answer", func() bool {
 		select {
@@ -337,8 +335,7 @@ func TestLuaCodeHostReactNote(t *testing.T) {
 		t.Fatalf("the host's reactions: %v, react_note %v", h.Reactions, h.ReactNote != nil)
 	}
 	got := make(chan error, 1)
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
+	ctx := t.Context()
 	go func() {
 		got <- h.ReactNote(ctx, registry.CodeRepo{Repo: "acme/api"}, registry.PR{Number: 7}, registry.ReviewThread{ID: "d1"}, "n1", "🎉", false)
 	}()
@@ -399,8 +396,7 @@ func TestLuaCodeHostTemplateOwnersAndAuthored(t *testing.T) {
 	if !ok || h.Template == nil || h.Owners == nil || h.Authored == nil {
 		t.Fatalf("the host didn't register its template and owners: %+v", h)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
+	ctx := t.Context()
 	type answer struct {
 		t    registry.PRTemplate
 		who  []string

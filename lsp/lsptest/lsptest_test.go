@@ -92,9 +92,7 @@ func TestReplayMismatch(t *testing.T) {
 	tr, _ := Parse([]byte(sample))
 	f := NewFake(tr, 200*time.Millisecond)
 	c := client(t, f, "/r", jsonrpc.Handlers{})
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	_ = c.Call(ctx, "initialize", map[string]any{"rootUri": "file:///elsewhere"}, nil) // refused: f.Wait says why
+	_ = c.Call(t.Context(), "initialize", map[string]any{"rootUri": "file:///elsewhere"}, nil) // refused: f.Wait says why
 	err := f.Wait()
 	if err == nil || !strings.Contains(err.Error(), "initialize") {
 		t.Errorf("replay of a different request = %v", err)

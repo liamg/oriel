@@ -392,7 +392,10 @@ func (x *Sessions) addProject(id core.SessionID, repo string, before []core.Proj
 			return h.Run(ctx, "session.repo.add", registry.Args{"id": string(id), "repo": repo})
 		})
 		name, ok := added()
-		for timeout := time.After(30 * time.Second); err == nil && !ok; name, ok = added() {
+		timeout := make(chan struct{})
+		wait := h.Clock().AfterFunc(30*time.Second, func() { close(timeout) })
+		defer wait.Stop()
+		for ; err == nil && !ok; name, ok = added() {
 			select {
 			case <-arrived:
 			case <-timeout:

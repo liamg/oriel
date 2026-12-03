@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/core"
@@ -159,7 +158,7 @@ func (x *Launcher) repoRow(c *ui.Ctx, r core.Repo) {
 			case kit.RepoFound(r):
 				widget.Chip(c, "chip", "found", th.C(kit.TRepoFound), "agent/launcher#repositories")
 			case !r.Used.IsZero():
-				widget.Ago(c, "t", r.Used, widget.AgoOpts{Text: widget.MonoFont(10, th.C(theme.FgGhost)), Long: true, Prefix: "used ", Now: time.Now()})
+				widget.Ago(c, "t", r.Used, widget.AgoOpts{Text: widget.MonoFont(10, th.C(theme.FgGhost)), Long: true, Prefix: "used ", Now: c.Now()})
 			}
 		})
 	})

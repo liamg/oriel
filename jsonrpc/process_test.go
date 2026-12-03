@@ -6,7 +6,8 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 func TestStartStdio(t *testing.T) {
@@ -26,11 +27,7 @@ func TestStartStdio(t *testing.T) {
 	if err := p.Close(); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case <-p.Exited():
-	case <-time.After(5 * time.Second):
-		t.Fatal("cat didn't exit once its stdin closed")
-	}
+	waitfor.Recv(t, "cat to exit once its stdin closed", p.Exited())
 	if got := stderr.String(); got != "oops\n" {
 		t.Errorf("stderr = %q", got)
 	}
@@ -45,11 +42,7 @@ func TestKilledProcessIsReaped(t *testing.T) {
 	if err := p.Kill(); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case <-p.Exited():
-	case <-time.After(5 * time.Second):
-		t.Fatal("not reaped")
-	}
+	waitfor.Recv(t, "the killed process to be reaped", p.Exited())
 	if p.Wait() == nil {
 		t.Error("a killed process exited cleanly")
 	}

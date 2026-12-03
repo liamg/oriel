@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/voice"
 	"github.com/liamg/oriel/voice/voicetest"
 )
@@ -47,15 +48,10 @@ func dictate(t *testing.T, mic *voicetest.Mic, tr voice.Transcriber, o voice.Lis
 	d := voice.Dictate(s, o)
 	return d, func() ([]pass, ended) {
 		t.Helper()
-		select {
-		case e := <-end:
-			mu.Lock()
-			defer mu.Unlock()
-			return passes, e
-		case <-time.After(5 * time.Second):
-			t.Fatal("the dictation never ended")
-			return nil, ended{}
-		}
+		e := waitfor.Recv(t, "the dictation to end", end)
+		mu.Lock()
+		defer mu.Unlock()
+		return passes, e
 	}
 }
 

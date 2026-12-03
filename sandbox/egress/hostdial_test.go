@@ -9,7 +9,6 @@ import (
 	"net/netip"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestCheckAddr(t *testing.T) {
@@ -127,7 +126,7 @@ func TestDialViaSession(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	dial := func(ctx context.Context) (net.Conn, error) {
 		var d net.Dialer

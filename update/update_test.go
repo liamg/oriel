@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/update"
 )
@@ -157,9 +156,9 @@ func TestBootRollsBackAStartThatNeverReported(t *testing.T) {
 		t.Fatal(err)
 	}
 	healthy := func(context.Context) error { return nil }
-	hang := func(ctx context.Context) error { <-ctx.Done(); return ctx.Err() }
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	hang := func(ctx context.Context) error { cancel(); <-ctx.Done(); return ctx.Err() } // hangs until the boot gives up
 	if out, _ := in.Boot(ctx, hang); out.RolledBack == nil {
 		t.Fatal("a health check that timed out wasn't rolled back")
 	}

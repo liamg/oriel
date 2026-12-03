@@ -122,30 +122,9 @@ func DatePicker(c *ui.Ctx, key any, r *DateRange, o DatePickerOpts) DatePickerRe
 		res.Picked = true
 	}
 	in := c.Interaction(grid)
-	var rest []render.KeyEvent
-	for _, k := range in.Keys {
-		switch {
-		case k.Mods != 0:
-			rest = append(rest, k)
-		case k.Key == "Left":
-			st.cursor = st.cursor.AddDate(0, 0, -1)
-		case k.Key == "Right":
-			st.cursor = st.cursor.AddDate(0, 0, 1)
-		case k.Key == "Up":
-			st.cursor = st.cursor.AddDate(0, 0, -7)
-		case k.Key == "Down":
-			st.cursor = st.cursor.AddDate(0, 0, 7)
-		case k.Key == "PageUp":
-			st.cursor = st.cursor.AddDate(0, -1, 0)
-		case k.Key == "PageDown":
-			st.cursor = st.cursor.AddDate(0, 1, 0)
-		case k.Key == "CR" || k.Key == " ":
-			pick(st.cursor)
-		case k.Key == "Esc":
-			res.Cancelled = true
-		default:
-			rest = append(rest, k)
-		}
+	rest, cancelled := st.keys(in.Keys, pick)
+	if cancelled {
+		res.Cancelled = true
 	}
 	c.PassKeys(grid, rest)
 	month := time.Date(st.cursor.Year(), st.cursor.Month(), 1, 0, 0, 0, 0, loc)
@@ -211,6 +190,36 @@ func DatePicker(c *ui.Ctx, key any, r *DateRange, o DatePickerOpts) DatePickerRe
 		st.anchor = time.Time{}
 	}
 	return res
+}
+
+// keys moves the cursor by the arrow and page keys, and picks the day under it with ⏎ or space. cancelled says
+// Escape was pressed; rest are the keys it doesn't use.
+func (st *datePickerState) keys(keys []render.KeyEvent, pick func(time.Time)) (rest []render.KeyEvent, cancelled bool) {
+	for _, k := range keys {
+		switch {
+		case k.Mods != 0:
+			rest = append(rest, k)
+		case k.Key == "Left":
+			st.cursor = st.cursor.AddDate(0, 0, -1)
+		case k.Key == "Right":
+			st.cursor = st.cursor.AddDate(0, 0, 1)
+		case k.Key == "Up":
+			st.cursor = st.cursor.AddDate(0, 0, -7)
+		case k.Key == "Down":
+			st.cursor = st.cursor.AddDate(0, 0, 7)
+		case k.Key == "PageUp":
+			st.cursor = st.cursor.AddDate(0, -1, 0)
+		case k.Key == "PageDown":
+			st.cursor = st.cursor.AddDate(0, 1, 0)
+		case k.Key == "CR" || k.Key == " ":
+			pick(st.cursor)
+		case k.Key == "Esc":
+			cancelled = true
+		default:
+			rest = append(rest, k)
+		}
+	}
+	return rest, cancelled
 }
 
 const (

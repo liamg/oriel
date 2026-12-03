@@ -162,6 +162,34 @@ func (sc *scanner) flag() (bool, bool) {
 	return false, false
 }
 
+// numbers reads n numbers.
+func (sc *scanner) numbers(n int) ([]float32, bool) {
+	v := make([]float32, n)
+	for i := range v {
+		f, ok := sc.number()
+		if !ok {
+			return nil, false
+		}
+		v[i] = f
+	}
+	return v, true
+}
+
+// axisTo is where an H (horizontal) or V line from cur to n ends, n relative to cur with rel.
+func axisTo(cur render.Point, horizontal, rel bool, n float32) render.Point {
+	switch {
+	case horizontal && rel:
+		cur.X += n
+	case horizontal:
+		cur.X = n
+	case rel:
+		cur.Y += n
+	default:
+		cur.Y = n
+	}
+	return cur
+}
+
 // parsePath reads path data, stopping at the first error as SVG does.
 func parsePath(d string) *render.Path {
 	p := new(render.Path)
@@ -186,17 +214,7 @@ func parsePath(d string) *render.Path {
 			}
 			return render.Point{X: x, Y: y}
 		}
-		nums := func(n int) ([]float32, bool) {
-			v := make([]float32, n)
-			for i := range v {
-				f, ok := sc.number()
-				if !ok {
-					return nil, false
-				}
-				v[i] = f
-			}
-			return v, true
-		}
+		nums := sc.numbers
 		up := cmd &^ 0x20
 		if len(p.Segs) == 0 && up != 'M' {
 			return p
@@ -239,17 +257,7 @@ func parsePath(d string) *render.Path {
 			if !ok {
 				return p
 			}
-			to := cur
-			switch {
-			case up == 'H' && rel:
-				to.X += v[0]
-			case up == 'H':
-				to.X = v[0]
-			case rel:
-				to.Y += v[0]
-			default:
-				to.Y = v[0]
-			}
+			to := axisTo(cur, up == 'H', rel, v[0])
 			p.LineTo(to)
 			cur = to
 		case 'C':

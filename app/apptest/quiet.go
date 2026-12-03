@@ -19,6 +19,7 @@ func (s *Scene) Quiet() {
 	}
 	deadline := time.Now().Add(Timeout)
 	calm := 0
+	var st stall
 	for {
 		s.RunQueued()
 		s.Frame()
@@ -37,8 +38,33 @@ func (s *Scene) Quiet() {
 			s.T.Fatalf("the app never settled: still busy: %s%s", strings.Join(busy, ", "), s.stuck())
 		}
 		if s.Poked() || !s.step() { // a redraw asked for is drawn first
+			st.check(s, "the app to settle (still busy: "+strings.Join(busy, ", ")+")")
 			time.Sleep(time.Millisecond)
 		}
+	}
+}
+
+// QuietNow runs frames and what the loop is handed until nothing is running or handed to the loop, two frames
+// running, leaving what waits on the scene's clock (a debounce) waiting. It's what a test of a debounce waits for
+// between moves of the clock, which Quiet would step past.
+func (s *Scene) QuietNow() {
+	s.T.Helper()
+	if s.midway {
+		return
+	}
+	deadline := time.Now().Add(Timeout)
+	for calm := 0; calm < 2; {
+		s.RunQueued()
+		s.Frame()
+		if !registry.RunningNow(s.Registry()) && s.clock.firing.Load() == 0 && !s.Queued() && !s.Poked() {
+			calm++
+			continue
+		}
+		calm = 0
+		if time.Now().After(deadline) {
+			s.T.Fatalf("the app's running work never ended: busy: %s%s", strings.Join(registry.BusyNow(s.Registry()), ", "), s.stuck())
+		}
+		time.Sleep(time.Millisecond)
 	}
 }
 
@@ -51,6 +77,7 @@ func (s *Scene) Idle() {
 		return
 	}
 	deadline := time.Now().Add(Timeout)
+	var st stall
 	for calm := 0; calm < 2; {
 		s.Quiet()
 		busy := dueSources(s.Registry(), s.Store().State())
@@ -69,6 +96,7 @@ func (s *Scene) Idle() {
 			s.T.Fatalf("the app never went idle: still at work: %s%s", strings.Join(busy, ", "), s.stuck())
 		}
 		if s.Poked() || !s.step() { // a redraw asked for is drawn first
+			st.check(s, "the app to go idle (still at work: "+strings.Join(busy, ", ")+")")
 			time.Sleep(time.Millisecond)
 		}
 	}
@@ -80,6 +108,7 @@ func (s *Scene) UntilEach(what string, check func(frame int), ok func() bool) {
 	s.T.Helper()
 	defer s.wait()()
 	deadline := time.Now().Add(Timeout)
+	var st stall
 	for n := 0; ; n++ {
 		s.RunQueued()
 		s.Frame()
@@ -91,6 +120,7 @@ func (s *Scene) UntilEach(what string, check func(frame int), ok func() bool) {
 			s.T.Fatalf("waiting for %s%s", what, s.stuck())
 		}
 		if len(registry.BusyNow(s.Registry())) == 0 || !s.step() {
+			st.check(s, what)
 			time.Sleep(time.Millisecond)
 		}
 	}

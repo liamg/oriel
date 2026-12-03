@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/gitx/gittest"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/render"
@@ -43,6 +44,7 @@ func TestADiffClickStaysOnItsLineThroughARedraw(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strings.Replace(changed, "line 14\n", "line 14\nnew a\nnew b\nnew c\n", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	s.Advance(kit.StatFresh) // the diff stats its file again once the last stat is this old
 	s.Run("git.refresh", nil)
 	s.Until("the diff made again", func() bool { return s.Find("new a") != nil })
 	s.Quiet()

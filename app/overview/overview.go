@@ -445,7 +445,7 @@ func scanDir(ctx context.Context, dir string, langOf func(string) string) ([]sca
 	}
 	names = names[:min(len(names), maxScanFiles)]
 	files := make([]scannedFile, len(names))
-	deadline := time.Now().Add(countBudget)
+	deadline := time.Now().Add(countBudget) //oriel:realtime a budget of the machine's time for counting lines: past it, counts are estimated
 	var wg sync.WaitGroup
 	next := make(chan int)
 	var mu sync.Mutex
@@ -459,6 +459,7 @@ func scanDir(ctx context.Context, dir string, langOf func(string) string) ([]sca
 					continue // stays zero, and isn't counted
 				}
 				f.path, f.bytes, f.lang = names[i], st.Size(), langOf(names[i])
+				//oriel:realtime the counting budget, as above
 				if f.bytes > maxLineFile || time.Now().After(deadline) || ctx.Err() != nil {
 					f.lines = -1
 					mu.Lock()

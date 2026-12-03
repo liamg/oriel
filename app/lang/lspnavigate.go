@@ -176,7 +176,7 @@ func (x *LSP) whenStarted(d *lspDoc, what string, again func() error) bool {
 
 // waiting says a request is waiting on c once it has gone slowAnswer unanswered; call what it returns with the answer.
 func (x *LSP) waiting(c *lsp.Client) (answered func()) {
-	slow := time.AfterFunc(slowAnswer, func() {
+	slow := x.h.Clock().AfterFunc(slowAnswer, func() {
 		x.h.Notify(core.Notice{ID: "lsp.waiting", Severity: core.SevInfo, AutoClear: true, Text: "Waiting for " + c.Status().Server + " (" + c.Status().State.String() + ")…"})
 	})
 	return func() {

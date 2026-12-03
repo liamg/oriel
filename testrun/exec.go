@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/internal/procgroup"
 )
 
@@ -37,7 +38,11 @@ type Request struct {
 	Change    string        // a fingerprint of the code being tested (a tree hash), for flaky detection
 	Timeout   time.Duration // kill the run after this long; tests still running time out. Zero: no limit
 	ID        string        // the run's id; one is made when empty
+	Clock     clock.Clock   // times Timeout and stamps the run; the system's if nil
 }
+
+// errTimedOut ends a run whose Timeout ran out.
+var errTimedOut = errors.New("testrun: timed out")
 
 // Exec is a run in progress.
 type Exec struct {
@@ -58,14 +63,8 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 	if err != nil {
 		return nil, err
 	}
-	for name, b := range cmd.Files {
-		p := filepath.Join(dir, filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(p, b, 0o644); err != nil {
-			return nil, err
-		}
+	if err := writeFiles(dir, cmd.Files); err != nil {
+		return nil, err
 	}
 	expand := func(s string) string { return strings.ReplaceAll(s, RunDir, dir) }
 	args := make([]string, len(cmd.Args))
@@ -75,11 +74,12 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 	if len(args) == 0 {
 		return nil, errors.New("testrun: empty command")
 	}
-	var cancel context.CancelFunc
+	clk := clock.Or(req.Clock)
+	ctx, cancelCause := context.WithCancelCause(ctx)
+	cancel := func() { cancelCause(context.Canceled) }
+	stopTimeout := func() bool { return false }
 	if req.Timeout > 0 {
-		ctx, cancel = context.WithTimeout(ctx, req.Timeout)
-	} else {
-		ctx, cancel = context.WithCancel(ctx)
+		stopTimeout = clk.AfterFunc(req.Timeout, func() { cancelCause(errTimedOut) }).Stop
 	}
 	c := exec.CommandContext(ctx, args[0], args[1:]...)
 	c.Dir = cmd.Dir
@@ -103,11 +103,12 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 		id = NewRunID()
 	}
 	run := &Run{ID: id, Trigger: req.Trigger, By: req.By, Change: req.Change, Mode: req.Mode.String(),
-		Adapter: req.Adapter.Name(), Args: args, Start: time.Now()}
+		Adapter: req.Adapter.Name(), Args: args, Start: clk.Now()}
 	for _, it := range req.Items {
 		run.Scope = append(run.Scope, it.Key())
 	}
 	if err := c.Start(); err != nil {
+		stopTimeout()
 		cancel()
 		_ = os.RemoveAll(dir)
 		return nil, err
@@ -143,7 +144,7 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 		run.Stderr = stderr.String()
 		mu.Unlock()
 		switch {
-		case ctx.Err() == context.DeadlineExceeded:
+		case context.Cause(ctx) == errTimedOut || context.Cause(ctx) == context.DeadlineExceeded:
 			run.finishUnfinished(ReasonTimeout, fmt.Sprintf("run timed out after %s", req.Timeout), send)
 			run.Status = StatusTimedOut
 		case ctx.Err() != nil:
@@ -155,20 +156,44 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 			run.Status = run.overall(werr)
 		}
 		if cmd.CoverFile != "" && req.Mode == ModeCoverage {
-			if cv, ok := req.Adapter.(Coverer); ok {
-				if f, err := os.Open(filepath.Join(dir, cmd.CoverFile)); err == nil {
-					run.Coverage, err = cv.Coverage(req.Workspace, f)
-					_ = f.Close()
-					if err != nil && x.err == nil {
-						x.err = err
-					}
-				}
-			}
+			x.readCoverage(req, filepath.Join(dir, cmd.CoverFile))
 		}
-		run.End = time.Now()
+		run.End = clk.Now()
+		stopTimeout()
 		cancel()
 	}()
 	return x, nil
+}
+
+// writeFiles writes a command's files into dir, by their slash paths in it.
+func writeFiles(dir string, files map[string][]byte) error {
+	for name, b := range files {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(p, b, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// readCoverage reads the run's coverage from the file at path, if its adapter reads coverage.
+func (x *Exec) readCoverage(req Request, path string) {
+	cv, ok := req.Adapter.(Coverer)
+	if !ok {
+		return
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return
+	}
+	x.run.Coverage, err = cv.Coverage(req.Workspace, f)
+	_ = f.Close()
+	if err != nil && x.err == nil {
+		x.err = err
+	}
 }
 
 // Cancel stops the run.

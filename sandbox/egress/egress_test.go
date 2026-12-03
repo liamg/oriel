@@ -16,6 +16,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 type deciderFunc func(ctx context.Context, host string, port int) Decision
@@ -39,13 +41,7 @@ func (e *events) log(ev Event) { e.ch <- ev }
 
 func (e *events) next(t *testing.T) Event {
 	t.Helper()
-	select {
-	case ev := <-e.ch:
-		return ev
-	case <-time.After(5 * time.Second):
-		t.Fatal("no log event")
-		return Event{}
-	}
+	return waitfor.Recv(t, "a log event", e.ch)
 }
 
 // countingDial records dialled addresses.
@@ -367,11 +363,7 @@ func TestClientDisconnectCancelsDecide(t *testing.T) {
 	<-started
 	_ = conn.Close()
 
-	select {
-	case <-cancelled:
-	case <-time.After(5 * time.Second):
-		t.Fatal("Decide ctx not cancelled on disconnect")
-	}
+	waitfor.Recv(t, "Decide's ctx to be cancelled on disconnect", cancelled)
 }
 
 func TestRewrite(t *testing.T) {
@@ -418,25 +410,16 @@ func TestListenAndServe(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- (&Proxy{Decider: always(Deny)}).ListenAndServe(ctx, addr) }()
 
-	var resp *http.Response
-	for range 1000 { // until it listens: nothing says when it has
-		if resp, err = http.Get("http://" + addr + "/"); err == nil {
-			break
+	waitfor.Poll(t, "the proxy to answer", func() bool { // until it listens: nothing says when it has
+		resp, err := http.Get("http://" + addr + "/")
+		if err == nil {
+			_ = resp.Body.Close()
 		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = resp.Body.Close()
+		return err == nil
+	})
 	cancel()
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Fatal(err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("ListenAndServe did not return")
+	if err := waitfor.Recv(t, "ListenAndServe to return", done); err != nil {
+		t.Fatal(err)
 	}
 }
 

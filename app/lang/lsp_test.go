@@ -274,10 +274,9 @@ func TestLSPInlayHintsWaitForTypingToStop(t *testing.T) {
 	s.EditorKeys("ggO")
 	for _, k := range "typing" { // as quick as a person types: well inside the wait between keys
 		s.EditorKeys(string(k))
-		s.Frame()
+		s.QuietNow()
 		s.Advance(60 * time.Millisecond)
-		s.RunQueued()
-		s.Frame()
+		s.QuietNow()
 	}
 	if n := hints() - before; n > 0 {
 		t.Errorf("typing 6 letters asked for inlay hints %d times", n)

@@ -1,7 +1,6 @@
 package lsp_test
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -154,8 +153,7 @@ func at(t *testing.T, s, re string, n, extra int) text.Pos {
 // session runs the scripted session against a server: open, diagnostics, completion, hover, signature help,
 // code actions, inlay hints, navigation, rename, symbols, call hierarchy, formatting, then shutdown.
 func session(t *testing.T, fx fixture, launch lsp.Launcher, root string) *result {
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
+	ctx := t.Context()
 	r := &result{root: root, main: filepath.Join(root, fx.main), lib: filepath.Join(root, fx.lib)}
 	mainB, _ := os.ReadFile(r.main)
 	libB, _ := os.ReadFile(r.lib)

@@ -181,7 +181,7 @@ func addRecents(s *apptest.Scene) {
 				s.T.Fatal(err)
 			}
 		}
-		if err := shell.AddRecent(s.Headless, p, time.Now().Add(-d.ago)); err != nil {
+		if err := shell.AddRecent(s.Headless, p, s.Now().Add(-d.ago)); err != nil {
 			s.T.Fatal(err)
 		}
 	}

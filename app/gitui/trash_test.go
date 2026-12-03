@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 // A trashed file leaves its place for the trash, under a name not taken there, with what restoring it needs on Linux.
@@ -25,7 +26,7 @@ func TestTrash(t *testing.T) {
 		if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if err := trash(p); err != nil {
+		if err := trash(p, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := os.Stat(p); !errors.Is(err, fs.ErrNotExist) {

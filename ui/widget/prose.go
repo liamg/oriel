@@ -193,11 +193,7 @@ func Prose(c *ui.Ctx, key any, text *string, o ProseOpts) InputResult {
 	}
 	st.focused = in.Focused
 
-	if want != st.typed {
-		p := commonRunes([]rune(st.typed), []rune(want))
-		x.edit = &fieldEdit{From: st.anchor + p, To: st.anchor + len([]rune(st.typed)), Insert: string([]rune(want)[p:]), Join: st.join}
-		st.typed = want
-	}
+	x.edit = st.retype(want)
 	if st.on {
 		end := st.anchor + len([]rune(st.typed))
 		x.muted = [2]int{end - st.live, end}
@@ -207,31 +203,47 @@ func Prose(c *ui.Ctx, key any, text *string, o ProseOpts) InputResult {
 	if !shown {
 		c.WakeAt(st.lastKey.Add(micReturn))
 	}
-	level, on := ds.Level, st.on
+	x.inlay = proseInlay(o.Help, shown, st.on, ds.Level, ds.NotReady, st.status)
+	return field(c, key, text, io, x)
+}
+
+// retype is the edit that makes the dictated span hold want, or nil if it does.
+func (st *proseState) retype(want string) *fieldEdit {
+	if want == st.typed {
+		return nil
+	}
+	p := commonRunes([]rune(st.typed), []rune(want))
+	e := &fieldEdit{From: st.anchor + p, To: st.anchor + len([]rune(st.typed)), Insert: string([]rune(want)[p:]), Join: st.join}
+	st.typed = want
+	return e
+}
+
+// proseInlay is what's inlaid at a Prose's foot: its mic, when shown, on while dictating and lit through level,
+// its tooltip notReady when it can't start; and the dictation's status, for assistive technology.
+func proseInlay(help string, shown, on bool, level float64, notReady, status string) func(c *ui.Ctx) {
 	name := "Dictate"
 	if on {
 		name = "Stop dictating"
 	}
 	tip := name
-	if !on && ds.NotReady != "" {
-		tip = ds.NotReady
+	if !on && notReady != "" {
+		tip = notReady
 	}
-	x.inlay = func(c *ui.Ctx) {
+	return func(c *ui.Ctx) {
 		if shown {
 			corner := &ui.Float{At: render.Point{X: 1, Y: 1}, Self: render.Point{X: 1, Y: 1}, Offset: render.Point{X: -4, Y: -4}}
 			Clickable(c, "mic", ui.Style{W: ui.Px(micSide), H: ui.Px(micSide), Radius: micSide / 2, Main: ui.Center, Cross: ui.Center,
-				Float: corner, Z: ui.LayerContent, Label: name, Tooltip: tip, Help: o.Help, Selected: on},
+				Float: corner, Z: ui.LayerContent, Label: name, Tooltip: tip, Help: help, Selected: on},
 				func(c *ui.Ctx) {
 					c.Paint("glyph", ui.Px(micSide), ui.Px(micSide), func(f render.Frame, r render.Rect) {
 						drawMic(f, r, on, level, col(c, tProseMic), col(c, tProseRecording), col(c, tProseRingTrack))
 					})
 				})
 		}
-		if st.status != "" {
-			c.Box("status", ui.Style{Float: &ui.Float{}, Z: ui.LayerContent, Role: ui.RoleStatus, Label: st.status}, nil)
+		if status != "" {
+			c.Box("status", ui.Style{Float: &ui.Float{}, Z: ui.LayerContent, Role: ui.RoleStatus, Label: status}, nil)
 		}
 	}
-	return field(c, key, text, io, x)
 }
 
 // drawMic draws a mic in r: an outline, or while on, filled with a ring round it lit through level.

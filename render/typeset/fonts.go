@@ -89,38 +89,30 @@ func (f *Face) outline(gid GlyphID) ([]ot.Segment, bool) {
 	return o.Segments, ok
 }
 
-var (
-	bundleOnce sync.Once
-	bundle     []*Face
-	bundleErr  error
-)
-
 // Bundled returns the faces shipped with Oriel, parsed once.
-func Bundled() ([]*Face, error) {
-	bundleOnce.Do(func() {
-		files, _ := fs.Glob(fontFS, "fonts/*/*.ttf")
-		for _, file := range files {
-			b, err := fontFS.ReadFile(file)
-			if err != nil {
-				bundleErr = err
-				return
-			}
-			ld, err := ot.NewLoader(bytes.NewReader(b))
-			if err != nil {
-				bundleErr = fmt.Errorf("%s: %w", path.Base(file), err)
-				return
-			}
-			f, err := gtfont.NewFont(ld)
-			if err != nil {
-				bundleErr = fmt.Errorf("%s: %w", path.Base(file), err)
-				return
-			}
-			d, _ := gtfont.Describe(ld, nil)
-			bundle = append(bundle, newFace(f, path.Base(file), d))
+func Bundled() ([]*Face, error) { return bundled() }
+
+var bundled = sync.OnceValues(func() ([]*Face, error) {
+	var out []*Face
+	files, _ := fs.Glob(fontFS, "fonts/*/*.ttf")
+	for _, file := range files {
+		b, err := fontFS.ReadFile(file)
+		if err != nil {
+			return out, err
 		}
-	})
-	return bundle, bundleErr
-}
+		ld, err := ot.NewLoader(bytes.NewReader(b))
+		if err != nil {
+			return out, fmt.Errorf("%s: %w", path.Base(file), err)
+		}
+		f, err := gtfont.NewFont(ld)
+		if err != nil {
+			return out, fmt.Errorf("%s: %w", path.Base(file), err)
+		}
+		d, _ := gtfont.Describe(ld, nil)
+		out = append(out, newFace(f, path.Base(file), d))
+	}
+	return out, nil
+})
 
 // match picks the face for f among faces: the same family, the same style if there is one,
 // then the nearest weight. Unknown families get the UI face.

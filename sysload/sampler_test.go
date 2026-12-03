@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/internal/clock/clocktest"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 func TestSamplerReadsOnlyWhileWanted(t *testing.T) {
@@ -35,13 +36,8 @@ func TestSamplerReadsOnlyWhileWanted(t *testing.T) {
 	}
 
 	release := s.Want()
-	select {
-	case r := <-s.Changes():
-		if r.CPU != 10 {
-			t.Fatalf("got %+v", r)
-		}
-	case <-time.After(time.Minute):
-		t.Fatal("no reading after Want")
+	if r := waitfor.Recv(t, "a reading after Want", s.Changes()); r.CPU != 10 {
+		t.Fatalf("got %+v", r)
 	}
 	if s.Last().Cores != 4 {
 		t.Fatalf("Last is %+v", s.Last())

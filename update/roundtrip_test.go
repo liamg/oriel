@@ -13,7 +13,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/update"
 )
@@ -56,10 +55,8 @@ func start(t *testing.T, in *update.Installer) status {
 	if in.Exe != "" {
 		args = append(args, "-exe", in.Exe)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 	var stderr bytes.Buffer
-	cmd := exec.CommandContext(ctx, in.Executable(), args...)
+	cmd := exec.CommandContext(t.Context(), in.Executable(), args...)
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {

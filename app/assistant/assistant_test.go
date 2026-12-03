@@ -432,7 +432,7 @@ func TestAssistantFindsTheTest(t *testing.T) {
 	rig.WriteFiles(t, web, map[string]string{"src/usage.test.ts": "test('usage', () => { expect(1) })\n"})
 	for path, ago := range map[string]time.Duration{filepath.Join(pricing, "round.go"): time.Hour,
 		filepath.Join(web, "src/usage.test.ts"): 20 * time.Minute, filepath.Join(pricing, "round_test.go"): 2 * time.Minute} {
-		at := time.Now().Add(-ago)
+		at := s.Now().Add(-ago) // the app dates a change by its clock
 		if err := os.Chtimes(path, at, at); err != nil {
 			t.Fatal(err)
 		}

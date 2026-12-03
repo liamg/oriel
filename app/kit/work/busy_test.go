@@ -3,7 +3,8 @@ package work
 import (
 	"sync"
 	"testing"
-	"time"
+
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // Busy can be waited on while more is added, which a sync.WaitGroup panics at.
@@ -31,9 +32,5 @@ func TestBusyWaitsWhileMoreIsAdded(t *testing.T) {
 	adders.Wait()
 	done := make(chan struct{})
 	go func() { b.Wait(); close(done) }()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("Wait never returned with nothing running")
-	}
+	waitfor.Recv(t, "Wait to return with nothing running", done)
 }

@@ -289,7 +289,7 @@ func modeline(path string) map[string]value {
 
 // refresh reads every open file's conventions again and applies what changed.
 func (c *conventions) refresh() {
-	c.last = time.Now()
+	c.last = c.h.Clock().Now()
 	buffers := c.buffers()
 	o := c.h.Options()
 	open := map[string]bool{}
@@ -344,7 +344,9 @@ func (c *conventions) searchable(names []string) []string {
 }
 
 // due reports whether it's time to look at the files again.
-func (c *conventions) due() bool { return time.Since(c.last) >= conventionsEvery }
+func (c *conventions) due() bool {
+	return c.last.IsZero() || c.h.Clock().Now().Sub(c.last) >= conventionsEvery
+}
 
 // readOnly says why a file opens read-only by its conventions: .gitattributes calls it binary.
 func (c *conventions) readOnly(path string) string {

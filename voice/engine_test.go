@@ -16,6 +16,7 @@ import (
 	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/internal/clock/clocktest"
 	"github.com/liamg/oriel/internal/testhook"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 type fakeEngine struct {
@@ -108,14 +109,7 @@ func waitFor(t *testing.T, w *Whisper, what string, ok func() bool) {
 		}
 	})
 	defer remove()
-	deadline := time.After(10 * time.Second)
-	for !ok() {
-		select {
-		case <-moved:
-		case <-deadline:
-			t.Fatalf("never: %s", what)
-		}
-	}
+	waitfor.Change(t, what, ok, func() <-chan struct{} { return moved })
 }
 
 func TestALoadFailureIsTheTranscriptionsError(t *testing.T) {

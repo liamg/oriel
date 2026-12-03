@@ -35,7 +35,7 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 	}
 	d := x.detail(src, reviewPR(se))
 	x.mu.Lock()
-	full, failed, done, read, mine := d.d, d.err, d.done, d.read, d.mine
+	full, failed, done, read, reads, mine := d.d, d.err, d.done, d.read, d.reads, d.mine
 	x.mu.Unlock()
 	status := reviewedStatus(full, mine)
 	p, _ := prProject(se)
@@ -85,7 +85,7 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 					}
 					prStatusBoxes(c, prStatus{full: full, done: done, read: read, host: src.Label(), fields: fields})
 					if done {
-						x.timelines.TimelineBox(c, src, reviewPR(se), read, prReviewHelp)
+						x.timelines.TimelineBox(c, src, reviewPR(se), reads, prReviewHelp)
 					}
 				})
 				x.sideFoot(c, se, read)

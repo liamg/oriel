@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/registry/services"
 
 	"github.com/liamg/oriel/core"
@@ -39,12 +40,12 @@ func FileManager(r registry.Registry, name string, poll time.Duration) (m *watch
 }
 
 // Every is a source whose read runs fn, polled at its subscriptions' MaxAge: periodic work a manager runs while
-// something subscribes, and stops when nothing does. Its reading is when fn last finished. interval stretches the
+// something subscribes, and stops when nothing does. Its reading is when fn last finished, on c. interval stretches the
 // poll (a budget shared with other sources); nil leaves it.
-func Every(key string, fn func(ctx context.Context) error, interval func(maxAge time.Duration) time.Duration) watch.Source[time.Time] {
+func Every(key string, c clock.Clock, fn func(ctx context.Context) error, interval func(maxAge time.Duration) time.Duration) watch.Source[time.Time] {
 	return watch.Source[time.Time]{Key: key, Poll: true, Interval: interval, Read: func(r watch.Reader) (time.Time, error) {
 		err := fn(r.Context())
-		return time.Now(), err
+		return clock.Or(c).Now(), err
 	}}
 }
 
@@ -222,6 +223,7 @@ type Budget struct {
 	// Strain is how many times slower to poll for what the API says is left of its allowance (registry.Strain); 1
 	// while there's plenty. It's asked at most once a minute.
 	Strain func() float64
+	Clock  clock.Clock // the system's when nil
 
 	mu       sync.Mutex
 	users    map[string]int // requests a read makes, by source
@@ -233,7 +235,7 @@ type Budget struct {
 // strainNow is Strain's last answer, asked again (without b.mu held: a plugin may take a while) once it's a minute
 // old; meanwhile the last answer stands.
 func (b *Budget) strainNow() float64 {
-	now := time.Now()
+	now := clock.Or(b.Clock).Now()
 	b.mu.Lock()
 	f, last := b.Strain, max(b.strain, 1)
 	if f == nil || !b.strained.IsZero() && now.Sub(b.strained) < time.Minute {
@@ -255,7 +257,7 @@ func (b *Budget) Paced(maxAge time.Duration) time.Duration {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	d := time.Duration(float64(maxAge) * strain)
-	if time.Now().Before(b.backed) {
+	if clock.Or(b.Clock).Now().Before(b.backed) {
 		d *= 2
 	}
 	return d
@@ -290,7 +292,7 @@ func (b *Budget) Interval(maxAge time.Duration) time.Duration {
 		d = max(d, time.Duration(n)*time.Hour/time.Duration(b.PerHour))
 	}
 	d = time.Duration(float64(d) * strain)
-	if time.Now().Before(b.backed) {
+	if clock.Or(b.Clock).Now().Before(b.backed) {
 		d *= 2
 	}
 	return d
@@ -299,7 +301,7 @@ func (b *Budget) Interval(maxAge time.Duration) time.Duration {
 // BackOff says the API refused for its rate limit: intervals double for the next quarter hour.
 func (b *Budget) BackOff() {
 	b.mu.Lock()
-	b.backed = time.Now().Add(15 * time.Minute)
+	b.backed = clock.Or(b.Clock).Now().Add(15 * time.Minute)
 	b.mu.Unlock()
 }
 
@@ -307,5 +309,5 @@ func (b *Budget) BackOff() {
 func CodeHostStrain(ctx context.Context, r registry.Contributions) float64 {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	return registry.Strain(registry.Allowances(ctx, r), time.Now())
+	return registry.Strain(registry.Allowances(ctx, r), time.Now()) //oriel:realtime an allowance's reset is the API's time, on the server's clock
 }

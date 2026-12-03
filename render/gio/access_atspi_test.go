@@ -7,7 +7,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/godbus/dbus/v5"
 
@@ -298,13 +297,8 @@ func testATSPI(t *testing.T, addr string) {
 	if name != "click" || !pressed {
 		t.Errorf("action %q, pressed %v", name, pressed)
 	}
-	select {
-	case a := <-ax.actions:
-		if a != (render.AccessAction{ID: 3, Action: render.ActionClick}) {
-			t.Errorf("action %+v", a)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("no action from DoAction")
+	if a := waitfor.Recv(t, "an action from DoAction", ax.actions); a != (render.AccessAction{ID: 3, Action: render.ActionClick}) {
+		t.Errorf("action %+v", a)
 	}
 	if err := call(refs["Run"], "org.a11y.atspi.Action.DoAction", int32(0)).Store(&pressed); err != nil {
 		t.Fatal(err)
@@ -324,14 +318,10 @@ func testATSPI(t *testing.T, addr string) {
 	find(next, 11).Focused = true
 	b.update(ax.tree.apply(render.AccessDiff(first, next)))
 	got := map[string]bool{}
-	for end := time.After(5 * time.Second); len(got) < 2; {
-		select {
-		case sg := <-sigs:
-			if sg.Name == "org.a11y.atspi.Event.Object.StateChanged" && sg.Body[0] == "focused" {
-				got[fmt.Sprintf("%s %v", sg.Path, sg.Body[1])] = true
-			}
-		case <-end:
-			t.Fatalf("focus events: %v", got)
+	for len(got) < 2 {
+		sg := waitfor.Recv(t, "focus events", sigs, func() string { return fmt.Sprintf("got %v", got) })
+		if sg.Name == "org.a11y.atspi.Event.Object.StateChanged" && sg.Body[0] == "focused" {
+			got[fmt.Sprintf("%s %v", sg.Path, sg.Body[1])] = true
 		}
 	}
 	if !got[fmt.Sprintf("%s 1", refs["Wrap"].Path)] || !got[fmt.Sprintf("%s 0", search.Path)] {

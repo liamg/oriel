@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/apptest/rig"
@@ -131,6 +132,8 @@ func TestTicketTrackersSideBySide(t *testing.T) {
 	}
 
 	s.Run("omnibox.open", registry.Args{"query": "!"})
+	s.Quiet()              // Jira's tickets come in after the omnibox has asked for the source's items
+	s.Advance(time.Second) // which it asks for again once they're half a second old
 	s.Until("both trackers' tickets", func() bool {
 		text := s.TextIn("Search everything")
 		return strings.Contains(text, "OPS-12") && strings.Contains(text, "ENG-2219")

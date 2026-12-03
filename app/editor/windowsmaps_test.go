@@ -2,7 +2,7 @@ package editor_test
 
 import (
 	"cmp"
-	"context"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -83,9 +83,7 @@ func waitPanes(t *testing.T, r *running, after string, want []string) {
 	t.Helper()
 	words := []string{"alpha", "bravo", "charlie"}
 	var got []string
-	ctx, cancel := context.WithTimeout(context.Background(), apptest.Timeout)
-	defer cancel()
-	_, err := r.Win.WaitFrame(ctx, func(f headless.Frame) bool {
+	apptest.FrameOf(t, r.Win, fmt.Sprintf("the panes %v after %s", want, after), func(f headless.Frame) bool {
 		x := map[string]float32{}
 		for _, run := range f.Runs() {
 			if slices.Contains(words, run.Text) && run.Visible() {
@@ -100,9 +98,5 @@ func waitPanes(t *testing.T, r *running, after string, want []string) {
 		}
 		slices.SortFunc(got, func(a, b string) int { return cmp.Compare(x[a], x[b]) })
 		return slices.Equal(got, want)
-	})
-	if err != nil {
-		fs := r.Win.Frames()
-		t.Fatalf("after %s the panes are %v, want %v; last frame:\n%s", after, got, want, fs[len(fs)-1].Text())
-	}
+	}, func(headless.Frame) string { return fmt.Sprintf("they are %v", got) })
 }

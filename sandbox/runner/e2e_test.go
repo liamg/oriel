@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/agent/claude"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/sandbox"
 	"github.com/liamg/oriel/sandbox/agentsock"
 	"github.com/liamg/oriel/sandbox/container"
@@ -115,8 +116,7 @@ func standInSession(t *testing.T, root string) {
 // run launches script in the sandbox under a pty and returns what it printed.
 func (f fixture) run(t *testing.T, script string, environ ...string) string {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	defer cancel()
+	ctx := t.Context()
 	argv, _, err := Launch(ctx, f.root, f.root, []string{"bash", "-c", script}, sandbox.LaunchOpts{Environ: environ, Config: f.cfg,
 		Provider: "claude", Agent: &claude.Provider{}}, nil) // ORIEL_SANDBOX_BIN names the in-sandbox binary
 	if err != nil {
@@ -247,12 +247,7 @@ func TestSweepRemovesIdleSidecars(t *testing.T) {
 	// While the agent runs, a sweep from outside leaves its sidecar alone.
 	done := make(chan string, 1)
 	go func() { done <- f.run(t, "sleep 6; "+reachProxy) }()
-	for range 100 {
-		if container.Inspect(ctx, Name(f.root)).Running {
-			break
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
+	waitfor.Poll(t, "the agent's container running", func() bool { return container.Inspect(ctx, Name(f.root)).Running })
 	old := time.Now().Add(-time.Hour)
 	_ = os.Chtimes(filepath.Join(sandbox.Dir(f.root), "agent.env"), old, old)
 	if gone := Sweep(ctx, func(string) bool { return true }); len(gone) != 0 {
@@ -374,7 +369,7 @@ echo "gomodcache=$(go env GOMODCACHE)"
 `
 	start := time.Now()
 	out := f.run(t, script)
-	first := time.Since(start)
+	first := time.Since(start) //oriel:realtime only logged, how long a real toolchain install takes; nothing is checked against it
 	for _, want := range []string{"goversion=go version go1.23.4", "run=built in the sandbox", "toolchains=readonly", "gomodcache=" + "/"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("want %q in:\n%s", want, out)
@@ -386,5 +381,5 @@ echo "gomodcache=$(go env GOMODCACHE)"
 	if !strings.Contains(out, "go1.23.4") {
 		t.Errorf("second launch: %s", out)
 	}
-	t.Logf("first launch %s (installs), second %s", first, time.Since(start))
+	t.Logf("first launch %s (installs), second %s", first, time.Since(start)) //oriel:realtime only logged, as the first launch's is
 }

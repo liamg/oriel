@@ -361,7 +361,9 @@ connects it to the platform:
   `Until`), which steps to the next timer when something is busy but nothing is running: a `registry.Busy` is work
   running unless its `Waiting` says it only waits on the clock (a debounce, a watched source due a read). What's timed
   for now runs at once, as on the system's clock. Inside `Midway`, with work held, `Scene.ReadDue` moves the clock on
-  for the watched sources alone.
+  for the watched sources alone. `Scene.HoldClock` stops waits stepping it, for a test of what the clock shows. A wait
+  that only a move of the clock could end (nothing running or handed to the loop, a timer set, and no step to it)
+  fails after two seconds rather than `apptest.Timeout`, listing the timers set and where each was set.
   `fswatch.NewScripted` is a file watcher whose events are the test's: the watch manager's tests send them, and
   only `fswatch`'s own test the OS's. A scene with `ScriptedFiles` (every `ShipScene`) gives the app such watchers:
   `Scene.WriteFiles` writes and says what changed, returning once every manager has taken it in, so the OS's late

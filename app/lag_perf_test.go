@@ -65,14 +65,14 @@ func clearOfBlinks(d time.Duration) {
 		if !shut && next.Sub(now) >= d {
 			return
 		}
-		time.Sleep(next.Sub(now) + assistant.OriBlinkFor)
+		time.Sleep(next.Sub(now) + assistant.OriBlinkFor) //oriel:realtime a perf budget: Ori's blink runs on the real clock the latency is timed by
 	}
 }
 
 // settleWindow waits until no frame has been drawn for a moment.
 func settleWindow(r *apptest.Window) {
 	for n := -1; ; {
-		time.Sleep(150 * time.Millisecond)
+		time.Sleep(150 * time.Millisecond) //oriel:realtime a perf budget: no frame for a real moment before timing latency
 		if m := len(r.Win.Frames()); m == n {
 			return
 		} else {
@@ -125,7 +125,7 @@ func sendMoves(r *apptest.Window, path []render.Point, buttons render.Buttons) (
 	for i, p := range path {
 		due := start.Add(time.Duration(i) * moveEvery)
 		if d := time.Until(due); d > 0 {
-			time.Sleep(d)
+			time.Sleep(d) //oriel:realtime a perf budget: moves sent at a real pace to time the loop's lag
 		}
 		if l := time.Since(due); l > moveEvery {
 			late = max(late, l)
@@ -154,7 +154,7 @@ func probeAt(r *apptest.Window, p render.Point) time.Duration {
 			}
 		}
 		n = len(fs)
-		time.Sleep(200 * time.Microsecond)
+		time.Sleep(200 * time.Microsecond) //oriel:realtime a perf budget: polls the screen to time a frame's real latency
 	}
 	r.T.Fatalf("nothing lit up under %v in 2s", p)
 	return 0

@@ -11,6 +11,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // lspOptions are what the lsp package connects with.
@@ -186,11 +188,7 @@ func TestClosedConn(t *testing.T) {
 	if err := <-done; !errors.Is(err, ErrClosed) {
 		t.Errorf("Call on a closed conn = %v", err)
 	}
-	select {
-	case <-c.Done():
-	case <-time.After(5 * time.Second):
-		t.Fatal("Done not closed")
-	}
+	waitfor.Recv(t, "Done to close", c.Done())
 	if err := c.Call(context.Background(), "y", nil, nil); !errors.Is(err, ErrClosed) {
 		t.Errorf("Call after close = %v", err)
 	}
@@ -239,11 +237,7 @@ func TestSendsQueueInOrder(t *testing.T) {
 		}
 		close(sent)
 	}()
-	select {
-	case <-sent:
-	case <-time.After(30 * time.Second):
-		t.Fatal("Notify waited for the other side to read")
-	}
+	waitfor.Recv(t, "Notify to return while the other side isn't reading", sent)
 	done := make(chan error, 1)
 	go func() { done <- c.Call(context.Background(), "textDocument/hover", nil, nil) }()
 	for i := range 3 {

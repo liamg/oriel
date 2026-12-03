@@ -9,9 +9,9 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/gitx/gittest"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // FileAt a commit's hash reads every file through one git: what it reads is what git cat-file blob gives, a file
@@ -75,25 +75,15 @@ func TestObjectStopsWithCtx(t *testing.T) {
 	if _, err := os.ReadFile(started); err != nil { // the first read's git is running, and holds the batch
 		t.Fatal(err)
 	}
-	secondCtx, stopSecond := context.WithTimeout(context.Background(), 100*time.Millisecond)
-	defer stopSecond()
+	secondCtx, stopSecond := context.WithCancel(context.Background())
 	second := ask(secondCtx)
-	select {
-	case err := <-second:
-		if err == nil {
-			t.Error("a read behind a hung git had no error")
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("a read waiting behind a hung git outlived its ctx")
+	stopSecond()
+	if err := waitfor.Recv(t, "a read waiting behind a hung git to end with its ctx", second); err == nil {
+		t.Error("a read behind a hung git had no error")
 	}
 	stopFirst()
-	select {
-	case err := <-first:
-		if err == nil {
-			t.Error("a read from a hung git had no error")
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("a read from a hung git outlived its ctx")
+	if err := waitfor.Recv(t, "a read from a hung git to end with its ctx", first); err == nil {
+		t.Error("a read from a hung git had no error")
 	}
 }
 

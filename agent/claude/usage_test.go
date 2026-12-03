@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/internal/clock/clocktest"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // usageProbe is the provider with the fake claude, signed in to the fixture account; runs counts the claudes started,
@@ -142,14 +144,63 @@ func TestUsageWithoutClaudeStartsNothing(t *testing.T) {
 	}
 }
 
+// timedUsage runs Usage on a goroutine of its own, its probe timed by a clock the test moves; errs has what it ended
+// with.
+func timedUsage(t *testing.T, p *Provider) (clk *clocktest.Fake, errs <-chan error) {
+	t.Helper()
+	clk = clocktest.New(time.Unix(0, 0))
+	p.clock = clk
+	ch := make(chan error, 1)
+	go func() {
+		_, err := p.Usage(t.Context())
+		ch <- err
+	}()
+	return clk, ch
+}
+
+// noted waits for the fake claude to note what in ORIEL_FAKE_RUNS.
+func noted(t *testing.T, what string) {
+	t.Helper()
+	waitfor.Poll(t, "the fake claude to note "+what, func() bool {
+		b, _ := os.ReadFile(os.Getenv("ORIEL_FAKE_RUNS"))
+		return bytes.Contains(b, []byte(what+"\n"))
+	})
+}
+
+// probing is the running probe's claude, once it has started; nil before.
+func probing(p *Provider) *session {
+	p.usage.mu.Lock()
+	defer p.usage.mu.Unlock()
+	if p.usage.probing == nil {
+		return nil
+	}
+	return p.usage.probing.sess
+}
+
+// usageFailed waits for the running probe's mod to say why $.session.usage() failed, asking it once.
+func usageFailed(t *testing.T, p *Provider, clk *clocktest.Fake) {
+	t.Helper()
+	noted(t, "usage")
+	clk.Advance(probeAsk)
+	waitfor.Poll(t, "the mod to say why $.session.usage() failed", func() bool {
+		s := probing(p)
+		return s != nil && s.usageFailure() != ""
+	})
+}
+
 // A dialog that swallows /usage ends the probe when its time is up, /usage typed once, with an error that says what
 // was on screen and where claude's debug log is.
 func TestUsageDialogInTheWay(t *testing.T) {
 	p, _ := usageProbe(t)
 	t.Setenv("ORIEL_FAKE_DIALOG", "stuck")
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
-	defer cancel()
-	_, err := p.Usage(ctx)
+	clk, errs := timedUsage(t, p)
+	noted(t, "usage")
+	waitfor.Poll(t, "the dialog on the probe's screen", func() bool {
+		s := probing(p)
+		return s != nil && strings.Contains(s.lastScreen(), "New MCP server found in .mcp.json")
+	})
+	clk.Advance(probeTimeout)
+	err := waitfor.Recv(t, "the probe to run out of time", errs)
 	var pe *ProbeError
 	if !errors.As(err, &pe) || !pe.Hello || !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("err = %v", err)
@@ -169,9 +220,10 @@ func TestUsageDialogInTheWay(t *testing.T) {
 func TestUsageNoHello(t *testing.T) {
 	p, _ := usageProbe(t)
 	t.Setenv("ORIEL_FAKE_NO_HELLO", "1")
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	_, err := p.Usage(ctx)
+	clk, errs := timedUsage(t, p)
+	noted(t, "run")
+	clk.Advance(probeTimeout)
+	err := waitfor.Recv(t, "the probe to run out of time", errs)
 	var pe *ProbeError
 	if !errors.As(err, &pe) || pe.Hello || !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("err = %v", err)
@@ -182,9 +234,10 @@ func TestUsageNoHello(t *testing.T) {
 func TestUsageSaysWhySessionUsageFailed(t *testing.T) {
 	p, _ := usageProbe(t)
 	t.Setenv("ORIEL_FAKE_USAGE_FAILS", "Invalid time value")
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	_, err := p.Usage(ctx)
+	clk, errs := timedUsage(t, p)
+	usageFailed(t, p, clk)
+	clk.Advance(probeTimeout)
+	err := waitfor.Recv(t, "the probe to run out of time", errs)
 	var pe *ProbeError
 	if !errors.As(err, &pe) || pe.Usage != "Invalid time value" || !strings.Contains(err.Error(), "$.session.usage() failed: Invalid time value") {
 		t.Fatalf("err = %v", err)
@@ -195,25 +248,30 @@ func TestUsageSaysWhySessionUsageFailed(t *testing.T) {
 func TestUsageWhileAProbeFailsSaysWhy(t *testing.T) {
 	p, runs := usageProbe(t)
 	t.Setenv("ORIEL_FAKE_USAGE_FAILS", "Invalid time value")
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	first := make(chan error, 1)
-	go func() {
-		_, err := p.Usage(ctx)
-		first <- err
-	}()
+	clk, first := timedUsage(t, p)
 	select {
 	case <-p.usage.started():
 	case err := <-first:
 		t.Fatalf("the first call ended without probing: %v", err)
 	}
-	_, err := p.Usage(context.Background())
+	second := make(chan error, 1)
+	go func() {
+		_, err := p.Usage(t.Context())
+		second <- err
+	}()
+	waitfor.Poll(t, "the second call to wait on the probe", func() bool {
+		p.usage.mu.Lock()
+		defer p.usage.mu.Unlock()
+		return p.usage.probing != nil && p.usage.probing.waiting == 1
+	})
+	usageFailed(t, p, clk)
+	clk.Advance(probeTimeout)
 	var pe *ProbeError
-	if !errors.As(err, &pe) || pe.Usage != "Invalid time value" {
+	if err := waitfor.Recv(t, "the second call", second); !errors.As(err, &pe) || pe.Usage != "Invalid time value" {
 		t.Errorf("the second call's err = %v", err)
 	}
 	// The first call ends too, failing the same way.
-	if err := <-first; !errors.As(err, &pe) {
+	if err := waitfor.Recv(t, "the first call", first); !errors.As(err, &pe) {
 		t.Errorf("the first call's err = %v", err)
 	}
 	if started, _ := runs(); started != 1 {
@@ -225,9 +283,10 @@ func TestUsageWhileAProbeFailsSaysWhy(t *testing.T) {
 func TestUsageSaysWhenTheReportDidntDecode(t *testing.T) {
 	p, _ := usageProbe(t)
 	t.Setenv("ORIEL_FAKE_USAGE_ODD", "1")
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	_, err := p.Usage(ctx)
+	clk, errs := timedUsage(t, p)
+	usageFailed(t, p, clk)
+	clk.Advance(probeTimeout)
+	err := waitfor.Recv(t, "the probe to run out of time", errs)
 	var pe *ProbeError
 	if !errors.As(err, &pe) || !strings.Contains(pe.Usage, "didn't decode") || !strings.Contains(pe.Usage, `"resetsAt":1760464800`) {
 		t.Fatalf("err = %v", err)

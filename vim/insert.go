@@ -125,46 +125,10 @@ func (e *Engine) typeKey(k string) {
 	off := v.offset(e.cur)
 	switch k {
 	case "<CR>", "<NL>", "<C-m>", "<C-j>":
-		e.dropAutoindent(v)
-		v = e.view()
-		off = v.offset(e.cur)
-		ind := string(v.line(e.cur.Line)[:min(v.indentEnd(e.cur.Line), e.cur.Col)])
-		rest := v.line(e.cur.Line)[e.cur.Col:]
-		skip := 0
-		for skip < len(rest) && isWhite(rune(rest[skip])) {
-			skip++
-		}
-		e.do(e.group, text.Replace{Range: text.Range{Start: off, End: off + skip}, Text: []byte("\n" + ind)})
-		e.cur = Pos{e.cur.Line + 1, len(ind)}
-		in.aiLine = -1
-		if ind != "" {
-			in.aiLine = e.cur.Line
-		}
+		e.typeNewline()
 		return
 	case "<BS>", "<C-h>":
-		if e.cur.Col == 0 && e.cur.Line == 0 {
-			return
-		}
-		prev := v.pos(off - 1)
-		if e.cur.Col > 0 {
-			prev = Pos{e.cur.Line, v.prevCol(e.cur.Line, e.cur.Col)}
-		}
-		if e.mode == Replace && e.cur.Line == in.start.Line && e.cur.Col > in.start.Col {
-			e.cur = prev
-			var orig string
-			if n := len(in.replaced); n > 0 {
-				orig = in.replaced[n-1]
-				in.replaced = in.replaced[:n-1]
-			}
-			e.do(e.group, text.Replace{Range: text.Range{Start: v.offset(prev), End: off}, Text: []byte(orig)})
-			return
-		}
-		if e.mode == Replace {
-			e.cur = prev
-			return
-		}
-		e.do(e.group, text.Replace{Range: text.Range{Start: v.offset(prev), End: off}})
-		e.cur = prev
+		e.typeBackspace(v, off)
 		return
 	case "<Del>":
 		if off < v.s.Len() {
@@ -204,20 +168,7 @@ func (e *Engine) typeKey(k string) {
 	}
 	if in.pendingCtrlR {
 		in.pendingCtrlR = false
-		if r, ok := argRune(k); ok {
-			if t, ok := e.Register(r); ok {
-				for _, c := range t {
-					switch c {
-					case '\n':
-						e.typeKey("<CR>")
-					case '\t':
-						e.typeKey("<Tab>")
-					default:
-						e.typeKey(string(c))
-					}
-				}
-			}
-		}
+		e.typeRegister(k)
 		return
 	}
 	if in.pendingCtrlV {
@@ -250,6 +201,77 @@ func (e *Engine) typeKey(k string) {
 	}
 	e.do(e.group, text.Replace{Range: text.Range{Start: off, End: end}, Text: []byte(s)})
 	e.cur.Col += len(s)
+}
+
+// typeNewline breaks the line at the cursor, the new line indented as this one.
+func (e *Engine) typeNewline() {
+	in := e.ins
+	v := e.view()
+	e.dropAutoindent(v)
+	v = e.view()
+	off := v.offset(e.cur)
+	ind := string(v.line(e.cur.Line)[:min(v.indentEnd(e.cur.Line), e.cur.Col)])
+	rest := v.line(e.cur.Line)[e.cur.Col:]
+	skip := 0
+	for skip < len(rest) && isWhite(rune(rest[skip])) {
+		skip++
+	}
+	e.do(e.group, text.Replace{Range: text.Range{Start: off, End: off + skip}, Text: []byte("\n" + ind)})
+	e.cur = Pos{e.cur.Line + 1, len(ind)}
+	in.aiLine = -1
+	if ind != "" {
+		in.aiLine = e.cur.Line
+	}
+}
+
+// typeBackspace deletes the character before the cursor at off; in replace mode it puts back what was replaced.
+func (e *Engine) typeBackspace(v *view, off int) {
+	in := e.ins
+	if e.cur.Col == 0 && e.cur.Line == 0 {
+		return
+	}
+	prev := v.pos(off - 1)
+	if e.cur.Col > 0 {
+		prev = Pos{e.cur.Line, v.prevCol(e.cur.Line, e.cur.Col)}
+	}
+	if e.mode == Replace && e.cur.Line == in.start.Line && e.cur.Col > in.start.Col {
+		e.cur = prev
+		var orig string
+		if n := len(in.replaced); n > 0 {
+			orig = in.replaced[n-1]
+			in.replaced = in.replaced[:n-1]
+		}
+		e.do(e.group, text.Replace{Range: text.Range{Start: v.offset(prev), End: off}, Text: []byte(orig)})
+		return
+	}
+	if e.mode == Replace {
+		e.cur = prev
+		return
+	}
+	e.do(e.group, text.Replace{Range: text.Range{Start: v.offset(prev), End: off}})
+	e.cur = prev
+}
+
+// typeRegister types the register k names, as CTRL-R does.
+func (e *Engine) typeRegister(k string) {
+	r, ok := argRune(k)
+	if !ok {
+		return
+	}
+	t, ok := e.Register(r)
+	if !ok {
+		return
+	}
+	for _, c := range t {
+		switch c {
+		case '\n':
+			e.typeKey("<CR>")
+		case '\t':
+			e.typeKey("<Tab>")
+		default:
+			e.typeKey(string(c))
+		}
+	}
 }
 
 // dropAutoindent removes indent that autoindent added to a line nothing was typed on.

@@ -644,7 +644,7 @@ func (x *Tests) start(req testrun.Request) error {
 		req.ID = testrun.NewRunID()
 	}
 	live := &testrun.Run{ID: req.ID, Trigger: req.Trigger, By: req.By, Change: req.Change, Mode: req.Mode.String(), Adapter: req.Adapter.Name(),
-		Start: time.Now()}
+		Start: x.h.Clock().Now()}
 	for _, it := range req.Items {
 		live.Scope = append(live.Scope, it.Key())
 	}

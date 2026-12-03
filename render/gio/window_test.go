@@ -3,8 +3,8 @@ package gio
 import (
 	"os"
 	"testing"
-	"time"
 
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/render/typeset"
 )
@@ -33,21 +33,19 @@ func TestWindow(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.After(10 * time.Second)
 	for {
-		select {
-		case ev := <-w.Events():
-			if rs, ok := ev.(render.ResizeEvent); ok {
-				if rs.Size.X <= 0 || rs.Size.Y <= 0 || w.Size() != rs.Size {
-					t.Errorf("resized to %v, Size() %v", rs.Size, w.Size())
-				}
-				w.Close()
-				for range w.Events() {
-				}
-				return
+		ev := waitfor.Recv(t, "the window to draw a frame", w.Events())
+		if ev == nil {
+			t.Fatal("the window's events ended before it drew a frame")
+		}
+		if rs, ok := ev.(render.ResizeEvent); ok {
+			if rs.Size.X <= 0 || rs.Size.Y <= 0 || w.Size() != rs.Size {
+				t.Errorf("resized to %v, Size() %v", rs.Size, w.Size())
 			}
-		case <-deadline:
-			t.Fatal("the window never drew a frame")
+			w.Close()
+			for range w.Events() {
+			}
+			return
 		}
 	}
 }

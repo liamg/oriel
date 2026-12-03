@@ -13,7 +13,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
+
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 func TestMain(m *testing.M) {
@@ -57,11 +58,7 @@ func runTestServer() {
 
 func waitSignal(t *testing.T, ch <-chan struct{}, what string) {
 	t.Helper()
-	select {
-	case <-ch:
-	case <-time.After(5 * time.Second):
-		t.Fatalf("timed out waiting for %s", what)
-	}
+	waitfor.Recv(t, what, ch)
 }
 
 func TestClientStdio(t *testing.T) {

@@ -34,6 +34,7 @@ type shell struct {
 	builtins     Builtins
 	reads        *kit.Reads    // the window's files, folders and images, read off the loop
 	polls        *work.PollSet // its periodic work
+	loops        work.Work     // what waits on the person as long as it likes: a quit's hand-over
 	tools        *search.Tools // the machine's search tools
 	store        core.Store    // cfg.Store: the state the loop and the plugins' hosts read and change
 	events       *eventTail
@@ -178,6 +179,7 @@ func (sh *shell) crashed(v any, stack []byte) error {
 	if sh.cfg.CrashDir == "" {
 		return err
 	}
+	//oriel:realtime a crash report is dated for the person who reads it, as its logs are
 	c := Crash{Time: time.Now(), Version: sh.cfg.Version, Panic: tildeHome(sh.cfg.Logs.Redact.Redact(fmt.Sprint(v)))}
 	c.Report = sh.report(fmt.Sprintf("panic: %s\n\n%s", c.Panic, stack))
 	path, werr := WriteCrash(sh.cfg.CrashDir, c)
@@ -242,8 +244,8 @@ func (t *eventTail) add(ev core.Event) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.seq++
-	t.evs = append(t.evs, tailEvent{Seq: t.seq, Type: core.EventName(ev), Scope: ev.Scope(), At: time.Now(), ev: ev})
-	if len(t.evs) > 2*t.size { // let go of the oldest a batch at a time, not one by one
+	t.evs = append(t.evs, tailEvent{Seq: t.seq, Type: core.EventName(ev), Scope: ev.Scope(), At: time.Now(), ev: ev}) //oriel:realtime a report's events are dated as its logs are
+	if len(t.evs) > 2*t.size {                                                                                        // let go of the oldest a batch at a time, not one by one
 		t.evs = slices.Clone(t.evs[len(t.evs)-t.size:])
 	}
 }

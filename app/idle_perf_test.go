@@ -29,7 +29,7 @@ func TestIdleBudget(t *testing.T) {
 	polls := w.Polls()
 	polls.Reset()
 	before := len(spawned())
-	time.Sleep(10 * time.Second)
+	time.Sleep(10 * time.Second) //oriel:realtime a perf budget: what the app does over a real while left idle
 	if ran := spawned()[before:]; len(ran) > 0 {
 		t.Errorf("spawned %d processes while idle: %v", len(ran), ran)
 	}
@@ -43,7 +43,7 @@ func TestIdleFramesBudget(t *testing.T) {
 	r := idleWindow(t)
 	r.Idle()
 	before := len(r.Win.Frames())
-	time.Sleep(10 * time.Second)
+	time.Sleep(10 * time.Second) //oriel:realtime a perf budget: the frames drawn over a real while left idle
 	if n := len(r.Win.Frames()) - before; n > 2 {
 		t.Errorf("drew %d frames while idle, want at most 2", n)
 	}

@@ -243,6 +243,12 @@ func (e *Engine) substitute(v *view, r exRange, re *vimregex.Regex, rep string, 
 			lastLine = line
 		}
 	}
+	return e.substituted(v, subs, lines, lastLine, orig, f, pat)
+}
+
+// substituted ends a :s that made subs substitutions in lines lines, the last in lastLine, from orig: the cursor
+// goes to the last, and the count is reported.
+func (e *Engine) substituted(v *view, subs, lines, lastLine int, orig Pos, f subFlags, pat string) error {
 	if subs == 0 {
 		if f.ignoreErr || e.inGlobal {
 			return nil

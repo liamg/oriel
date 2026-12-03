@@ -46,7 +46,7 @@ type dirList struct {
 func (l *dirList) list() ([]string, map[string]bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if !l.walking && (!l.done || time.Since(l.at) >= dirFresh) {
+	if !l.walking && (!l.done || l.h.Clock().Now().Sub(l.at) >= dirFresh) {
 		l.walking = true
 		l.busy.Add(1)
 		plugin.Go(l.h, "walking directories", l.walk)
@@ -64,7 +64,7 @@ func (l *dirList) walk() {
 	defer l.busy.Done()
 	dirs, repos := walkDirs(l.root)
 	l.mu.Lock()
-	l.dirs, l.repos, l.at, l.done, l.walking = dirs, repos, time.Now(), true, false
+	l.dirs, l.repos, l.at, l.done, l.walking = dirs, repos, l.h.Clock().Now(), true, false
 	l.mu.Unlock()
 	l.h.Redraw()
 }

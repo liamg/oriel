@@ -230,17 +230,7 @@ func Tree(c *ui.Ctx, key any, roots []TreeItem, o TreeOpts) TreeResult {
 	if o.Select != "" && openTo(roots, o.Select, st.open) {
 		st.selID = o.Select
 	}
-	var flat []flatItem
-	var walk func(items []TreeItem, depth, parent int)
-	walk = func(items []TreeItem, depth, parent int) {
-		for i := range items {
-			flat = append(flat, flatItem{&items[i], depth, parent})
-			if st.isOpen(&items[i]) {
-				walk(items[i].Children, depth+1, len(flat)-1)
-			}
-		}
-	}
-	walk(roots, 0, -1)
+	flat := st.flatten(nil, roots, 0, -1)
 	if st.selID != "" && (st.sel >= len(flat) || flat[st.sel].item.ID != st.selID) {
 		for i, f := range flat {
 			if f.item.ID == st.selID {
@@ -257,38 +247,10 @@ func Tree(c *ui.Ctx, key any, roots []TreeItem, o TreeOpts) TreeResult {
 	}
 	// The tree takes l/h/Enter; the list under it, reading the same node's keys, moves the selection.
 	in := c.Interaction(id)
-	for _, k := range in.Keys {
-		if st.sel >= len(flat) {
-			break
-		}
-		cur := flat[st.sel]
-		switch {
-		case keyIs(k, "l", "Right"):
-			if len(cur.item.Children) > 0 {
-				if !st.isOpen(cur.item) {
-					toggle(st.sel)
-				} else {
-					st.sel++
-				}
-			}
-		case keyIs(k, "h", "Left"):
-			if len(cur.item.Children) > 0 && st.isOpen(cur.item) {
-				toggle(st.sel)
-			} else if cur.parent >= 0 {
-				st.sel = cur.parent
-			}
-		case keyIs(k, "CR"):
-			if len(cur.item.Children) > 0 {
-				toggle(st.sel)
-			} else {
-				res.Activated = cur.item.ID
-			}
-		}
-	}
+	st.keys(in.Keys, flat, toggle, &res)
 	if res.Toggled != "" {
 		// Re-flatten: the rows changed under the selection.
-		flat = flat[:0]
-		walk(roots, 0, -1)
+		flat = st.flatten(flat[:0], roots, 0, -1)
 	}
 	rh := o.RowHeight
 	if rh == 0 {
@@ -378,6 +340,50 @@ func Tree(c *ui.Ctx, key any, roots []TreeItem, o TreeOpts) TreeResult {
 		st.selID = res.Selected
 	}
 	return res
+}
+
+// flatten appends items, depth deep under the row parent, and the open folders' children under them, to flat.
+func (st *treeState) flatten(flat []flatItem, items []TreeItem, depth, parent int) []flatItem {
+	for i := range items {
+		flat = append(flat, flatItem{&items[i], depth, parent})
+		if st.isOpen(&items[i]) {
+			flat = st.flatten(flat, items[i].Children, depth+1, len(flat)-1)
+		}
+	}
+	return flat
+}
+
+// keys takes l or Right to expand a folder (then step in), h or Left to collapse it (then step out), and Enter to
+// toggle a folder or open a leaf, into res.
+func (st *treeState) keys(keys []render.KeyEvent, flat []flatItem, toggle func(int), res *TreeResult) {
+	for _, k := range keys {
+		if st.sel >= len(flat) {
+			return
+		}
+		cur := flat[st.sel]
+		switch {
+		case keyIs(k, "l", "Right"):
+			if len(cur.item.Children) > 0 {
+				if !st.isOpen(cur.item) {
+					toggle(st.sel)
+				} else {
+					st.sel++
+				}
+			}
+		case keyIs(k, "h", "Left"):
+			if len(cur.item.Children) > 0 && st.isOpen(cur.item) {
+				toggle(st.sel)
+			} else if cur.parent >= 0 {
+				st.sel = cur.parent
+			}
+		case keyIs(k, "CR"):
+			if len(cur.item.Children) > 0 {
+				toggle(st.sel)
+			} else {
+				res.Activated = cur.item.ID
+			}
+		}
+	}
 }
 
 // openTo opens the folders holding the item id, and says whether it's there.

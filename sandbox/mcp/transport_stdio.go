@@ -24,7 +24,7 @@ func DialStdio(ctx context.Context, cmd *exec.Cmd) (*Client, error) {
 			return c.answer(method)
 		}),
 		Notify: func(method string, _ json.RawMessage) { c.notified(method) },
-	}, jsonrpc.Options{Version: "2.0", Cancel: cancel})
+	}, jsonrpc.Options{Version: "2.0", Cancel: cancelNote()})
 	c.t = t
 	if err := c.initialize(ctx); err != nil {
 		_ = t.close()

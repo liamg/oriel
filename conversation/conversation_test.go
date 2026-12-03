@@ -3,12 +3,14 @@ package conversation
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/liamg/oriel/internal/clock/clocktest"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // fakeAgent is an agent the test speaks for.
@@ -82,13 +84,8 @@ func newRig(t *testing.T) *rig {
 
 func (r *rig) started() (string, *fakeAgent) {
 	r.t.Helper()
-	select {
-	case first := <-r.starts:
-		return first, <-r.agents
-	case <-time.After(5 * time.Second):
-		r.t.Fatal("no agent started")
-	}
-	return "", nil
+	first := waitfor.Recv(r.t, "an agent to start", r.starts)
+	return first, waitfor.Recv(r.t, "the agent started", r.agents)
 }
 
 func (r *rig) poke() {
@@ -101,17 +98,12 @@ func (r *rig) poke() {
 // until waits for ok to hold, looking again each time the log changes or an agent closes.
 func (r *rig) until(what string, ok func([]Entry, bool) bool) []Entry {
 	r.t.Helper()
-	hung := time.After(10 * time.Second)
 	for {
 		log, busy := r.c.Log()
 		if ok(log, busy) {
 			return log
 		}
-		select {
-		case <-r.changed:
-		case <-hung:
-			r.t.Fatalf("waiting for %s: %+v", what, log)
-		}
+		waitfor.Recv(r.t, what, r.changed, func() string { return fmt.Sprintf("the log: %+v", log) })
 	}
 }
 

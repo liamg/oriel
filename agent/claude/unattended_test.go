@@ -9,34 +9,59 @@ import (
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/agent/eventq"
+	"github.com/liamg/oriel/internal/clock/clocktest"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // An unattended agent's permission and question, when nobody answers them, are refused with a reason after a short
 // wait rather than holding its turn; an attended one's wait for their answer.
 func TestUnattendedAsksAreRefusedWhenNobodyAnswers(t *testing.T) {
+	fc := clocktest.New(time.Unix(0, 0))
 	newSession := func(unattended bool) *session {
 		return &session{spec: agent.StartSpec{Unattended: unattended}, events: eventq.New(), asks: map[string]chan agent.Decision{},
-			unattendedWait: 20 * time.Millisecond}
+			clock: fc}
 	}
-	ctx := context.Background()
+	asked := func(s *session, id string) func() bool {
+		return func() bool {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			return s.asks[id] != nil
+		}
+	}
+	ctx := t.Context()
 
 	s := newSession(true)
-	perm := s.permission(ctx, permissionIn{ID: "p1", Tool: "Bash"})
+	perms := make(chan permissionOut, 1)
+	go func() { perms <- s.permission(ctx, permissionIn{ID: "p1", Tool: "Bash"}) }()
+	waitfor.Poll(t, "the permission to be asked", asked(s, "p1"))
+	fc.Advance(unattendedWait)
+	perm := waitfor.Recv(t, "the permission's refusal", perms)
 	if perm.Decision != "deny" || !strings.Contains(perm.Message, "Nobody") {
 		t.Errorf("the permission: %+v", perm)
 	}
 	if !s.spec.Unattended || len(s.asks) != 0 {
 		t.Errorf("a refused ask is still waiting: %v", s.asks)
 	}
-	q := s.question(ctx, questionIn{ID: "q1"})
+	questions := make(chan questionOut, 1)
+	go func() { questions <- s.question(ctx, questionIn{ID: "q1"}) }()
+	waitfor.Poll(t, "the question to be asked", asked(s, "q1"))
+	fc.Advance(unattendedWait)
+	q := waitfor.Recv(t, "the question's refusal", questions)
 	if !strings.Contains(q.Deny, "Nobody") {
 		t.Errorf("the question: %+v", q)
 	}
 
 	s = newSession(false)
-	short, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	short, cancel := context.WithCancel(ctx)
 	defer cancel()
-	if perm := s.permission(short, permissionIn{ID: "p2", Tool: "Bash"}); perm.Decision != "" {
+	go func() { perms <- s.permission(short, permissionIn{ID: "p2", Tool: "Bash"}) }()
+	waitfor.Poll(t, "the attended permission to be asked", asked(s, "p2"))
+	if n := fc.Waiting(); n != 0 {
+		t.Errorf("an attended permission set %d timers to refuse it by", n)
+	}
+	fc.Advance(2 * unattendedWait)
+	cancel()
+	if perm := waitfor.Recv(t, "the attended permission to be given up", perms); perm.Decision != "" {
 		t.Errorf("an attended permission was answered without its user: %+v", perm)
 	}
 }

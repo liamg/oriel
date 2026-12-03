@@ -208,12 +208,13 @@ func dueSources(r registry.Registry, st core.State) []string {
 func (s *Scene) Until(what string, ok func() bool) {
 	s.T.Helper()
 	defer s.wait()()
+	var st stall
 	if !s.Headless.Until(Timeout, func() bool {
 		if ok() {
 			return true
 		}
-		if len(registry.BusyNow(s.Registry())) > 0 {
-			s.step()
+		if len(registry.BusyNow(s.Registry())) == 0 || !s.step() {
+			st.check(s, what)
 		}
 		return false
 	}) {
