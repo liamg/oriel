@@ -127,6 +127,7 @@ func TestJobsRunAsJobSessions(t *testing.T) {
 	s.Until("the second run", func() bool { _, ok := jobRun(s.Store().State(), "sweep-stale-deps"); return ok })
 	se, _ = jobRun(s.Store().State(), "sweep-stale-deps")
 	a = lw.Fake.WaitStarted(t)
+	a.WaitSent(t) // the prompt reaches the agent before it can answer it
 	question := "pricing's tests fail before any bump: is main broken?"
 	a.Call(t, "reply", map[string]any{"thread": string(se.Threads[0].ID), "body": "**Blocked:** " + question})
 	s.Until("the blocked row", func() bool { return runShown(s, hostapi.RunBlocked, "Open") })
