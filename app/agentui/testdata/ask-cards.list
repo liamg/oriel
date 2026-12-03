@@ -9,7 +9,7 @@ path 3 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
 rect 138.9375,21.5 15.40625x15 fill #ff5f6d radius 7.5
-text "6" @143.9375,32.24 #141006 JetBrains Mono 9
+text "4" @143.9375,32.24 #141006 JetBrains Mono 9
 clip 168.34375,0 951.4x50 r 0
   path 9 segments fill #0c0c0b
   text "?" @193.28906,24.637695 #b98aff Inter 10

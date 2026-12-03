@@ -188,12 +188,56 @@ func TestASnoozedItemComesBackOnItsOwn(t *testing.T) {
 
 // tabCounts says session's tab counts one item waiting on you.
 func tabCounts(s *apptest.Scene, session string) bool {
-	var has func(n *render.AccessNode) bool
-	has = func(n *render.AccessNode) bool {
-		return n.Name == "1 waiting on you" || slices.ContainsFunc(n.Children, has)
+	return tabBadge(s, session) == "1 waiting on you"
+}
+
+// tabBadge is the count on the tab named name ("" for none, or no such tab).
+func tabBadge(s *apptest.Scene, name string) string {
+	var find func(n *render.AccessNode) string
+	find = func(n *render.AccessNode) string {
+		if strings.HasSuffix(n.Name, " waiting on you") {
+			return n.Name
+		}
+		for _, k := range n.Children {
+			if got := find(k); got != "" {
+				return got
+			}
+		}
+		return ""
 	}
-	tab := s.FindRole(render.RoleTab, session)
-	return tab != nil && has(tab)
+	if tab := s.FindRole(render.RoleTab, name); tab != nil {
+		return find(tab)
+	}
+	return ""
+}
+
+// What waits in a session is counted on its own tab, not Home's: Home's tab counts only what no tab shows, items
+// with no session and those for a session whose tab is closed. The pill counts everything.
+func TestHomesTabCountsWhatNoTabShows(t *testing.T) {
+	s, b := busScene(t)
+	s.Node("2 need you")
+	if !tabCounts(s, "search-service") || !tabCounts(s, "flaky-e2e") {
+		t.Fatal("the session tabs don't both count their item")
+	}
+	if got := tabBadge(s, "Home"); got != "" {
+		t.Errorf("Home's tab counts %q, what the sessions' tabs already count", got)
+	}
+
+	b.items = append(b.items, uireg.NeedsItem{ID: "c1", Type: "checks", Group: uireg.GroupBus, Mine: true, Icon: "x", Tone: "status.needs_you",
+		Kicker: "checks failing", Title: "acme/api#4402 · 2 checks failing", Created: s.Now().Add(-time.Minute)})
+	s.Until("the session-less item counted", func() bool { return s.Find("3 need you") != nil })
+	if got := tabBadge(s, "Home"); got != "1 waiting on you" {
+		t.Errorf("Home's tab counts %q, want the item with no session", got)
+	}
+
+	if err := s.Store().Apply(core.TabClosed{ID: "flaky-e2e"}); err != nil {
+		t.Fatal(err)
+	}
+	s.Until("flaky-e2e's tab closed", func() bool { return s.FindRole(render.RoleTab, "flaky-e2e") == nil })
+	if got := tabBadge(s, "Home"); got != "2 waiting on you" {
+		t.Errorf("Home's tab counts %q, want the item with no session and the one in the session with no tab", got)
+	}
+	s.Node("3 need you")
 }
 
 // ⌘J goes to the oldest thing that needs you, in any session, landing where it's answered. Held, ⌘ walks the queue in

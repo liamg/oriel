@@ -399,6 +399,9 @@ type needsService struct{ x *Needs }
 
 func (s needsService) Count(session string) (int, string) { return s.x.Count(session) }
 func (s needsService) Waiting() int                       { return len(s.x.queue(nil)) }
+func (s needsService) Outside(sessions []string) int {
+	return len(s.x.queue(func(it uireg.NeedsItem) bool { return it.Session == "" || !slices.Contains(sessions, it.Session) }))
+}
 func (s needsService) Calling(session string) (string, string, bool) {
 	return s.x.Calling(session)
 }
