@@ -54,7 +54,6 @@ func (c *cards) open() int {
 // await waits for n cards to be open.
 func (c *cards) await(t *testing.T, n int) {
 	t.Helper()
-	hung := time.After(10 * time.Second)
 	for {
 		c.mu.Lock()
 		if c.opened == nil {
@@ -65,11 +64,7 @@ func (c *cards) await(t *testing.T, n int) {
 		if open >= n {
 			return
 		}
-		select {
-		case <-opened:
-		case <-hung:
-			t.Fatalf("%d cards open, want %d", open, n)
-		}
+		waitfor.Recv(t, fmt.Sprintf("%d cards open", n), opened, func() string { return fmt.Sprintf("%d open", open) })
 	}
 }
 
@@ -219,7 +214,7 @@ func dialVia(t *testing.T, s *Session, host string, port int) (net.Conn, error) 
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(s.ServeDial))
 	t.Cleanup(srv.Close)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	return DialViaSession(ctx, func(ctx context.Context) (net.Conn, error) {
 		var d net.Dialer
