@@ -2,13 +2,13 @@ name: warm
 
 # Fills the caches pull requests start from, after each push to main, which ci.yml doesn't run on: a pull request's
 # run can restore what main saves, never another pull request's. It compiles what ci.yml's test, framecheck and build
-# jobs do (the packages and their tests, compiled but not linked; vet; the native libraries and the binary), on top of the
-# last push's cache, so each run builds only what changed, and saves the Go build cache as "main"
+# jobs do (the packages and their tests, compiled but not linked; vet; the native libraries and the binary), on top
+# of the last push's cache, so each run builds only what changed, and saves the Go build cache as "main"
 # (.github/actions/go) and the native libraries (.github/actions/native). It checks nothing: a failure here only
 # leaves the last cache in place.
 on:
   push:
-    branches: [main, liam/ci-faster] # liam/ci-faster: to measure (to revert)
+    branches: [main]
   workflow_dispatch:
 
 permissions:
