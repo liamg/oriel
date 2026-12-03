@@ -120,7 +120,7 @@ func TestAQuestionIsAnsweredInItsThread(t *testing.T) {
 		return apptest.HasAll(s, "Round half to even?", "Which rounding?", "banker's", "away from zero")
 	})
 	pickInThread(t, r, "Conversation", "away from zero")
-	if out := apptest.Recv(t, "the ask tool's answer", got); !strings.Contains(out, "Which rounding? → away from zero") {
+	if out := apptest.RecvIn(r, "the ask tool's answer", got); !strings.Contains(out, "Which rounding? → away from zero") {
 		t.Errorf("the agent was answered %q", out)
 	}
 	cardGone(r, "Conversation", "banker's")
@@ -420,7 +420,7 @@ func TestAQuestionsOptionsAnswerByKeyboard(t *testing.T) {
 	r.TypeKeys("<S-Tab>")
 	r.WaitFocused("away from zero")
 	r.TypeKeys("<Space>")
-	if out := apptest.Recv(t, "the ask tool's answer", got); !strings.Contains(out, "Which rounding? → away from zero") {
+	if out := apptest.RecvIn(r, "the ask tool's answer", got); !strings.Contains(out, "Which rounding? → away from zero") {
 		t.Errorf("the agent was answered %q", out)
 	}
 	cardGone(r, "Conversation", "banker's")

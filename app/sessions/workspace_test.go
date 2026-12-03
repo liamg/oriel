@@ -64,8 +64,9 @@ func TestWorkspacePage(t *testing.T) {
 
 	s.ClickText("IMAGE")
 	s.Until("the Dockerfile", func() bool { return s.Has("RUN apt-get install -y ripgrep") })
-	s.ClickText("Rebuild image")
-	s.Until("the build log", func() bool { s.SetNow(s.Now().Add(time.Second)); return s.Has("#5 DONE 2.1s") })
+	s.Submits("the rebuild", func() { s.ClickText("Rebuild image") },
+		func() bool { return s.FindRole(render.RoleButton, "Rebuild image") != nil && !s.Has("#5 DONE 2.1s") },
+		func() bool { s.SetNow(s.Now().Add(time.Second)); return s.Has("#5 DONE 2.1s") })
 
 	s.ClickText("PERMISSIONS")
 	s.Until("the permissions", func() bool { s.SetNow(s.Now().Add(time.Second)); return s.Has("TOOLS", "NETWORK") })

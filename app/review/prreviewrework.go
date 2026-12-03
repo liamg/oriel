@@ -49,13 +49,24 @@ func (x *PRReview) rework(ctx registry.Ctx, se core.SessionState, it reviewItem,
 		req.Anchor, req.Title, at = &an, "Reword: "+it.title, 1
 	}
 	f := x.form(se.ID)
-	f.sel, f.asking, f.ask = it.id, "", ""
-	return plugin.RunSlow(ctx, x.h, plugin.Slow{ID: "review.pr.rework." + it.id, Doing: "Asking the agent"},
-		func(ctx context.Context) (core.ThreadID, error) { return w.Comment(ctx, req) },
+	f.sel, f.asking, f.ask, f.sending = it.id, "", "", it.id // rewording from the press, not once the ask lands
+	err = plugin.RunSlow(ctx, x.h, plugin.Slow{ID: "review.pr.rework." + it.id, Doing: "Asking the agent"},
+		func(ctx context.Context) (core.ThreadID, error) {
+			t, err := w.Comment(ctx, req)
+			if err != nil {
+				x.h.Do(func() { f.sending = "" })
+			}
+			return t, err
+		},
 		func(_ registry.Ctx, t core.ThreadID) error {
 			x.setPick(se.ID, it.id, func(p *core.ReviewPick) { p.Rework, p.ReworkAt = t, at })
+			f.sending = ""
 			return nil
 		})
+	if err != nil {
+		f.sending = ""
+	}
+	return err
 }
 
 // endRework resolves the thread a rewording was asked for in, when it was opened for it.
@@ -106,12 +117,23 @@ func (x *PRReview) askSummary(ctx registry.Ctx, a registry.Args) error {
 	if err != nil {
 		return err
 	}
-	return plugin.RunSlow(ctx, x.h, plugin.Slow{ID: "review.pr.summary.ask." + string(se.ID), Doing: "Asking the agent for a summary"},
+	f := x.form(se.ID)
+	f.summing = true // drafting from the press, not once the ask lands
+	err = plugin.RunSlow(ctx, x.h, plugin.Slow{ID: "review.pr.summary.ask." + string(se.ID), Doing: "Asking the agent for a summary"},
 		func(ctx context.Context) (core.ThreadID, error) {
-			return w.Comment(ctx, hostapi.CommentReq{Session: se.ID, Title: "Draft the review summary", Body: body})
+			t, err := w.Comment(ctx, hostapi.CommentReq{Session: se.ID, Title: "Draft the review summary", Body: body})
+			if err != nil {
+				x.h.Do(func() { f.summing = false })
+			}
+			return t, err
 		},
 		func(_ registry.Ctx, t core.ThreadID) error {
 			x.setDraft(se.ID, func(d *core.ReviewDraft) { d.SummaryAsk = t })
+			f.summing = false
 			return nil
 		})
+	if err != nil {
+		f.summing = false
+	}
+	return err
 }

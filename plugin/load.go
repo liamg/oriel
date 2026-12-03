@@ -44,6 +44,7 @@ type Load[T any] struct {
 	state  ui.LoadState
 	busy   atomic.Bool // a fetch is running or its result hasn't landed; read from any goroutine
 	end    func()      // stops the fetch counting as work under way (Begin)
+	then   []func()    // run once the latest fetch lands (ReloadThen)
 }
 
 func NewLoad[T any](h Loop, fetch Fetcher[T], o LoadOpts) *Load[T] {
@@ -90,6 +91,23 @@ func (l *Load[T]) Reload() {
 		l.h.Do(func() { l.land(gen, v, err) })
 		l.h.Redraw()
 	}()
+}
+
+// ReloadThen is Reload, with fn run on the loop in the turn the value lands, after it's set: what a submit shows
+// until then (busy, its form) ends in the frame that shows what it changed, never before. A later Reload carries fn
+// on to its own fetch; Set and Reset run it at once.
+func (l *Load[T]) ReloadThen(fn func()) {
+	l.Reload()
+	l.then = append(l.then, fn)
+}
+
+// settled runs what was waiting on the value.
+func (l *Load[T]) settled() {
+	then := l.then
+	l.then = nil
+	for _, fn := range then {
+		fn()
+	}
 }
 
 // run is the fetch, ended by its context even if the fetch ignores it, and with a panic turned into an error.
@@ -152,6 +170,7 @@ func (l *Load[T]) land(gen int, v T, err error) {
 	default:
 		l.state.Phase, l.state.Err = ui.Failed, err
 	}
+	l.settled()
 }
 
 // Reset forgets the value and cancels any fetch; the next Start fetches afresh.
@@ -166,6 +185,7 @@ func (l *Load[T]) Reset() {
 	var zero T
 	l.val, l.has = zero, false
 	l.state = ui.LoadState{}
+	l.settled()
 }
 
 // Set makes v the value now, as a finished load would, dropping any fetch running.
@@ -179,6 +199,7 @@ func (l *Load[T]) Set(v T) {
 	l.ended()
 	l.val, l.has = v, true
 	l.state = ui.LoadState{Phase: ui.Ready, Progress: -1}
+	l.settled()
 }
 
 // Value is the last value loaded, and whether there's one.

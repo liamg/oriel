@@ -13,14 +13,24 @@ func (s Size) clamp(v float32) float32 {
 	return max(v, s.Min)
 }
 
+// sz is e's size along axis; one that grows up to its content is capped at it once fit has measured it.
 func (e *elem) sz(axis int) Size {
-	if e.kind == kPaint || e.kind == kBox {
-		if axis == 0 {
-			return e.style.W
-		}
-		return e.style.H
+	if e.kind != kPaint && e.kind != kBox {
+		return Size{}
 	}
-	return Size{}
+	s := e.style.W
+	if axis == 1 {
+		s = e.style.H
+	}
+	if s.toContent && s.Kind == Grow {
+		if c := max(e.content[axis], s.Min); s.Max == 0 || c < s.Max {
+			s.Max = c
+		}
+		if s.Max <= 0 {
+			return Size{Kind: Fixed}
+		}
+	}
+	return s
 }
 
 func (e *elem) pad(axis int) (float32, float32) {

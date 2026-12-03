@@ -61,9 +61,10 @@ const (
 
 // Size is how big a node is along one axis, clamped to Min and Max (when Max > 0).
 type Size struct {
-	Kind     SizeKind
-	Value    float32
-	Min, Max float32
+	Kind      SizeKind
+	Value     float32
+	Min, Max  float32
+	toContent bool
 }
 
 func Px(v float32) Size { return Size{Kind: Fixed, Value: v} }
@@ -80,6 +81,13 @@ func Flex(w float32) Size { return Size{Kind: Grow, Value: w} }
 func Pct(f float32) Size  { return Size{Kind: Percent, Value: f} }
 func (s Size) Clamp(min, max float32) Size {
 	s.Min, s.Max = min, max
+	return s
+}
+
+// UpToContent is s growing no bigger than its content: a share of the space left that stops where what it holds ends,
+// so what follows it sits right under it.
+func (s Size) UpToContent() Size {
+	s.toContent = true
 	return s
 }
 

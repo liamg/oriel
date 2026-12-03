@@ -263,7 +263,10 @@ func TestReviewSessionPRTab(t *testing.T) {
 
 	// The agent rewords the high one, and its rewording is used.
 	high := thread(s.Store().State(), "Takes one whatever the cost.")
-	s.Run("review.pr.rework", registry.Args{"item": string(high.ID), "how": "friendlier"})
+	reworking := func() bool { return strings.Contains(s.Text(), "The agent is rewording it") }
+	s.Submits("the rework ask", func() { s.Run("review.pr.rework", registry.Args{"item": string(high.ID), "how": "friendlier"}) },
+		func() bool { return !reworking() },
+		func() bool { return pick("Takes one whatever the cost.").Rework != "" })
 	s.UntilState("the agent asked to reword it, in its thread", func(st core.State) bool {
 		c, ok := thread(st, "Takes one whatever the cost.").Last()
 		return ok && c.Author == core.AuthorYou && strings.Contains(c.Body, "rework request") && strings.Contains(c.Body, "> Takes one whatever the cost.")
@@ -278,7 +281,12 @@ func TestReviewSessionPRTab(t *testing.T) {
 	})
 
 	// The agent drafts the summary into the box.
-	s.ClickText("Draft summary")
+	drafting := func() bool { return strings.Contains(s.Text(), "The agent is drafting it") }
+	s.Submits("the summary ask", func() { s.ClickText("Draft summary") }, func() bool { return !drafting() },
+		func() bool {
+			sess, _ := s.Store().State().Session(id)
+			return slices.ContainsFunc(sess.Snapshot().Threads, func(th core.Thread) bool { return th.Title == "Draft the review summary" })
+		})
 	var ask core.Thread
 	s.UntilState("the summary asked for", func(st core.State) bool {
 		sess, _ := st.Session(id)

@@ -419,6 +419,39 @@ func (g *Git) async(fn func(ctx context.Context) error, trees ...*gitTree) {
 	})
 }
 
+// asyncThen is async for a submit: fn off the loop, then t's status read again and handed over on this goroutine, then
+// done on the loop with fn's error, in the turn that first draws the new status. The others are read again after.
+func (g *Git) asyncThen(fn func(ctx context.Context) error, t *gitTree, done func(error)) {
+	g.running.Add(1)
+	g.busy.Go(func() {
+		defer g.running.Add(-1)
+		err := fn(context.Background())
+		if err != nil {
+			kit.NotifyError(g.h, "git.error", err, false)
+		}
+		t.settle(context.Background())
+		g.h.Do(func() { done(err) })
+		g.refresh(g.trees())
+		g.h.Redraw()
+	})
+}
+
+// settle reads the tree's status again now and hands it to the tree, on this goroutine: when it returns, State is a
+// reading begun after the call.
+func (t *gitTree) settle(ctx context.Context) {
+	t.mu.Lock()
+	sub, status := t.sub, t.status
+	t.mu.Unlock()
+	if !sub.Valid() {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	if _, err := sub.Fresh(ctx); err == nil {
+		t.sync(sub, status)
+	}
+}
+
 // refresh reads trees again, sooner than their watches would.
 func (g *Git) refresh(trees []*gitTree) {
 	for _, t := range trees {

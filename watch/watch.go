@@ -270,7 +270,7 @@ func (s Sub[T]) Err() error {
 }
 
 // Fresh reads the source again now, as Refresh does, and waits for that reading, or why it failed: a reading begun
-// after the call, never one kept from before (a file written just now). ctx gives up.
+// after the call, never one kept from before (a file written just now). ctx gives up, and so does Close.
 func (s Sub[T]) Fresh(ctx context.Context) (T, error) {
 	since := s.s.n.m.opts.Clock.Now()
 	s.Refresh()
@@ -280,6 +280,10 @@ func (s Sub[T]) Fresh(ctx context.Context) (T, error) {
 		if v, err, ok := s.s.since(since); ok {
 			t, _ := v.(T)
 			return t, err
+		}
+		if s.s.isClosed() {
+			var zero T
+			return zero, ErrClosed
 		}
 		select {
 		case <-ctx.Done():
@@ -389,6 +393,16 @@ func (s *sub) since(t time.Time) (any, error, bool) {
 		return nil, nil, false
 	}
 	return s.n.value, s.n.err, true
+}
+
+// ErrClosed is Fresh's answer once its subscription is closed: no reading will come.
+var ErrClosed = errors.New("watch: subscription closed")
+
+func (s *sub) isClosed() bool {
+	m := s.n.m
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return s.closed
 }
 
 func (s *sub) setOnChange(fn func()) {

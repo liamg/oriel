@@ -300,7 +300,7 @@ func (x *Ship) confirmMerge() error {
 	}, func() {
 		done := pr
 		done.State, done.Merged = "closed", true
-		x.h.Do(func() { x.afterMerge(a.se.ID, a.s.Project, &done) })
+		x.afterMerge(a.se.ID, a.s.Project, &done)
 	})
 }
 

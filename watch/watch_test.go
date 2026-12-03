@@ -401,3 +401,17 @@ func TestFreshIsReadAfterItsAsked(t *testing.T) {
 		t.Fatalf("Fresh after a write = %q, %v", b, err)
 	}
 }
+
+// Fresh on a subscription that's closed answers at once that no reading will come, rather than waiting for one.
+func TestFreshEndsWithItsSubscription(t *testing.T) {
+	m := manager(t, Options{Timing: Timing{Settle: time.Hour, Most: time.Hour, Grace: time.Hour, Fallback: time.Hour}})
+	p := filepath.Join(t.TempDir(), "settings.toml")
+	write(t, p, "a = 1")
+	s := Subscribe(m, File(p), Need{}, "test")
+	s.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, err := s.Fresh(ctx); !errors.Is(err, ErrClosed) {
+		t.Fatalf("Fresh on a closed subscription = %v, want ErrClosed", err)
+	}
+}

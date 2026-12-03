@@ -298,6 +298,12 @@ agent that loses its sign-in is started once again on the host's, handed over af
   - A drag goes as far as the pointer: it measures from where the press went down (`Interaction.PressedAt`), and a
     release the loop gets behind moves no frame has seen yet waits for that frame (`UI.Dragged`).
   - Loading looks the same everywhere: `plugin.Load` tracks a fetch, `widget.Async` and `widget.Busy` draw it.
+  - A submit (a commit, a PR raised or edited, a job saved, a plugin installed) is busy from the press until what it
+    changed is what's drawn, then shows that: never its form again, nor the state from before, while the new state
+    is on its way. Its busy state ends in the turn of the loop that sets the new state: after the work, the view's
+    data is read again on the same goroutine (Ship's `step`, gitui's `gitTree.settle` with `watch.Sub.Fresh`) or with
+    `plugin.Load.ReloadThen`, never a fire-and-forget refresh. Its test is `apptest.Scene.Submits`, which checks
+    every frame from the press.
   - Widgets get outside services with `ui.Provide` / `ui.Service`, never globals.
 - Themes are TOML token tables (`theme`), resolved into a flat table the widgets read. A part of the window can be
   built in a variation of it: `theme.Resolved.With` changes some tokens, and a box's `Style.Theme` holds it for its

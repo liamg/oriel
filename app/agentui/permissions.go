@@ -50,6 +50,7 @@ type permsState struct {
 	pane    int // 0 rules, 1 connections
 	toolQ   string
 	hostQ   string
+	adding  string // the action on hostQ under way, until the rules are read after it
 	connQ   string
 	blocked bool
 	flat    bool
@@ -155,9 +156,17 @@ func (x *Permissions) change(id core.SessionID, fn func(hostapi.SandboxCalls) er
 		return err
 	}
 	if err := fn(w); err != nil {
+		x.h.Do(func() { x.state(id).adding = "" })
 		return err
 	}
-	x.h.Do(func() { x.state(id).load.Reload() })
+	x.h.Do(func() {
+		st := x.state(id)
+		st.load.ReloadThen(func() { // the host field empties as the rules show what it added
+			if st.adding != "" {
+				st.hostQ, st.adding = "", ""
+			}
+		})
+	})
 	return nil
 }
 
@@ -334,14 +343,19 @@ func (x *Permissions) hosts(c *ui.Ctx, se core.SessionState, st *permsState, p h
 		r := widget.Input(c, "host", &st.hostQ, widget.InputOpts{Label: "A host for this session", Placeholder: "host or host:port, *.example.com",
 			Width: ui.Px(300), Help: "agent/permissions#network"})
 		add := func(action string) {
+			if st.adding != "" {
+				return
+			}
+			st.adding = action
 			x.run("permissions.net.set", registry.Args{"id": string(se.ID), "host": st.hostQ, "action": action})
-			st.hostQ = ""
 		}
 		typed := strings.TrimSpace(st.hostQ) != ""
-		if widget.Button(c, "allow", "Allow for session", widget.ButtonOpts{Disabled: !typed, Help: "agent/permissions#network"}) || r.Submitted && typed {
+		if widget.Button(c, "allow", "Allow for session", widget.ButtonOpts{Disabled: !typed, Help: "agent/permissions#network",
+			Busy: st.adding == "allow", BusyLabel: "Allowing"}) || r.Submitted && typed {
 			add("allow")
 		}
-		if widget.Button(c, "block", "Block for session", widget.ButtonOpts{Disabled: !typed, Help: "agent/permissions#network"}) {
+		if widget.Button(c, "block", "Block for session", widget.ButtonOpts{Disabled: !typed, Help: "agent/permissions#network",
+			Busy: st.adding == "block", BusyLabel: "Blocking"}) {
 			add("block")
 		}
 	})

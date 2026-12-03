@@ -25,11 +25,22 @@ func (x *PRReview) fetch(ctx registry.Ctx, a registry.Args) error {
 	if err != nil {
 		return err
 	}
-	return plugin.RunSlow(ctx, x.h, plugin.Slow{ID: "review.pr.fetch." + string(se.ID), Doing: "Fetching " + kit.Label(se)},
+	fetching := func(on bool) {
+		x.mu.Lock()
+		x.fetching[se.ID] = on
+		x.mu.Unlock()
+	}
+	fetching(true) // its button busy from the press
+	err = plugin.RunSlow(ctx, x.h, plugin.Slow{ID: "review.pr.fetch." + string(se.ID), Doing: "Fetching " + kit.Label(se)},
 		func(ctx context.Context) (map[string]hostapi.PRMove, error) {
-			return w.UpdatePR(ctx, hostapi.UpdatePRReq{Session: se.ID})
+			moved, err := w.UpdatePR(ctx, hostapi.UpdatePRReq{Session: se.ID})
+			if err != nil {
+				x.h.Do(func() { fetching(false) })
+			}
+			return moved, err
 		},
 		func(_ registry.Ctx, moved map[string]hostapi.PRMove) error {
+			fetching(false)
 			x.forget(reviewPR(se))
 			for _, m := range moved {
 				x.form(se.ID).moved = m // the tab's banner says so
@@ -39,6 +50,10 @@ func (x *PRReview) fetch(ctx registry.Ctx, a registry.Args) error {
 			}
 			return nil
 		})
+	if err != nil {
+		fetching(false)
+	}
+	return err
 }
 
 // pushed is a sync's word (prui.PrPushed) that a review's pull request is at head on its host: when that's new it's fetched, and with
