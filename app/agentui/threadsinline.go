@@ -77,26 +77,8 @@ type threadAnchor struct {
 // anchoredLine is where an anchor's line is in lines now (0-based): its line, or the nearest that still reads as
 // it did when the thread was made.
 func anchoredLine(lines []string, a *core.Anchor) int {
-	want := max(a.Line-1, 0)
-	first := ""
-	for _, l := range strings.Split(a.Text, "\n") {
-		if first = strings.TrimSpace(l); first != "" {
-			break
-		}
-	}
-	same := func(i int) bool { return i >= 0 && i < len(lines) && strings.TrimSpace(lines[i]) == first }
-	if first == "" || same(want) || len(lines) == 0 {
-		return min(want, max(len(lines)-1, 0))
-	}
-	for d := 1; d <= 200; d++ {
-		if same(want - d) {
-			return want - d
-		}
-		if same(want + d) {
-			return want + d
-		}
-	}
-	return min(want, len(lines)-1)
+	line, _ := a.Find(lines)
+	return line
 }
 
 // newInline opens a thread on {file}'s {line}:{col} (1-based) through {end_line}:{end_col}, or on the editor's

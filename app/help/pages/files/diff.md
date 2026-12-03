@@ -41,6 +41,19 @@ lines up from the one below, until 20 or fewer are left, which **↕** shows at 
 of the selected hunk, `zR` every hidden line of the file (`diff.context.expand`). The lines stay shown until the
 file's change does. Threads on them show under them, but comments are made on the diff's own lines.
 
+## Threads not on its lines {#off}
+
+An open thread the diff can't show between its lines (a review's finding on code since deleted, on a line with no
+changes now, or on a file the change no longer touches) is listed above the files, at the line it's on or was on,
+saying why. A click opens it.
+
+## Threads not on its lines {#off}
+
+An open thread the diff can't show between its lines is listed above the files, at the line it's on or was on,
+saying why: the code it was on is gone (deleted since a review's finding was made on it), its line has no changes
+now, or its file has none. Where the code is gone, the line it was on is quoted under it, and opened, the thread
+shows that code as it was. A click opens it.
+
 ## Long lines {#wrap}
 
 **wrap** in a file's header (or `diff.wrap.toggle`) wraps long lines onto the rows below, or stops; it's the editor's
