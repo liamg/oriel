@@ -1,15 +1,16 @@
 name: Native libraries
 description: >-
   libghostty-vt and whisper.cpp for this platform (make native), which make build links. They're built from the
-  sources their scripts pin, so they're kept by those scripts' hash and the runner's image (its compilers): a change
-  to either builds them again. ci.yml's ghostty and whisper jobs still build Linux's from source on every run, and a
-  release both platforms'.
+  sources their scripts pin, so they're kept by those scripts' hash and the runner's compilers (cc and cmake; zig is
+  pinned): a change to either builds them again. Not by the runner image's version, which differs from runner to
+  runner while a new image rolls out. ci.yml's ghostty and whisper jobs still build Linux's from source on every
+  run, and a release both platforms'.
 runs:
   using: composite
   steps:
-    - id: image
+    - id: compilers
       shell: bash
-      run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      run: echo "id=$ImageOS-$({ cc --version; cmake --version; } | shasum | cut -c1-16)" >> "$GITHUB_OUTPUT"
     - id: native
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -18,7 +19,7 @@ runs:
           term/ghostty/native/lib
           voice/native/include
           voice/native/lib
-        key: native-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.image }}-${{ hashFiles('term/ghostty/fetch.sh', 'term/ghostty/native/build.sh', 'voice/native/fetch.sh', 'voice/native/build.sh') }}
+        key: native-${{ runner.os }}-${{ runner.arch }}-${{ steps.compilers.outputs.id }}-${{ hashFiles('term/ghostty/fetch.sh', 'term/ghostty/native/build.sh', 'voice/native/fetch.sh', 'voice/native/build.sh') }}
     - name: Install zig 0.16.0
       if: steps.native.outputs.cache-hit != 'true'
       shell: bash
