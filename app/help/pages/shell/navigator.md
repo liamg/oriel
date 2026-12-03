@@ -50,11 +50,12 @@ pointer on it says where the repo is on your machine, and the checkout it's a wo
   heading switches between its changed files and its whole tree, with their counts.
 - `⌘⇧E` shows the open file: its repo's tree on All, the file picked, and the focus on the tree.
 - A click on another node, or `⌃n`, opens that repo; a click on the open one folds its files.
-- Its **⋯** starts with the repo's next step on its way to a merged pull request ([Ship](git/ship)): **Commit…**
-  while it has changes, which opens Git on it; **Raise PR…** once it has commits and no pull request (or new commits
-  since its pull request merged: [The next PR](git/ship#next)), which opens its pull request's form; **Push** once its
-  open pull request lacks a commit. A repo with nothing to do has none.
-- Then the repo's own tools: Uncommitted (its uncommitted files, to stage and commit), Git (`⌘⇧G`), its pull request,
+- Beside it is the repo's next step on its way to a merged pull request ([Ship](git/ship)), one at a time:
+  **Commit…** while it has changes, which opens Git on it; then **Push** while it has commits origin hasn't got; then
+  **Raise PR…** once they're pushed and it has no pull request (or new commits since its pull request merged: [The
+  next PR](git/ship#next)), which opens its pull request's form. A repo with nothing to do has none. While a step runs
+  on the repo its button spins, labelled with the step (**Pushing…**), until the repo's been read again.
+- Its **⋯** starts with that step too, then the repo's own tools: Uncommitted (its uncommitted files, to stage and commit), Git (`⌘⇧G`), its pull request,
   search in the repo, a terminal there. Under them, where it is: **Copy path** copies its directory, **Reveal in
   Finder** (or your file manager) shows it, and **Workspace** opens the session's Workspace.
 

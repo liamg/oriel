@@ -563,8 +563,9 @@ func (x *Ship) projectState(project, _ string) []uireg.StatePart {
 	return out
 }
 
-// repoNext is a project's next step on its way to a merged PR, first in its node's ⋯ in the navigator: Commit… opens
-// the Git tool on it, Raise PR… its PR tab (raiseStep), and Push sends its open PR what origin hasn't got.
+// repoNext is a project's next step on its way to a merged PR, a button on its node in the navigator and first in its
+// ⋯: Commit… opens the Git tool on it, Push sends origin what it hasn't got, and Raise PR… opens its PR tab once
+// everything's pushed (raiseStep). While a step runs on the project, it's busy until the project's been read after it.
 func (x *Ship) repoNext(project, _ string) (uireg.RepoStep, bool) {
 	se, ok := x.h.Session(x.focused())
 	if !ok {
@@ -574,18 +575,21 @@ func (x *Ship) repoNext(project, _ string) (uireg.RepoStep, bool) {
 	if !ok || s.ReadOnly || s.GitError != "" || s.Off != nil {
 		return uireg.RepoStep{}, false
 	}
-	if len(s.Files) > 0 {
-		return uireg.RepoStep{Label: "Commit…", Command: "view.open",
-			Args: registry.Args{"id": prui.GitView, "place": "dock", "edge": "left", "title": "Git", "project": project}}, true
-	}
-	if step, ok := x.raiseStep(se.Snapshot(), s); ok {
-		return step, true
-	}
+	step, ok := x.nextStep(se.Snapshot(), s)
+	step.Busy = x.doing(se.ID(), project)
+	return step, ok
+}
+
+// nextStep is what repoNext offers a project as last read.
+func (x *Ship) nextStep(se core.SessionState, s shipRead) (uireg.RepoStep, bool) {
 	switch {
-	case (s.CodeHost == nil || s.PR.Open()) && (len(s.Unpushed) > 0 || !s.Pushed && s.Commits > 0) && cantPushWhy(s) == "":
-		return uireg.RepoStep{Label: pushLabel(s), Command: "ship.push", Args: registry.Args{"project": project}}, true
+	case len(s.Files) > 0:
+		return uireg.RepoStep{Label: "Commit…", Command: "view.open",
+			Args: registry.Args{"id": prui.GitView, "place": "dock", "edge": "left", "title": "Git", "project": s.Project}}, true
+	case (len(s.Unpushed) > 0 || !s.Pushed && s.Commits > 0) && cantPushWhy(s) == "":
+		return uireg.RepoStep{Label: pushLabel(s), Command: "ship.push", Args: registry.Args{"project": s.Project}}, true
 	}
-	return uireg.RepoStep{}, false
+	return x.raiseStep(se, s)
 }
 
 // ciOf is the checks in one word: fail if any failed, else pending if any are running, else pass; "" for none.

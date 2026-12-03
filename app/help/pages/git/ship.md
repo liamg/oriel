@@ -9,9 +9,9 @@ related: [shell/navigator, agent/requests, files/explorer]
 Each project's way from uncommitted work to a merged pull request: **uncommitted → behind its base → unpushed → PR →
 checks**. Each project ships on its own, in any order: commit and raise a PR in one, then another, then the next PR in
 the first. The navigator's head has [Git](#git), every project's changes and commit box, and [Pull
-requests](#prs), every PR the session raised; the Ship page has every project side by side. Each repo's **⋯** in the
-navigator starts with its next step, **Commit…**, **Raise PR…** or **Push** ([Repos](shell/navigator#repos)), then
-Git and its **Pull request** panel. Every step runs with your own git and your code host's account: the agent can draft a commit
+requests](#prs), every PR the session raised; the Ship page has every project side by side. Each repo's node in the
+navigator carries its next step, **Commit…**, then **Push**, then **Raise PR…** ([Repos](shell/navigator#repos)); its
+**⋯** has that step, Git and its **Pull request** panel. Every step runs with your own git and your code host's account: the agent can draft a commit
 or a PR, never send one. The PR's steps work on any code
 host a plugin brings (GitHub is built in; GitLab and Azure DevOps are bundled), in its own words: **Raise MR** on GitLab.
 

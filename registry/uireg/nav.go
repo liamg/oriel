@@ -135,7 +135,7 @@ func askSession(f func(core.SessionState) bool, se core.SessionState, dflt bool)
 }
 
 // RepoLine adds to a repo's node in the navigator: Parts to its state line, after its branch and changes (a PR, a CI
-// result); Next the repo's next step, first in the node's ⋯ (Commit…, Push, Raise PR…). Both run on the app's loop
+// result); Next the repo's next step, a button on the node and first in its ⋯ (Commit…, Push, Raise PR…). Both run on the app's loop
 // as the navigator is drawn, so they answer from what they have.
 type RepoLine struct {
 	Name   string
@@ -145,11 +145,13 @@ type RepoLine struct {
 	Source string
 }
 
-// RepoStep is a repo's next step: its label and the command it runs.
+// RepoStep is a repo's next step: its label and the command it runs; Busy, the work running on the repo ("Pushing"),
+// shows its button busy, labelled so, until the repo's been read after it.
 type RepoStep struct {
 	Label   string
 	Command string
 	Args    registry.Args
+	Busy    string
 }
 
 // StatePart is one piece of a repo's state: its text in Style (a theme token, "" for the line's own), and a dot
