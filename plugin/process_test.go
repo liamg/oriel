@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/jsonrpc"
 	"github.com/liamg/oriel/sandbox/ossandbox"
 )
@@ -139,9 +140,7 @@ func installed(t *testing.T) (dir, bin string) {
 
 func call(t *testing.T, pr *Process, method string, params any) (string, error) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	raw, err := pr.Call(ctx, method, params)
+	raw, err := pr.Call(t.Context(), method, params)
 	return string(raw), err
 }
 
@@ -202,12 +201,7 @@ func TestProcessPlugin(t *testing.T) {
 	if err := pr.Stop(); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case err := <-exited:
-		t.Logf("the plugin exited: %v", err)
-	case <-time.After(5 * time.Second):
-		t.Fatal("no exit")
-	}
+	t.Logf("the plugin exited: %v", waitfor.Recv(t, "the plugin to exit", exited))
 	if !strings.Contains(log.String(), "fake plugin up") || !strings.Contains(log.String(), "source=plugin:acme/fake") {
 		t.Errorf("its stderr isn't in its log:\n%s", log.String())
 	}
@@ -267,11 +261,7 @@ func TestSpawnNeedsExecForOthers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case <-pr.Done():
-	case <-time.After(5 * time.Second):
-		t.Fatal("true didn't finish")
-	}
+	waitfor.Recv(t, "true to finish", pr.Done())
 	if pr.Err() != nil {
 		t.Errorf("true, granted: %v", pr.Err())
 	}
@@ -391,13 +381,14 @@ func TestProcessRequestsAreBounded(t *testing.T) {
 		_, err := call(t, pr, "flood", map[string]any{"n": maxRequests + 50, "method": "wait"})
 		done <- err
 	}()
-	select {
-	case <-full:
-	case err := <-done:
-		t.Fatalf("the flood ended before %d requests ran at once: %v", maxRequests, err)
-	case <-time.After(10 * time.Second):
-		t.Fatalf("%d requests never ran at once", maxRequests)
-	}
+	waitfor.Recv(t, fmt.Sprintf("%d requests to run at once", maxRequests), full, func() string {
+		select {
+		case err := <-done:
+			return fmt.Sprintf("the flood ended first: %v", err)
+		default:
+			return "the flood is still running"
+		}
+	})
 	close(release)
 	if err := <-done; err != nil {
 		t.Fatal(err)
