@@ -27,11 +27,14 @@ import (
 
 // Ending a session (help shell/tabs#end): session.end archives or deletes one, and with no {how} opens the
 // End session dialog, which says per project what would be lost first. The tab's menu, the
-// Workspace page and Ship reach it through the command. session.close, a session tab's ✕, archives it, asking first
-// when something would be lost or when it's done (registry.SessionDone), when deleting it is offered too.
+// Workspace page and Ship reach it through the command. session.close, a session tab's ✕, archives it, opening the
+// dialog first when something would be lost or when it's done (registry.SessionDone).
 
 // SessionEndKeyMode is the End session dialog's keys: ⌘↵ ends it, Esc cancels.
 const SessionEndKeyMode = "session.end"
+
+// EndDefaultOption is the choice the End session dialog starts on: delete or archive.
+const EndDefaultOption = "session.end_default"
 
 const (
 	endArchive        = "archive"
@@ -101,6 +104,9 @@ func (x *End) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Option(registry.OptionSpec{Name: prui.ArchiveOnMergeOption, Section: "git", Type: registry.Bool, Default: false,
 		Scopes: registry.ScopeUser | registry.ScopeProject,
 		Help:   "Archive a session by itself once every one of its pull requests is merged and nothing in its worktrees is uncommitted."}))
+	x.Add(h.Option(registry.OptionSpec{Name: EndDefaultOption, Section: "git", Type: registry.Enum, Values: []string{endDelete, endArchive}, Default: endDelete,
+		Scopes: registry.ScopeUser | registry.ScopeProject,
+		Help:   "The choice the End session dialog starts on. It starts on Archive anyway while a project has commits not pushed, which deleting its branch would lose."}))
 	x.Add(registry.On(h, registry.Hook{Kind: registry.Observe, Label: "archive the session once all its PRs are merged (session.archive_on_merge)"},
 		func(ctx registry.Ctx, ev *prui.PrMerged) (registry.Verdict, error) {
 			x.archiveIfMerged(ctx, core.SessionID(ev.Session))
@@ -154,8 +160,8 @@ func (x *End) open(id core.SessionID) error {
 	return nil
 }
 
-// close opens the dialog on id to archive it once its projects are read afresh; one that looks done offers delete
-// too, its local branches ticked to go, and one with nothing to lose is archived without asking (view). One whose
+// close opens the dialog on id once its projects are read afresh, when something would be lost or it looks done (its
+// local branches then ticked to go); one with nothing to lose that isn't done is archived without asking (view). One whose
 // kind ends by deleting (core.DeletesOnEnd) is deleted, its local branches too, asking first, on Delete, only when
 // something would be lost.
 func (x *End) close(id core.SessionID) error {
@@ -193,14 +199,18 @@ func (x *End) preview(c *ui.Ctx, se core.SessionState) ([]services.ProjectShip, 
 	return ships, out
 }
 
-// leftMachine is whether anything of the session was pushed or raised: archiving keeps its history.
-func leftMachine(ships []services.ProjectShip) bool {
-	for _, s := range ships {
-		if s.Pushed || s.PR != nil {
-			return true
-		}
+// unpushed is whether a project has commits not pushed: deleting its local branch would lose them.
+func unpushed(ships []services.ProjectShip) bool {
+	return slices.ContainsFunc(ships, func(s services.ProjectShip) bool { return !s.ReadOnly && s.Unpushed > 0 })
+}
+
+// endDefault is session.end_default for se, as an index into endHows.
+func (x *End) endDefault(se core.SessionState) int {
+	primary, _ := se.Primary()
+	if how, _ := registry.Option[string](x.h.Options(), EndDefaultOption, registry.At{Project: primary.Dir, Session: string(se.ID)}); how == endArchive {
+		return 0
 	}
-	return false
+	return 1
 }
 
 // archiveIfMerged archives id when session.archive_on_merge is on, every PR is merged and nothing is uncommitted.
@@ -220,21 +230,19 @@ func (x *End) archiveIfMerged(ctx registry.Ctx, id core.SessionID) {
 }
 
 // settle picks the choice the dialog starts on, until one is picked: Delete for a kind that ends that way
-// (core.DeletesOnEnd); Archive once anything left the machine (left: pushed, a PR, or PRs it has moved on from) or
-// when closing a tab of a session that isn't done; Delete otherwise. A session whose kind can't be deleted (a direct
-// one's directory isn't Oriel's) archives.
-func (a *endAsk) settle(canDelete, deletes, left bool, st widget.LoadState) {
+// (core.DeletesOnEnd); Archive while a project has commits not pushed, which deleting would lose; else def,
+// session.end_default. A session whose kind can't be deleted (a direct one's directory isn't Oriel's) archives.
+func (a *endAsk) settle(canDelete, deletes, unpushed bool, def int, st widget.LoadState) {
 	switch {
 	case !canDelete:
 		a.how = 0
 	case a.picked:
 	case deletes:
 		a.how = 1
-	case st.Loading():
-	case left, a.closing && a.done == "":
+	case unpushed && !st.Loading():
 		a.how = 0
 	default:
-		a.how = 1
+		a.how = def
 	}
 }
 
@@ -314,7 +322,7 @@ func (x *End) view(c *ui.Ctx) {
 		})
 		return
 	}
-	a.settle(registry.Can(x.h, se.Kind, core.Delete), deletes, len(se.Past) > 0 || leftMachine(ships), st)
+	a.settle(registry.Can(x.h, se.Kind, core.Delete), deletes, unpushed(ships), x.endDefault(se), st)
 	th := c.Theme()
 	size := c.Size()
 	centre := render.Point{X: size.X / 2, Y: size.Y / 2}
