@@ -21,7 +21,7 @@ var ceilings = map[string]int{
 	"functions over 120 lines in app/":     0,
 	"files over 900 lines in app/":         0,
 	"functions over 120 lines in host/":    0,
-	"functions over 120 lines elsewhere":   29,
+	"functions over 120 lines elsewhere":   0,
 	"files over 900 lines in host/":        0,
 	"Focus calls outside ui/":              0,
 	"RequestFocus calls outside ui/":       34,
@@ -29,18 +29,18 @@ var ceilings = map[string]int{
 	"mutable package-level vars":           0,
 	// The rest of the tree (cmd, sandbox, render, regex, integ…) is held to the same rule from here, its count only
 	// falling: what's truly process-wide (a cgo callback's map, an init-time registry) goes in stateAllowed with why.
-	"mutable package-level vars elsewhere": 49,
+	"mutable package-level vars elsewhere": 0,
 	"tests writing package-level vars":     0,
 	// A test that sleeps guesses how long work takes, and a busy machine makes it wrong: tests wait for the work
 	// (apptest's Quiet, a Busy or Wait) or move a clock of their own (internal/clock/clocktest).
-	"time.Sleep in tests": 16,
+	"time.Sleep in tests": 0,
 	// Work started with a bare go statement is counted by nothing, so a test can't wait for it: plugin.Go, a
 	// plugin.Load, work.Busy or work.Work (whose Loop is for what runs as long as the plugin) count it.
 	"go statements in app/": 6,
 	// What only a wall clock can measure runs behind the perf build tag (make perf), never in go test ./...
-	"wall-clock measures in tests": 3,
+	"wall-clock measures in tests": 0,
 	// A timer in a test either guards a hang or guesses how long work takes; a test waits for the work instead.
-	"timers in tests": 68,
+	"timers in tests": 0,
 	// A plugin reads time from h.Clock(), which a test moves: the wall clock is what a scene's never reaches, and
 	// timers on it run whatever the test does. What truly needs the real clock says why with "//oriel:realtime
 	// <reason>" on its line or the one above, and isn't counted, here or in the test timing ratchets.
@@ -48,12 +48,12 @@ var ceilings = map[string]int{
 	"wall-clock timers in app/": 12,
 	// A context with a deadline in a test is a timer by another name: a guess at how long the work takes, which a
 	// loaded runner gets wrong. A test waits for the work (internal/waitfor, apptest's waits) and passes t.Context().
-	"context timeouts in tests": 61,
+	"context timeouts in tests": 0,
 	// A loop that yields (runtime.Gosched) or keeps its own deadline (time.Now) until something happens hangs or
 	// guesses, and says nothing of what it waited for: internal/waitfor's Poll, Change and Recv do it once, right.
 	"spin-waits in tests": 0,
 	// A test frames and runs the loop's queue through apptest's waits (Until, Quiet), not a loop of its own.
-	"RunQueued in tests outside apptest": 2,
+	"RunQueued in tests outside apptest": 0,
 	// Whether a path is in a directory is internal/pathx's (Inside, Rel), not a HasPrefix(rel, "..") that misreads a
 	// child named "..foo".
 	"hand-written path containment": 0,
