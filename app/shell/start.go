@@ -244,7 +244,7 @@ func (sh *shell) reopenOn(to reopenTo) error {
 	case <-sh.reopen:
 	default:
 	}
-	to.asked = time.Now()
+	to.asked = time.Now() //oriel:realtime the start of a move's trace (moveTrace), the machine's time
 	sh.heading.Store(&to)
 	sh.reopen <- to
 	sh.poke()
@@ -374,7 +374,7 @@ func (s *start) recent(c *ui.Ctx, n int, r startRow) bool {
 			c.Text("path", sub, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10.5}, Color: th.C(theme.FgFaint)})
 		})
 		if !widget.PointerIn(c) {
-			widget.Ago(c, "at", r.recent.At, widget.AgoOpts{Text: ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10.5}, Color: th.C(theme.FgGhost)}, Now: time.Now()})
+			widget.Ago(c, "at", r.recent.At, widget.AgoOpts{Text: ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10.5}, Color: th.C(theme.FgGhost)}, Now: c.Now()})
 		} else if widget.IconButton(c, "forget", "✕", widget.IconButtonOpts{Label: "Forget " + filepath.Base(r.dir), Help: "shell/start"}) {
 			r.forget()
 		}

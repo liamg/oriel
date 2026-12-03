@@ -95,7 +95,7 @@ func (sh *shell) drain(r *quitDrain) {
 		return
 	}
 	sh.poke()
-	go func() {
+	sh.loops.Loop(func(context.Context) {
 		err := sh.handOver(r)
 		sh.draining.Store(nil)
 		if errors.Is(err, errQuitCancelled) {
@@ -104,7 +104,7 @@ func (sh *shell) drain(r *quitDrain) {
 			sh.closeWindow()
 		}
 		sh.poke()
-	}()
+	})
 }
 
 // poll reads which sessions are mid-turn, and which jobs are scheduled.
@@ -186,7 +186,7 @@ waiting:
 	r.handing.Store(true)
 	sh.poke()
 	done := make(chan struct{})
-	go func() {
+	sh.loops.Loop(func(context.Context) {
 		// The dialog shows each agent as it stops.
 		for {
 			select {
@@ -196,7 +196,7 @@ waiting:
 				sh.poke()
 			}
 		}
-	}()
+	})
 	if sh.hostHandOver != nil {
 		sh.hostHandOver()
 	}

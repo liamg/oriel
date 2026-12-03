@@ -179,11 +179,11 @@ func (h *Headless) Frame() {
 	h.poked.Store(false)
 	h.sh.seeNav(h.sh.cfg.Registry, h.ui.Now())
 	h.list = new(render.List)
-	start := time.Now()
+	start := time.Now() //oriel:realtime frame times are the machine's
 	h.ui.Frame(h.list.Record(h.zoomed()), h.size, func(c *ui.Ctx) {
 		buildWindow(c, h.sh.cfg.Registry, h.size, frameWindow(h.host.State(), h.sh.cfg.WorkDir))
 	})
-	h.sh.frames.Add(time.Now(), time.Since(start), 0, h.ui.WokenBy())
+	h.sh.frames.Add(time.Now(), time.Since(start), 0, h.ui.WokenBy()) //oriel:realtime as start
 }
 
 // Poked says a redraw has been asked for (Host.Redraw) since the last frame started: work that landed without
@@ -204,9 +204,9 @@ func (h *Headless) RunQueued() {
 
 // Until draws frames, running what the loop was handed, until ok or the timeout; it says whether ok came.
 func (h *Headless) Until(timeout time.Duration, ok func() bool) bool {
-	deadline := time.Now().Add(timeout)
+	deadline := time.Now().Add(timeout) //oriel:realtime the caller's guard against a hang, as long as it says
 	for !ok() {
-		if time.Now().After(deadline) {
+		if time.Now().After(deadline) { //oriel:realtime as deadline
 			return false
 		}
 		h.Frame()
@@ -274,10 +274,10 @@ func (h *Headless) CallTool(ctx context.Context, timeout time.Duration, tool reg
 		err error
 	}
 	done := make(chan answer, 1)
-	go func() {
+	plugin.Go(&h.sh.inflight, "calling "+tool.Name, func() {
 		out, err := registry.CallAgentTool(ctx, h.sh.cfg.Registry, tool, args)
 		done <- answer{out, err}
-	}()
+	})
 	var a answer
 	if !h.Until(timeout, func() bool {
 		select {

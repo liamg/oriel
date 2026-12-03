@@ -46,11 +46,11 @@ func (s *StallTrace) Stalled() {
 		return
 	}
 	s.mu.Lock()
-	if time.Since(s.written) < stallGap {
+	if time.Since(s.written) < stallGap { //oriel:realtime stalls are the machine's: traces of them are spaced by its clock
 		s.mu.Unlock()
 		return
 	}
-	s.written = time.Now()
+	s.written = time.Now() //oriel:realtime as above
 	s.n++
 	path := s.path
 	if s.n > 1 {
