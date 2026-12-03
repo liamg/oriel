@@ -5,14 +5,16 @@ package pty
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"os/exec"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
-// readUntil reads p until its output holds want, or fails after a few seconds.
+// readUntil reads p until its output holds want.
 func readUntil(t *testing.T, p *PTY, out *bytes.Buffer, want string) {
 	t.Helper()
 	done := make(chan error, 1)
@@ -28,13 +30,8 @@ func readUntil(t *testing.T, p *PTY, out *bytes.Buffer, want string) {
 		}
 		done <- nil
 	}()
-	select {
-	case err := <-done:
-		if err != nil && !strings.Contains(out.String(), want) {
-			t.Fatalf("reading for %q: %v; got %q", want, err, out.String())
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatalf("timed out reading for %q; got %q", want, out.String())
+	if err := waitfor.Recv(t, fmt.Sprintf("%q from the terminal", want), done); err != nil && !strings.Contains(out.String(), want) {
+		t.Fatalf("reading for %q: %v; got %q", want, err, out.String())
 	}
 }
 
@@ -123,9 +120,5 @@ func TestCloseEndsRead(t *testing.T) {
 	if err := p.Close(); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("Read still blocked after Close")
-	}
+	waitfor.Recv(t, "Read to end after Close", done)
 }

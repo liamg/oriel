@@ -40,7 +40,7 @@ func TestBigWritesDontHoldReadersBackBudget(t *testing.T) {
 		t0 := time.Now()
 		e.Size()
 		waits = append(waits, time.Since(t0))
-		time.Sleep(200 * time.Microsecond)
+		time.Sleep(200 * time.Microsecond) //oriel:realtime a perf budget paces its reader through a feed timed by the wall clock
 	}
 	close(stop)
 	wg.Wait()
