@@ -1,0 +1,35 @@
+name: Native libraries
+description: >-
+  libghostty-vt and whisper.cpp for this platform (make native), which make build links. They're built from the
+  sources their scripts pin, so they're kept by those scripts' hash and the runner's image (its compilers): a change
+  to either builds them again. ci.yml's ghostty and whisper jobs still build Linux's from source on every run, and a
+  release both platforms'.
+runs:
+  using: composite
+  steps:
+    - id: image
+      shell: bash
+      run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+    - id: native
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          term/ghostty/native/include
+          term/ghostty/native/lib
+          voice/native/include
+          voice/native/lib
+        key: native-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.image }}-${{ hashFiles('term/ghostty/fetch.sh', 'term/ghostty/native/build.sh', 'voice/native/fetch.sh', 'voice/native/build.sh') }}
+    - name: Install zig 0.16.0
+      if: steps.native.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        case "$RUNNER_OS" in
+          Linux) asset=zig-x86_64-linux-0.16.0; sum=70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00 ;;
+          macOS) asset=zig-aarch64-macos-0.16.0; sum=b23d70deaa879b5c2d486ed3316f7eaa53e84acf6fc9cc747de152450d401489 ;;
+        esac
+        .github/fetch.sh zig.tar.xz "https://ziglang.org/download/0.16.0/$asset.tar.xz" $sum
+        mkdir "$RUNNER_TEMP/zig" && tar -xJf zig.tar.xz -C "$RUNNER_TEMP/zig" --strip-components=1
+        echo "ZIG=$RUNNER_TEMP/zig/zig" >> "$GITHUB_ENV"
+    - if: steps.native.outputs.cache-hit != 'true'
+      shell: bash
+      run: make native

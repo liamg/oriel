@@ -30,8 +30,6 @@ jobs:
         with:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
       - uses: ./.github/actions/go
-        with:
-          cache: lint
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
@@ -62,7 +60,7 @@ jobs:
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
       - uses: ./.github/actions/go
         with:
-          cache: test-${{ matrix.shard }}
+          cache: main
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
@@ -97,7 +95,7 @@ jobs:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
       - uses: ./.github/actions/go
         with:
-          cache: framecheck
+          cache: main
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
@@ -127,40 +125,12 @@ jobs:
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
       - uses: ./.github/actions/go
         with:
-          cache: build
+          cache: main
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
       - run: make vet
-      # The native libraries are built from the sources their scripts pin, so they're kept by those scripts' hash and
-      # the runner's image (its compilers): a change to either builds them again. The ghostty and whisper jobs still
-      # build Linux's from source on every run, and a release both platforms'.
-      - id: image
-        shell: bash
-        run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
-      - id: native
-        name: Restore the native libraries
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            term/ghostty/native/include
-            term/ghostty/native/lib
-            voice/native/include
-            voice/native/lib
-          key: native-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.image }}-${{ hashFiles('term/ghostty/fetch.sh', 'term/ghostty/native/build.sh', 'voice/native/fetch.sh', 'voice/native/build.sh', 'Makefile') }}
-      - name: Install zig 0.16.0, for the native libraries make build links
-        if: steps.native.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          case "$RUNNER_OS" in
-            Linux) asset=zig-x86_64-linux-0.16.0; sum=70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00 ;;
-            macOS) asset=zig-aarch64-macos-0.16.0; sum=b23d70deaa879b5c2d486ed3316f7eaa53e84acf6fc9cc747de152450d401489 ;;
-          esac
-          .github/fetch.sh zig.tar.xz "https://ziglang.org/download/0.16.0/$asset.tar.xz" $sum
-          mkdir "$RUNNER_TEMP/zig" && tar -xJf zig.tar.xz -C "$RUNNER_TEMP/zig" --strip-components=1
-          echo "ZIG=$RUNNER_TEMP/zig/zig" >> "$GITHUB_ENV"
-      - if: steps.native.outputs.cache-hit != 'true'
-        run: make native
+      - uses: ./.github/actions/native
       - run: make build
 
   chaos:
@@ -174,7 +144,7 @@ jobs:
           fetch-depth: 2 # the merge commit and its base, which HEAD^1 names
       - uses: ./.github/actions/go
         with:
-          cache: test-2
+          cache: main
       - name: Install Gio's Linux deps, Mesa and Xvfb
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
       - run: xvfb-run -a make test-chaos-changed REVS="HEAD^1 HEAD"
@@ -187,8 +157,6 @@ jobs:
         with:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
       - uses: ./.github/actions/go
-        with:
-          cache: race
       - run: go test -race -shuffle=on ./text/... ./toml/... ./semver/... ./regex/... ./update/... ./registry/... ./core/... ./lsp/... ./dap/... ./fswatch/... ./gitx/...
 
   oracle:
@@ -205,8 +173,6 @@ jobs:
           key: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-${{ hashFiles('.github/workflows/*.yml') }}
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
       - uses: ./.github/actions/go
-        with:
-          cache: oracle
       - name: Install nvim
         run: |
           .github/fetch.sh nvim.tar.gz https://github.com/neovim/neovim/releases/download/v0.11.7/nvim-linux-x86_64.tar.gz 38a7c6317f94503841096c00e8fde05ef04b9472fc9d7d62b6e033cecd6f7991
@@ -283,8 +249,6 @@ jobs:
           path: ${{ runner.temp }}/oriel-vt-built.wasm.gz
       - run: term/ghostty/native/build.sh linux_amd64
       - uses: ./.github/actions/go
-        with:
-          cache: ghostty
       - run: make test-vt
 
   whisper:
@@ -302,8 +266,6 @@ jobs:
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
       - run: voice/native/build.sh linux_amd64
       - uses: ./.github/actions/go
-        with:
-          cache: whisper
       - name: Download the tiny.en model
         run: |
           .github/fetch.sh "$RUNNER_TEMP/ggml-tiny.en.bin" https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin 921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f
@@ -317,8 +279,6 @@ jobs:
         with:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
       - uses: ./.github/actions/go
-        with:
-          cache: vulncheck
       - name: Install Gio's Linux deps, which loading its cgo packages needs
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev
       - run: make vulncheck

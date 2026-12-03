@@ -68,8 +68,6 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
       - uses: ./.github/actions/go
-        with:
-          cache: lint
       - id: ref
         name: Check the version, and pin the commit
         env:
@@ -123,8 +121,6 @@ jobs:
           ref: ${{ needs.preflight.outputs.sha }}
           fetch-depth: 0
       - uses: ./.github/actions/go
-        with:
-          cache: lint
       - name: Write the notes
         run: |
           git fetch --quiet --tags --force origin
@@ -173,7 +169,7 @@ jobs:
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
       - uses: ./.github/actions/go
         with:
-          cache: build
+          cache: main
       - name: Install Gio's Linux deps, and cmake for whisper.cpp
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev
       - name: Install zig 0.16.0
@@ -207,7 +203,7 @@ jobs:
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-${{ github.job }}-
       - uses: ./.github/actions/go
         with:
-          cache: build
+          cache: main
       - name: Install zig 0.16.0
         run: |
           .github/fetch.sh zig.tar.xz https://ziglang.org/download/0.16.0/zig-aarch64-macos-0.16.0.tar.xz b23d70deaa879b5c2d486ed3316f7eaa53e84acf6fc9cc747de152450d401489
@@ -272,8 +268,6 @@ jobs:
         with:
           ref: ${{ needs.preflight.outputs.sha }}
       - uses: ./.github/actions/go
-        with:
-          cache: lint
       - run: |
           gh release download "$TAG" --pattern 'oriel-*' --dir dist
           gh release view "$TAG" --json body --jq .body > notes.md

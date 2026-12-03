@@ -37,8 +37,6 @@ jobs:
         with:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
       - uses: ./.github/actions/go
-        with:
-          cache: lint
       - id: ref
         run: |
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
@@ -64,8 +62,6 @@ jobs:
         with:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
       - uses: ./.github/actions/go
-        with:
-          cache: lint
       - env:
           REF: ${{ needs.tag.outputs.ref }}
         run: |
