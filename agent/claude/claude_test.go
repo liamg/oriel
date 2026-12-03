@@ -706,7 +706,7 @@ func TestClassicHooksArePassedAsSettings(t *testing.T) {
 		}
 		for _, ev := range []string{"PermissionRequest", "Stop", "StopFailure", "UserPromptSubmit"} {
 			g := v.Hooks[ev]
-			if len(g) != 1 || len(g[0].Hooks) != 1 || g[0].Hooks[0].Type != "command" || g[0].Hooks[0].Command != `"$ORIEL_BIN" hook classic` {
+			if len(g) != 1 || len(g[0].Hooks) != 1 || g[0].Hooks[0].Type != "command" || g[0].Hooks[0].Command != `exec "$ORIEL_BIN" hook classic` {
 				t.Errorf("%+v: %s hooks = %+v", spec, ev, g)
 			}
 		}
