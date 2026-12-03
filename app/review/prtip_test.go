@@ -38,11 +38,10 @@ func TestReviewsRowTooltipSaysWhoAndWhere(t *testing.T) {
 	s.Run("reviews.open", nil)
 	s.Until("the requests", func() bool { return strings.Contains(s.Text(), "Retry flaky S3") })
 	s.Run("reviews.refresh", nil)
-	var text string
-	s.Until("the list asked again, with jsato's review", func() bool {
-		text = hoverTip(s, "Rate-limit the search")
-		return strings.Contains(text, "Reviewed: jsato approved")
-	})
+	// The list asked again, and read in before the hover, so the golden's times are the hover's second.
+	s.Until("the list asked again, with jsato's review", func() bool { return strings.Contains(s.Text(), "jsato") })
+	s.Quiet()
+	text := hoverTip(s, "Rate-limit the search")
 	for _, want := range []string{"acme/api#" + strconv.Itoa(n), "Rate-limit the search endpoint per API key", "opened by mkhan",
 		"mk/search-ratelimit → main", "+214 −38", "Asked: you", "Reviewed: jsato approved"} {
 		if !strings.Contains(text, want) {
