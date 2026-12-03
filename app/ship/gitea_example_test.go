@@ -308,7 +308,7 @@ func TestGiteaExamplePlugin(t *testing.T) {
 		th, _ := sess.Snapshot().Thread(tid)
 		return len(th.Undelivered()) == 0
 	})
-	if out := ag.Call(t, "reply", map[string]any{"thread": string(tid), "body": "It does now: it pings the pool."}); !strings.Contains(out, "drafted") {
+	if out := ag.Call(t, "reply", map[string]any{"thread": string(tid), "outgoing": "It does now: it pings the pool."}); !strings.Contains(out, "drafted") {
 		t.Fatalf("reply: %q", out)
 	}
 	d := s.Draft(se.ID, tid)

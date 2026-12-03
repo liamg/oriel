@@ -69,7 +69,7 @@ func TestClosingAReviewWithAnUnsentReviewAsks(t *testing.T) {
 	for a.Spec.Pack.Name != "review" {
 		a = lw.Fake.WaitStarted(t)
 	}
-	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Takes one whatever the cost."})
+	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Take ignores n: checked every caller.", "outgoing": "Takes one whatever the cost."})
 	s.Quiet()
 	closeReview(s, id)
 	s.Until("the End session dialog", func() bool { return s.Has("END SESSION", "Your review isn't sent: 1 comment, lost.") })
@@ -93,9 +93,9 @@ func TestApprovedReviewIsQuiet(t *testing.T) {
 	for a.Spec.Pack.Name != "review" {
 		a = lw.Fake.WaitStarted(t)
 	}
-	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Takes one whatever the cost."})
+	a.Call(t, "comment", map[string]any{"file": "bucket.go", "line": 3, "severity": "high", "category": "correctness", "body": "Take ignores n: checked every caller.", "outgoing": "Takes one whatever the cost."})
 	sess, _ := s.Store().State().Session(id)
-	a.Call(t, "reply", map[string]any{"thread": string(sess.Snapshot().Threads[0].ID), "body": "Looks fine bar the cost."})
+	a.Call(t, "reply", map[string]any{"thread": string(sess.Snapshot().Threads[0].ID), "body": "Looks fine bar the cost.", "no_outgoing": true})
 	s.Run("ship.pr.open", nil)
 	s.Until("the Brief", func() bool { return s.Has("Start reading") })
 	s.Run("review.pr.preview", registry.Args{"id": string(id), "verdict": "approve"})
@@ -128,7 +128,7 @@ func TestTheAgentsVerdictHasItsOwnPage(t *testing.T) {
 	s.Until("the navigator's verdict spinning", func() bool { return s.Has("VERDICT", "The agent is reviewing") })
 	sess, _ := s.Store().State().Session(id)
 	req := sess.Snapshot().Threads[0].ID
-	a.Call(t, "reply", map[string]any{"thread": string(req), "body": "**Request changes**\n\nThe bucket takes a token whatever the cost."})
+	a.Call(t, "reply", map[string]any{"thread": string(req), "body": "**Request changes**\n\nThe bucket takes a token whatever the cost.", "no_outgoing": true})
 	s.Until("its line marked, with its gist", func() bool {
 		return !s.Has("The agent is reviewing") && s.Has("Request changes", "The bucket takes a token")
 	})

@@ -94,3 +94,54 @@ func DrawThreadFeet(r registry.Contributions, c *ui.Ctx, session, thread string,
 		}
 	}
 }
+
+// OutgoingPart draws into the card of an agent comment's outgoing part (core.Comment.Outgoing), the words for the
+// other side of a pull request, wherever a comment is drawn: what a plugin knows of where those words stand. Each
+// func may be nil, and draws or says nothing for a comment it has nothing for.
+type OutgoingPart struct {
+	Name string
+	// To is who the part is for, as its kicker names them: "@alice".
+	To func(session, thread string) string
+	// Head draws above the words: a review item's severity badge, as the author will see it.
+	Head func(c *ui.Ctx, session, thread, comment string, width float32)
+	// Foot draws under them: the part's state and what can be done with it, as Forward.
+	Foot   func(c *ui.Ctx, session, thread, comment string, width float32)
+	Source string
+}
+
+func (OutgoingPart) ContributionKind() string   { return "outgoing.part" }
+func (p OutgoingPart) ContributionName() string { return p.Name }
+
+// OutgoingTo is who a comment's outgoing part on thread is for, as the first OutgoingPart that knows says; "".
+func OutgoingTo(r registry.Contributions, session, thread string) string {
+	for _, p := range registry.ContributionsOf[OutgoingPart](r) {
+		out := ""
+		if p.To != nil {
+			_ = registry.RecoverAsError(func() error { out = p.To(session, thread); return nil })
+		}
+		if out != "" {
+			return out
+		}
+	}
+	return ""
+}
+
+// DrawOutgoingHeads draws every OutgoingPart's Head for a comment, in the part's own column: a head keys its nodes
+// by its Name.
+func DrawOutgoingHeads(r registry.Contributions, c *ui.Ctx, session, thread, comment string, width float32) {
+	for _, p := range registry.ContributionsOf[OutgoingPart](r) {
+		if p.Head != nil {
+			_ = registry.RecoverAsError(func() error { p.Head(c, session, thread, comment, width); return nil })
+		}
+	}
+}
+
+// DrawOutgoingFeet draws every OutgoingPart's Foot for a comment, in the part's own column: a foot keys its nodes by
+// its Name.
+func DrawOutgoingFeet(r registry.Contributions, c *ui.Ctx, session, thread, comment string, width float32) {
+	for _, p := range registry.ContributionsOf[OutgoingPart](r) {
+		if p.Foot != nil {
+			_ = registry.RecoverAsError(func() error { p.Foot(c, session, thread, comment, width); return nil })
+		}
+	}
+}

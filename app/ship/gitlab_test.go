@@ -169,7 +169,7 @@ func TestGitlabRaiseAndMergeFromShip(t *testing.T) {
 	s.Until("your 🔥 on GitLab", func() bool {
 		return slices.Equal(g.Awards("acme/billing", 1, note)["fire"], []string{"mkhan", gitlabtest.Me})
 	})
-	if out := ag.Call(t, "reply", map[string]any{"thread": string(tid), "body": "Yes: it's cached per invoice now."}); !strings.Contains(out, "drafted") {
+	if out := ag.Call(t, "reply", map[string]any{"thread": string(tid), "outgoing": "Yes: it's cached per invoice now."}); !strings.Contains(out, "drafted") {
 		t.Fatalf("reply: %q", out)
 	}
 	if n := g.Notes(); len(n) != 0 {

@@ -135,12 +135,12 @@ func renderThread(b *strings.Builder, se core.SessionState, t core.Thread, fresh
 		if c.Btw || c.Redacted {
 			continue
 		}
-		renderComment(b, c, origin, fresh[c.ID], full)
+		renderComment(b, c, origin, fresh[c.ID], full, reviewed(se, t, c))
 	}
 	b.WriteString("</thread>\n")
 }
 
-func renderComment(b *strings.Builder, c core.Comment, origin string, isNew, full bool) {
+func renderComment(b *strings.Builder, c core.Comment, origin string, isNew, full bool, review string) {
 	by := "user"
 	switch c.Author {
 	case core.AuthorAgent:
@@ -170,13 +170,24 @@ func renderComment(b *strings.Builder, c core.Comment, origin string, isNew, ful
 	if !full && c.Author == core.AuthorAgent {
 		body = clip(body)
 	}
-	if body == "" && len(c.Images) == 0 {
+	outgoing := strings.TrimSpace(c.Outgoing)
+	if body == "" && outgoing == "" && len(c.Images) == 0 {
 		b.WriteString(strings.TrimSuffix(openTag("comment", attrs), ">") + "/>\n")
 		return
 	}
 	b.WriteString(openTag("comment", attrs) + "\n")
 	if body != "" {
 		b.WriteString(escapeBody(body) + "\n")
+	}
+	if outgoing != "" {
+		var oa [][2]string
+		switch {
+		case !c.Sent.IsZero() || c.HostID != "" || review == "sent":
+			oa = append(oa, [2]string{"sent", "true"})
+		case review != "":
+			oa = append(oa, [2]string{review, "true"})
+		}
+		b.WriteString(openTag("outgoing", oa) + "\n" + escapeBody(outgoing) + "\n</outgoing>\n")
 	}
 	for _, img := range c.Images {
 		fmt.Fprintf(b, "<image path=%s/>\n", attr(img))
@@ -232,7 +243,7 @@ func attr(v string) string {
 	return `"` + strings.NewReplacer(`&`, "&amp;", `"`, "&quot;", "\n", " ").Replace(v) + `"`
 }
 
-var closingTag = regexp.MustCompile(`</(thread|comment|anchor|image|note|notice)\b`)
+var closingTag = regexp.MustCompile(`</(thread|comment|anchor|image|note|notice|outgoing)\b`)
 
 // escapeBody stops a body from closing one of the batch's own tags.
 func escapeBody(s string) string { return closingTag.ReplaceAllString(s, `<\/$1`) }

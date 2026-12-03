@@ -29,6 +29,16 @@ type draftedThread struct {
 
 func newDraftedThread(t *testing.T, bodies ...string) draftedThread {
 	t.Helper()
+	var replies []map[string]any
+	for _, b := range bodies {
+		replies = append(replies, map[string]any{"outgoing": b})
+	}
+	return newRepliedThread(t, replies...)
+}
+
+// newRepliedThread is newDraftedThread with the agent's replies as the reply tool takes them, less their thread.
+func newRepliedThread(t *testing.T, replies ...map[string]any) draftedThread {
+	t.Helper()
 	s, lw, hub, se, _ := apptest.ShipScene(t)
 	x := mirrorOf(s)
 	ag := lw.Fake.WaitStarted(t)
@@ -60,10 +70,9 @@ func newDraftedThread(t *testing.T, bodies ...string) draftedThread {
 		return tid != ""
 	})
 	ag.WaitSent(t)
-	for _, b := range bodies {
-		if out := ag.Call(t, "reply", map[string]any{"thread": string(tid), "body": b}); !strings.Contains(out, "drafted") {
-			t.Fatalf("reply: %q", out)
-		}
+	for _, r := range replies {
+		r["thread"] = string(tid)
+		ag.Call(t, "reply", r)
 	}
 	rig.Answered(t, s.Store(), ag)
 	ag.Emit(agent.TurnEnd{})
@@ -111,8 +120,8 @@ func TestForwardingOneDraftSettlesTheThread(t *testing.T) {
 		func() bool {
 			return strings.Contains(s.Text(), "↗ Forward to GitHub") && !strings.Contains(s.Text(), "Forwarding")
 		},
-		func() bool { mirrorOf(s).Wait(); return strings.Contains(s.Text(), "sent to github") })
-	s.WantFrame("sent to github", "draft · not sent · superseded", "A reply has gone to GitHub since: nothing to forward.")
+		func() bool { mirrorOf(s).Wait(); return strings.Contains(s.Text(), "✓ sent to GitHub") })
+	s.WantFrame("✓ sent to GitHub", "not sent · superseded: a reply has gone to GitHub since")
 	if n := len(ghPosts(d.hub)); n != 1 {
 		t.Errorf("%d posts to GitHub, want 1", n)
 	}
@@ -142,8 +151,23 @@ func TestYourReplyOnGitHubSettlesTheThread(t *testing.T) {
 		t.Errorf("the PR tab still counts a draft:\n%s", f)
 	}
 	d.threadInDiff()
-	d.s.WantFrame("draft · not sent · superseded", "A reply has gone to GitHub since: nothing to forward.")
+	d.s.WantFrame("not sent · superseded: a reply has gone to GitHub since")
 	if strings.Contains(d.s.Text(), "↗ Forward to GitHub") {
 		t.Error("the thread still offers Forward")
+	}
+}
+
+// A reply on a reviewer's thread with nothing for them is a note to you: not a draft, with no Forward, and the PR tab
+// neither counts it nor shows it among what's on GitHub.
+func TestANoteOnAReviewersThreadIsNotForwarded(t *testing.T) {
+	d := newRepliedThread(t, map[string]any{"body": "Handle can't fail today: nothing to change.", "no_outgoing": true})
+	f := d.prTab()
+	if strings.Contains(f, "to forward") || strings.Contains(f, "nothing to change") {
+		t.Errorf("the PR tab shows the note as a draft or as posted:\n%s", f)
+	}
+	d.threadInDiff()
+	d.s.WantFrame("Handle can't fail today: nothing to change.")
+	if f := d.s.Text(); strings.Contains(f, "Forward to GitHub") || strings.Contains(f, "draft · not sent") || strings.Contains(f, "FOR @PRIYA-K") {
+		t.Errorf("the note offers a forward:\n%s", f)
 	}
 }

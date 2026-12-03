@@ -13,7 +13,7 @@ import (
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/edits"
 	"github.com/liamg/oriel/app/kit/icons"
-	"github.com/liamg/oriel/app/kit/markdown"
+	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
@@ -444,10 +444,6 @@ func inlineThreadCard(c *ui.Ctx, h plugin.Host, se core.SessionState, t core.Thr
 				}
 				inner := width - 62
 				row := ui.Style{W: ui.Flex(1), Gap: 10, Interactive: true} // so the pointer over it shows its ⋯
-				if cm.Draft {
-					row.Pad, row.Fill, row.Stroke, row.Border, row.Radius = ui.Pad(8), th.C(tReqDraftBg), th.C(tReqDraftBd), 1, 6
-					inner -= 18
-				}
 				c.Row(cm.ID, row, func(c *ui.Ctx) {
 					hover := widget.PointerIn(c)
 					avatar(c, "av", cm)
@@ -468,7 +464,7 @@ func inlineThreadCard(c *ui.Ctx, h plugin.Host, se core.SessionState, t core.Thr
 							}
 							askedChip(c, cm)
 						})
-						markdown.Text(c, h, "body", cm.Body, inner, widget.UIFont(12.5, th.C(theme.FgMuted)), markdown.ForThread(se, t))
+						prui.CommentBody(c, h, se, t, cm, inner, prui.CommentOpts{Font: widget.UIFont(12.5, th.C(theme.FgMuted))})
 						if sourced && src.Comment != nil {
 							src.Comment(c, string(se.ID), string(id), cm.ID, inner)
 						}
@@ -497,26 +493,21 @@ func inlineThreadCard(c *ui.Ctx, h plugin.Host, se core.SessionState, t core.Thr
 }
 
 // commentWhen is the small text after a comment of thread t's author: how long ago, where it came from, and whether it
-// was sent; a draft a reply has superseded says so.
+// was sent.
 func commentWhen(c *ui.Ctx, t core.Thread, cm core.Comment, ts ui.TextStyle) {
 	origin := t.From()
 	var parts []widget.AgoPart
-	switch {
-	case t.Superseded(cm.ID):
-		parts = append(parts, widget.AgoPart{Text: "draft · not sent · superseded"})
-	case cm.Draft:
-		parts = append(parts, widget.AgoPart{Text: "draft · not sent"})
-	case !cm.Time.IsZero():
+	if !cm.Time.IsZero() {
 		parts = append(parts, widget.AgoPart{At: cm.Time})
 	}
+	// Where an outgoing part went, its card says.
 	switch {
-	case cm.Draft:
 	case cm.Author == core.AuthorHost:
 		parts = append(parts, widget.AgoPart{Text: origin})
-	case !cm.Sent.IsZero():
+	case !cm.Sent.IsZero() && cm.Outgoing == "":
 		parts = append(parts, widget.AgoPart{Text: "sent to " + origin})
 	}
-	if cm.Edited && !cm.Draft {
+	if cm.Edited {
 		parts = append(parts, widget.AgoPart{Text: "edited"})
 	}
 	widget.AgoLine(c, "t", widget.AgoLineOpts{Text: ts}, parts...)

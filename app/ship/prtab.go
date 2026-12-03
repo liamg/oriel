@@ -290,7 +290,7 @@ func (x *Ship) reviewThreads(c *ui.Ctx, se core.SessionState, s shipRead, width 
 				}
 			})
 			for _, cm := range t.Comments {
-				if cm.Draft {
+				if cm.Author == core.AuthorAgent && cm.HostID == "" && cm.Sent.IsZero() { // a draft, or a note to you
 					continue
 				}
 				c.Column(cm.ID, ui.Style{W: ui.Flex(1), Gap: 4}, func(c *ui.Ctx) {
@@ -300,7 +300,11 @@ func (x *Ship) reviewThreads(c *ui.Ctx, se core.SessionState, s shipRead, width 
 							widget.Ago(c, "at", cm.Time, widget.AgoOpts{Text: widget.MonoFont(10, th.C(theme.FgFaint))})
 						}
 					})
-					markdown.Text(c, x.h, "body", cm.Body, width, widget.UIFont(12.5, th.C(theme.FgMuted)), markdown.ForThread(se, t))
+					body := cm.Body
+					if cm.Author == core.AuthorAgent {
+						body = cmp.Or(cm.Outgoing, cm.Body)
+					}
+					markdown.Text(c, x.h, "body", body, width, widget.UIFont(12.5, th.C(theme.FgMuted)), markdown.ForThread(se, t))
 				})
 			}
 			if n := len(t.Drafts()); n > 0 {

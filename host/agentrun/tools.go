@@ -29,16 +29,19 @@ func (x *Runner) tools(h *session) []agent.Tool {
 		{Name: "reply", Description: "Reply in an Oriel thread. working: a progress note that keeps the thread marked in progress. The user resolves threads, not you: " +
 			"a reply that isn't working hands the thread back to them. " +
 			"proposes: the reply offers a change you haven't made and would make if asked (the user gets a Do it button); leave it off when you disagree, answer a question, or have already made the change. " +
-			"On a thread from a code host (origin=\"github\", \"gitlab\"…) your reply is a draft: the user reads it and forwards it there themselves. Don't post to the code host yourself.",
-			Schema: hostcore.Schema(`"thread":`+str+`,"body":`+str+`,"working":`+bl+`,"proposes":`+bl, "thread", "body"), Call: h.toolReply},
+			"body is to the user. outgoing is the words to post on the pull request as theirs: to its author when they review it, to the reviewer on their own. " +
+			"On a pull request's thread (a code host's, or a review's own) give outgoing, or no_outgoing: true when nothing is for the other side; never write words for them in body. " +
+			"With outgoing, body is optional. On a code host's thread outgoing is a draft: the user forwards it there themselves. Don't post to the code host yourself.",
+			Schema: hostcore.Schema(`"thread":`+str+`,"body":`+str+`,"outgoing":`+str+`,"no_outgoing":`+bl+`,"working":`+bl+`,"proposes":`+bl, "thread"), Call: h.toolReply},
 		{Name: "thread", Description: "Read one Oriel thread in full: every comment, with nothing clipped.", ReadOnly: true,
 			Schema: hostcore.Schema(`"thread":`+str, "thread"), Call: h.toolThread},
 		{Name: "threads", Description: "List the session's Oriel threads, open and closed, each with where it is, where it came from, who started it and its first line: the thread tool reads one in full. Those mirrored from a code host include other people's comments that weren't handed to you.", ReadOnly: true,
 			Schema: hostcore.Schema(""), Call: h.toolThreads},
 		{Name: "ask", Description: "Ask the user something in an Oriel thread and wait for the answer: the thread you're working on, where the user sees the question with its options as buttons and a field for an answer of their own. Each question has its options (header: a short label; multi: several may be picked). Returns each question with the user's answer.",
 			Schema: hostcore.Schema(`"thread":`+str+`,"questions":`+questionsType, "thread", "questions"), Call: h.toolAsk},
-		{Name: "comment", Description: `Start a thread of your own: on a line of a file (file, line, optional end_line and side "old"/"new", project in a session with more than one), or a general one with no file. severity rates a review finding: nit, low, medium, high or critical; a rated finding also names its category, one word: ` + strings.Join(core.Categories, ", ") + `.`,
-			Schema: hostcore.Schema(`"body":`+str+`,"file":`+str+`,"line":`+num+`,"end_line":`+num+`,"side":`+str+`,"project":`+str+`,"severity":{"type":"string","enum":["nit","low","medium","high","critical"]},"category":`+str, "body"),
+		{Name: "comment", Description: `Start a thread of your own: on a line of a file (file, line, optional end_line and side "old"/"new", project in a session with more than one), or a general one with no file. severity rates a review finding: nit, low, medium, high or critical; a rated finding also names its category, one word: ` + strings.Join(core.Categories, ", ") + `. ` +
+			`In a pull request's review, body is your note to the user and outgoing the words the author gets: a finding on a line must give outgoing.`,
+			Schema: hostcore.Schema(`"body":`+str+`,"outgoing":`+str+`,"file":`+str+`,"line":`+num+`,"end_line":`+num+`,"side":`+str+`,"project":`+str+`,"severity":{"type":"string","enum":["nit","low","medium","high","critical"]},"category":`+str, "body"),
 			Call:   h.toolComment},
 		{Name: "task_add", Description: "Queue a task on the Tasks rail the user watches, and get its id. thread: the thread that asked for it, which links the two and completes the task when the thread is resolved.",
 			Schema: hostcore.Schema(`"subject":`+str+`,"thread":`+str, "subject"), Call: h.toolTaskAdd},
@@ -80,10 +83,7 @@ func (x *Runner) tools(h *session) []agent.Tool {
 // toolReply is the agent answering a thread: its reply carries the test runs that back what it claims.
 func (h *session) toolReply(_ context.Context, raw json.RawMessage) (string, error) {
 	a := hostcore.ParseArgs(raw)
-	body := strings.TrimSpace(a.Str("body"))
-	if body == "" {
-		return "", errors.New("the reply is empty")
-	}
+	body, outgoing := strings.TrimSpace(a.Str("body")), strings.TrimSpace(a.Str("outgoing"))
 	se, err := h.r.st.Session(h.id)
 	if err != nil {
 		return "", err
@@ -93,6 +93,12 @@ func (h *session) toolReply(_ context.Context, raw json.RawMessage) (string, err
 		return "", err
 	}
 	working := a.Bool("working")
+	if err := h.outgoingChoice(se, t, working, outgoing, a.Bool("no_outgoing")); err != nil {
+		return "", err
+	}
+	if body == "" && outgoing == "" {
+		return "", errors.New("the reply is empty")
+	}
 	if !working {
 		if err := h.refuseUnseen(t.ID, "reply again"); err != nil {
 			return "", err
@@ -101,10 +107,10 @@ func (h *session) toolReply(_ context.Context, raw json.RawMessage) (string, err
 	h.mu.Lock()
 	runs := slices.Clone(h.runs)
 	h.mu.Unlock()
-	c := core.Comment{ID: hostcore.NewID(6), Author: core.AuthorAgent, Name: se.Agent.Provider, Body: body, Time: h.r.env.Now().UTC(),
-		Progress: working, Model: modelLabel(se.Agent, h.ranModel()), Draft: t.Hosted != nil && !working, Proposes: a.Bool("proposes") && !working}
+	c := core.Comment{ID: hostcore.NewID(6), Author: core.AuthorAgent, Name: se.Agent.Provider, Body: body, Outgoing: outgoing, Time: h.r.env.Now().UTC(),
+		Progress: working, Model: modelLabel(se.Agent, h.ranModel()), Draft: t.Hosted != nil && outgoing != "", Proposes: a.Bool("proposes") && !working}
 	if !working {
-		c.Evidence, c.Unbacked = evidence(se, body, runs)
+		c.Evidence, c.Unbacked = evidence(se, body+"\n"+outgoing, runs)
 	}
 	_, err = h.r.mutateThread(h.id, t.ID, func(t *core.Thread) error {
 		t.Comments = append(t.Comments, c)
@@ -116,8 +122,8 @@ func (h *session) toolReply(_ context.Context, raw json.RawMessage) (string, err
 	}
 	hostcore.Restatus(h.r.st, h.id)
 	said := "replied"
-	if c.Draft {
-		said = "drafted: the user reads your reply and forwards it to its code host; nothing was posted"
+	if outgoing != "" {
+		said = "drafted: the user can forward the outgoing part as theirs; the rest is your note to them. Nothing was posted"
 	}
 	if c.Unbacked != "" {
 		return said + "; note: " + c.Unbacked + ". Run the tests with test_run and cite the run.", nil
@@ -229,6 +235,43 @@ func (h *session) toolAsk(ctx context.Context, raw json.RawMessage) (string, err
 	return answerText(in.Questions, a), nil
 }
 
+// takesOutgoing reports whether a comment on t can carry an outgoing part: t is a code host's, or the session's own
+// threads are a pull request's review.
+func (h *session) takesOutgoing(se core.SessionState, t *core.Thread) bool {
+	return t != nil && t.Hosted != nil || h.r.deps.Kinds.Spec(se).Can(core.CommentsInDiff)
+}
+
+// outgoingChoice refuses a reply that doesn't say whether part of it is for the other side, where one can be.
+func (h *session) outgoingChoice(se core.SessionState, t core.Thread, working bool, outgoing string, none bool) error {
+	switch {
+	case working && (outgoing != "" || none):
+		return errors.New("a working reply is a progress note to the user: leave out outgoing and no_outgoing")
+	case working:
+		return nil
+	case !h.takesOutgoing(se, &t):
+		if outgoing != "" {
+			return errors.New("outgoing is for a pull request's thread: this one is the user's own, so put everything in body")
+		}
+		return nil
+	case outgoing != "" && none:
+		return errors.New("give outgoing or no_outgoing: true, not both")
+	case outgoing == "" && !none:
+		return fmt.Errorf("say whether part of this reply is for %s: put the words for them in outgoing, or set no_outgoing: true if nothing here is for them. Write nothing for them in body", h.otherSide(se, t))
+	}
+	return nil
+}
+
+// otherSide names who a thread's outgoing part is for: the author in a review, else the thread's reviewer.
+func (h *session) otherSide(se core.SessionState, t core.Thread) string {
+	switch {
+	case h.r.deps.Kinds.Spec(se).Can(core.CommentsInDiff):
+		return "the pull request's author"
+	case t.Hosted != nil && t.Hosted.Reviewer != "":
+		return "@" + t.Hosted.Reviewer
+	}
+	return "the reviewer"
+}
+
 // refuseUnseen refuses an answer or a question in a thread while it holds comments the agent hasn't been given:
 // those of the first turn count as given while its start hands them over. The error hands them over, so they count as
 // given and the thread stays the agent's.
@@ -277,9 +320,16 @@ func (h *session) toolComment(ctx context.Context, raw json.RawMessage) (string,
 	if err != nil {
 		return "", err
 	}
+	outgoing := strings.TrimSpace(a.Str("outgoing"))
+	switch review := h.takesOutgoing(se, nil); {
+	case outgoing != "" && !review:
+		return "", errors.New("outgoing is for a pull request's review: this session's threads are the user's own, so put everything in body")
+	case review && sev != "" && a.Str("file") != "" && outgoing == "":
+		return "", errors.New("a finding needs outgoing: the words the author gets. body is your note to the user")
+	}
 	now := h.r.env.Now().UTC()
 	t := core.Thread{ID: core.ThreadID(hostcore.NewID(8)), Status: core.ThreadOpen, Created: now, Updated: now,
-		Comments: []core.Comment{{ID: hostcore.NewID(6), Author: core.AuthorAgent, Name: se.Agent.Provider, Body: body, Time: now,
+		Comments: []core.Comment{{ID: hostcore.NewID(6), Author: core.AuthorAgent, Name: se.Agent.Provider, Body: body, Outgoing: outgoing, Time: now,
 			Severity: sev, Category: cat, Model: modelLabel(se.Agent, h.ranModel()), Delivered: true}}}
 	if f := a.Str("file"); f != "" {
 		line := max(1, a.Int("line"))

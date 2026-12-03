@@ -8,8 +8,9 @@ related: [git/ship, agent/requests, files/diff]
 
 Review comments on the session's pull requests come into Oriel as threads, between the lines they're about in the
 diff and the editor, and in Requests: GitHub's, and those of any code host whose plugin mirrors them (GitLab's, Azure
-DevOps'). The agent answers them like any thread, but only as a **draft**: nothing reaches the host until you forward
-it. What else an agent may post is its own: in a sandbox the gateway's rules decide its code host tools, and on your
+DevOps'). The agent's reply is a note to you, and its **outgoing** part, in a card of its own headed **FOR @reviewer**,
+is a **draft** of the answer to post: nothing reaches the host until you forward it. A reply with no outgoing part is
+for you alone. What else an agent may post is its own: in a sandbox the gateway's rules decide its code host tools, and on your
 machine its own settings do.
 
 ## Threads {#threads}
@@ -26,9 +27,9 @@ and the [Ship](git/ship) page's PR reads slow down, up to eight times, until it 
 
 ## Forward to GitHub {#forward}
 
-Under the agent's draft reply: **↗ Forward to GitHub** posts it as you, with your own [GitHub token](git/github#token),
-once; it then shows as sent and doesn't come back from GitHub as a new comment. **Edit** changes the draft first
-(**Save draft**, or ⌘⏎). `review.draft.forward {thread, comment}` and `review.draft.edit` do the same from keys or Lua.
+At the foot of the agent's outgoing part: **↗ Forward to GitHub** posts that part alone as you, with your own
+[GitHub token](git/github#token), once; it then shows as **✓ sent to GitHub** and doesn't come back from GitHub as a new
+comment. **Edit** changes the outgoing part first (**Save draft**, or ⌘⏎); the note to you stays as written. `review.draft.forward {thread, comment}` and `review.draft.edit` do the same from keys or Lua.
 
 A thread needs one answer per reviewer comment. Once a reply has gone to the reviewer since their comment (one of the
 agent's drafts forwarded, or a reply you wrote on GitHub yourself, seen at the next sync) the thread's other drafts

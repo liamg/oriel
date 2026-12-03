@@ -82,6 +82,7 @@ type reviewForm struct {
 	verdict      string // Submit review's, as picked; what's kept calls for until another is
 	verdictFrom  string // the verdict what's kept called for when verdict was set
 	showDropped  bool   // Submit review's dropped comments unfolded
+	showNote     bool   // the selected comment's note from the agent unfolded
 	showResolved bool   // the Brief's resolved earlier threads unfolded, when there are many
 }
 
@@ -95,7 +96,8 @@ type reviewItem struct {
 	sev     string // the reviewer's rating
 	cat     string // the finding's kind: security, correctness…
 	title   string
-	body    string // the reviewer's words
+	body    string // the reviewer's words: what the author gets, unless the user or a later reply changed them
+	note    string // the agent's note to the user about it, when its words are its outgoing part
 	at      core.Anchor
 	pick    core.ReviewPick
 }
@@ -158,6 +160,7 @@ func (x *PRReview) Activate(_ context.Context, h plugin.Host) error {
 		h.Do(func() { x.watch(id) })
 	}))
 	x.Add(h.Contribute(uireg.ThreadFoot{Name: "review", Draw: x.foot}))
+	x.Add(h.Contribute(x.outgoingPart()))
 	front := func() (core.SessionState, bool) {
 		se, err := x.session(nil)
 		return se, err == nil && reviewPR(se) != ""
@@ -436,8 +439,12 @@ func reviewItems(se core.SessionState, d core.ReviewDraft) []reviewItem {
 		if c.Author != core.AuthorAgent && !t.Outgoing {
 			continue
 		}
-		out = append(out, reviewItem{id: string(t.ID), thread: t.ID, mine: t.Outgoing, sev: c.Severity, cat: c.Category, title: cmp.Or(t.Title, kit.FirstLine(c.Body)),
-			body: c.Body, at: *t.Anchor, pick: d.Picks[string(t.ID)]})
+		it := reviewItem{id: string(t.ID), thread: t.ID, mine: t.Outgoing, sev: c.Severity, cat: c.Category, title: cmp.Or(t.Title, kit.FirstLine(c.Outgoing), kit.FirstLine(c.Body)),
+			body: c.Body, at: *t.Anchor, pick: d.Picks[string(t.ID)]}
+		if c.Outgoing != "" {
+			it.body, it.note = c.Outgoing, c.Body
+		}
+		out = append(out, it)
 	}
 	for _, f := range se.Findings {
 		if f.Thread != "" || !se.FindingOpen(f) || f.File == "" || f.Line == 0 || f.Repo != "" || !ours(f.Project) || !pending(f.ID) {
@@ -591,7 +598,7 @@ func (x *PRReview) watch(id core.SessionID) {
 	if d := x.draft(se); d.SummaryAsk != "" {
 		if t, ok := se.Thread(d.SummaryAsk); ok {
 			if c, ok := t.Last(); ok && len(t.Comments) > 1 && c.Author == core.AuthorAgent && !c.Progress {
-				text := strings.TrimSpace(c.Body)
+				text := strings.TrimSpace(cmp.Or(c.Outgoing, c.Body))
 				x.setDraft(id, func(d *core.ReviewDraft) { d.SummaryAsk, d.Summary = "", text })
 				f := x.form(id)
 				f.body, f.seen = text, text

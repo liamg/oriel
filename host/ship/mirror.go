@@ -235,7 +235,7 @@ func (x *Ships) MirrorReview(ctx context.Context, r hostapi.MirrorReviewReq) (er
 	return nil
 }
 
-// DraftOf is a thread's draft reply to forward: its body, refusing one that isn't a draft or has gone already.
+// DraftOf is a thread's draft reply to forward: the words it sends, refusing one that isn't a draft or has gone already.
 func (x *Ships) DraftOf(r hostapi.ForwardReq) (_ core.Thread, _ string, err error) {
 	defer x.env.Recover("DraftOf", &err)
 	se, err := x.st.Session(r.Session)
@@ -260,7 +260,7 @@ func (x *Ships) DraftOf(r hostapi.ForwardReq) (_ core.Thread, _ string, err erro
 	case t.Superseded(r.Comment):
 		return t, "", errors.New("a reply has gone to the reviewer since this draft: nothing to forward")
 	}
-	body := strings.TrimSpace(t.Comments[i].Body)
+	body := strings.TrimSpace(t.Comments[i].ToSend())
 	if body == "" {
 		return t, "", errors.New("the draft is empty")
 	}

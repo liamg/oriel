@@ -32,7 +32,7 @@ func (x *PRReview) rework(ctx registry.Ctx, se core.SessionState, it reviewItem,
 		}
 	}
 	body := "This is a rework request: reword this review comment before it goes to the PR's author. " + how +
-		" Reply with the new comment only, no preamble, and leave this thread open.\n\n" + quote(it.words())
+		" Reply with the new comment as outgoing, and in body one line on what changed; leave this thread open.\n\n" + quote(it.words())
 	w, err := sessionkit.SessionCalls(x.h)
 	if err != nil {
 		return err
@@ -77,18 +77,27 @@ func (x *PRReview) endRework(ctx registry.Ctx, se core.SessionState, it reviewIt
 	return x.h.Run(ctx, "request.resolve", registry.Args{"id": string(se.ID), "thread": string(it.pick.Rework)})
 }
 
-// reworded is the agent's rewording of a pick, once it has answered.
-func reworded(se core.SessionState, p core.ReviewPick) (string, bool) {
+// reworded is the agent's answer to a pick's rework request, once it has answered: its outgoing part is the new
+// wording, its body a line on what changed; an answer with no outgoing part is all wording.
+func reworded(se core.SessionState, p core.ReviewPick) (core.Comment, bool) {
 	t, ok := se.Thread(p.Rework)
 	if p.Rework == "" || !ok {
-		return "", false
+		return core.Comment{}, false
 	}
 	for _, c := range t.Comments[min(p.ReworkAt, len(t.Comments)):] {
 		if c.Author == core.AuthorAgent && !c.Progress {
-			return strings.TrimSpace(c.Body), true
+			return c, true
 		}
 	}
-	return "", false
+	return core.Comment{}, false
+}
+
+// rewording is the new wording an answer to a rework request holds, and what it says changed.
+func rewording(c core.Comment) (words, note string) {
+	if c.Outgoing != "" {
+		return strings.TrimSpace(c.Outgoing), strings.TrimSpace(c.Body)
+	}
+	return strings.TrimSpace(c.Body), ""
 }
 
 func quote(s string) string {
@@ -112,7 +121,7 @@ func (x *PRReview) askSummary(ctx registry.Ctx, a registry.Args) error {
 		}
 	}
 	body := "This is a summary request: the review about to go to the author of " + kit.Label(se) + " has these comments:\n\n" +
-		cmp.Or(strings.Join(lines, "\n"), "(none: it approves)") + "\n\nReply with the summary only, and resolve this thread."
+		cmp.Or(strings.Join(lines, "\n"), "(none: it approves)") + "\n\nReply with the summary only, as outgoing, and resolve this thread."
 	w, err := sessionkit.SessionCalls(x.h)
 	if err != nil {
 		return err

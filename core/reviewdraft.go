@@ -31,6 +31,7 @@ type ReviewDraft struct {
 type ReviewPick struct {
 	State    string `json:"state,omitempty"`    // PickKeep, PickDrop; "" for not decided yet
 	Body     string `json:"body,omitempty"`     // the words the author gets, when not the comment's own
+	From     string `json:"from,omitempty"`     // the comment whose outgoing part Body came from
 	Severity string `json:"severity,omitempty"` // the user's rating, over the reviewer's
 	// Rework is the thread the agent was asked to reword it in, and ReworkAt how many comments it had then: the
 	// agent's next is the new wording.
@@ -81,4 +82,16 @@ func (e ReviewDrafted) Apply(s *State) error {
 	rd.Draft = &d
 	se.SetData(rd)
 	return nil
+}
+
+// Uses reports whether the pick's words are comment c's outgoing part, on the item's thread t: the first comment's
+// while the pick has no words of its own, else the one it took them from, while they're unchanged.
+func (p ReviewPick) Uses(t Thread, c Comment) bool {
+	switch {
+	case c.Outgoing == "":
+		return false
+	case p.From != "":
+		return p.From == c.ID && p.Body == c.Outgoing
+	}
+	return p.Body == "" && len(t.Comments) > 0 && t.Comments[0].ID == c.ID
 }

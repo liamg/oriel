@@ -1,6 +1,6 @@
 ---
 id: agent/reviews
-covers: [Reviews, reviews.open, reviews.refresh, reviews.start, reviews.browse, reviews.filter, reviews.scope.set, review.pr.fetch, review.pr.recheck, review.pr.include, review.pr.submit, review.pr.pick, review.pr.severity.set, review.pr.edit, review.pr.rework, review.pr.rework.accept, review.pr.rework.discard, review.pr.summary.ask, review.pr.next, review.pr.item.reveal, review.pr.assessment.accept, review.pr.assessment.reset, review.pr.preview, review.severity_badges, review.auto_rereview, review.brief.open, review.send.open, review.reading.start, review.brief.toggle, diff.top.10-brief, diff.header.10-reading]
+covers: [Reviews, reviews.open, reviews.refresh, reviews.start, reviews.browse, reviews.filter, reviews.scope.set, review.pr.fetch, review.pr.recheck, review.pr.include, review.pr.submit, review.pr.pick, review.pr.severity.set, review.pr.edit, review.pr.rework, review.pr.rework.accept, review.pr.rework.discard, review.pr.outgoing.apply, review.pr.summary.ask, review.pr.next, review.pr.item.reveal, review.pr.assessment.accept, review.pr.assessment.reset, review.pr.preview, review.severity_badges, review.auto_rereview, review.brief.open, review.send.open, review.reading.start, review.brief.toggle, diff.top.10-brief, diff.header.10-reading]
 related: [agent/launcher, plugins/secrets, files/ai-review]
 ---
 
@@ -172,8 +172,23 @@ A dropped comment's thread is resolved, so Requests holds only what's left; keep
 the second opinion's findings don't offer **Fix**: the PR isn't yours to change.
 
 The selected comment shows **what the author gets**: the reviewer's words until you edit them or use the agent's
-rewording. A rework is asked in the comment's own thread; its answer shows under it with **Use it** and **Keep
-mine**. Your triage, edits and summary are kept in the session, so they survive a restart.
+rewording. A rework is asked in the comment's own thread; its answer shows under it, with the agent's line on what
+changed, and **Use it** and **Keep mine**. Your triage, edits and summary are kept in the session, so they survive a restart.
+
+### What's for you and what's for the author {#outgoing}
+
+Everything the agent writes is to you, except its **outgoing** part: the words for the PR's author, in a card of their
+own under its note, headed **FOR @author** (with the comment's badge on a review item, as the author will see it).
+
+- A finding's note says why it's real and what was checked; its outgoing part is what the author gets, and all they get.
+- When you ask the agent about a finding, its answer is a note to you, and may carry new words for the author.
+  **Use in review** on them puts them in the review in place of the finding's (`review.pr.outgoing.apply`), and keeps the
+  comment if you'd dropped it. The row on Submit review is then tagged *from reply*.
+- Each card's foot says where it stands: **✓ in your review** for the words that go (**Edit in review ↗** opens them on
+  Submit review), **replaced** once other words go, **dropped: not sent**, and **✓ sent in your review** once posted.
+- Submit review shows the note under the words the author gets, folded: unfold it to read why the agent thinks it's real.
+- On a GitHub thread, only the outgoing part is forwarded ([Forward to GitHub](git/github#forward)); a reply with none is
+  a note to you, with nothing to forward. An earlier thread's take with a reply for the author offers **↗ Forward reply**.
 
 ### Your own comments {#comments}
 

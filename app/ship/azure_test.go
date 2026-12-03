@@ -150,7 +150,7 @@ func TestAzureShipAndReviews(t *testing.T) {
 	if batch := ag.WaitSent(t).Text; !strings.Contains(batch, "Can chart take the week as an argument?") {
 		t.Fatalf("the agent was given %q", batch)
 	}
-	if out := ag.Call(t, "reply", map[string]any{"thread": string(tid), "body": "Done: chart(week) now."}); !strings.Contains(out, "drafted") {
+	if out := ag.Call(t, "reply", map[string]any{"thread": string(tid), "outgoing": "Done: chart(week) now."}); !strings.Contains(out, "drafted") {
 		t.Errorf("reply: %q", out)
 	}
 	rig.Answered(t, s.Store(), ag)
@@ -170,7 +170,7 @@ func TestAzureShipAndReviews(t *testing.T) {
 		sess, _ := st.Session(se.ID)
 		th, _ := sess.Snapshot().Thread(tid)
 		for _, c := range th.Comments {
-			if c.Body == "Done: chart(week) now." && !c.Sent.IsZero() && c.HostID == strconv.Itoa(onLine)+"/2" {
+			if c.Outgoing == "Done: chart(week) now." && !c.Sent.IsZero() && c.HostID == strconv.Itoa(onLine)+"/2" {
 				return true
 			}
 		}

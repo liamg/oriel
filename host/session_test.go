@@ -142,6 +142,29 @@ func TestAnAnswerBeforeTheStartReturnsIsTaken(t *testing.T) {
 	r.eventually(id, "the agent running", func(se core.SessionState) bool { return se.Agent.Running })
 }
 
+// outgoing is for a pull request's threads: on a work session's own, a reply carrying it is refused, and so is a
+// working note with it; no_outgoing changes nothing there.
+func TestOutgoingIsRefusedOnYourOwnThreads(t *testing.T) {
+	r := newRig(t)
+	id, a := r.workSession("Fix it")
+	a.WaitSent(t)
+	tid := string(r.session(id).Threads[0].ID)
+	for _, bad := range []map[string]any{
+		{"thread": tid, "body": "Done.", "outgoing": "Fixed."},
+		{"thread": tid, "body": "On it.", "working": true, "outgoing": "Fixed."},
+	} {
+		if _, err := a.CallErr("reply", bad); err == nil || !strings.Contains(err.Error(), "outgoing") {
+			t.Errorf("%v: %v, want refused", bad, err)
+		}
+	}
+	if _, err := a.CallErr("reply", map[string]any{"thread": tid, "body": "Done.", "no_outgoing": true}); err != nil {
+		t.Errorf("a reply saying nothing's for the other side: %v", err)
+	}
+	if _, err := a.CallErr("comment", map[string]any{"body": "A thought.", "outgoing": "For someone."}); err == nil || !strings.Contains(err.Error(), "outgoing") {
+		t.Errorf("a comment with outgoing in a work session: %v, want refused", err)
+	}
+}
+
 // A "tests pass" with no run behind it is flagged; one citing a run links it.
 func TestClaimsWithoutEvidenceAreFlagged(t *testing.T) {
 	r := newRig(t)
