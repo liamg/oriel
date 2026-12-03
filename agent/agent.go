@@ -447,6 +447,9 @@ type (
 		Questions []core.Question
 		Thread    core.ThreadID // the thread it's asked in; "" lets the host choose the one the agent is on
 	}
+	// AskWithdrawn is a Permission or Question that no longer waits: what asked it gave up (its hook timed out), so
+	// an answer would reach nothing. What the agent shows instead (its terminal's dialog) comes as its own event.
+	AskWithdrawn struct{ ID string }
 	// Subagent is a helper the agent started, ran or finished.
 	Subagent struct {
 		ID, Description, Type, Prompt string
@@ -515,6 +518,7 @@ func (ToolCall) isEvent()     {}
 func (ToolResult) isEvent()   {}
 func (Permission) isEvent()   {}
 func (Question) isEvent()     {}
+func (AskWithdrawn) isEvent() {}
 func (Subagent) isEvent()     {}
 func (TurnEnd) isEvent()      {}
 func (Failure) isEvent()      {}

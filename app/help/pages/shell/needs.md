@@ -96,8 +96,9 @@ A security-key touch comes on its own at the top of the window, over everything,
 
 ## Prompts {#prompts}
 
-What holds an agent until you allow or deny it is a prompt: a permission, a gateway's call (a push, leaving the
-sandbox) and a connection the sandbox holds. It comes up in the middle of the window over a dimmed background, holding
+What holds an agent until you answer it is a prompt: a permission, a gateway's call (a push, leaving the
+sandbox), a connection the sandbox holds, a question it asks, and a dialog on its terminal. A question in the console
+in front is answered where it shows, without a prompt. It comes up in the middle of the window over a dimmed background, holding
 the keys, so its keys (`y`, `a`, `⇧A`, `n`…) answer it, and `↑`/`↓` and `↵` pick from its list of answers ([The
 prompt](agent/asks#prompt)); it says its place in its session's queue, `2 OF 3`. It waits until no key has gone down
 for three seconds (`needs.prompt_pause`), so it never takes a key meant for what you're typing; if you've already
@@ -110,6 +111,14 @@ time its session comes to the front. An item is a prompt when it sets `Prompt`; 
 as this prompt, its code as the detail and its actions as the answers.
 
 {{options "needs"}}
+
+## Waiting on you {#waiting}
+
+While something holds the agent of the session in front, a bar under the session strip says so: **WAITING ON YOU**,
+what it is (**Claude asks: Which rounding do you want for halves?**), and how many more wait. That's any prompt (a
+permission, a gateway's call, a held connection, a question, a dialog on its terminal) and any banner of its own (a
+lost login, a security key's touch). It stays until each is answered, whether it's up or put off, so a session stuck
+on you always says so. **Answer** brings it up again at once, those put off too (`needs.prompt.open`).
 
 ## Adding items {#plugins}
 

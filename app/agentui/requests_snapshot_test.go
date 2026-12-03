@@ -55,6 +55,7 @@ func TestAQuestionInItsThreadSnapshot(t *testing.T) {
 	s.Run("request.open", registry.Args{"thread": "7d45e1a0"})
 	s.Frame()
 	s.Until("the question in the thread", func() bool { return strings.Contains(s.Text(), "Away from zero") })
+	s.Run("needs.dismiss", nil) // its prompt put off: it waits in its thread, and the bar under the strip
 	s.Lint("a question in its thread")
 	s.Golden("question-in-requests")
 	if n := strings.Count(s.FullText(), "Away from zero"); n != 1 {
@@ -75,6 +76,7 @@ func TestAQuestionBetweenTheLinesSnapshot(t *testing.T) {
 	s.Frame()
 	s.EditorKeys("40Gzt") // a few lines above the thread, at the top, so the thread shows whole
 	s.Until("the question between the lines", func() bool { return strings.Contains(s.Text(), "Away from zero") })
+	s.Run("needs.dismiss", nil) // its prompt put off: it waits in its thread, and the bar under the strip
 	s.Lint("a question between the lines")
 	s.Golden("question-in-editor")
 	if n := strings.Count(s.FullText(), "Away from zero"); n != 1 {

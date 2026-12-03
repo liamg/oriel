@@ -22,6 +22,11 @@ import (
 // external-imports.pty is Claude Code 2.1.318's: claude run in a PTY of 200×50 in a project whose CLAUDE.md imports
 // a file outside it, everything its screen showed from the start, then ↓ pressed once. The import's path is
 // /elsewhere/notes.md in place of the recording's own.
+//
+// ask-user-question.pty, plan-approval.pty and bash-permission.pty are Claude Code 2.1.335's: claude run in a PTY of
+// 200×50 under Oriel's mod with its question and permission hooks failing, everything its screen showed from a prompt
+// sent until its own dialog was up: AskUserQuestion's, ExitPlanMode's, and a Bash command's permission. The project's
+// path is /work/project in place of the recording's own.
 
 // An API error in the log that says to run /login raises AuthExpired with what it said, and how to sign in.
 func TestAuthExpiredFromTheLog(t *testing.T) {

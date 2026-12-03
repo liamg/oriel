@@ -117,12 +117,14 @@ A `session/event`'s `event` is one of these, by `type`, with only the fields tha
 | `toolResult` | `id`, `output`, `isError`, `diff` (`{path, added, removed, lines: [{op, old, new, text}]}`) |
 | `permission` | `id`, `tool`, `summary`, `input`, `rule` (what Always would allow), `diff` (what an edit would do, as `toolResult`'s): answered with `session/answer` |
 | `question` | `id`, `questions: [{header, question, options, multi}]`, `thread` (the Oriel thread it's asked in, where the user sees it; without one, the thread the agent is on): answered with `session/answer`'s `answers`, by question |
+| `askWithdrawn` | `id`: a `permission` or `question` that no longer waits (what asked it gave up), so Oriel takes it down |
 | `subagent` | `id`, `description`, `kind`, `prompt`, `done`, `result` |
 | `turnEnd` | `usage: {input, output, cacheRead, cacheWrite, context, contextMax, cost, durationMs}`, `background` (what the turn left running that will wake the agent: Oriel holds the turn's work open until it's done) and `running` (what it left running that won't: processes the user may stop), each `[{id, kind, description, pid, cpu, memory}]`; `cpu` is percent of a core, `memory` resident bytes |
 | `failure` | `error`, `retryable` |
 | `usage` | `plan`: the plan's windows, as `usage` answers |
 | `authExpired` | `provider`, `account`, `detail`, `terminal` (typed into the terminal, signs in again: `/login`), `shell` (run in a shell, signs in again), `hostCommand` (argv run on the host in a terminal, signs it and its sandboxes in again: `["codex", "login"]`) |
 | `authRestored` | `provider`, `account` |
+| `dialog` | `text` (what it asks), `done`: the agent's terminal shows a dialog no hook carries, which only someone at the terminal answers; `done` once it's answered |
 | `mode` | `mode`: the agent's own permission mode, in its terms, now something else (switched in its terminal); a resume's `spec.mode` carries it back |
 | `exited` | `error` |
 
