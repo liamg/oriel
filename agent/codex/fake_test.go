@@ -330,14 +330,12 @@ func (f *fake) startMCP(t *fakeThread, raw json.RawMessage) error {
 	}
 	t.mcpCmd = cmd
 	t.mcp = jsonrpc.NewConn(out, in, jsonrpc.Handlers{}, jsonrpc.Options{Version: "2.0"})
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if err := t.mcp.Call(ctx, "initialize", map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{},
+	if err := t.mcp.Call(context.Background(), "initialize", map[string]any{"protocolVersion": "2025-06-18", "capabilities": map[string]any{},
 		"clientInfo": map[string]any{"name": "fake-codex", "version": "0"}}, nil); err != nil {
 		return err
 	}
 	_ = t.mcp.Notify("notifications/initialized", nil)
-	return t.mcp.Call(ctx, "tools/list", map[string]any{}, nil)
+	return t.mcp.Call(context.Background(), "tools/list", map[string]any{}, nil)
 }
 
 // run plays one turn.
@@ -442,10 +440,7 @@ func (f *fake) run(t *fakeThread, turn, text string) {
 		t.mu.Lock()
 		stop := t.interrupt
 		t.mu.Unlock()
-		select {
-		case <-stop:
-		case <-time.After(time.Minute):
-		}
+		<-stop
 		status = "interrupted"
 	case strings.HasSuffix(text, "start the dev server"):
 		t.mu.Lock()
