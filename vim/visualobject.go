@@ -439,20 +439,9 @@ func (e *Engine) visualQuote(v *view, count int, include bool, q byte) {
 				first = findPrevQuote(line, colStart, q)
 			}
 		}
-		colStart = 0
-		for {
-			colStart = findNextQuote(line, colStart, q, false)
-			if colStart < 0 || colStart > first {
-				return
-			}
-			colEnd = findNextQuote(line, colStart+1, q, true)
-			if colEnd < 0 {
-				return
-			}
-			if colStart <= first && first <= colEnd {
-				break
-			}
-			colStart = colEnd + 1
+		var ok bool
+		if colStart, colEnd, ok = quoteAround(line, first, q); !ok {
+			return
 		}
 	default:
 		colStart = findPrevQuote(line, colStart, q)
@@ -468,15 +457,7 @@ func (e *Engine) visualQuote(v *view, count int, include bool, q byte) {
 		}
 	}
 	if include {
-		if isWhite(rune(at(colEnd + 1))) {
-			for isWhite(rune(at(colEnd + 1))) {
-				colEnd++
-			}
-		} else {
-			for colStart > 0 && isWhite(rune(at(colStart-1))) {
-				colStart--
-			}
-		}
+		colStart, colEnd = quoteWhite(at, colStart, colEnd)
 	}
 	if !include && count < 2 && (empty || !insideQuotes) {
 		colStart++
@@ -501,4 +482,36 @@ func (e *Engine) visualQuote(v *view, count int, include bool, q byte) {
 	}
 	e.vmode = 'v'
 	e.setWant(v)
+}
+
+// quoteAround finds the quoted string in line that holds column first: its quotes' columns.
+func quoteAround(line []byte, first int, q byte) (start, end int, ok bool) {
+	for {
+		start = findNextQuote(line, start, q, false)
+		if start < 0 || start > first {
+			return 0, 0, false
+		}
+		end = findNextQuote(line, start+1, q, true)
+		if end < 0 {
+			return 0, 0, false
+		}
+		if start <= first && first <= end {
+			return start, end, true
+		}
+		start = end + 1
+	}
+}
+
+// quoteWhite widens a quoted string from start to end over the white space after it, or else before it.
+func quoteWhite(at func(int) byte, start, end int) (int, int) {
+	if isWhite(rune(at(end + 1))) {
+		for isWhite(rune(at(end + 1))) {
+			end++
+		}
+		return start, end
+	}
+	for start > 0 && isWhite(rune(at(start-1))) {
+		start--
+	}
+	return start, end
 }

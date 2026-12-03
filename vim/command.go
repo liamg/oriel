@@ -11,11 +11,6 @@ import (
 // command runs a normal-mode command that isn't a motion or an operator. Several are shorthands that
 // run as their operator and motion would.
 func (e *Engine) command(v *view, c cmd) {
-	short := func(op, key string) {
-		c2 := c
-		c2.op, c2.key = op, key
-		e.operator(v, c2)
-	}
 	if e.scrollCmd(v, c.key, c.count) {
 		return
 	}
@@ -30,33 +25,10 @@ func (e *Engine) command(v *view, c cmd) {
 	if changesText(c.key) && e.refuseChange() {
 		return
 	}
+	if e.shorthandCmd(v, c) {
+		return
+	}
 	switch c.key {
-	case "x", "<Del>":
-		if v.lineLen(e.cur.Line) == 0 {
-			e.rec = nil
-			return
-		}
-		short("d", "l")
-	case "X":
-		if e.cur.Col == 0 {
-			e.rec = nil
-			return
-		}
-		short("d", "h")
-	case "D":
-		short("d", "$")
-	case "C":
-		short("c", "$")
-	case "Y":
-		c2 := c
-		c2.op, c2.line = "y", true
-		e.operator(v, c2)
-	case "s":
-		short("c", "l")
-	case "S":
-		c2 := c
-		c2.op, c2.line = "c", true
-		e.operator(v, c2)
 	case "r":
 		e.replaceChars(v, c)
 	case "J", "gJ":
@@ -90,14 +62,7 @@ func (e *Engine) command(v *view, c cmd) {
 	case "gv":
 		e.reselect()
 	case ":":
-		pre := ""
-		if c.count > 0 {
-			pre = "."
-			if c.count > 1 {
-				pre = ".,.+" + strconv.Itoa(c.count-1)
-			}
-		}
-		e.startCmdline(':', c, pre)
+		e.startCmdline(':', c, countRange(c.count))
 	case "q":
 		e.startRecording(c.arg)
 	case "@":
@@ -133,6 +98,57 @@ func (e *Engine) command(v *view, c cmd) {
 			e.openCursorFold()
 		}
 	}
+}
+
+// shorthandCmd runs a command that is shorthand for an operator and motion; false for any other.
+func (e *Engine) shorthandCmd(v *view, c cmd) bool {
+	short := func(op, key string) {
+		c2 := c
+		c2.op, c2.key = op, key
+		e.operator(v, c2)
+	}
+	switch c.key {
+	case "x", "<Del>":
+		if v.lineLen(e.cur.Line) == 0 {
+			e.rec = nil
+			return true
+		}
+		short("d", "l")
+	case "X":
+		if e.cur.Col == 0 {
+			e.rec = nil
+			return true
+		}
+		short("d", "h")
+	case "D":
+		short("d", "$")
+	case "C":
+		short("c", "$")
+	case "Y":
+		c2 := c
+		c2.op, c2.line = "y", true
+		e.operator(v, c2)
+	case "s":
+		short("c", "l")
+	case "S":
+		c2 := c
+		c2.op, c2.line = "c", true
+		e.operator(v, c2)
+	default:
+		return false
+	}
+	return true
+}
+
+// countRange is the range a count typed before : puts on the command line.
+func countRange(count int) string {
+	switch {
+	case count == 1:
+		return "."
+	case count > 1:
+		return ".,.+" + strconv.Itoa(count-1)
+	}
+	return ""
 }
 
 func (e *Engine) replaceChars(v *view, c cmd) {
