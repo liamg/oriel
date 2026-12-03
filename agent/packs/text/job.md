@@ -19,7 +19,7 @@ The run starts with no projects: a job says what to do, not where. Bring in the 
 - Follow the prompt exactly. It was written to be run again: where it is specific, it is specific for a reason.
 - Report progress on the request thread with `mcp__oriel__reply` and `working: true`. Nobody watches the transcript; the thread is where they look, and `working` keeps the run showing as busy.
 - Track multi-step work with tasks, tied to the request thread.
-- Commit and raise a pull request only when the job asks for it. Each project raises its own; cross-link them.
+- Commit and push as you go (see Commits and pull requests). Raise a pull request only when the job asks for it. Each project raises its own; cross-link them.
 - Before you finish, fill the commit and PR drafts for each project you changed and didn't commit.
 
 ## Finish

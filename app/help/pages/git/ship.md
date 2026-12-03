@@ -92,8 +92,9 @@ the project's been read again and shows the commit; one git refuses says why, wi
 
 ## Drafts {#drafts}
 
-The agent saves a commit message (`commit_draft`) and a PR (`pr_draft`) for each project with changes when its work
-goes quiet, without being asked; they show here marked with who drafted them, and **stale** once the code has moved on
+The agent commits and pushes its work to the session's branch as it goes, never to the default branch unless you say
+so. When its work goes quiet it saves a PR (`pr_draft`) for each project with changes, and a commit message
+(`commit_draft`) for whatever it left uncommitted, without being asked; they show here marked with who drafted them, and **stale** once the code has moved on
 since. When a turn ends with a draft missing or stale, Oriel asks the agent once for that code. What you type into the
 commit box or the Raise PR tab is kept as yours ("written by you"): the agent isn't asked for it and can't overwrite
 it. **Redraft** hands it back and asks the agent for a new one.

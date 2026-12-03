@@ -110,5 +110,5 @@ func draftsNotice(projects bool, due []dueDraft) string {
 		parts = append(parts, part+")")
 	}
 	return "The work has gone quiet and the Ship page's drafts are behind the code. Fill them as your skill says " +
-		"(When the work goes quiet): " + strings.Join(parts, "; ") + ". No thread or reply, and don't commit or raise the PR."
+		"(When the work goes quiet): " + strings.Join(parts, "; ") + ". No thread or reply, and don't raise the PR."
 }
