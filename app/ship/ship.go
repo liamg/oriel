@@ -493,12 +493,8 @@ func stepWith[T any](x *Ship, part func(registry.Registry) (T, error), id core.S
 		err := fn(ctx, c)
 		cancel()
 		x.readOne(id, project, true) // what the step changed is this project's: the others' readings stand
+		// One turn of the loop: no frame between the step ending and what follows it.
 		x.h.Do(func() {
-			if err == nil {
-				for _, d := range done {
-					d()
-				}
-			}
 			x.mu.Lock()
 			delete(r.doing, project)
 			if err != nil {
@@ -507,6 +503,10 @@ func stepWith[T any](x *Ship, part func(registry.Registry) (T, error), id core.S
 			x.mu.Unlock()
 			if err != nil {
 				kit.NotifyFailure(x.h, core.Notice{ID: "ship." + project, Title: project}, err)
+				return
+			}
+			for _, d := range done {
+				d()
 			}
 		})
 	})

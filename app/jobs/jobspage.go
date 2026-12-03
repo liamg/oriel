@@ -263,7 +263,7 @@ func (x *Jobs) detail(c *ui.Ctx, r jobRow) {
 		if x.confirm == key {
 			label = "Sure?"
 		}
-		if widget.Button(c, "del", label, widget.ButtonOpts{Ghost: true, Help: "agent/jobs#job"}) {
+		if widget.Button(c, "del", label, widget.ButtonOpts{Ghost: true, Help: "agent/jobs#job", Busy: x.pending[j.Name] == "jobs.delete", BusyLabel: "Deleting"}) {
 			if x.confirm == key {
 				x.confirm = ""
 				x.runInBackground("jobs.delete", args)
@@ -271,7 +271,7 @@ func (x *Jobs) detail(c *ui.Ctx, r jobRow) {
 				x.confirm = key
 			}
 		}
-		if widget.Button(c, "run", "▶ Run", widget.ButtonOpts{Primary: true, Key: "⌘↵", Help: "agent/jobs#job"}) {
+		if widget.Button(c, "run", "▶ Run", widget.ButtonOpts{Primary: true, Key: "⌘↵", Help: "agent/jobs#job", Busy: x.pending[j.Name] == "jobs.run", BusyLabel: "Starting"}) {
 			x.runInBackground("jobs.run", args)
 		}
 	})

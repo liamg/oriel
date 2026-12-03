@@ -314,12 +314,16 @@ func (x *Catalog) listed() map[string]bool {
 }
 
 // kick syncs off the loop, once at a time: a change while it runs syncs again after.
-func (x *Catalog) kick() {
+func (x *Catalog) kick() { x.kickWait() }
+
+// kickWait is kick, closing what it returns once a sync begun after the call has been applied on the loop.
+func (x *Catalog) kickWait() <-chan struct{} {
 	x.mu.Lock()
+	done := x.synced // closed once the sync running, or the pass after it that this asks for, is done
 	if x.syncing {
 		x.again = true
 		x.mu.Unlock()
-		return
+		return done
 	}
 	x.syncing = true
 	x.mu.Unlock()
@@ -373,6 +377,7 @@ func (x *Catalog) kick() {
 			x.mu.Unlock()
 		}
 	})
+	return done
 }
 
 func needsRegistry(fs []pluginFile) bool {

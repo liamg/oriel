@@ -43,10 +43,11 @@ type CommitEvent struct {
 
 // commitAsk is the commit dialog, asking for the message.
 type commitAsk struct {
-	root    string
-	all     bool
-	message string
-	focus   bool
+	root       string
+	all        bool
+	message    string
+	focus      bool
+	committing bool // sent: the dialog stays, busy, until the tree's status is read after it
 }
 
 func (g *Git) activateCommit(h plugin.Host) {
@@ -63,7 +64,7 @@ func (g *Git) activateCommit(h plugin.Host) {
 				return g.commit(root, a, time.Now())
 			}},
 		{ID: "git.commit.confirm", Grant: string(plugin.CapGit), Title: "Commit with the message written", Available: open,
-			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { return g.resume(nil) }},
+			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { return g.confirm() }},
 		{ID: "git.commit.cancel", Grant: registry.Open, Title: "Close the commit dialog without committing", Available: open,
 			Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error { g.ask = nil; return nil }},
 	} {
@@ -118,6 +119,9 @@ func (g *Git) commit(root string, a registry.Args, started time.Time) error {
 			time.Sleep(commitPoll)
 			g.h.Do(func() {
 				if err := g.commit(root, a, started); err != nil {
+					if g.ask != nil {
+						g.ask.committing = false
+					}
 					kit.NotifyError(g.h, "git.commit", err, false)
 				}
 			})
@@ -145,9 +149,12 @@ func (g *Git) commit(root string, a registry.Args, started time.Time) error {
 		g.ask = nil
 		return fmt.Errorf("the commit was stopped: %s", cmp.Or(v.Reason, "a Commit hook vetoed it"))
 	}
-	g.ask = nil
+	ask := g.ask
+	if ask != nil {
+		ask.committing = true
+	}
 	repo := t.status.Repo()
-	g.async(func(ctx context.Context) error {
+	g.asyncThen(func(ctx context.Context) error {
 		if all {
 			if err := repo.Stage(ctx, files...); err != nil {
 				return err
@@ -155,7 +162,15 @@ func (g *Git) commit(root string, a registry.Args, started time.Time) error {
 		}
 		_, err := repo.Commit(ctx, message, gitx.CommitOpts{})
 		return err
-	}, t)
+	}, t, func(err error) {
+		if ask == nil || g.ask != ask {
+			return
+		}
+		ask.committing = false
+		if err == nil {
+			g.ask = nil
+		}
+	})
 	return nil
 }
 
@@ -211,7 +226,7 @@ func (g *Git) commitMessage(c *ui.Ctx, a *commitAsk, width float32) {
 		a.focus = false
 	}
 	r := widget.Prose(c, "msg", &a.message, widget.ProseOpts{Label: "Commit message", Placeholder: "feat: what it does", Lines: 6, MinLines: 3,
-		Help: commitHelp, Width: ui.Px(width)})
+		Help: commitHelp, Width: ui.Px(width), Disabled: a.committing})
 	if r.Cancelled {
 		g.ask = nil
 	}
@@ -225,17 +240,35 @@ func (g *Git) commitButtons(c *ui.Ctx, a *commitAsk) {
 		g.ask = nil
 		return
 	}
-	if widget.Button(c, "commit", "Commit", widget.ButtonOpts{Primary: true, Key: "⌘↵", Disabled: strings.TrimSpace(a.message) == "", Help: commitHelp}) {
+	if widget.Button(c, "commit", "Commit", widget.ButtonOpts{Primary: true, Key: "⌘↵", Disabled: strings.TrimSpace(a.message) == "", Help: commitHelp,
+		Busy: a.committing, BusyLabel: "Committing"}) {
 		g.submit()
 	}
 }
 
 // submit commits the message written.
 func (g *Git) submit() {
-	if g.ask == nil || strings.TrimSpace(g.ask.message) == "" {
+	if g.ask == nil || g.ask.committing || strings.TrimSpace(g.ask.message) == "" {
 		return
 	}
-	if err := g.resume(nil); err != nil {
+	if err := g.confirm(); err != nil {
 		kit.NotifyError(g.h, "git.commit", err, true)
 	}
+}
+
+// confirm commits the dialog's message: busy from now, while a status still being read is waited for too.
+func (g *Git) confirm() error {
+	a := g.ask
+	if a == nil {
+		return errors.New("no commit is waiting")
+	}
+	if a.committing {
+		return nil
+	}
+	a.committing = true
+	if err := g.resume(nil); err != nil {
+		a.committing = false
+		return err
+	}
+	return nil
 }

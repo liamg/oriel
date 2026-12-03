@@ -85,7 +85,7 @@ func (x *Ship) readOne(id core.SessionID, project string, fresh bool) {
 	}
 	cancel()
 	if len(ships) != 1 {
-		x.refresh(id, fresh)
+		x.read(id, fresh) // on this goroutine: a step waits for what it changed to be read
 		return
 	}
 	x.mu.Lock()

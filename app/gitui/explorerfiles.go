@@ -409,7 +409,9 @@ func (e *Explorer) askView(c *ui.Ctx) {
 				open = false
 			}
 			label := map[string]string{"file": "Create", "folder": "Create", "rename": "Rename"}[f.kind]
-			if widget.Button(c, "ok", label, widget.ButtonOpts{Primary: true, Key: "↵", Disabled: strings.TrimSpace(f.name) == "", Help: filesHelp}) {
+			busy := map[string]string{"file": "Creating", "folder": "Creating", "rename": "Renaming"}[f.kind]
+			if widget.Button(c, "ok", label, widget.ButtonOpts{Primary: true, Key: "↵", Disabled: strings.TrimSpace(f.name) == "", Help: filesHelp,
+				Busy: f.busy, BusyLabel: busy}) {
 				e.submitAsk()
 			}
 		})
@@ -426,18 +428,23 @@ func (e *Explorer) submitAsk() {
 		return
 	}
 	f.busy, f.err = true, ""
+	t := e.git()
 	type done struct {
 		path string
 		err  error
 	}
 	_ = plugin.RunSlow(context.Background(), e.h, plugin.Slow{ID: "explorer.ask", Doing: "Saving " + name},
-		func(context.Context) (done, error) {
+		func(ctx context.Context) (done, error) {
+			var d done
 			if f.kind == "rename" {
-				to, err := moveEntry(f.path, name)
-				return done{to, err}, nil
+				d.path, d.err = moveEntry(f.path, name)
+			} else {
+				d.path, d.err = makeEntry(f.kind, f.path, name)
 			}
-			p, err := makeEntry(f.kind, f.path, name)
-			return done{p, err}, nil
+			if d.err == nil {
+				t.settle(ctx) // the dialog closes as the tree shows what it made
+			}
+			return d, nil
 		},
 		func(ctx registry.Ctx, d done) error {
 			f.busy = false

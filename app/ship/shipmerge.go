@@ -49,7 +49,7 @@ func (x *Ship) mergeDefault(_ registry.Ctx, se core.SessionState, p string, a re
 			pr.Merged = true
 			done = &pr
 		}
-		x.h.Do(func() { x.afterMerge(se.ID, p, done) })
+		x.afterMerge(se.ID, p, done)
 	})
 }
 

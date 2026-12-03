@@ -56,6 +56,10 @@ If the issue is silent or ambiguous on something that matters, ask rather than i
       closes, and moves it on purpose once with `Ctx.RequestFocus`; `Ctx.Focus` is the toolkit's own. Test a field
       by clicking into it and running frames with the others open and an overlay over it (`TestFocusStaysInAClickedField`).
     - A frame that reads input asks for the next; don't add a `WakeAt(now)` to show what a click changed.
+    - A submit is busy from the press until the view draws what it changed, then shows that: never the form again or
+      the old state first (`docs/architecture.md`, "Rendering and the toolkit"). End the busy state with the new
+      state, through `plugin.Load.ReloadThen` or a read on the same goroutine, never a fire-and-forget refresh, and
+      test it with `apptest.Scene.Submits`.
     - Text fields edit with the platform's keys (`widget.Input`); a number field takes `Accept: widget.Digits`
       and shows `Invalid` while it's wrong.
     - Text never runs out of its box: a row too narrow cuts its text with "…", so don't measure or cut labels by

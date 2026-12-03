@@ -199,9 +199,8 @@ func (x *Workspace) rebuild(id core.SessionID) error {
 		defer cancel()
 		err := w.RebuildSandbox(ctx, id)
 		x.h.Do(func() {
-			st.rebuilding = false
-			st.load.Reload()
 			st.log.Reload()
+			st.load.ReloadThen(func() { st.rebuilding = false }) // busy until the workspace shows the new image
 			if err != nil {
 				kit.NotifyError(x.h, "workspace.image.rebuild", err, false)
 			}

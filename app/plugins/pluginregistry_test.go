@@ -242,3 +242,26 @@ func TestPluginsPageSnapshot(t *testing.T) {
 	s.Frame()
 	s.Golden("plugins")
 }
+
+// Install stays busy until the plugin is installed and the row says so: no frame offers Install again on the way.
+func TestInstallStaysBusyUntilTheRowShowsIt(t *testing.T) {
+	repo, commit := pluginRepo(t, map[string]string{"oriel.toml": "id = \"acme/hi\"\nversion = \"1.0.0\"\ndescription = \"Says hi\"\n", "init.lua": hiPlugin})
+	fromGitHub(t, "acme/oriel-hi", repo)
+	reg := newFakeRegistry(t)
+	reg.publish(map[string]string{"acme/hi": "repo = \"github.com/acme/oriel-hi\"\ndescription = \"Says hi\"\n\n[[versions]]\nversion = \"1.0.0\"\ncommit = \"" + commit +
+		"\"\nreviewed = \"https://github.com/liamg/oriel-plugins/pull/7\"\n"})
+	data := rig.WritableAfter(t, t.TempDir())
+	s := apptest.New(t, apptest.Options{Config: func(cfg *apptest.Config) {
+		cfg.DataDir, cfg.GitHub = data, &catalog.GitHub{Base: reg.srv.URL}
+	}})
+	rig.WriteFile(t, filepath.Join(s.ConfigDir, "settings.toml"), "[registry]\nkeys = { \""+catalog.DefaultRepo+"\" = \""+
+		catalog.FormatKey(reg.key.Public().(ed25519.PublicKey))+"\" }\n\n[plugins]\n")
+	s.Run("settings.reload", nil)
+	s.Run("plugins.open", map[string]any{"tab": "registry"})
+	if !s.Headless.Until(30*time.Second, func() bool { return s.Find("Install") != nil }) {
+		t.Fatalf("the Registry tab doesn't offer acme/hi:\n%s", s.Text())
+	}
+	s.Submits("the install", func() { s.Click(apptest.Centre(s.Node("Install").Bounds), 0) },
+		func() bool { return !strings.Contains(s.Text(), "Installing") && s.Find("Install") != nil },
+		func() bool { return strings.Contains(s.Text(), "installed") && s.HasCommand("Hi") })
+}

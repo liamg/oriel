@@ -110,11 +110,12 @@ func (x *Repos) act(id core.RepoID, what string, fn func(ctx context.Context, w 
 		defer cancel()
 		note, err := fn(ctx, w)
 		x.h.Do(func() {
-			d.busy, d.note = "", note
-			if err != nil {
-				x.err = err.Error()
-			}
-			x.readFacts(id)
+			d.facts.ReloadThen(func() { // busy until the facts show what it did
+				d.busy, d.note = "", note
+				if err != nil {
+					x.err = err.Error()
+				}
+			})
 		})
 		x.h.Redraw()
 	})

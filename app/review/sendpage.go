@@ -133,7 +133,7 @@ func (x *PRReview) summaryBox(c *ui.Ctx, se core.SessionState, f *reviewForm) {
 	th := c.Theme()
 	c.Row("summaryhead", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 		c.Row("t", ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) { c.Text("t", "SUMMARY", widget.KickerFont(th.C(theme.FgFaint))) })
-		asked := x.draft(se).SummaryAsk != ""
+		asked := x.draft(se).SummaryAsk != "" || f.summing
 		if widget.Button(c, "draft", "Draft summary", widget.ButtonOpts{Ghost: true, Key: "S", Busy: asked, BusyLabel: "The agent is drafting it", Help: sendHelp}) {
 			x.run("review.pr.summary.ask", registry.Args{"id": string(se.ID)})
 		}
