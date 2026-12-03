@@ -14,6 +14,12 @@ on:
 permissions:
   contents: read
 
+# A pull request's new push cancels its run still going; every other run (main's pushes, a release's) has a group of
+# its own, so none is cancelled or skipped.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # What doesn't depend on the platform runs once, on Linux; what does (vet, the suite, the native build) runs on
   # both. The suite is split in two (make test-shard) so its halves run at once.
