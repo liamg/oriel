@@ -17,7 +17,8 @@ func TestPRTabShowsTheTimeline(t *testing.T) {
 	s, _, hub, se, pr := raisedScene(t)
 	x := shipOf(s)
 	s.Run("ship.pr.open", registry.Args{"project": "search-api"})
-	s.Until("the timeline", func() bool { return s.Has("TIMELINE", "opened this") })
+	s.Quiet()
+	s.WantFrame("TIMELINE", "opened this")
 	if strings.Contains(s.TimelineText(), "pushed") {
 		t.Fatalf("a push in the timeline before any:\n%s", s.TimelineText())
 	}
@@ -28,7 +29,9 @@ func TestPRTabShowsTheTimeline(t *testing.T) {
 	was := read()
 	s.Run("ship.refresh", nil)
 	shipSettle(s, t, "the PR read again", func() bool { return read().After(was) })
-	s.Until("the story", func() bool { return strings.Contains(s.TimelineText(), "approved") })
+	s.Run("review.threads.sync", nil) // the status line's reviews read after the story too, not by a poll some time
+	s.Quiet()
+	s.WantFrame("priya", "approved", "PR 1 approved")
 	s.Lint("the PR tab with its timeline")
 	tl := s.TimelineText()
 	apptest.WantInOrder(t, tl, append([]string{"opened this"}, apptest.PRStoryLines...))

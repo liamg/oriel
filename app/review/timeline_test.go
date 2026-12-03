@@ -65,13 +65,14 @@ func TestLuaCodeHostTimeline(t *testing.T) {
 
 // A review's Brief shows the PR's timeline at its side, as the PR tab does for your own: what happened to it, oldest
 // first, a run of one person's pushes as one ("pushed 3 commits"), CI once per head, the reviews and the merge (by
-// whom, into what), in plain words. It's read again when the PR is.
+// whom, into what), in plain words. It's read again when the PR is, as the status line's reviews are.
 func TestBriefShowsTheTimeline(t *testing.T) {
 	for _, v := range []string{"GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"} {
 		t.Setenv(v, "2026-10-14T09:00:00Z") // the PR's head the same commit each run, for the golden
 	}
 	s, _, hub, pr, _, _ := prReviewScene(t, false)
-	s.Until("the Brief's timeline", func() bool { return s.Has("Start reading", "TIMELINE", "opened this") })
+	s.Quiet()
+	s.WantFrame("Start reading", "TIMELINE", "opened this")
 	if strings.Contains(s.TimelineText(), "requested changes") {
 		t.Fatalf("a review in the timeline before any:\n%s", s.TimelineText())
 	}
@@ -80,7 +81,9 @@ func TestBriefShowsTheTimeline(t *testing.T) {
 	apptest.PRStory(hub, "acme/api", pr.Number, s.Now().Add(-2*time.Hour))
 	hub.Merge("acme/api", pr.Number)
 	prReviewOf(s).RefreshPR(pr.URL)
-	s.Until("the story", func() bool { return strings.Contains(s.TimelineText(), "merged this into main") })
+	s.Run("review.threads.sync", nil) // the status line's reviews read after the story too, not by a poll some time
+	s.Quiet()
+	s.WantFrame("merged this into main", "PR 1 approved")
 	s.Lint("the Brief with its timeline")
 	tl := s.TimelineText()
 	apptest.WantInOrder(t, tl, append(append([]string{"opened this"}, apptest.PRStoryLines...), "merged this into main"))

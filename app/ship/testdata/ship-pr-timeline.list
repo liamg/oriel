@@ -192,16 +192,12 @@ clip 300,97 1300x877 r 0
     text "PR #790" @328,164.844 #ece6d8 Space Grotesk 14
     rect 399.03625,155.5 9x9 fill #4cc9f0 radius 2
     text "search-api" @418.03625,164.32 #ece6d8 JetBrains Mono 12
-    rect 500.0675,145 81.34375x30 radius 7 stroke 1 #4fe0a0bf
+    rect 500.0675,145 111.984375x30 radius 7 stroke 1 #4fe0a0bf
     path 6 segments stroke 1.6363636 #4fe0a0
-    path 6 segments stroke 1.6363636 #4fe0a0
-    path 6 segments stroke 1.6363636 #4fe0a0
-    path 2 segments stroke 1.6363636 #4fe0a0
     path 3 segments stroke 1.6363636 #4fe0a0
-    path 3 segments stroke 1.6363636 #4fe0a0
-    text "Open" @535.0675,164.91089 #4fe0a0 Inter 13.5
-    clip 591.41125,152.74 831.8231x14.520004 r 0
-      text "ENG-2231 → main · 1 commit" @591.41125,163.96 #7c7566 JetBrains Mono 11
+    text "Approved" @535.0675,164.91089 #4fe0a0 Inter 13.5
+    clip 622.0519,152.74 801.1825x14.520004 r 0
+      text "ENG-2231 → main · 1 commit" @622.0519,163.96 #7c7566 JetBrains Mono 11
     pop
     rect 1433.2344,147 68.046875x26 fill #191815 radius 6 stroke 1 #332f27
     text "Merge…" @1443.2344,164.36523 #ece6d8 Inter 12
@@ -224,14 +220,14 @@ clip 300,97 1300x877 r 0
         text "⟷" @338,313.92383 #b98aff Inter 12
         text "merges before web-dashboard · merge order: search-api → web-dashboard" @367,313.3386 #b3ab99 JetBrains Mono 10.5
       pop
-      rect 328,295.29883 983x28.519531 radius 5 stroke 1 #332f27
-      rect 328,335.81836 983x36.54001 radius 6 stroke 1 #332f27
+      rect 328,295.29883 983x28.519531 radius 5 stroke 1 #4fe0a0bf
+      rect 328,335.81836 983x36.54001 radius 6 stroke 1 #4fe0a0bf
       text "CHECKS · NONE YET" @342,357.50836 #7c7566 JetBrains Mono 9.5
-      rect 328,384.35837 983x82.78903 radius 6 stroke 1 #332f27
+      rect 328,384.35837 983x82.78903 radius 6 stroke 1 #4fe0a0bf
       text "DESCRIPTION" @342,406.04837 #7c7566 JetBrains Mono 9.5
       text "What" @342,429.00775 #ece6d8 Inter 12.5
       text "Why" @342,452.13226 #ece6d8 Inter 12.5
-      rect 328,479.1474 983x59.05951 radius 6 stroke 1 #332f27
+      rect 328,479.1474 983x59.05951 radius 6 stroke 1 #4fe0a0bf
       text "REVIEW · NONE YET" @342,500.8374 #7c7566 JetBrains Mono 9.5
       text "No review comments yet." @342,523.3124 #7c7566 Inter 12
     pop
@@ -345,7 +341,7 @@ clip 300,97 1300x877 r 0
         pop
         text "40m" @1542,779.2953 #7c7566 JetBrains Mono 10
       pop
-      rect 1346,510.54 228x290.415 radius 6 stroke 1 #332f27
+      rect 1346,510.54 228x290.415 radius 6 stroke 1 #4fe0a0bf
       text "TICKET" @1346,818.645 #7c7566 JetBrains Mono 9.5
       text "ENG-2231" @1346,841.12 #ffd23f Inter 12
       rect 1346,845.0145 57.78125x1 fill #ffd23fb3
@@ -359,5 +355,6 @@ text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
+text "PR 1 approved" @98.375,990.78 #b98aff JetBrains Mono 10.5
 rect 181.59375,102 15.40625x15 fill #ff9b45 radius 7.5
 text "1" @186.59375,112.74 #141006 JetBrains Mono 9
