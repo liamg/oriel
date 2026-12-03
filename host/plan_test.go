@@ -12,6 +12,7 @@ import (
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/gitx/gittest"
 	"github.com/liamg/oriel/host/hostapi"
+	"github.com/liamg/oriel/sandbox"
 )
 
 // The plan pack (agent/packs/text/plan.md): "The request ... is also the first comment on the `where=\"plan\"`
@@ -329,5 +330,94 @@ func TestAPlanAsksItsQuestionsOneAtATimeOnThePlanThread(t *testing.T) {
 	})
 	if th, _ := se.Thread(plan); !th.Open() {
 		t.Errorf("the plan thread was closed by its questions: %s", th.Status)
+	}
+}
+
+// The plan docs (agent/packs/text/parts/plandocs.md) are "markdown files at the workspace root, outside the projects".
+// A sandboxed plan on three repos, its agent kept at Start work: no repo shows PLAN.md as a change, since host git in
+// each worktree runs on that worktree, and the agent comes back, resumed, in a sandbox that holds the worktrees. The
+// plan stays where the plan view and the agent read it.
+func TestStartWorkLeavesThePlanOutOfTheRepos(t *testing.T) {
+	s := newSandboxRig(t)
+	repos := []core.RepoID{core.RepoID(s.repo.Dir)}
+	for range 2 {
+		o := gittest.New(t)
+		o.Write(map[string]string{"README.md": "# context\n"})
+		o.Commit("Ada", "first")
+		repos = append(repos, core.RepoID(o.Dir))
+	}
+	id := s.start(core.SessionSpec{Kind: core.KindPlan, Prompt: "Round invoice lines", Provider: "fake", Repos: repos,
+		Sandbox: core.SandboxPolicy{Container: true, Network: "ask"}})
+	a := s.agent()
+	a.WaitSent(t)
+	plan := filepath.Join(s.session(id).Dir, "PLAN.md")
+	if err := os.WriteFile(plan, []byte("# Round\n\n- Round each line in minor units, ties to even.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a.Emit(agent.TurnStart{})
+	answered(s.rig, id, a)
+	a.Emit(agent.TurnEnd{})
+	s.eventually(id, "the plan's turn to end", func(se core.SessionState) bool { return !se.Agent.Working && se.Agent.Session != "" })
+
+	if err := s.w.StartWork(context.Background(), hostapi.StartWorkReq{Session: id, KeepConversation: true}); err != nil {
+		t.Fatal(err)
+	}
+	b := s.agent()
+	if in := b.WaitSent(t); !strings.Contains(in.Text, "Start work") || !strings.Contains(in.Text, "PLAN.md") {
+		t.Errorf("the agent was told %q", in.Text)
+	}
+	if !a.Closed() || b.Spec.Sandbox == nil || len(s.fake.Resumed()) != 1 {
+		t.Errorf("the plan's agent wasn't resumed in a sandbox: closed %v, sandbox %+v, resumed %v", a.Closed(), b.Spec.Sandbox, s.fake.Resumed())
+	}
+	se := s.session(id)
+	if len(se.Projects) != 3 {
+		t.Fatalf("the projects after Start work: %+v", se.Projects)
+	}
+	for name, sh := range s.ship(id, false) {
+		if sh.GitError != "" || len(sh.Files) != 0 {
+			t.Errorf("%s shows changes after Start work: %+v %s", name, sh.Files, sh.GitError)
+		}
+	}
+	for _, p := range se.Projects {
+		out, err := sandbox.Git(context.Background(), p.Dir, "status", "--porcelain")
+		if err != nil || strings.TrimSpace(out) != "" {
+			t.Errorf("%s's git status in the sandboxed workspace: %q %v", p.Name, out, err)
+		}
+		if _, err := os.Stat(filepath.Join(p.Dir, "PLAN.md")); err == nil {
+			t.Errorf("%s has a PLAN.md", p.Name)
+		}
+	}
+	if b, err := os.ReadFile(plan); err != nil || !strings.Contains(string(b), "ties to even") {
+		t.Errorf("the plan at the workspace root: %q %v", b, err)
+	}
+}
+
+// A repo added from the window to a sandboxed session joins its sandbox as add_project's does: the manifest host git
+// runs from names its worktree, and the agent comes back, resumed, in a sandbox that holds it.
+func TestARepoAddedToASandboxedSessionJoinsItsSandbox(t *testing.T) {
+	s := newSandboxRig(t)
+	id := s.start(core.SessionSpec{Kind: core.KindWork, Prompt: "Work", Provider: "fake", Repos: []core.RepoID{core.RepoID(s.repo.Dir)},
+		Sandbox: core.SandboxPolicy{Container: true, Network: "ask"}})
+	a := s.agent()
+	s.keptBox(id)
+	other := gittest.New(t)
+	other.Write(map[string]string{"README.md": "other\n"})
+	other.Commit("Ada", "first")
+	if err := s.w.AddRepo(context.Background(), hostapi.AddRepoReq{Session: id, Repo: core.RepoID(other.Dir)}); err != nil {
+		t.Fatal(err)
+	}
+	a.Emit(agent.TurnEnd{})
+	s.agent()
+	if got := s.fake.Resumed(); len(got) != 1 || got[0] != a.ID() {
+		t.Errorf("resumed %v, want %s", got, a.ID())
+	}
+	se := s.session(id)
+	m, _ := sandbox.LoadManifest(se.Dir)
+	if len(m.Projects) != 2 {
+		t.Errorf("the sandbox's projects: %+v", m.Projects)
+	}
+	p := se.Projects[len(se.Projects)-1]
+	if out, err := sandbox.Git(context.Background(), p.Dir, "status", "--porcelain"); err != nil || strings.TrimSpace(out) != "" {
+		t.Errorf("the added repo's git status in the sandboxed workspace: %q %v", out, err)
 	}
 }

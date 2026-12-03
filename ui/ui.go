@@ -123,6 +123,7 @@ type UI struct {
 	shown     bool            // it showed again since the last frame
 	clip      render.Clipboard
 	tracked   bool                 // the latest frame read where the pointer is (Interaction.Pointer)
+	read      bool                 // the latest frame read input: what it did shows in the next
 	regions   []render.Rect        // and asked whether it was in these
 	sel       *textSel             // the text selected (Style.Selectable)
 	selLast   ID                   // the Selectable box last pressed in, which ⌘A selects all of
@@ -266,7 +267,8 @@ func (u *UI) Layout(size render.Point, build func(c *Ctx)) {
 	u.in.dragged = false
 	build(&Ctx{u: u, e: u.root})
 	u.settleFocus(prev)
-	if u.in.pending() {
+	u.read = u.in.pending()
+	if u.read {
 		u.wake = u.now() // what the input changed shows next frame
 	}
 	u.in.clicks, u.in.doubles, u.in.keys, u.in.context, u.in.wheel, u.in.claimed, u.in.dropped, u.in.access = nil, nil, nil, nil, nil, nil, nil, nil

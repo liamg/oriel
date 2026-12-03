@@ -68,6 +68,27 @@ func (x *Boxes) of(id core.SessionID) *Box {
 	return b
 }
 
+// ProjectsChanged keeps session id's sandbox on its projects as they change: its manifest, which host git in the
+// workspace and the agent's mounts are made from, is written again, and an agent running in a sandbox made from the
+// old one restarts, resumed, once its turn ends.
+func (x *Boxes) ProjectsChanged(id core.SessionID) error {
+	se, err := x.deps.State.Session(id)
+	if err != nil {
+		return err
+	}
+	root := hostcore.AgentDir(se)
+	if root == "" || !sandbox.Managed(root) {
+		return nil
+	}
+	if err := sandbox.SaveManifest(root, ManifestOf(root, se)); err != nil {
+		return err
+	}
+	if b := x.of(id); b != nil {
+		b.RestartWhenIdle("a project joined the sandbox")
+	}
+	return nil
+}
+
 // Of is session id's sandbox while its agent runs in one of this package's, else nil.
 func Of(sb hostapi.Sandbox) *Box {
 	b, _ := sb.(*Box)

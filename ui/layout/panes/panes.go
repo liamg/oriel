@@ -2,6 +2,7 @@ package panes
 
 import (
 	"cmp"
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -540,6 +541,12 @@ func splitter(c *ui.Ctx, st *viewState, n *layout.Node, box ui.ID, i int, s ui.S
 	return changed
 }
 
+// leafKey keys a leaf by the group it is, not by what's in it: a tab opening in it, or coming to its front, doesn't
+// make its view anew, and what was typed or clicked there as it changed still lands. Its view is keyed by itself.
+type leafKey struct{ n *layout.Node }
+
+func (k leafKey) String() string { return fmt.Sprintf("leaf %p", k.n) }
+
 // leaf draws a group of tabs and its front view; docked on an edge, its head has the dock's controls, and popped out of
 // one, ⤓ to dock it back.
 func leaf(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, content Content, edge layout.Edge) bool {
@@ -547,7 +554,7 @@ func leaf(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, content Cont
 	changed := false
 	th := c.Theme()
 	focused := r.Focus != nil && l.Active < len(l.Tabs) && l.Tabs[l.Active] == *r.Focus
-	st.leaves[l] = c.Column(l, ui.Style{W: ui.Flex(1), H: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
+	st.leaves[l] = c.Column(leafKey{l}, ui.Style{W: ui.Flex(1), H: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
 		// A dock showing one view heads it instead: there are no tabs to choose between.
 		var heads layout.Edge
 		if docked && len(l.Tabs) == 1 {
@@ -601,7 +608,7 @@ func leaf(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, content Cont
 		c.Box("rule", ui.Style{W: ui.Flex(1), H: ui.Px(1), Fill: th.C(tDivider)}, nil)
 		if len(l.Tabs) > 0 {
 			v := l.Tabs[l.Active]
-			body := c.Next("content")
+			body := c.Next(v)
 			st.bodies[body] = v
 			if c.PressedWithin(body) && (r.Focus == nil || *r.Focus != v) {
 				r.Focus = &v
@@ -610,7 +617,7 @@ func leaf(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, content Cont
 			if c.PressedWithin(body) && !c.FocusWithin(body) {
 				c.FocusInto(body) // a press on what takes no focus focuses the pane
 			}
-			c.Column("content", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Clip: true, Interactive: true, Selectable: true, Help: HelpPane, Role: ui.RoleGroup,
+			c.Column(v, ui.Style{W: ui.Flex(1), H: ui.Flex(1), Clip: true, Interactive: true, Selectable: true, Help: HelpPane, Role: ui.RoleGroup,
 				Label: title(v)}, func(c *ui.Ctx) {
 				content(c, v, focused)
 			})

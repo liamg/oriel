@@ -44,7 +44,7 @@ func (x *LinkPreview) codeHost() uireg.LinkPreviewer {
 				facts = append(facts, fmt.Sprintf("+%d −%d in %s", r.Adds, r.Dels, words.Counted(r.Files, "file")))
 			}
 			if head, base := cmp.Or(d.Head, r.Head), cmp.Or(d.Base, r.Base); head != "" && base != "" {
-				facts = append(facts, head+" → "+base)
+				facts = append(facts, kit.HeadIntoBase(head, base))
 			}
 			return uireg.LinkPreview{Kicker: kicker, Title: r.Title, Text: strings.Join(facts, " · ")}, nil
 		}}

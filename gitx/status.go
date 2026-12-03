@@ -70,6 +70,29 @@ type State struct {
 	ignored  map[string]bool      // All's ignored paths, directories with their "/"
 }
 
+// OnBranch is the branch checked out, "" when HEAD is detached.
+func (s *State) OnBranch() string {
+	if s == nil || s.Branch == "HEAD" {
+		return ""
+	}
+	return s.Branch
+}
+
+// DefaultBranch is the repo's default branch as this reading knows it: the base without "origin/", else the branch
+// checked out when it's main or master (BaseRef doesn't name the branch it's on).
+func (s *State) DefaultBranch() string {
+	if s == nil {
+		return ""
+	}
+	if s.Base != "" {
+		return strings.TrimPrefix(s.Base, "origin/")
+	}
+	if s.Branch == "main" || s.Branch == "master" {
+		return s.Branch
+	}
+	return ""
+}
+
 // sameRefs reports whether two readings agree on everything but their files.
 func (s *State) sameRefs(o *State) bool {
 	return s.Branch == o.Branch && s.Base == o.Base && s.BaseHash == o.BaseHash && s.Head == o.Head && s.Upstream == o.Upstream &&

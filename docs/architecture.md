@@ -338,7 +338,8 @@ connects it to the platform:
 - Stdlib `testing` only: table tests and golden files. Goldens are rewritten with `ORIEL_UPDATE=1`.
 - UI tests run headless: `app/apptest` drives the real app a frame at a time on a fixed clock, clicking and typing
   as a user would; `render/snapshot` compares display lists and perceptual PNG diffs. The fixture workspace is held
-  to the reference mockups in `testdata/mockups`.
+  to the reference mockups in `testdata/mockups`. A Window's clicks are aimed on the loop at the frame on screen once
+  it shows what the input before them did (`UIView.InputShown`): a frame that reads input is drawn as it was before.
 - Tests wait for work, never for a while. What a plugin does off the loop it reports as a `registry.Busy` (a
   `work.Busy` or `work.Work` (`app/kit/work`) counts it; a `work.Work.Loop` that runs as long as the plugin doesn't); `apptest`'s `Quiet`
   runs frames and the loop's queue until none is busy, and `ClickOn`, `ClickText`, `WantText` and `WantFrame` settle

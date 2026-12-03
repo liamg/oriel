@@ -295,16 +295,12 @@ func (g gatewayHost) AddProject(ctx context.Context, repo string) (gateway.Added
 	if err != nil {
 		return gateway.Added{}, err
 	}
-	if err := sandbox.SaveManifest(g.b.root, ManifestOf(g.b.root, se)); err != nil {
-		return gateway.Added{}, err
-	}
 	var added core.Project
 	for _, p := range se.Projects {
 		if !slices.ContainsFunc(before.Projects, func(o core.Project) bool { return o.Name == p.Name }) {
 			added = p
 		}
 	}
-	g.b.RestartWhenIdle("a project joined the sandbox")
 	return gateway.Added{Name: added.Name, Dir: added.Dir}, nil
 }
 

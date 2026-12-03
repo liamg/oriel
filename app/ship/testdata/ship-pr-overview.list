@@ -384,9 +384,74 @@ clip 300,97 1300x877 r 0
       rect 1370,433.54 61.75x26 fill #191815 radius 6 stroke 1 #332f27
       text "Review" @1380,450.90524 #4f4a40 Inter 12
       rect 1346,487.54 228x1 fill #24221d
-      text "TICKET" @1346,520.23 #7c7566 JetBrains Mono 9.5
-      text "ENG-2231" @1346,542.705 #ffd23f Inter 12
-      rect 1346,546.59955 57.78125x1 fill #ffd23fb3
+      rect 1346,510.54 228x247.5859 fill #060606 radius 6
+      clip 1346,510.54 228x247.5859 r 6
+        text "TIMELINE" @1356,528.23004 #7c7566 JetBrains Mono 9.5
+        rect 1356,542.08 18x18 fill #5c8dff29 radius 9 stroke 1 #5c8dffe6
+        text "○" @1360.4297,554.7177 #5c8dff Inter 10
+        rect 1364,560.08 2x6.5195312 fill #332f27
+        clip 1382,542.08 160x14.519531 r 0
+          text "you" @1382,553.705 #ece6d8 Inter 12
+          text "opened this" @1407.7188,553.705 #b3ab99 Inter 12
+        pop
+        text "3h" @1548,552.9398 #7c7566 JetBrains Mono 10
+        rect 1364,566.59955 2x3 fill #332f27
+        rect 1356,569.59955 18x18 fill #7c756629 radius 9 stroke 1 #7c7566e6
+        text "↑" @1360.5938,582.23724 #7c7566 Inter 10
+        rect 1364,587.59955 2x21.829102 fill #332f27
+        clip 1382,569.59955 160x14.519531 r 0
+          text "you" @1382,581.22455 #ece6d8 Inter 12
+          text "pushed 2 commits" @1407.7188,581.22455 #b3ab99 Inter 12
+        pop
+        text "3h" @1548,580.45935 #7c7566 JetBrains Mono 10
+        clip 1382,586.1191 178x13.30957 r 0
+          text "9c02aa1 · test: the backoff" @1382,596.7753 #7c7566 Inter 11
+        pop
+        rect 1364,609.42865 2x3 fill #332f27
+        rect 1356,612.42865 18x18 fill #ff5f6d29 radius 9 stroke 1 #ff5f6de6
+        text "✗" @1360.5781,625.06635 #ff5f6d Inter 10
+        rect 1364,630.42865 2x21.829102 fill #332f27
+        clip 1382,612.42865 160x14.519531 r 0
+          text "CI failed · 1 check" @1382,624.05365 #b3ab99 Inter 12
+        pop
+        text "3h" @1548,623.28845 #7c7566 JetBrains Mono 10
+        clip 1382,628.9482 178x13.30957 r 0
+          text "9c02aa1" @1382,639.60443 #7c7566 Inter 11
+        pop
+        rect 1364,652.25775 2x3 fill #332f27
+        rect 1356,655.25775 18x18 fill #ff5f6d29 radius 9 stroke 1 #ff5f6de6
+        text "✗" @1360.5781,667.89545 #ff5f6d Inter 10
+        rect 1364,673.25775 2x6.5195312 fill #332f27
+        clip 1382,655.25775 160x14.519531 r 0
+          text "mchen" @1382,666.88275 #ece6d8 Inter 12
+          text "requested changes" @1425.5781,666.88275 #b3ab99 Inter 12
+        pop
+        text "2h" @1548,666.11755 #7c7566 JetBrains Mono 10
+        rect 1364,679.7773 2x3 fill #332f27
+        rect 1356,682.7773 18x18 fill #7c756629 radius 9 stroke 1 #7c7566e6
+        text "↑" @1360.5938,695.415 #7c7566 Inter 10
+        rect 1364,700.7773 2x21.829102 fill #332f27
+        clip 1382,682.7773 160x14.519531 r 0
+          text "you" @1382,694.4023 #ece6d8 Inter 12
+          text "pushed a commit" @1407.7188,694.4023 #b3ab99 Inter 12
+        pop
+        text "1h" @1548,693.6371 #7c7566 JetBrains Mono 10
+        clip 1382,699.2968 178x13.30957 r 0
+          text "e7d3f50 · fix: cap the wait at a …" @1382,709.95306 #7c7566 Inter 11
+        pop
+        rect 1364,722.6064 2x3 fill #332f27
+        rect 1356,725.6064 18x18 fill #7c756629 radius 9 stroke 1 #7c7566e6
+        text "●" @1360.4297,738.2441 #7c7566 Inter 10
+        clip 1382,725.6064 160x14.519531 r 0
+          text "jkowalski" @1382,737.2314 #ece6d8 Inter 12
+          text "commented" @1439.9531,737.2314 #b3ab99 Inter 12
+        pop
+        text "1h" @1548,736.4662 #7c7566 JetBrains Mono 10
+      pop
+      rect 1346,510.54 228x247.5859 radius 6 stroke 1 #332f27
+      text "TICKET" @1346,775.8159 #7c7566 JetBrains Mono 9.5
+      text "ENG-2231" @1346,798.2909 #ffd23f Inter 12
+      rect 1346,802.1854 57.78125x1 fill #ffd23fb3
       text "Across projects, the merge order and" @1346,929.0371 #7c7566 Inter 11
       text "\"raise all\" live in Ship." @1346,945.3467 #7c7566 Inter 11
     pop

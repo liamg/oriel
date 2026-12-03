@@ -565,7 +565,7 @@ func (x *Mirror) draft(a registry.Args) (core.SessionState, core.Thread, core.Co
 	}
 	ref := a.String("comment")
 	for _, c := range t.Comments {
-		if c.ID == ref || ref == "" && c.Draft {
+		if c.ID == ref || ref == "" && c.Draft && !t.Superseded(c.ID) {
 			if !c.Draft {
 				return se, t, c, errors.New("that reply isn't a draft")
 			}
@@ -773,6 +773,10 @@ func (x *Mirror) comment(c *ui.Ctx, session, thread, comment string, width float
 				}
 			})
 		})
+		return
+	}
+	if t.Superseded(comment) {
+		c.Text("superseded", "A reply has gone to "+hostLabel(x.h, t.Hosted)+" since: nothing to forward.", widget.UIFont(11, th.C(theme.FgFaint)))
 		return
 	}
 	x.mu.Lock()

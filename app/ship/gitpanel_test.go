@@ -44,7 +44,7 @@ func gitPanelScene(t *testing.T, prepare func(dir string)) (s *apptest.Scene, x 
 	s.Follow()
 	x = shipOf(s)
 	s.Run("navigator.tool.open", registry.Args{"name": "git"})
-	shipSettle(s, t, "the Git panel", func() bool { return strings.Contains(s.Text(), "→ main") })
+	shipSettle(s, t, "the Git panel", func() bool { return strings.Contains(s.Text(), "Rebase on main") })
 	return s, x, id, blog, upstream
 }
 
@@ -256,4 +256,30 @@ func TestAWorkSessionsCommitIsPushable(t *testing.T) {
 	if !clickable(s, "Push") {
 		t.Errorf("Push isn't enabled after the commit:\n%s", s.Text())
 	}
+}
+
+// The commit box names the branch the commit goes on, the one checked out, and the base only as what it's measured
+// against: never an arrow to it, which reads as the branch being committed to.
+func TestGitPanelCommitNamesTheBranchItCommitsOn(t *testing.T) {
+	s, x, id, _, _ := gitPanelScene(t, func(dir string) {
+		git(t, dir, "checkout", "-q", "-b", "liam/feature")
+		writeFiles(t, dir, map[string]string{"post.md": "# Two\n"})
+	})
+	shipSettle(s, t, "the change on the branch", func() bool {
+		sh, _ := x.ShipOf(id, "blog")
+		return sh.Branch == "liam/feature" && len(sh.Files) == 1 && strings.Contains(s.Text(), "CHANGES · 1")
+	})
+	s.WantFrame("blog · on liam/feature", "0 commits ahead of main")
+	if strings.Contains(s.Text(), "→ main") {
+		t.Errorf("the Git panel points at main, the branch it isn't committing on:\n%s", s.Text())
+	}
+}
+
+// Committing straight onto the default branch, the commit box says so.
+func TestGitPanelCommitSaysItCommitsOnTheDefaultBranch(t *testing.T) {
+	s, _, _, _, _ := gitPanelScene(t, func(dir string) {
+		writeFiles(t, dir, map[string]string{"post.md": "# Two\n"})
+	})
+	shipSettle(s, t, "the change", func() bool { return strings.Contains(s.Text(), "CHANGES · 1") })
+	s.WantFrame("blog · on main, the default branch")
 }

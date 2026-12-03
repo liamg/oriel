@@ -172,6 +172,7 @@ Every option Oriel registers. A test checks this table against the registry.
 | `code.api` | `{}`: a self-hosted server's API URL, by hostname, where it isn't the host's usual one | app | |
 | `ship.merge_method` | `repo`: the repo's own default, else squash; or `squash`, `merge`, `rebase` when the repo allows it; user and project | app | |
 | `session.archive_on_merge` | false: archive a session by itself once every one of its PRs is merged and its worktrees are clean; user and project | app | |
+| `session.end_default` | `delete`: the choice the End session dialog starts on; `archive` starts it on Archive. It starts on Archive anyway while a project has commits not pushed; user and project | app | |
 | `terminal.shell` | `$SHELL`: the program a new terminal runs, with its arguments; `$VARS` expand | app | |
 | `plugins` | `{}`: the installed plugins by id, a table; user and project | app | |
 | `registry.sources` | `["liamg/oriel-plugins"]`: the plugin registries in order; an id in more than one comes from the first | app | |

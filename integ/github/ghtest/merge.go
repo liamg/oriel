@@ -147,6 +147,7 @@ func (s *Server) merge(w http.ResponseWriter, r *http.Request) {
 	default:
 		p.State, p.Merged = "closed", true
 		s.mergedWith[k] = cmp.Or(in.Method, "merge")
+		s.happened(repo, n, gh.EventMerged, s.login, p.Base)
 		reply(w, 200, map[string]any{"merged": true, "message": "Pull Request successfully merged"})
 	}
 }

@@ -416,6 +416,7 @@ func (x *Ship) commitBox(c *ui.Ctx, se core.SessionState, s shipRead, f *commitF
 		}
 		x.keepTyped(c, &f.save, r.Changed, first, hostapi.DraftReq{Session: se.ID, Project: s.Project, Kind: "commit", Body: f.message})
 	})
+	kit.CommitPlace(c, "on", s.Project, s.Branch, s.trunk(), 10.5)
 	c.Row("buttons", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 		if widget.Button(c, "commit", "Commit", x.stepOpts(se.ID, s.Project, "Committing", widget.ButtonOpts{Primary: true, Help: "git/ship#commit"})) {
 			x.run("ship.commit", registry.Args{"project": s.Project})
