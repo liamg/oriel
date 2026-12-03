@@ -53,13 +53,16 @@ type Walkthrough struct {
 	busy      work.Busy
 	metrics   draw.PaneMetrics // the code's, as the editor draws it
 
-	w     *walkthrough // on the loop only
-	focus bool         // give the view focus next frame
+	w       *walkthrough            // the window's directory's, on the loop only
+	kept    map[string]*walkthrough // the other directories', by directory, for the window's return
+	focus   bool                    // give the view focus next frame
+	closing bool                    // the walkthrough no longer matches the code, and its tab is closing
 }
 
 // walkthrough is one walkthrough: being asked for, failed, or its steps and the one shown.
 type walkthrough struct {
 	loading bool
+	dropped bool               // cancelled or discarded: an answer still to come is thrown away
 	since   time.Time          // when it was asked for
 	cancel  context.CancelFunc // stops the asking
 	err     error
@@ -84,7 +87,8 @@ func (x *Walkthrough) Manifest() plugin.Manifest { return plugin.Manifest{ID: "w
 func (x *Walkthrough) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(registry.Busy{Name: "walkthrough", Busy: x.busy.Busy}))
 	x.h = h
-	x.Add(kit.OnDirChanged(h, "a walkthrough is of its directory", func(kit.DirChanged) { x.w = nil }))
+	x.kept = map[string]*walkthrough{}
+	x.Add(kit.OnDirChanged(h, "a walkthrough is of its directory", x.swap))
 	for _, c := range x.commands() {
 		x.Add(h.Command(c))
 	}
@@ -184,15 +188,24 @@ func (x *Walkthrough) notify(sev core.Severity, msg string) {
 	x.h.Notify(core.Notice{ID: "explain.change.open", Severity: sev, Source: "explain", AutoClear: true, Text: msg})
 }
 
-// open shows the walkthrough, asking for one first unless there's one still good.
+// swap keeps the walkthrough with the directory the window leaves, and brings back the one kept for where it goes.
+func (x *Walkthrough) swap(ev kit.DirChanged) {
+	if x.w != nil {
+		x.kept[filepath.Clean(ev.Was)] = x.w
+	}
+	dir := filepath.Clean(ev.Dir)
+	x.w = x.kept[dir]
+	delete(x.kept, dir)
+}
+
+// open shows the walkthrough, asking for one first unless there's one still good; one that can't be asked for says
+// why in the view.
 func (x *Walkthrough) open(ctx context.Context) error {
 	if x.w != nil {
 		x.check()
 	}
 	if x.w == nil || x.w.err != nil {
-		if err := x.start(); err != nil {
-			return err
-		}
+		x.start()
 	}
 	x.focus = true
 	return x.h.Run(ctx, "view.open", registry.Args{"id": ExplainChangeView, "place": "tab", "title": "Explain this change"})
@@ -212,14 +225,23 @@ func (x *Walkthrough) projects() []walkProject {
 	return out
 }
 
-// start asks the first explainer for a walkthrough of the change, off the loop.
-func (x *Walkthrough) start() error {
+// errNoProject is why there's no change to explain without a project.
+var errNoProject = errors.New("There's no project open to explain. Open a folder or a session with a git repository, then try again.")
+
+// start asks the first explainer for a walkthrough of the change, off the loop; when it can't ask, the walkthrough
+// is why.
+func (x *Walkthrough) start() {
+	failed := func(err error) {
+		x.w = &walkthrough{err: err, srcs: kit.FileTexts{}, checked: map[string]int{}, cardH: map[int]float32{}}
+	}
 	if len(registry.Explainers(x.h)) == 0 {
-		return errors.New("nothing can explain yet: it needs an agent")
+		failed(registry.ErrNoExplainer)
+		return
 	}
 	ps := x.projects()
 	if len(ps) == 0 {
-		return errors.New("there's no project here to explain the change of")
+		failed(errNoProject)
+		return
 	}
 	open := map[string]openText{}
 	if ed, ok := services.EditorsOf(x.h); ok {
@@ -254,20 +276,39 @@ func (x *Walkthrough) start() error {
 			}
 		}
 		x.h.Do(func() {
-			if x.w != w {
+			if w.dropped {
 				return
 			}
-			w.loading, w.err, w.steps, w.by, w.subject, w.files, w.repos = false, err, steps, by, subject, files, repos
-			x.goTo(0)
+			w.loading, w.err, w.steps, w.by, w.subject, w.files, w.repos = false, askFailed(err), steps, by, subject, files, repos
+			w.goTo(0)
 			x.h.Redraw()
 		})
 	})
-	return nil
+}
+
+// askFailed says why asking for a walkthrough failed, in words for the user.
+func askFailed(err error) error {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return errors.New("The agent took more than 5 minutes to write the walkthrough, so Oriel stopped waiting. Try again, " +
+			"or explain a smaller change.")
+	}
+	return err
+}
+
+// drop throws the walkthrough away: its answer, if it's still to come, is never shown.
+func (x *Walkthrough) drop() {
+	if w := x.w; w != nil {
+		w.dropped = true
+		if w.cancel != nil {
+			w.cancel()
+		}
+	}
+	x.w = nil
 }
 
 // discard throws the walkthrough away and closes it.
 func (x *Walkthrough) discard() {
-	x.w = nil
+	x.drop()
 	if err := x.h.Run(context.Background(), "view.close", registry.Args{"id": ExplainChangeView}); err != nil {
 		x.h.Log().Warn("explain.change", "err", err)
 	}
@@ -280,10 +321,16 @@ func (x *Walkthrough) stepArg(a registry.Args) int {
 	return x.w.step + a.Int("by")
 }
 
-// goTo shows step i, its first note's line picked.
+// goTo shows step i of the walkthrough.
 func (x *Walkthrough) goTo(i int) {
-	w := x.w
-	if w == nil || len(w.steps) == 0 {
+	if x.w != nil {
+		x.w.goTo(i)
+	}
+}
+
+// goTo shows step i, its first note's line picked.
+func (w *walkthrough) goTo(i int) {
+	if len(w.steps) == 0 {
 		return
 	}
 	w.step = min(max(i, 0), len(w.steps)-1)
@@ -309,11 +356,12 @@ func (x *Walkthrough) moveLine(by int) {
 // srcOf is a step file's text now: an open buffer's, else the file's, read again when it changes on disk.
 func (x *Walkthrough) srcOf(w *walkthrough, path string) *kit.FileText { return w.srcs.Of(x.h, path) }
 
-// check discards the walkthrough once the lines a step is about read differently from when it was written.
-func (x *Walkthrough) check() {
+// check discards the walkthrough once the lines a step is about read differently from when it was written, saying
+// whether it did.
+func (x *Walkthrough) check() bool {
 	w := x.w
 	if w == nil || w.loading || w.err != nil {
-		return
+		return false
 	}
 	seen := map[string]int{}
 	for _, s := range w.steps {
@@ -329,17 +377,18 @@ func (x *Walkthrough) check() {
 			continue
 		}
 		if linesHash(src.Src, s.from, s.to) != s.hash {
-			x.w = nil
-			x.notify(core.SevInfo, fmt.Sprintf("The walkthrough of this change was discarded: %s changed since it was written. Explain this change again for a new one.", s.rel))
+			x.w, x.closing = nil, true
+			x.notify(core.SevInfo, fmt.Sprintf("The walkthrough was closed: %s changed after it was written, so its notes no longer matched the code. Press ␣E to explain the change as it is now.", s.rel))
 			x.h.Do(func() {
-				if x.w == nil {
+				if x.closing = false; x.w == nil {
 					x.discard()
 				}
 			})
-			return
+			return true
 		}
 	}
 	w.checked = seen
+	return false
 }
 
 // ask writes a new request about the step shown, with it attached.

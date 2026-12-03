@@ -164,9 +164,15 @@ beside its lines with a leader line; a step opens with its first note in view. T
 change fits together when the agent gives one (a mermaid flowchart or sequence diagram). The dock along the bottom has a chip for every step across files and repos;
 click one, or press `←` and `→`, to move between them. `j` and `k` pick the line **Comment on** opens a thread on
 (`c`), and **Ask about this step** (`a`) writes a request with the step attached. `q` or Escape closes the
-walkthrough; Explain this change brings it back as it was.
+walkthrough; Explain this change brings it back as it was. Each directory keeps its own: move to another session and
+back, and it's still there.
 
-A walkthrough is throwaway: once the lines a step is about change (in the editor or on disk), it's discarded, and
+Running it starts at once: the tab says it's asking, and for how long, until the walkthrough comes; **Cancel** stops
+asking and closes the tab. The tab brought back with nothing in it (by a restart, say) asks again by itself. When
+there's nothing to explain it says why and what to do, with **Try again**: no agent running to write it, no project
+open, or a branch with no changes yet.
+
+A walkthrough is throwaway: once the lines a step is about change (in the editor or on disk), it's closed, and
 Explain this change asks for a new one. **Discard** throws it away now.
 
 {{keys "explain.change*"}}

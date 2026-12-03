@@ -18,7 +18,7 @@ func unitsPanelScene(t *testing.T, dir string, n int) *apptest.Scene {
 	s.WaitGit()
 	s.Run("explain.units.toggle", nil)
 	s.Until(fmt.Sprintf("the Changed units panel to read %d changed files", n), func() bool {
-		return strings.Contains(s.Text(), "The branch changes no code units.")
+		return strings.Contains(s.Text(), "No code has changed on this branch yet.")
 	})
 	return s
 }

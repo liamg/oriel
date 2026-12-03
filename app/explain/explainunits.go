@@ -536,10 +536,10 @@ func (x *Explain) panelView(c *ui.Ctx) {
 		}
 		tree := kit.Git(x.h).Tree("")
 		s := kit.LoadState(tree.Load())
-		empty := "The branch changes no code units."
+		empty := "No code has changed on this branch yet."
 		switch {
 		case s.Phase == widget.Ready && tree.State() == nil:
-			empty = "Not in a git repository: there's no branch to compare with."
+			empty = "This folder isn't a git repository, so there's no branch to compare its code with."
 		case s.Phase == widget.Ready && loading:
 			s = widget.LoadState{Phase: widget.Pending, Since: x.panel.since, Stale: len(roots) > 0}
 		}
