@@ -173,10 +173,13 @@ The PR's number, title and state, its reviewers, **Ready for review** for a draf
 (or the project's code host). Plugins add buttons beside them (`oriel.ship.action`), such as one that asks your team's
 chat to take a look.
 
-Its **REVIEWERS** line lists everyone asked and everyone who has reviewed, with where they stand. A reviewer whose
-latest review is of an older commit says **changed since**, whatever they said: you've pushed since they looked. While
-any do, **Re-request review** asks each of them for a fresh review on the code host, where it can (GitHub), and the
-session's strip offers the same as its next step (`⌘↵`). Someone who reviewed the PR as it is now isn't asked.
+Its **REVIEWERS** line, here and on the PR's tab, lists everyone asked and everyone who has reviewed, with where they
+stand. On an open PR, each who has reviewed (approved, asked for changes or commented) and isn't asked now has **↻**
+beside them (re-request review), as GitHub's sidebar does, whether or not you've pushed since: it asks them again on
+the code host, where it can (GitHub). Their row says **asking…** until the PR, read again, has them asked, then
+**re-requested** (**re-review** after an approval). A reviewer whose latest review is of an older commit says **changed since**, whatever they said:
+you've pushed since they looked. While any do, **Re-request review** asks each of them at once, and the session's strip
+offers the same as its next step (`⌘↵`). Someone who reviewed the PR as it is now isn't asked by it.
 
 The **Pull request** panel in the dock reads top to bottom:
 
@@ -186,9 +189,8 @@ The **Pull request** panel in the dock reads top to bottom:
   running check. The footer says when the code host was last asked and at which commit (`checked 28s ago · at
   c3f1a9e`); it turns amber when the answer is stale, red with why when the host couldn't be reached.
 - **Reviews**: each reviewer and where they stand: approved, re-review (approved before the latest push, or asked again since), changes, commented or waiting,
-  and **changed since** when their latest review is of an older commit. On an open PR, a reviewer who has reviewed has **↻**
-  (re-request review), which asks them to review it again on the code host, where it can (GitHub); they then show as
-  re-requested, or re-review after an approval.
+  and **changed since** when their latest review is of an older commit. On an open PR, a reviewer who has reviewed and
+  isn't asked now has **↻** (re-request review), as on the REVIEWERS line; they then show as re-requested, or re-review after an approval.
 - **Branch**: committed, up to date with the base, pushed, and **On origin**: **new commits** when the PR's head isn't
   the commit checked out and nothing here waits to be pushed (someone else pushed). The footer says when git was read.
 

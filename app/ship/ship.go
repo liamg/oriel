@@ -99,9 +99,10 @@ type shipReport struct {
 	again   bool      // asked for again while loading: read once more when it's done
 	since   time.Time // when the read running started, on the window's clock; set by the first frame that sees it
 	err     error
-	doing   map[string]string // project → the step running: "Pushing"
-	failed  map[string]string // project → why its last step failed
-	started int               // reads started; a read older than the one last kept is dropped
+	doing   map[string]string   // project → the step running: "Pushing"
+	failed  map[string]string   // project → why its last step failed
+	asking  map[string][]string // project → the reviewers its running re-request asks
+	started int                 // reads started; a read older than the one last kept is dropped
 	kept    int
 	fixed   bool           // a Fixture's: reads don't replace it
 	thaw    bool           // fixed until a fresh read (a Retry) is asked for
@@ -521,6 +522,28 @@ func (x *Ship) doing(id core.SessionID, project string) string {
 		return r.doing[project]
 	}
 	return ""
+}
+
+// asking are the reviewers a project's running re-request asks again; none once it's done.
+func (x *Ship) asking(id core.SessionID, project string) []string {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if r := x.reports[id]; r != nil && r.doing[project] == rerequestStep {
+		return r.asking[project]
+	}
+	return nil
+}
+
+// askAgain notes the reviewers a project's re-request, just started, asks.
+func (x *Ship) askAgain(id core.SessionID, project string, who []string) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if r := x.reports[id]; r != nil {
+		if r.asking == nil {
+			r.asking = map[string][]string{}
+		}
+		r.asking[project] = who
+	}
 }
 
 func (x *Ship) failed(id core.SessionID, project string) string {

@@ -229,7 +229,7 @@ clip 300,97 1300x877 r 0
       pop
       clip 328,268.7793 983x14.519531 r 0
         text "REVIEWERS" @328,279.45908 #7c7566 JetBrains Mono 9.5
-        text "none yet" @403.97,280.4043 #7c7566 Inter 12
+        text "none yet" @405.97,280.4043 #7c7566 Inter 12
       pop
       clip 328,295.29883 983x28.519531 r 5
         text "⟷" @338,313.92383 #b98aff Inter 12

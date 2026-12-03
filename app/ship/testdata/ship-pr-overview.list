@@ -263,9 +263,10 @@ clip 300,97 1300x877 r 0
       pop
       clip 328,268.7793 983x17 r 0
         text "REVIEWERS" @328,280.6993 #7c7566 JetBrains Mono 9.5
-        rect 403.97,268.7793 17x17 fill #ff9b45 radius 4
-        text "MC" @407.67313,280.1593 #141006 JetBrains Mono 8
-        text "mchen" @426.97,281.64453 #b3ab99 Inter 12
+        rect 405.97,268.7793 17x17 fill #ff9b45 radius 4
+        text "MC" @409.67313,280.1593 #141006 JetBrains Mono 8
+        text "mchen" @428.97,281.64453 #b3ab99 Inter 12
+        text "waiting" @473.5325,281.0593 #b3ab99 JetBrains Mono 10.5
       pop
       clip 328,297.7793 983x28.519531 r 5
         text "⟷" @338,316.4043 #b98aff Inter 12
