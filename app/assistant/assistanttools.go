@@ -168,7 +168,7 @@ func (x *Assistant) lineOf(st core.State, s core.SessionState, now time.Time) se
 
 func (x *Assistant) toolSessions(registry.Ctx, registry.Args) (any, error) {
 	st := x.h.State()
-	now := time.Now()
+	now := x.h.Clock().Now()
 	var ss []core.SessionState
 	for _, s := range st.Sessions {
 		if !s.Archived {
@@ -207,7 +207,7 @@ func (x *Assistant) toolPastSessions(registry.Ctx, registry.Args) (any, error) {
 	slices.SortStableFunc(ss, func(a, b core.SessionState) int { return at(b).Compare(at(a)) })
 	out := []sessionLine{}
 	for _, s := range ss[:min(len(ss), 30)] {
-		l := x.lineOf(st, s, time.Now())
+		l := x.lineOf(st, s, x.h.Clock().Now())
 		l.Status, l.Why, l.Since = "", "", at(s).Format(time.RFC3339)
 		out = append(out, l)
 	}
@@ -421,7 +421,7 @@ func (x *Assistant) confirmStop(_ registry.Ctx, p registry.Args) (registry.Confi
 	if err != nil {
 		return registry.Confirmation{}, err
 	}
-	l := x.lineOf(x.h.State(), s, time.Now())
+	l := x.lineOf(x.h.State(), s, x.h.Clock().Now())
 	c := registry.Confirmation{Title: "Stop a session", Lead: "The assistant wants to stop this session and its agent:",
 		Rows: []registry.ConfirmRow{{Key: "session", Value: kit.Label(s)}, {Key: "repositories", Value: strings.Join(l.Repos, ", ")},
 			{Key: "ticket", Value: s.Ticket}},
@@ -573,7 +573,7 @@ func (x *Assistant) confirmRunJob(ctx registry.Ctx, p registry.Args) (registry.C
 	title := cmp.Or(j.Title, j.Name)
 	last := "never run"
 	if j.LastRun != "" {
-		last = j.LastRun + ", " + widget.AgoLabel(time.Now(), j.at) + " ago"
+		last = j.LastRun + ", " + widget.AgoLabel(x.h.Clock().Now(), j.at) + " ago"
 	}
 	c := registry.Confirmation{Title: "Run a job", Lead: "The assistant wants to run this saved job now, in a fresh workspace:",
 		Rows: []registry.ConfirmRow{{Key: "job", Value: title}, {Key: "last run", Value: last}},
@@ -682,7 +682,7 @@ func (x *Assistant) toolUsage(registry.Ctx, registry.Args) (any, error) {
 		}
 		out = append(out, p)
 	}
-	return map[string]any{"now": time.Now().Format(time.RFC3339), "plans": out}, nil
+	return map[string]any{"now": x.h.Clock().Now().Format(time.RFC3339), "plans": out}, nil
 }
 
 // whereLine is what's in front of the user, as the assistant reads it.
@@ -779,7 +779,7 @@ func (x *Assistant) toolChangedFiles(ctx registry.Ctx, p registry.Args) (any, er
 	tests := testrun.Builtin()
 	testrun.Contribute(tests, x.h.Contributions(testrun.ContributionKind))
 	only, _ := p["tests"].(bool)
-	now := time.Now()
+	now := x.h.Clock().Now()
 	out := []asstFile{}
 	for _, pr := range projects {
 		st, err := gitx.Repo{Dir: pr.Dir}.Status(ctx)
