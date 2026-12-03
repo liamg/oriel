@@ -48,6 +48,7 @@ func (x *frames) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(uireg.Frame{ID: WorkspaceFrame, Order: 50, When: sessionRunning, Regions: []uireg.Region{
 		{View: kit.TitleBarView, Area: uireg.AreaTop},
 		{View: kit.StripView, Area: uireg.AreaTop},
+		{View: kit.WaitingView, Area: uireg.AreaTop},
 		{View: kit.NavigatorView, Area: uireg.AreaLeft},
 		{View: kit.RootView, Area: uireg.AreaMain},
 		{View: kit.StatusLineView, Area: uireg.AreaBottom},

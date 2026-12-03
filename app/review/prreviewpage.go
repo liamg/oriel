@@ -85,7 +85,7 @@ func (x *PRReview) page(c *ui.Ctx, se core.SessionState) {
 					}
 					prStatusBoxes(c, prStatus{full: full, done: done, read: read, host: src.Label(), fields: fields})
 					if done {
-						prActivityBrief(c, full.Events)
+						x.timelines.TimelineBox(c, src, reviewPR(se), read, prReviewHelp)
 					}
 				})
 				x.sideFoot(c, se, read)

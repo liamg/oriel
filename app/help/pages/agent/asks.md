@@ -8,8 +8,9 @@ related: [agent/console, plugins/hooks]
 When an agent wants something only you can give, it waits for a card's answer. Cards show in the agent console where
 they arose, a [question](#question) in its thread, and every one in the [queue of what needs you](shell/needs) for
 any session (with its name), whatever view is in front: `⌘J` goes to the oldest, and a security key's touch shows on
-its own at the top of the window. What holds the agent until you allow or deny it (a permission, a gateway's call such as a push or leaving
-the sandbox, a connection the sandbox holds) is a prompt in the middle of the window instead, for the session in
+its own at the top of the window. What holds the agent until you answer it (a permission, a gateway's call such as a push or leaving
+the sandbox, a connection the sandbox holds, a question, a dialog on its terminal) is a prompt in the middle of the
+window instead, for the session in
 front only, once you've stopped typing for a few seconds; a session behind calls for you from its tab
 ([Prompts](shell/needs#prompts)). A card that
 comes while you're typing in a text field waits until you've stopped for a moment, so it doesn't cover what you're
@@ -84,7 +85,10 @@ they only do what they're allowed ahead.
 The agent asks something with options: click one to answer. Where it takes several, pick them and press
 **Answer**; or type your own answer and press `⏎`.
 
-A question is asked in a thread, and waits there rather than over the window: at the foot of the thread's card,
+A question holds the agent until you answer it, so it comes up as a [prompt](shell/needs#prompts) in the middle of
+the window, its options numbered (`1`, `2`… pick one) over a field for an answer of your own, unless the agent console
+in front shows it already. Put off, it waits in the [bar under the strip](shell/needs#waiting) until it's answered.
+It's asked in a thread, and waits there too: at the foot of the thread's card,
 between the editor's or the diff's lines and in Requests, as well as in the agent console. The agent says which thread
 with `mcp__oriel__ask`; a question tool of its own that names none (Claude's) asks in the thread it's on (the one it's
 working on, else one it was handed), else in the session's request, else in a general thread opened for it, which
@@ -115,9 +119,12 @@ login is then started again on this machine's sign-in, in the same conversation,
 ## Terminal
 
 The agent's own terminal shows a dialog that no hook passes on to Oriel, such as Claude's "Allow external CLAUDE.md
-file imports?", and the agent waits until someone answers it there. The card shows what the dialog asks. **Go to
-terminal** (`t`) opens the agent's raw terminal: answer the dialog with the arrow keys and `⏎`, or `Esc`. The card
-goes once you do.
+file imports?", and the agent waits until someone answers it there. A question or permission left unanswered until
+the agent stops waiting on Oriel (Claude's hooks give up after ten minutes) goes the same way: its card goes, and the
+agent asks again in its terminal (its question's choices, the plan's approval, a tool's permission), which this card
+then shows. It comes up as a [prompt](shell/needs#prompts), and waits in the [bar under the
+strip](shell/needs#waiting) until it's answered. It shows what the dialog asks. **Go to terminal** (`t`) opens the agent's raw terminal: answer the
+dialog with the arrow keys and `⏎`, or `Esc`. The card goes once you do.
 
 ## Security key {#key}
 

@@ -368,20 +368,14 @@ func TestAsksActWhereTheyreDrawn(t *testing.T) {
 	s.Until("the gateway's prompt, next", func() bool { return strings.Contains(s.FullText(), "git push origin rethink/rounding") })
 	s.SetNow(s.Now().Add(time.Second))
 	s.ClickTop("Allow once")
-	s.Until("the prompts done", func() bool { return !strings.Contains(s.FullText(), "git push origin rethink/rounding") })
-	s.ClickTop("Cancel") // the key's, at the top
-	s.Run("needs.open", nil)
-	s.Until("the question in the queue", func() bool {
-		return slices.ContainsFunc(queueRows(s), func(r string) bool { return strings.Contains(r, "Which colour?") })
+	s.Until("the question's prompt, next", func() bool {
+		return !strings.Contains(s.FullText(), "git push origin rethink/rounding") && strings.Contains(s.FullText(), "green")
 	})
-	for _, r := range queueRows(s) {
-		if strings.Contains(r, "Which colour?") {
-			s.ClickNode(r)
-		}
-	}
-	s.Until("the question open", func() bool { return strings.Contains(s.FullText(), "green") })
+	s.SetNow(s.Now().Add(time.Second))
 	s.ClickTop("green")
-	want := []string{"n1=allow", "g1=allow", "k1=deny", "q1=green"}
+	s.Until("the prompts done", func() bool { return !strings.Contains(s.FullText(), "green") })
+	s.ClickTop("Cancel") // the key's, at the top
+	want := []string{"n1=allow", "g1=allow", "q1=green", "k1=deny"}
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("the asks answered %v, want %v", got, want)
 	}

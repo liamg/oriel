@@ -67,8 +67,17 @@ rect 1347.5625,60 202.4375x26 radius 6 stroke 1 #332f27
 text "⌘J next: ENG-2231 search api ›" @1357.5625,77.365234 #ece6d8 Inter 12
 text "⋯" @1567.7969,77.752 #7c7566 JetBrains Mono 13.200001
 rect 0,96 1600x1 fill #24221d
-rect 0,97 300x877 fill #0c0c0b
-rect 6,103 30x28 fill #1f1c0f radius 6
+rect 0,97 1600x38 fill #ff9b451f stroke 1 #ff9b4580
+rect 14,107 3x18 fill #ff9b45 radius 2
+text "WAITING ON YOU" @27,119.420006 #ff9b45 JetBrains Mono 9.5
+clip 139.62003,108.437744 1316.3488x15.124512 r 0
+  text "git push origin rethink/rounding" @139.62003,120.54712 #ece6d8 Inter 12.5
+pop
+text "+1 more" @1465.9688,120.365234 #b3ab99 Inter 12
+rect 1521.3906,103 64.609375x26 fill #ff9b45 radius 6 stroke 1 #ff9b45
+text "Answer" @1531.3906,120.365234 #141006 Inter 12
+rect 0,135 300x839 fill #0c0c0b
+rect 6,141 30x28 fill #1f1c0f radius 6
 path 7 segments stroke 1.3636364 #ffd23f
 path 6 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
@@ -98,37 +107,37 @@ path 3 segments stroke 1.3636364 #7c7566
 path 7 segments stroke 1.3636364 #7c7566
 path 3 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
-text "«" @278.10156,121.356 #7c7566 JetBrains Mono 12.1
-rect 0,137 299x1 fill #24221d
-clip 0,138 299x417 r 0
-  text "⌄" @10,156.729 #7c7566 Inter 13
-  text "REQUESTS" @26,155.42 #b3ab99 JetBrains Mono 9.5
-  clip 0,166 299x389 r 0
-    rect 0,166 299x389 fill #0c0c0b
-    rect 16,178 267x30 fill #060606 radius 6
-    clip 16,178 267x30 r 6
-      text "⌕ search requests…" @26,197.54712 #7c7566 Inter 12.5
+text "«" @278.10156,159.356 #7c7566 JetBrains Mono 12.1
+rect 0,175 299x1 fill #24221d
+clip 0,176 299x398 r 0
+  text "⌄" @10,194.729 #7c7566 Inter 13
+  text "REQUESTS" @26,193.42 #b3ab99 JetBrains Mono 9.5
+  clip 0,204 299x370 r 0
+    rect 0,204 299x370 fill #0c0c0b
+    rect 16,216 267x30 fill #060606 radius 6
+    clip 16,216 267x30 r 6
+      text "⌕ search requests…" @26,235.54712 #7c7566 Inter 12.5
     pop
-    rect 16,178 267x30 radius 6 stroke 1 #332f27
-    clip 0,218 299x290 r 0
-      text "No requests yet. Write one below, or ask abo…" @16,241.625 #7c7566 Inter 12
+    rect 16,216 267x30 radius 6 stroke 1 #332f27
+    clip 0,256 299x271 r 0
+      text "No requests yet. Write one below, or ask abo…" @16,279.625 #7c7566 Inter 12
     pop
-    rect 0,508 299x1 fill #24221d
-    rect 16,519 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
-    text "New request" @26,536.36523 #141006 Inter 12
-    text "⌘R · not anchored to a line" @119.921875,535.60004 #4f4a40 JetBrains Mono 10
+    rect 0,527 299x1 fill #24221d
+    rect 16,538 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
+    text "New request" @26,555.36523 #141006 Inter 12
+    text "⌘R · not anchored to a line" @119.921875,554.60004 #4f4a40 JetBrains Mono 10
   pop
 pop
-rect 0,555 299x1 fill #24221d
-clip 0,556 299x417 r 0
-  text "⌄" @10,574.729 #7c7566 Inter 13
-  text "REPOS" @26,573.42 #b3ab99 JetBrains Mono 9.5
-  clip 153.5,558 109.5x24 r 5
-    rect 222.15001,558 40.84999x24 fill #1f1c0f
-    text "CHANGED" @163.5,573.42 #7c7566 JetBrains Mono 9.5
-    text "ALL" @232.15001,573.42 #ffd23f JetBrains Mono 9.5
+rect 0,574 299x1 fill #24221d
+clip 0,575 299x398 r 0
+  text "⌄" @10,593.729 #7c7566 Inter 13
+  text "REPOS" @26,592.42 #b3ab99 JetBrains Mono 9.5
+  clip 153.5,577 109.5x24 r 5
+    rect 222.15001,577 40.84999x24 fill #1f1c0f
+    text "CHANGED" @163.5,592.42 #7c7566 JetBrains Mono 9.5
+    text "ALL" @232.15001,592.42 #ffd23f JetBrains Mono 9.5
   pop
-  rect 153.5,558 109.5x24 radius 5 stroke 1 #332f27
+  rect 153.5,577 109.5x24 radius 5 stroke 1 #332f27
   path 6 segments stroke 1.25 #7c7566
   path 6 segments stroke 1.25 #7c7566
   path 2 segments stroke 1.25 #7c7566
@@ -139,26 +148,26 @@ clip 0,556 299x417 r 0
   path 2 segments stroke 1.25 #7c7566
   path 2 segments stroke 1.25 #7c7566
   path 2 segments stroke 1.25 #7c7566
-  clip 0,584 299x389 r 0
-    rect 0,584 299x389 fill #0c0c0b
-    text "Not a git repository" @14,607.73 #b3ab99 JetBrains Mono 11.5
-    text "Open a directory inside a work tree to s…" @14,627.89 #7c7566 JetBrains Mono 10.5
+  clip 0,603 299x370 r 0
+    rect 0,603 299x370 fill #0c0c0b
+    text "Not a git repository" @14,626.73 #b3ab99 JetBrains Mono 11.5
+    text "Open a directory inside a work tree to s…" @14,646.89 #7c7566 JetBrains Mono 10.5
   pop
 pop
 rect 0,973 299x1 fill #24221d
-rect 299,97 1x877 fill #24221d
-rect 300,97 1300x877 fill #060606
-clip 300,97 1300x877 r 0
+rect 299,135 1x839 fill #24221d
+rect 300,135 1300x839 fill #060606
+clip 300,135 1300x839 r 0
   opacity 0.42000002
-    rect 328,119 158.14062x30 fill #0c0c0b radius 7 stroke 1 #24221d
+    rect 328,157 158.14062x30 fill #0c0c0b radius 7 stroke 1 #24221d
     path 2 segments stroke 1.25 #ffd23f
     path 2 segments stroke 1.25 #ffd23f
-    text "New Session" @360,138.54712 #ece6d8 Inter 12.5
-    rect 447.95312,124.74 27.1875x18.519997 fill #121210 radius 4 stroke 1 #332f27
-    text "⌘N" @454.95312,137.95999 #b3ab99 JetBrains Mono 11
+    text "New Session" @360,176.54712 #ece6d8 Inter 12.5
+    rect 447.95312,162.74 27.1875x18.520004 fill #121210 radius 4 stroke 1 #332f27
+    text "⌘N" @454.95312,175.96 #b3ab99 JetBrains Mono 11
   pop
   opacity 0.42000002
-    rect 494.14062,119 172.0625x30 fill #0c0c0b radius 7 stroke 1 #24221d
+    rect 494.14062,157 172.0625x30 fill #0c0c0b radius 7 stroke 1 #24221d
     path 5 segments stroke 1.25 #ffd23f
     path 2 segments stroke 1.25 #ffd23f
     path 6 segments stroke 1.25 #ffd23f
@@ -167,27 +176,27 @@ clip 300,97 1300x877 r 0
     path 2 segments stroke 1.25 #ffd23f
     path 2 segments stroke 1.25 #ffd23f
     path 2 segments stroke 1.25 #ffd23f
-    text "Quick Session" @526.1406,138.54712 #ece6d8 Inter 12.5
-    rect 621.4219,124.74 33.78125x18.519997 fill #121210 radius 4 stroke 1 #332f27
-    text "⇧⌘N" @628.4219,137.95999 #b3ab99 JetBrains Mono 11
+    text "Quick Session" @526.1406,176.54712 #ece6d8 Inter 12.5
+    rect 621.4219,162.74 33.78125x18.520004 fill #121210 radius 4 stroke 1 #332f27
+    text "⇧⌘N" @628.4219,175.96 #b3ab99 JetBrains Mono 11
   pop
   opacity 0.42000002
-    rect 674.2031,119 190.53125x30 fill #0c0c0b radius 7 stroke 1 #24221d
+    rect 674.2031,157 190.53125x30 fill #0c0c0b radius 7 stroke 1 #24221d
     path 2 segments stroke 1.25 #ffd23f
     path 2 segments stroke 1.25 #ffd23f
     path 2 segments stroke 1.25 #ffd23f
     path 2 segments stroke 1.25 #ffd23f
     path 3 segments stroke 1.25 #ffd23f
-    text "Resume a Session" @706.2031,138.54712 #ece6d8 Inter 12.5
-    rect 826.5469,124.74 27.1875x18.519997 fill #121210 radius 4 stroke 1 #332f27
-    text "⌘O" @833.5469,137.95999 #b3ab99 JetBrains Mono 11
+    text "Resume a Session" @706.2031,176.54712 #ece6d8 Inter 12.5
+    rect 826.5469,162.74 27.1875x18.520004 fill #121210 radius 4 stroke 1 #332f27
+    text "⌘O" @833.5469,175.96 #b3ab99 JetBrains Mono 11
   pop
-  rect 872.7344,119 178.26562x30 fill #0c0c0b radius 7 stroke 1 #24221d
+  rect 872.7344,157 178.26562x30 fill #0c0c0b radius 7 stroke 1 #24221d
   path 7 segments stroke 1.25 #ffd23f
   path 2 segments stroke 1.25 #ffd23f
-  text "Open Directory" @904.7344,138.54712 #ece6d8 Inter 12.5
-  rect 1006.21875,124.74 33.78125x18.519997 fill #121210 radius 4 stroke 1 #332f27
-  text "⇧⌘O" @1013.21875,137.95999 #b3ab99 JetBrains Mono 11
+  text "Open Directory" @904.7344,176.54712 #ece6d8 Inter 12.5
+  rect 1006.21875,162.74 33.78125x18.520004 fill #121210 radius 4 stroke 1 #332f27
+  text "⇧⌘O" @1013.21875,175.96 #b3ab99 JetBrains Mono 11
 pop
 rect 0,974 1600x26 fill #0c0c0b
 text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11
@@ -300,18 +309,18 @@ clip 1057.15,100.2 456x422.12708 r 0
   text "now" @1461.15,492.69257 #4f4a40 JetBrains Mono 9.5
   text "z" @1499.8531,502.62482 #7c7566 JetBrains Mono 11
 pop
-rect 580,107 440x89.66452 fill #0c0c0b radius 8 stroke 1 #4cc9f08c
-rect 594,119.33225 30x29.999992 fill #4cc9f01a radius 15 stroke 1 #4cc9f099
+rect 580,145 440x89.66452 fill #0c0c0b radius 8 stroke 1 #4cc9f08c
+rect 594,157.33226 30x30 fill #4cc9f01a radius 15 stroke 1 #4cc9f099
 path 6 segments stroke 1.3636364 #4cc9f0
 path 2 segments stroke 1.3636364 #4cc9f0
 path 2 segments stroke 1.3636364 #4cc9f0
 path 2 segments stroke 1.3636364 #4cc9f0
-text "Touch your security key" @632,131.10938 #ece6d8 Inter 12.5
-text "git push · pricing · pricing-rounding" @632,146.81451 #7c7566 JetBrains Mono 9.5
-text "✕" @994,137.89626 #7c7566 JetBrains Mono 9.900001
-rect 594,158.66452 79.828125x26 fill #191815 radius 6 stroke 1 #332f27
-text "Cancel" @604,176.02975 #ece6d8 Inter 12
-rect 649.8281,164.16452 14x15 radius 3 stroke 1 #ece6d866
-text "c" @653.8281,175.08452 #ece6d8cc JetBrains Mono 9.5
-rect 681.8281,158.66452 59.125x26 fill #191815 radius 6 stroke 1 #332f27
-text "Details" @691.8281,176.02975 #ece6d8 Inter 12
+text "Touch your security key" @632,169.10938 #ece6d8 Inter 12.5
+text "git push · pricing · pricing-rounding" @632,184.81451 #7c7566 JetBrains Mono 9.5
+text "✕" @994,175.89627 #7c7566 JetBrains Mono 9.900001
+rect 594,196.66452 79.828125x26 fill #191815 radius 6 stroke 1 #332f27
+text "Cancel" @604,214.02975 #ece6d8 Inter 12
+rect 649.8281,202.16452 14x15 radius 3 stroke 1 #ece6d866
+text "c" @653.8281,213.08452 #ece6d8cc JetBrains Mono 9.5
+rect 681.8281,196.66452 59.125x26 fill #191815 radius 6 stroke 1 #332f27
+text "Details" @691.8281,214.02975 #ece6d8 Inter 12

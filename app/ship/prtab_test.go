@@ -1,6 +1,7 @@
 package ship_test
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -139,6 +140,7 @@ func TestPROverviewSnapshot(t *testing.T) {
 		web.PR.Reviewers = []string{"mchen"}
 		web.PR.Body = "## What\n\nThe search page backs off when the API answers 429, for as long as `Retry-After` says.\n\n" +
 			"## Why\n\nENG-2231: the retries were hammering the API.\n\n- unit tests for the backoff\n- e2e on chromium\n"
+		web.CodeHost = withTimeline(web.CodeHost, fixtureTimeline(s.Now(), false))
 		return ships
 	})
 	said := s.Now().Add(-2 * time.Hour)
@@ -272,11 +274,40 @@ func TestPROverviewMergedSnapshot(t *testing.T) {
 		web := &ships[1]
 		web.PR.URL = "https://github.com/acme/web-dashboard/pull/812"
 		web.PR.State, web.PR.Merged, web.PR.Draft = "closed", true, false
+		web.CodeHost = withTimeline(web.CodeHost, fixtureTimeline(s.Now(), true))
 		return ships
 	})
 	s.Run("ship.pr.open", registry.Args{"project": "web-dashboard"})
 	s.Until("the merged badge", func() bool { return s.Find("Pull request: Merged") != nil })
 	s.Golden("ship-pr-merged")
+}
+
+// withTimeline is h with a Timeline answering events, as a code host that tells a PR's history does.
+func withTimeline(h *registry.CodeHost, events []registry.PREvent) *registry.CodeHost {
+	c := *h
+	c.Timeline = func(context.Context, registry.Site, string) ([]registry.PREvent, error) { return events, nil }
+	return &c
+}
+
+// fixtureTimeline is the fixture's PR's history to now, merged at the end or not.
+func fixtureTimeline(now time.Time, merged bool) []registry.PREvent {
+	ago := func(m int) time.Time { return now.Add(-time.Duration(m) * time.Minute) }
+	url := "https://github.com/acme/web-dashboard/pull/812"
+	events := []registry.PREvent{
+		{Kind: registry.PREventOpened, Who: "you", At: ago(200), URL: url},
+		{Kind: registry.PREventPush, Who: "you", At: ago(199), Ref: "4be1d07", Text: "feat(search): back off on 429", URL: url},
+		{Kind: registry.PREventPush, Who: "you", At: ago(198), Ref: "9c02aa1", Text: "test: the backoff", URL: url},
+		{Kind: registry.PREventCI, At: ago(190), State: "failed", Count: 1, Ref: "9c02aa1", URL: url},
+		{Kind: registry.PREventReview, Who: "mchen", At: ago(120), State: "changes", URL: url},
+		{Kind: registry.PREventPush, Who: "you", At: ago(100), Ref: "e7d3f50", Text: "fix: cap the wait at a minute", URL: url},
+		{Kind: registry.PREventComment, Who: "jkowalski", At: ago(90), URL: url},
+	}
+	if merged {
+		events = append(events, registry.PREvent{Kind: registry.PREventCI, At: ago(80), State: "ok", Ref: "e7d3f50", URL: url},
+			registry.PREvent{Kind: registry.PREventReview, Who: "mchen", At: ago(30), State: "approved", URL: url},
+			registry.PREvent{Kind: registry.PREventMerged, Who: "you", At: ago(5), Text: "main", URL: url})
+	}
+	return events
 }
 
 // While the PR is being created, the form is what's being sent: locked, with what's under way said beside a spinner,

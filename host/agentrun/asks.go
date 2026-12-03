@@ -22,6 +22,11 @@ func (h *session) askUser(ctx context.Context, ask core.Ask) (hostapi.AnswerReq,
 	ask.Created = h.r.env.Now().UTC()
 	ch := make(chan hostapi.AnswerReq, 1)
 	h.mu.Lock()
+	if h.withdrawn[ask.ID] {
+		delete(h.withdrawn, ask.ID)
+		h.mu.Unlock()
+		return hostapi.AnswerReq{}, false
+	}
 	h.waiting[ask.ID] = ch
 	h.mu.Unlock()
 	if err := h.r.st.Emit(core.AskOpened{Session: h.id, Ask: ask}); err != nil {
@@ -53,6 +58,24 @@ func (h *session) answer(r hostapi.AnswerReq) error {
 	ch <- r
 	_ = h.r.st.Emit(core.AskClosed{Session: h.id, ID: r.Ask, Decision: string(r.Decision), Note: r.Note})
 	return nil
+}
+
+// withdraw takes down an ask the agent gave up on: an answer would reach nothing. One not yet open never opens.
+func (h *session) withdraw(id string) {
+	h.mu.Lock()
+	ch, ok := h.waiting[id]
+	delete(h.waiting, id)
+	if !ok {
+		if h.withdrawn == nil {
+			h.withdrawn = map[string]bool{}
+		}
+		h.withdrawn[id] = true
+	}
+	h.mu.Unlock()
+	if ok {
+		close(ch)
+		_ = h.r.st.Emit(core.AskClosed{Session: h.id, ID: id, Decision: "gone"})
+	}
 }
 
 // permission is layer 1 asking: the session's rules and the app's policy hooks answer first (layer 2), and the

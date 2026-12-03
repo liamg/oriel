@@ -68,6 +68,7 @@ type Needs struct {
 	frontAt  time.Time      // when it came to the front, on the UI's clock
 	promptUp time.Time      // when a prompt was last up, on the UI's clock
 	prompted string         // the prompt up in the last frame, by key; "" for none
+	raise    core.SessionID // a session whose prompts come up at once, the pause skipped: asked for with needs.prompt.open
 	// batch are the prompts of the session in front since none waited, answered ones too: "2 of 3".
 	batch []batched
 	// gathered is gather's last answer, for the frame and state it was read in: a frame asks it many times.
@@ -118,6 +119,9 @@ func (x *Needs) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(registry.KeyLayer{Name: "needs-switcher", Mode: SwitcherKeyMode, Active: x.switching}))
 	x.Add(h.View(kit.OverlayPrefix+"needs", uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "needs", Fn: x.overlay}
+	})))
+	x.Add(h.View(kit.WaitingView, uireg.ViewFunc(func(vc uireg.ViewCtx) ui.Node {
+		return &ui.Func{Key: "waiting", Fn: func(c *ui.Ctx) { x.waiting(c, vc) }}
 	})))
 	x.Add(h.Contribute(registry.Service{Name: services.NeedsService, Impl: needsService{x}}))
 	x.Add(h.Contribute(uireg.TabPeek{Name: "needs", Order: 10, Draw: x.peek}))
@@ -178,6 +182,10 @@ func (x *Needs) commands() []registry.Command {
 			}},
 		{ID: "needs.snooze.clear", Grant: registry.Open, Title: "Bring back {id}, or every snoozed item, into the queue",
 			Args: []registry.Arg{registry.StringArg("id")}, Run: func(_ registry.Ctx, a registry.Args) error { x.wake(a.String("id")); return nil }},
+		{ID: "needs.prompt.open", Grant: registry.Open, Title: "Bring up the prompts waiting in session {id}, or the one in front, at once, those put off too",
+			Args: []registry.Arg{registry.StringArg("id")}, Run: func(_ registry.Ctx, a registry.Args) error {
+				return x.raisePrompts(core.SessionID(a.String("id")))
+			}},
 		{ID: "needs.dismiss", Grant: registry.Open, Title: "Put off what's over the window: {id} (source/id), or the prompt up; a prompt comes back when its session next comes to the front",
 			Args: []registry.Arg{registry.StringArg("id")}, Run: func(_ registry.Ctx, a registry.Args) error {
 				id := a.String("id")

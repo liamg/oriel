@@ -46,6 +46,7 @@ type session struct {
 	calls        map[string]agent.ToolCall
 	items        map[string]core.Item
 	waiting      map[string]chan hostapi.AnswerReq // asks the user hasn't answered
+	withdrawn    map[string]bool                   // asks the agent gave up on before they opened
 	turnAt       time.Time
 	drafts       bool              // its pack fills the Ship page's drafts (commit_draft)
 	nudged       map[string]string // project/kind → the code it was last asked to draft for

@@ -415,10 +415,11 @@ func settings(s agent.StartSpec) map[string]any {
 // classicHooks are Oriel's settings hooks. Claude Code runs settings hooks beneath every plugin: a plugin seated
 // above Oriel's mod that skips the plugins people install (its built-in sec-default, seated on Team and Enterprise
 // plans) skips the mod's classic hooks, but not these. Each hands its input to the session (op classic); a
-// permission waits as long as the mod's asks do.
+// permission waits as long as the mod's asks do. The shell execs the hook, so a hook killed on its timeout is the
+// hook itself, not a shell (dash) that leaves it waiting.
 func classicHooks() map[string]any {
 	hook := func(timeout int) []any {
-		return []any{map[string]any{"hooks": []any{map[string]any{"type": "command", "command": `"$ORIEL_BIN" hook classic`, "timeout": timeout}}}}
+		return []any{map[string]any{"hooks": []any{map[string]any{"type": "command", "command": `exec "$ORIEL_BIN" hook classic`, "timeout": timeout}}}}
 	}
 	return map[string]any{
 		"PermissionRequest": hook(600),

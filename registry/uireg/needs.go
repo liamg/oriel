@@ -49,7 +49,8 @@ type NeedsItem struct {
 	// (or it has none) it's drawn in the middle of the window over a scrim, holding focus, one at a time in the order
 	// they came, once no key has gone down for the needs.prompt_pause; at once if none has since its session came to the
 	// front or a prompt was last up. Behind another session it waits, and its session's tab calls for you. Escape, its
-	// ✕ or a click on the scrim puts it off until its session next comes to the front.
+	// ✕ or a click on the scrim puts it off until its session next comes to the front; meanwhile the session's waiting
+	// bar (kit.WaitingView) names it, and its Answer brings it back.
 	Prompt bool
 
 	// The item's face: Kicker, Title, Detail, Code, Body, Actions and Note in a widget.ActionCard. Draw, when set,

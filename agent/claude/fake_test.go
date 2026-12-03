@@ -41,6 +41,10 @@ var (
 	recordedSignedOut []byte
 	//go:embed testdata/external-imports.pty
 	recordedImports []byte
+	//go:embed testdata/ask-user-question.pty
+	recordedAsk []byte
+	//go:embed testdata/plan-approval.pty
+	recordedPlanApproval []byte
 )
 
 type fake struct {
@@ -54,10 +58,12 @@ type fake struct {
 	cancel  context.CancelFunc
 	seq     int
 	hooks   map[string][]string // the settings hooks' commands by event, from --settings
+	giveUp  chan struct{}       // /giveup typed: a hook waiting on Oriel times out
+	enter   chan struct{}       // Enter typed alone: the terminal's dialog is answered
 }
 
 func fakeClaude(args []string) int {
-	f := &fake{}
+	f := &fake{giveUp: make(chan struct{}, 1), enter: make(chan struct{}, 1)}
 	var plugin, resume, first string
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; a {
@@ -180,6 +186,11 @@ func (f *fake) readSettings(arg string) error {
 // classic runs the settings hooks for event as Claude Code does: each command in a shell with the event's input on
 // stdin, the session's base fields added. out is the last hook's answer.
 func (f *fake) classic(event string, in map[string]any, out any) error {
+	return f.classicCtx(context.Background(), event, in, out)
+}
+
+// classicCtx is classic, its hooks killed when ctx ends.
+func (f *fake) classicCtx(ctx context.Context, event string, in map[string]any, out any) error {
 	cwd, _ := os.Getwd()
 	body := map[string]any{"hook_event_name": event, "session_id": f.id, "transcript_path": f.log, "cwd": cwd, "permission_mode": f.mode}
 	for k, v := range in {
@@ -187,7 +198,7 @@ func (f *fake) classic(event string, in map[string]any, out any) error {
 	}
 	b, _ := json.Marshal(body)
 	for _, c := range f.hooks[event] {
-		cmd := exec.Command("sh", "-c", c)
+		cmd := exec.CommandContext(ctx, "sh", "-c", c)
 		cmd.Stdin = bytes.NewReader(b)
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
@@ -232,8 +243,13 @@ func (f *fake) permission(tool string, input, suggestions json.RawMessage) (deci
 
 // hook runs `$ORIEL_BIN hook op`, as the mod does.
 func (f *fake) hook(op string, body, out any) error {
+	return f.hookCtx(context.Background(), op, body, out)
+}
+
+// hookCtx is hook, killed when ctx ends.
+func (f *fake) hookCtx(ctx context.Context, op string, body, out any) error {
 	in, _ := json.Marshal(body)
-	cmd := exec.Command(os.Getenv("ORIEL_BIN"), "hook", op)
+	cmd := exec.CommandContext(ctx, os.Getenv("ORIEL_BIN"), "hook", op)
 	cmd.Stdin = bytes.NewReader(in)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -319,6 +335,10 @@ func (f *fake) terminal() {
 			continue
 		}
 		switch strings.Trim(sc.Text(), " \x1b") {
+		case "/giveup":
+			signal(f.giveUp)
+		case "":
+			signal(f.enter)
 		case "/login":
 			_, _ = os.Stdout.WriteString("\x1b[38;2;78;186;101mLogin successful. Press \x1b[1mEnter\x1b[22m to continue…\x1b[39m\r\n")
 		case "/usage":
@@ -330,6 +350,41 @@ func (f *fake) terminal() {
 			os.Exit(0)
 		}
 	}
+}
+
+func signal(ch chan struct{}) {
+	select {
+	case ch <- struct{}{}:
+	default:
+	}
+}
+
+// slowAsk asks Oriel through a hook that times out when /giveup is typed, as Claude Code's do after theirs, then
+// answers in the terminal: the recorded dialog drawn (at once, as a permission's is while its hook runs, or once the
+// hook gives up, as AskUserQuestion's), and Enter typed there. It says what answered.
+func (f *fake) slowAsk(ask func(ctx context.Context) error, dialog []byte, drawnAtOnce bool) string {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if drawnAtOnce {
+		_, _ = os.Stdout.Write(dialog)
+	}
+	asked := make(chan error, 1)
+	go func() { asked <- ask(ctx) }()
+	select {
+	case err := <-asked:
+		if err == nil {
+			return "Oriel"
+		}
+	case <-f.giveUp:
+		cancel()
+		<-asked
+	}
+	if !drawnAtOnce {
+		_, _ = os.Stdout.Write(dialog)
+	}
+	<-f.enter
+	_, _ = os.Stdout.WriteString("\r\n")
+	return "the terminal"
 }
 
 // fakeRateLimits are the plan's windows as the fake's $.session.usage() has them.
@@ -461,6 +516,26 @@ func (f *fake) turn(text string) {
 		}
 		f.result("toolu_ask", "User has answered: "+q.Answers["Which colour?"], false)
 		answer = f.say("you chose " + q.Answers["Which colour?"])
+	case "ask me slowly": // the question hook times out before Oriel answers: AskUserQuestion's own dialog opens
+		qs := map[string]any{"questions": []any{map[string]any{"question": "Which colour do you want?", "header": "Colour",
+			"options": []any{map[string]any{"label": "Red"}, map[string]any{"label": "Blue"}}}}}
+		f.use("toolu_slow", "AskUserQuestion", qs)
+		in, _ := json.Marshal(qs)
+		by := f.slowAsk(func(ctx context.Context) error {
+			var q questionOut
+			return f.hookCtx(ctx, "question", questionIn{ID: "toolu_slow", Input: in}, &q)
+		}, recordedAsk, false)
+		f.result("toolu_slow", "answered in "+by, false)
+		answer = f.say("answered in " + by)
+	case "plan slowly": // the plan's approval, drawn while its PermissionRequest hook runs, until that times out
+		input := json.RawMessage(`{"plan":"Paint it."}`)
+		f.use("toolu_plan", "ExitPlanMode", input)
+		by := f.slowAsk(func(ctx context.Context) error {
+			var p permissionHook
+			return f.classicCtx(ctx, "PermissionRequest", map[string]any{"tool_name": "ExitPlanMode", "tool_input": input}, &p)
+		}, recordedPlanApproval, true)
+		f.result("toolu_plan", "approved in "+by, false)
+		answer = f.say("approved in " + by)
 	case "lose the login":
 		var rec map[string]any
 		_ = json.Unmarshal(recordedRevoked, &rec)

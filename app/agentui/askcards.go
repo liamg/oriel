@@ -31,6 +31,7 @@ import (
 // security-key touch shows on its own at the top; a question asked in a thread is answered there.
 func (x *Console) askItems() []uireg.NeedsItem {
 	st := x.h.State()
+	console := x.shown()
 	var out []uireg.NeedsItem
 	for _, se := range st.Sessions {
 		for _, a := range se.Asks {
@@ -39,11 +40,12 @@ func (x *Console) askItems() []uireg.NeedsItem {
 				Draw: func(c *ui.Ctx, key string, p uireg.ItemPlace) {
 					x.askCard(c, key, se, a, p, false)
 				}}
-			// What holds the agent until you allow or deny it (its own gate, the gateway's call, a connection the egress
-			// proxy holds) comes up as a prompt; what else holds it (a key touch, a lost login, its terminal's dialog)
-			// comes at the top of the window, where it's seen.
-			card.Prompt = asksYou(a.Kind)
-			card.Banner = a.Kind == core.AskKey || a.Kind == core.AskLogin || a.Kind == core.AskTerminal
+			// What holds the agent until you answer it (its own gate, the gateway's call, a connection the egress proxy
+			// holds, its question, its terminal's dialog) comes up as a prompt; a key touch or a lost login comes at the top
+			// of the window, where it's seen.
+			// A question in the console in front is answered where it shows.
+			card.Prompt = asksYou(a.Kind) && !(a.Kind == core.AskQuestion && console && se.ID == st.Focus)
+			card.Banner = a.Kind == core.AskKey || a.Kind == core.AskLogin
 			card.TakesKeys = a.Kind == core.AskKey
 			if a.Thread != "" { // asked in a thread, it's answered there
 				card.Go = func() { x.openThread(se.ID, a.Thread) }
@@ -57,8 +59,13 @@ func (x *Console) askItems() []uireg.NeedsItem {
 }
 
 // asksYou says asks of kind k come up as prompts in the middle of the window: those that hold the agent until you
-// allow or deny them.
+// answer them.
 func asksYou(k core.AskKind) bool {
+	return decides(k) || k == core.AskQuestion || k == core.AskTerminal
+}
+
+// decides says asks of kind k are allowed or denied.
+func decides(k core.AskKind) bool {
 	return k == core.AskPermission || k == core.AskGateway || k == core.AskNetwork
 }
 
@@ -94,7 +101,10 @@ func (x *Console) askRow(se core.SessionState, a core.Ask) (title, sub string) {
 	case core.AskKey:
 		return "Touch your security key", a.Summary
 	case core.AskTerminal:
-		return prov + " waits on its terminal", a.Summary
+		if a.Summary != "" {
+			return prov + " asks in its terminal: " + a.Summary, "terminal"
+		}
+		return prov + " waits on its terminal", "terminal"
 	}
 	return cmp.Or(a.Summary, string(a.Kind)), string(a.Kind)
 }
@@ -130,8 +140,15 @@ func domainOf(hostport string) (domain, port string) {
 // askCard is an ask as a card, with what answers it: in the console where it arose, or stacked over the window
 // with its session's name (kicker). With dismiss, its ✕ and Escape take it off the stack.
 func (x *Console) askCard(c *ui.Ctx, key string, se core.SessionState, a core.Ask, p uireg.ItemPlace, selected bool) {
-	if p.Prompt && asksYou(a.Kind) {
+	switch {
+	case p.Prompt && decides(a.Kind):
 		x.promptCard(c, key, se, a, p)
+		return
+	case p.Prompt && a.Kind == core.AskQuestion:
+		x.questionPrompt(c, key, se, a, p)
+		return
+	case p.Prompt && a.Kind == core.AskTerminal:
+		x.terminalPrompt(c, key, se, a, p)
 		return
 	}
 	th := c.Theme()
@@ -468,6 +485,14 @@ func (x *Console) questions(c *ui.Ctx, se core.SessionState, a core.Ask, st *con
 		})
 	}
 	if len(a.Questions) == 1 {
+		x.ownAnswer(c, se, a, st)
+	}
+}
+
+// ownAnswer is a field for an answer of your own to a single question: ⏎ sends it.
+func (x *Console) ownAnswer(c *ui.Ctx, se core.SessionState, a core.Ask, st *consoleState) {
+	help := "agent/asks#question"
+	{
 		t := st.typed[a.ID]
 		r := widget.Prose(c, "typed", &t, widget.ProseOpts{Label: "Your own answer", Placeholder: "or type an answer: ⏎ sends it, ⇧⏎ a new line",
 			Help: help, Lines: 6, MinLines: 1, EnterSubmits: true, TabMoves: true})

@@ -58,7 +58,7 @@ func (x *Host) Activate(_ context.Context, h plugin.Host) error {
 		Tokens: registry.TokenSources{Env: []string{"GH_TOKEN", "GITHUB_TOKEN"}, HostedEnv: []string{"GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"},
 			Command: []string{"gh", "auth", "token", "--hostname", "{host}"}, Optional: true},
 		CLIConfig: registry.CLIConfig{Path: "gh/hosts.yml"},
-		Requested: x.requested, Authored: x.authored, Lookup: x.lookup, Checkout: githubCheckout, Submit: x.submit, React: x.react, Unreact: x.unreact,
+		Requested: x.requested, Authored: x.authored, Lookup: x.lookup, Timeline: x.timeline, Checkout: githubCheckout, Submit: x.submit, React: x.react, Unreact: x.unreact,
 		ForBranch: x.forBranch, Create: x.create, Edit: x.edit, Ready: x.ready, RequestReviewers: x.reviewers, Rerequest: x.rerequest, Checks: x.checks, People: x.people,
 		MergeMethods: x.mergeMethods, Blockers: x.blockers, Merge: x.merge, Threads: x.threads, Reply: x.reply, Resolve: x.resolve,
 		Reactions: githubReactions, ReactNote: x.reactNote,
@@ -311,6 +311,52 @@ func prEvents(p prInFull) []registry.PREvent {
 			Reactions: reactionsOf(c.Reactions)})
 	}
 	slices.SortStableFunc(out, func(a, b registry.PREvent) int { return a.At.Compare(b.At) })
+	return out
+}
+
+// timeline is a GitHub PR's history from its timeline: each commit a push, and each commit's checks, once they've all
+// finished, a CI event at when the last did.
+func (x *Host) timeline(ctx context.Context, s registry.Site, url string) ([]registry.PREvent, error) {
+	repo, n, err := gh.ParsePR(url)
+	if err != nil {
+		return nil, err
+	}
+	events, err := x.on(ctx, s).PRTimeline(ctx, repo, n)
+	if err != nil {
+		return nil, err
+	}
+	var out []registry.PREvent
+	for _, e := range events {
+		out = append(out, timelineEvents(e, url)...)
+	}
+	slices.SortStableFunc(out, func(a, b registry.PREvent) int { return a.At.Compare(b.At) })
+	return out, nil
+}
+
+// timelineEvents are a GitHub timeline event as a PR's events: none for one Oriel doesn't show, two for a commit
+// whose checks have finished.
+func timelineEvents(e gh.Event, url string) []registry.PREvent {
+	kind := map[string]string{gh.EventOpened: registry.PREventOpened, gh.EventCommit: registry.PREventPush, gh.EventForcePushed: registry.PREventPush,
+		gh.EventReview: registry.PREventReview, gh.EventComment: registry.PREventComment, gh.EventReady: registry.PREventReady,
+		gh.EventDraft: registry.PREventDraft, gh.EventRenamed: registry.PREventRenamed, gh.EventClosed: registry.PREventClosed,
+		gh.EventReopened: registry.PREventReopened, gh.EventMerged: registry.PREventMerged}[e.Type]
+	if kind == "" {
+		return nil
+	}
+	ev := registry.PREvent{Kind: kind, Who: e.Actor, At: e.At, Text: e.Text, Ref: e.SHA, URL: cmp.Or(e.URL, url)}
+	if e.Type == gh.EventReview {
+		ev.State = map[string]string{gh.ReviewApproved: "approved", gh.ReviewChangesRequested: "changes", gh.ReviewCommented: "commented",
+			gh.ReviewDismissed: "dismissed"}[e.State]
+		if ev.State == "" {
+			return nil // pending: not submitted yet
+		}
+	}
+	out := []registry.PREvent{ev}
+	state := map[string]registry.CheckState{"SUCCESS": registry.CheckOK, "FAILURE": registry.CheckFailed, "ERROR": registry.CheckFailed}[e.CI]
+	if e.Type == gh.EventCommit && state != "" {
+		out = append(out, registry.PREvent{Kind: registry.PREventCI, At: cmp.Or(e.CIAt, e.At), State: string(state), Ref: e.SHA, Count: e.Failed,
+			URL: strings.TrimSuffix(url, "/") + "/checks?sha=" + e.SHA})
+	}
 	return out
 }
 
