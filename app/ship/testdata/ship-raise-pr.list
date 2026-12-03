@@ -135,9 +135,6 @@ clip 300,97 1300x877 r 0
     text "RAISE PR" @328,164.844 #ece6d8 Space Grotesk 14
     rect 403.18875,155.5 9x9 fill #4cc9f0 radius 2
     text "search-api" @422.18875,164.32 #ece6d8 JetBrains Mono 12
-    clip 504.22,152.74 750.0144x14.520004 r 0
-      text "rethink/search-endpoint → main · 2 commits" @504.22,163.96 #7c7566 JetBrains Mono 11
-    pop
     rect 1264.2344,147 79.203125x26 fill #191815 radius 6 stroke 1 #332f27
     text "Save draft" @1274.2344,164.36523 #ece6d8 Inter 12
     rect 1353.4375,147 98.328125x26 fill #191815 radius 6 stroke 1 #332f27
@@ -146,64 +143,71 @@ clip 300,97 1300x877 r 0
     text "Push + raise PR" @1471.7656,164.36523 #141006 Inter 12
     rect 310,182 1280x1 fill #24221d
     clip 310,183 1019x781 r 0
-      text "TITLE" @328,206.69 #7c7566 JetBrains Mono 9.5
-      rect 328,217.54 983x30 fill #060606 radius 6
-      clip 328,217.54 983x30 r 6
-        text "feat(search): back off on 429 using Retry-After" @338,237.08711 #ece6d8 Inter 12.5
-      pop
-      rect 328,217.54 983x30 radius 6 stroke 1 #332f27
-      text "BODY" @328,279.23 #7c7566 JetBrains Mono 9.5
-      rect 1071.3301,267.54 119.119995x16.540009 fill #ff9b4512 radius 10 stroke 1 #ff9b4559
-      text "DRAFTED BY CODEX" @1078.3301,279.23 #ff9b45 JetBrains Mono 9.5
-      rect 1198.45,267.54 112.55005x16.540009 fill #b3ab9912 radius 10 stroke 1 #b3ab9959
-      text "TEMPLATE FILLED" @1205.45,279.23 #b3ab99 JetBrains Mono 9.5
-      clip 328,292.08002 983x247 r 6
-        clip 336,299.08002 123.400024x24 r 5
-          rect 336,299.08002 54.75x24 fill #1f1c0f
-          text "WRITE" @346,314.50003 #ffd23f JetBrains Mono 9.5
-          text "PREVIEW" @400.75,314.50003 #7c7566 JetBrains Mono 9.5
+      clip 328,197 983x15.179993 r 0
+        text "MERGES" @328,208.01001 #7c7566 JetBrains Mono 9.5
+        clip 379.98,197 931.02x15.179993 r 0
+          text "rethink/search-endpoint → main" @379.98,208.73 #ece6d8 JetBrains Mono 11.5
+          text "2 commits" @604.0737,208.55 #7c7566 JetBrains Mono 11
         pop
-        rect 336,299.08002 123.400024x24 radius 5 stroke 1 #332f27
-        text ".github/pull_request_template.md" @1040.6719,314.68002 #7c7566 JetBrains Mono 10
-        rect 1240.6719,298.08002 62.328125x26 radius 6 stroke 1 #332f27
-        text "Redraft" @1250.6719,315.44525 #ece6d8 Inter 12
-        rect 328,330.08002 983x1 fill #24221d
-        rect 338,339.08002 963x192 fill #060606 radius 6
-        clip 338,339.08002 963x192 r 6
-          text "## What" @348,358.62714 #ece6d8 Inter 12.5
+      pop
+      text "TITLE" @328,241.87 #7c7566 JetBrains Mono 9.5
+      rect 328,252.72 983x30 fill #060606 radius 6
+      clip 328,252.72 983x30 r 6
+        text "feat(search): back off on 429 using Retry-After" @338,272.26712 #ece6d8 Inter 12.5
+      pop
+      rect 328,252.72 983x30 radius 6 stroke 1 #332f27
+      text "BODY" @328,314.41 #7c7566 JetBrains Mono 9.5
+      rect 1071.3301,302.72 119.119995x16.540009 fill #ff9b4512 radius 10 stroke 1 #ff9b4559
+      text "DRAFTED BY CODEX" @1078.3301,314.41 #ff9b45 JetBrains Mono 9.5
+      rect 1198.45,302.72 112.55005x16.540009 fill #b3ab9912 radius 10 stroke 1 #b3ab9959
+      text "TEMPLATE FILLED" @1205.45,314.41 #b3ab99 JetBrains Mono 9.5
+      clip 328,327.26 983x247 r 6
+        clip 336,334.26 123.400024x24 r 5
+          rect 336,334.26 54.75x24 fill #1f1c0f
+          text "WRITE" @346,349.68002 #ffd23f JetBrains Mono 9.5
+          text "PREVIEW" @400.75,349.68002 #7c7566 JetBrains Mono 9.5
         pop
-        rect 338,339.08002 963x192 radius 6 stroke 1 #332f27
+        rect 336,334.26 123.400024x24 radius 5 stroke 1 #332f27
+        text ".github/pull_request_template.md" @1040.6719,349.86002 #7c7566 JetBrains Mono 10
+        rect 1240.6719,333.26 62.328125x26 radius 6 stroke 1 #332f27
+        text "Redraft" @1250.6719,350.62524 #ece6d8 Inter 12
+        rect 328,365.26 983x1 fill #24221d
+        rect 338,374.26 963x192 fill #060606 radius 6
+        clip 338,374.26 963x192 r 6
+          text "## What" @348,393.80713 #ece6d8 Inter 12.5
+        pop
+        rect 338,374.26 963x192 radius 6 stroke 1 #332f27
       pop
-      rect 328,292.08002 983x247 radius 6 stroke 1 #332f27
-      rect 328,561.08 460.8125x128.53998 radius 6 stroke 1 #332f27
-      text "REVIEWERS" @340,580.77 #7c7566 JetBrains Mono 9.5
-      rect 340,593.12 17x17 fill #b98aff radius 4
-      text "PL" @343.70312,604.49994 #141006 JetBrains Mono 8
-      clip 365,594.05774 317.8125x15.124512 r 0
-        text "platform-team" @365,606.1671 #b3ab99 Inter 12.5
+      rect 328,327.26 983x247 radius 6 stroke 1 #332f27
+      rect 328,596.26 460.8125x128.54004 radius 6 stroke 1 #332f27
+      text "REVIEWERS" @340,615.95 #7c7566 JetBrains Mono 9.5
+      rect 340,628.3 17x17 fill #b98aff radius 4
+      text "PL" @343.70312,639.67993 #141006 JetBrains Mono 8
+      clip 365,629.23773 317.8125x15.124512 r 0
+        text "platform-team" @365,641.3471 #b3ab99 Inter 12.5
       pop
-      text "CODEOWNERS" @690.8125,605.22003 #7c7566 JetBrains Mono 10
-      text "✕" @764.8125,605.184 #7c7566 JetBrains Mono 9.900001
-      rect 340,623.12 17x17 fill #ff9b45 radius 4
-      text "JK" @343.70312,634.49994 #141006 JetBrains Mono 8
-      clip 365,624.05774 317.8125x15.124512 r 0
-        text "jkowalski" @365,636.1671 #b3ab99 Inter 12.5
+      text "CODEOWNERS" @690.8125,640.4 #7c7566 JetBrains Mono 10
+      text "✕" @764.8125,640.364 #7c7566 JetBrains Mono 9.900001
+      rect 340,658.3 17x17 fill #ff9b45 radius 4
+      text "JK" @343.70312,669.67993 #141006 JetBrains Mono 8
+      clip 365,659.23773 317.8125x15.124512 r 0
+        text "jkowalski" @365,671.3471 #b3ab99 Inter 12.5
       pop
-      text "CODEOWNERS" @690.8125,635.22003 #7c7566 JetBrains Mono 10
-      text "✕" @764.8125,635.184 #7c7566 JetBrains Mono 9.900001
-      rect 340,649.62 436.8125x30 fill #060606 radius 6
-      clip 340,649.62 436.8125x30 r 6
-        text "+ a login or org/team, ⏎" @350,669.1671 #7c7566 Inter 12.5
+      text "CODEOWNERS" @690.8125,670.4 #7c7566 JetBrains Mono 10
+      text "✕" @764.8125,670.364 #7c7566 JetBrains Mono 9.900001
+      rect 340,684.8 436.8125x30 fill #060606 radius 6
+      clip 340,684.8 436.8125x30 r 6
+        text "+ a login or org/team, ⏎" @350,704.3471 #7c7566 Inter 12.5
       pop
-      rect 340,649.62 436.8125x30 radius 6 stroke 1 #332f27
-      rect 802.8125,561.08 508.1875x86.25952 radius 6 stroke 1 #332f27
-      text "SHIPS WITH" @814.8125,580.77 #7c7566 JetBrains Mono 9.5
-      clip 814.8125,589.62 484.1875x28.519531 r 5
-        text "⟷" @824.8125,608.245 #b98aff Inter 12
-        text "pairs with web-dashboard · merge order: search-api → web-dashboard" @853.8125,607.6598 #b3ab99 JetBrains Mono 10.5
+      rect 340,684.8 436.8125x30 radius 6 stroke 1 #332f27
+      rect 802.8125,596.26 508.1875x86.25952 radius 6 stroke 1 #332f27
+      text "SHIPS WITH" @814.8125,615.95 #7c7566 JetBrains Mono 9.5
+      clip 814.8125,624.8 484.1875x28.519531 r 5
+        text "⟷" @824.8125,643.425 #b98aff Inter 12
+        text "pairs with web-dashboard · merge order: search-api → web-dashboard" @853.8125,642.8398 #b3ab99 JetBrains Mono 10.5
       pop
-      rect 814.8125,589.62 484.1875x28.519531 radius 5 stroke 1 #332f27
-      text "merged in the session's order" @814.8125,634.33954 #7c7566 JetBrains Mono 10
+      rect 814.8125,624.8 484.1875x28.519531 radius 5 stroke 1 #332f27
+      text "merged in the session's order" @814.8125,669.51953 #7c7566 JetBrains Mono 10
     pop
     rect 1329,183 1x781 fill #24221d
     rect 1330,183 260x781 fill #0c0c0b
@@ -259,9 +263,9 @@ text "1" @186.59375,112.74 #141006 JetBrains Mono 9
 clip 300,97 1300x877 r 0
   clip 300,128 1300x846 r 0
     clip 310,183 1019x781 r 0
-      clip 328,292.08002 983x247 r 6
-        clip 338,339.08002 963x192 r 6
-          rect 1285.3334,512.08 3.333374x6.25 radius 1.6666666 stroke 1.25 #7c7566
+      clip 328,327.26 983x247 r 6
+        clip 338,374.26 963x192 r 6
+          rect 1285.3334,547.26 3.333374x6.25 radius 1.6666666 stroke 1.25 #7c7566
           path 5 segments stroke 1.25 #7c7566
         pop
       pop
