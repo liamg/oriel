@@ -155,8 +155,8 @@ func (cd *explainCard) breadcrumb() string {
 func (x *Explain) Manifest() plugin.Manifest { return plugin.Manifest{ID: "explain"} }
 
 func (x *Explain) Activate(_ context.Context, h plugin.Host) error {
-	x.Add(h.Contribute(registry.Busy{Name: "explain", Busy: x.Busy}))
 	x.h = h
+	x.Add(h.Contribute(registry.Busy{Name: "explain", Busy: x.Busy, Waiting: x.Waiting}))
 	x.parsers, x.bufs, x.computing = map[string]*syntax.Parser{}, map[*text.Buffer]*fileUnits{}, map[*text.Buffer]bool{}
 	x.seen, x.later = map[*text.Buffer]seenVersion{}, map[*text.Buffer]*heldUnits{}
 	x.bases, x.answers, x.kept = map[string]*explainBase{}, map[answerKey]*answer{}, map[string]*answer{}
@@ -275,25 +275,38 @@ func (x *Explain) Wait() { x.busy.Wait() }
 // and still not taken up are a buffer no longer drawn. Whatever else runs off the loop (the panel's files, answers) is
 // counted too.
 func (x *Explain) Busy() bool {
+	running, held := x.state()
+	return running || held
+}
+
+// Waiting says what's busy is only units held back on the clock (registry.Busy.Waiting).
+func (x *Explain) Waiting() bool {
+	running, _ := x.state()
+	return !running
+}
+
+// state says whether work is running, and whether units are held back or due and not yet taken up.
+func (x *Explain) state() (running, held bool) {
 	if x.busy.Busy() {
-		return true
+		return true, false
 	}
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	if len(x.computing) > 0 {
-		return true
-	}
-	for _, l := range x.later {
-		if l.due.IsZero() || time.Since(l.due) < time.Second {
-			return true
-		}
+		return true, false
 	}
 	for _, b := range x.bases {
 		if b.loading {
-			return true
+			return true, false
 		}
 	}
-	return false
+	now := x.h.Clock().Now()
+	for _, l := range x.later {
+		if l.due.IsZero() || now.Sub(l.due) < time.Second {
+			return false, true
+		}
+	}
+	return false, false
 }
 
 // errNoFile is why there's nothing in the editor to explain.
