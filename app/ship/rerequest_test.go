@@ -5,9 +5,77 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/core"
 	gh "github.com/liamg/oriel/integ/github"
+	"github.com/liamg/oriel/integ/github/ghtest"
 	"github.com/liamg/oriel/registry"
 )
+
+// reviewedAndPushed is a raised PR that priya-k asked changes of, sam approved and jsato commented on, then a push
+// of fixes: GitHub has taken each off the PR's requested reviewers as they reviewed.
+func reviewedAndPushed(t *testing.T) (*apptest.Scene, *ghtest.Server, core.SessionState) {
+	s, _, hub, se, pr := raisedScene(t)
+	first, fixes := strings.Repeat("1", 40), strings.Repeat("2", 40)
+	hub.AddCommit("acme/search-api", pr.Number, first)
+	hub.AddReview("acme/search-api", pr.Number, gh.Review{User: "priya-k", State: gh.ReviewChangesRequested, Commit: first})
+	hub.AddReview("acme/search-api", pr.Number, gh.Review{User: "sam", State: gh.ReviewApproved, Commit: first})
+	hub.AddReview("acme/search-api", pr.Number, gh.Review{User: "jsato", State: gh.ReviewCommented, Commit: first})
+	hub.AddCommit("acme/search-api", pr.Number, fixes)
+	s.Run("ship.refresh", nil)
+	s.Run("review.threads.sync", registry.Args{"id": string(se.ID)})
+	return s, hub, se
+}
+
+// offersAgain says each of who has Re-request review beside their name.
+func offersAgain(s *apptest.Scene, who ...string) bool {
+	for _, w := range who {
+		if s.Find("Re-request review from "+w) == nil {
+			return false
+		}
+	}
+	return true
+}
+
+// Every view that lists a PR's reviewers puts Re-request review beside each who has reviewed and isn't asked now,
+// whatever they said and whether or not the PR has changed since, as GitHub's sidebar does: the PR tab's reviewers
+// and the Ship page's.
+//
+// ref:   github-rest/reviewers.json
+// quote: "Requests reviews for a pull request from a given set of users and/or teams."
+func TestReRequestBesideEachReviewerWhoReviewed(t *testing.T) {
+	s, _, _ := reviewedAndPushed(t)
+	s.Run("ship.pr.open", registry.Args{"project": "search-api"})
+	s.Until("Re-request review beside each reviewer in the PR tab", func() bool {
+		return s.Find("Copy link") != nil && offersAgain(s, "priya-k", "sam", "jsato") && s.Find("priya-k changes · changed since") != nil
+	})
+	s.Run("ship.open", nil)
+	s.Until("Re-request review beside each reviewer on the Ship page", func() bool {
+		return s.Find("Copy link") == nil && offersAgain(s, "priya-k", "sam", "jsato")
+	})
+}
+
+// Asked again from beside their name, a reviewer's row says it's asking until the PR's read shows them asked, then
+// re-review (an approval no longer stands once its reviewer is asked again), with nothing left to ask: never the button again, nor their old verdict, on the way. The code host
+// has them among the PR's requested reviewers.
+//
+// ref:   github-rest/reviewers.json
+// quote: "Requests reviews for a pull request from a given set of users and/or teams."
+func TestReRequestFromBesideAReviewerShowsBusyUntilAsked(t *testing.T) {
+	s, hub, se := reviewedAndPushed(t)
+	x := shipOf(s)
+	s.Run("ship.pr.open", registry.Args{"project": "search-api"})
+	s.Until("sam's Re-request review", func() bool { return offersAgain(s, "sam") })
+	s.Submits("asking sam again", func() { s.ClickNode("Re-request review from sam") },
+		func() bool { return offersAgain(s, "sam") || s.Find("sam re-review · changed since") != nil },
+		func() bool { return x.Doing(se.ID, "search-api") == "" && s.Find("sam re-review") != nil })
+	if asked := hub.PRs("acme/search-api")[0].Reviewers; !slices.Contains(asked, "sam") || slices.Contains(asked, "priya-k") {
+		t.Errorf("asked %v, want sam alone", asked)
+	}
+	if !offersAgain(s, "priya-k", "jsato") {
+		t.Errorf("asking sam took the others' Re-request review away:\n%s", s.FullText())
+	}
+}
 
 // A reviewer who has reviewed the open PR has a button in the Reviews box that asks them to review it again, on the
 // code host; one only asked, who hasn't reviewed yet, has none. Asked again, they're re-requested.

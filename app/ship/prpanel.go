@@ -176,12 +176,19 @@ func (x *Ship) stripActions(se core.SessionState) []registry.SessionAction {
 }
 
 func (x *Ship) reviewsBox(c *ui.Ctx, id core.SessionID, s shipRead) {
-	o := prui.ReviewersBoxOpts{Asked: s.PR.Reviewers}
+	prui.ReviewersBox(c, x.reviewersOf(id, s), x.reviewersOpts(id, s))
+}
+
+// reviewersOpts are what every list of a raised PR's reviewers offers beside them: Re-request review where the code
+// host can ask again and the PR is open, and who's being asked now.
+func (x *Ship) reviewersOpts(id core.SessionID, s shipRead) prui.ReviewersOpts {
+	o := prui.ReviewersOpts{Asked: s.PR.Reviewers}
 	if s.CodeHost != nil && s.CodeHost.Rerequest != nil && s.PR.Open() {
 		o.Rerequest = func(login string) { x.run("ship.review.ask", registry.Args{"project": s.Project, "login": login}) }
 		o.Disabled = x.doing(id, s.Project) != ""
+		o.Asking = x.asking(id, s.Project)
 	}
-	prui.ReviewersBox(c, x.reviewersOf(id, s), o)
+	return o
 }
 
 // remoteAhead says the PR's head isn't the commit checked out here, with nothing here to push: someone pushed.

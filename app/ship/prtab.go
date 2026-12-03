@@ -212,7 +212,7 @@ func (x *Ship) overview(c *ui.Ctx, se core.SessionState, s shipRead, width float
 			}
 		})
 	}
-	x.reviewersLine(c, s, s.PR.Reviewers, s.Owners)
+	x.raisedReviewers(c, se, s)
 	x.links(c, se, s)
 	section := func(key string, body func(c *ui.Ctx)) {
 		c.Column(key, ui.Style{W: ui.Flex(1), Radius: 6, Stroke: th.C(tShipCard), Border: 1, Pad: ui.PadXY(14, 12), Gap: 8}, body)

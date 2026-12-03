@@ -212,24 +212,28 @@ clip 300,97 1300x877 r 0
         rect 598.53125,230.7793 73.5625x26 radius 6 stroke 1 #332f27
         text "Copy link" @608.53125,248.14453 #ece6d8 Inter 12
       pop
-      clip 328,268.7793 983x14.519531 r 0
-        text "REVIEWERS" @328,279.45908 #7c7566 JetBrains Mono 9.5
-        text "none yet" @403.97,280.4043 #7c7566 Inter 12
+      clip 328,268.7793 983x18 r 0
+        text "REVIEWERS" @328,281.1993 #7c7566 JetBrains Mono 9.5
+        rect 405.97,269.2793 17x17 fill #ff9b45 radius 4
+        text "PR" @409.67313,280.6593 #141006 JetBrains Mono 8
+        text "priya" @428.97,282.14453 #b3ab99 Inter 12
+        text "approved" @463.22,281.5593 #4fe0a0 JetBrains Mono 10.5
+        text "↻" @526.19653,281.3433 #7c7566 JetBrains Mono 9.900001
       pop
-      clip 328,295.29883 983x28.519531 r 5
-        text "⟷" @338,313.92383 #b98aff Inter 12
-        text "merges before web-dashboard · merge order: search-api → web-dashboard" @367,313.3386 #b3ab99 JetBrains Mono 10.5
+      clip 328,298.7793 983x28.519531 r 5
+        text "⟷" @338,317.4043 #b98aff Inter 12
+        text "merges before web-dashboard · merge order: search-api → web-dashboard" @367,316.81906 #b3ab99 JetBrains Mono 10.5
       pop
-      rect 328,295.29883 983x28.519531 radius 5 stroke 1 #4fe0a0bf
-      rect 328,335.81836 983x36.54001 radius 6 stroke 1 #4fe0a0bf
-      text "CHECKS · NONE YET" @342,357.50836 #7c7566 JetBrains Mono 9.5
-      rect 328,384.35837 983x82.78903 radius 6 stroke 1 #4fe0a0bf
-      text "DESCRIPTION" @342,406.04837 #7c7566 JetBrains Mono 9.5
-      text "What" @342,429.00775 #ece6d8 Inter 12.5
-      text "Why" @342,452.13226 #ece6d8 Inter 12.5
-      rect 328,479.1474 983x59.05951 radius 6 stroke 1 #4fe0a0bf
-      text "REVIEW · NONE YET" @342,500.8374 #7c7566 JetBrains Mono 9.5
-      text "No review comments yet." @342,523.3124 #7c7566 Inter 12
+      rect 328,298.7793 983x28.519531 radius 5 stroke 1 #4fe0a0bf
+      rect 328,339.29883 983x36.54001 radius 6 stroke 1 #4fe0a0bf
+      text "CHECKS · NONE YET" @342,360.98883 #7c7566 JetBrains Mono 9.5
+      rect 328,387.83884 983x82.78903 radius 6 stroke 1 #4fe0a0bf
+      text "DESCRIPTION" @342,409.52884 #7c7566 JetBrains Mono 9.5
+      text "What" @342,432.48822 #ece6d8 Inter 12.5
+      text "Why" @342,455.61273 #ece6d8 Inter 12.5
+      rect 328,482.62787 983x59.05951 radius 6 stroke 1 #4fe0a0bf
+      text "REVIEW · NONE YET" @342,504.31787 #7c7566 JetBrains Mono 9.5
+      text "No review comments yet." @342,526.79285 #7c7566 Inter 12
     pop
     rect 1329,183 1x781 fill #24221d
     rect 1330,183 260x781 fill #0c0c0b

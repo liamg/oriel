@@ -190,7 +190,7 @@ func (x *Ship) branchCommands() []registry.Command {
 				if len(who) == 0 || who[0] == "" {
 					return errors.New("no reviewer to ask")
 				}
-				return x.step(se.ID, p, rerequestStep, func(ctx context.Context, _ hostapi.ShipCalls) error {
+				err := x.step(se.ID, p, rerequestStep, func(ctx context.Context, _ hostapi.ShipCalls) error {
 					var errs []error
 					for _, w := range who {
 						if err := x.rerequest(ctx, se, s, w); err != nil {
@@ -199,6 +199,10 @@ func (x *Ship) branchCommands() []registry.Command {
 					}
 					return errors.Join(errs...)
 				})
+				if err == nil {
+					x.askAgain(se.ID, p, who)
+				}
+				return err
 			})},
 		{ID: "ship.pr.open", Grant: registry.Open, Title: "Open a project's PR tab: Raise PR, or the raised PR's overview; {edit} true for its form, false back to the overview: {project}",
 			Available: inFront,

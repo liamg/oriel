@@ -185,13 +185,80 @@ func WrapUnder(c *ui.Ctx, key any, row ui.ID, text string, ts ui.TextStyle) {
 	})
 }
 
-// ReviewersBoxOpts are what the Reviews box offers beside its reviewers.
-type ReviewersBoxOpts struct {
-	// Rerequest, when set, puts a button on each reviewer who has reviewed (approved, re-review, changes, commented)
-	// that asks them to review again; it's called with their login.
+// ReviewersOpts are what a list of a PR's reviewers offers beside them, in the Reviews box or on a reviewers line.
+type ReviewersOpts struct {
+	// Rerequest, when set, puts a button beside each reviewer who can be asked again (Rerequestable); it's called
+	// with their login.
 	Rerequest func(login string)
 	Asked     []string // those asked to review now, who aren't offered it
+	Asking    []string // being asked again now: their row says so in place of the button until they're asked
 	Disabled  bool     // a step is under way: the buttons wait
+	Note      string   // a reviewers line's word at its end: "CODEOWNERS"
+}
+
+// Rerequestable says a reviewer can be asked to review again, as GitHub offers it: they've reviewed (approved, an
+// approval gone stale, changes or commented), whether or not the PR has changed since, and aren't asked now.
+func Rerequestable(r registry.PRReviewer, asked []string) bool {
+	return Reviewed(r.State) && !slices.ContainsFunc(asked, func(a string) bool { return strings.EqualFold(a, r.Login) })
+}
+
+// reviewerWord is where a reviewer stands as their row says it: being asked (drawn busy), or their word, and changed
+// since when the PR has moved on since their review and they aren't asked again.
+func (o ReviewersOpts) reviewerWord(th *theme.Resolved, r registry.PRReviewer) (string, theme.Color) {
+	if o.asking(r) {
+		return "asking", th.C(theme.Accent)
+	}
+	word, tone := ReviewerWord(th, r.State)
+	if r.Behind && Rerequestable(r, o.Asked) {
+		word, tone = word+" · changed since", th.C(TReviewStale)
+	}
+	return word, tone
+}
+
+func (o ReviewersOpts) asking(r registry.PRReviewer) bool {
+	return slices.ContainsFunc(o.Asking, func(a string) bool { return strings.EqualFold(a, r.Login) })
+}
+
+// stand is the end of a reviewer's row: their word, and Re-request review where they can be asked again; busy asking
+// in place of both while they're being asked.
+func (o ReviewersOpts) stand(c *ui.Ctx, r registry.PRReviewer, word string, tone theme.Color) {
+	if o.asking(r) {
+		widget.Busy(c, "asking", widget.LoadState{Phase: widget.Pending}, widget.BusyOpts{Label: "asking", Clock: -1, Help: "git/ship#pr"})
+		return
+	}
+	c.Text("s", word, widget.MonoFont(10.5, tone))
+	if o.Rerequest != nil && Rerequestable(r, o.Asked) {
+		if widget.IconButton(c, "again", "↻", widget.IconButtonOpts{Label: "Re-request review from " + r.Login, Help: "git/ship#pr", Size: 18,
+			Disabled: o.Disabled}) {
+			o.Rerequest(r.Login)
+		}
+	}
+}
+
+// ReviewersLine is a PR's REVIEWERS line: each reviewer with where they stand, and Re-request review beside each
+// who can be asked again.
+func ReviewersLine(c *ui.Ctx, reviewers []registry.PRReviewer, o ReviewersOpts) {
+	th := c.Theme()
+	reviewers = MergeReviewers(reviewers)
+	c.Row("reviewers", ui.Style{W: ui.Flex(1), Gap: 12, Cross: ui.Center, Clip: true}, func(c *ui.Ctx) {
+		SectionCap(c, "REVIEWERS")
+		if len(reviewers) == 0 {
+			c.Text("none", "none yet", widget.UIFont(12, th.C(theme.FgFaint)))
+			return
+		}
+		for _, r := range reviewers {
+			word, tone := o.reviewerWord(th, r)
+			c.Row(r.Login, ui.Style{Gap: 6, Cross: ui.Center, Role: ui.RoleText, Label: r.Login + " " + word}, func(c *ui.Ctx) {
+				ReviewerAvatar(c, r.Login)
+				c.Text("n", ReviewerName(r.Login), widget.UIFont(12, th.C(theme.FgMuted)))
+				o.stand(c, r, word, tone)
+			})
+		}
+		if o.Note != "" {
+			c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+			c.Text("note", o.Note, widget.MonoFont(10, th.C(theme.FgFaint)))
+		}
+	})
 }
 
 // Reviewed says a reviewer's state is a review they gave, which they can be asked to give again.
@@ -204,7 +271,7 @@ func Reviewed(s registry.ReviewState) bool {
 }
 
 // ReviewersBox is the Reviews box: each reviewer with where they stand, approved, re-review, changes, commented or waiting.
-func ReviewersBox(c *ui.Ctx, reviewers []registry.PRReviewer, o ReviewersBoxOpts) {
+func ReviewersBox(c *ui.Ctx, reviewers []registry.PRReviewer, o ReviewersOpts) {
 	th := c.Theme()
 	reviewers = MergeReviewers(reviewers)
 	PRBox(c, "reviews", "REVIEWS", func(c *ui.Ctx) {
@@ -215,20 +282,11 @@ func ReviewersBox(c *ui.Ctx, reviewers []registry.PRReviewer, o ReviewersBoxOpts
 			return
 		}
 		for _, r := range reviewers {
-			word, tone := ReviewerWord(th, r.State)
-			if r.Behind && Reviewed(r.State) && !slices.Contains(o.Asked, r.Login) {
-				word, tone = word+" · changed since", th.C(TReviewStale)
-			}
+			word, tone := o.reviewerWord(th, r)
 			c.Row(r.Login, ui.Style{W: ui.Flex(1), H: ui.Px(22), Gap: 8, Cross: ui.Center, Role: ui.RoleText, Label: r.Login + " " + word}, func(c *ui.Ctx) {
 				ReviewerAvatar(c, r.Login)
 				c.Row("n", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) { c.Text("n", ReviewerName(r.Login), widget.UIFont(12, th.C(theme.Fg))) })
-				c.Text("s", word, widget.MonoFont(10.5, tone))
-				if o.Rerequest != nil && Reviewed(r.State) && !slices.Contains(o.Asked, r.Login) {
-					if widget.IconButton(c, "again", "↻", widget.IconButtonOpts{Label: "Re-request review from " + r.Login, Help: "git/ship#pr", Size: 18,
-						Disabled: o.Disabled}) {
-						o.Rerequest(r.Login)
-					}
-				}
+				o.stand(c, r, word, tone)
 			})
 		}
 	}, nil)

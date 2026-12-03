@@ -144,44 +144,25 @@ func (x *Ship) prStatus(se core.SessionState, s shipRead) prui.PRStatus {
 	return prui.PRStatusOf(s.PR.State, s.PR.Merged, s.PR.Draft, reviews)
 }
 
-// raisedReviewers is a raised PR's REVIEWERS line: everyone asked or who has reviewed, with where they stand; each
-// whose review the PR has changed since can be asked for a fresh one.
+// raisedReviewers is a raised PR's REVIEWERS line: everyone asked or who has reviewed, with where they stand, and
+// Re-request review beside each who has reviewed and isn't asked now.
 func (x *Ship) raisedReviewers(c *ui.Ctx, se core.SessionState, s shipRead) {
-	th := c.Theme()
 	rs := x.reviewersOf(se.ID, s)
-	stale := x.staleReviewers(se.ID, s)
-	c.Row("reviewers", ui.Style{W: ui.Flex(1), Gap: 12, Cross: ui.Center, Clip: true}, func(c *ui.Ctx) {
-		prui.SectionCap(c, "REVIEWERS")
-		if len(rs) == 0 {
-			c.Text("none", "none yet", widget.UIFont(12, th.C(theme.FgFaint)))
-			return
-		}
-		for _, r := range rs {
-			word, tone := prui.ReviewerWord(th, r.State)
-			if slices.Contains(stale, r.Login) {
-				word, tone = word+" · changed since", th.C(prui.TReviewStale)
-			}
-			c.Row(r.Login, ui.Style{Gap: 6, Cross: ui.Center, Role: ui.RoleText, Label: r.Login + " " + word}, func(c *ui.Ctx) {
-				prui.ReviewerAvatar(c, r.Login)
-				c.Text("n", prui.ReviewerName(r.Login), widget.UIFont(12, th.C(theme.FgMuted)))
-				c.Text("s", word, widget.MonoFont(10.5, tone))
-			})
-		}
-	})
+	o := x.reviewersOpts(se.ID, s)
+	if slices.ContainsFunc(rs, func(r registry.PRReviewer) bool { return slices.Contains(s.Owners, r.Login) }) {
+		o.Note = "CODEOWNERS"
+	}
+	prui.ReviewersLine(c, rs, o)
 }
 
 // rerequestButton is Re-request review, while the PR has changed since one or more of its reviewers looked: it asks
-// each of them again.
+// each of them again at once, where the reviewers line asks one.
 func (x *Ship) rerequestButton(c *ui.Ctx, se core.SessionState, s shipRead) {
 	stale := x.staleReviewers(se.ID, s)
 	if len(stale) == 0 {
 		return
 	}
-	label := "Re-request review"
-	if len(stale) == 1 {
-		label += " from " + prui.ReviewerName(stale[0])
-	}
-	if widget.Button(c, "rerequest", label, x.stepOpts(se.ID, s.Project, rerequestStep, widget.ButtonOpts{Primary: true, Help: "git/ship#pr"})) {
+	if widget.Button(c, "rerequest", "Re-request review", x.stepOpts(se.ID, s.Project, rerequestStep, widget.ButtonOpts{Primary: true, Help: "git/ship#pr"})) {
 		x.run("ship.review.ask", registry.Args{"project": s.Project, "all": true})
 	}
 }
