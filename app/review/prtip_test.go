@@ -33,6 +33,7 @@ func hoverTip(s *apptest.Scene, title string) string {
 // is, who opened it, who's asked and who has reviewed it, and which branch goes into which.
 func TestReviewsRowTooltipSaysWhoAndWhere(t *testing.T) {
 	s, _, hub, prs := reviewScene(t)
+	s.HoldClock() // the golden's times ("updated just now", "checked 1s ago") are the hover's second, not a poll's
 	n := prs["ratelimit"].Number
 	hub.AddReview("acme/api", n, gh.Review{User: "jsato", State: gh.ReviewApproved})
 	s.Run("reviews.open", nil)

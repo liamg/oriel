@@ -128,6 +128,9 @@ func (s *Scene) Advance(d time.Duration) {
 
 // stepClock moves the scene's clock to the first timer waiting on it, if there is one, and runs it.
 func (s *Scene) stepClock() bool {
+	if s.clockHeld.Load() {
+		return false
+	}
 	at, ok := s.clock.next()
 	if !ok {
 		return false
@@ -154,3 +157,9 @@ type nowClock func() time.Time
 func (c nowClock) Now() time.Time { return c() }
 
 func (nowClock) AfterFunc(d time.Duration, f func()) clock.Timer { return clock.Real().AfterFunc(d, f) }
+
+// HoldClock keeps the scene's clock where it is: no wait (Quiet, Until, Idle…) moves it on to a timer any more, only
+// Advance and SetNow do. It's for a test of what the clock shows (a golden's "just now", "checked 1s ago"), which a
+// wait stepping on to some poll's timer would make depend on how long the work took; a wait that needs a timer to fire
+// then fails, naming what's still busy, rather than moving the time it shows.
+func (s *Scene) HoldClock() { s.clockHeld.Store(true) }

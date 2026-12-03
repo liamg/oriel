@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -97,6 +98,7 @@ type Options struct {
 // Scene is the app's built-ins over a store, drawn the way Run draws the window, on a fixed clock.
 type Scene struct {
 	*app.Headless
+	clockHeld atomic.Bool // HoldClock: waits don't move the clock
 	T         testing.TB
 	Desktop   *Desktop
 	ConfigDir string    // the config directory: init.lua, settings.toml, themes/
