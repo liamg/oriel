@@ -11,6 +11,7 @@ import (
 
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/internal/testhook"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/script"
 )
@@ -42,13 +43,8 @@ func TestWASMLoadIsWatchdogged(t *testing.T) {
 		_, err := WASM{a}.Load("spin.wasm", nil)
 		done <- err
 	}()
-	select {
-	case err := <-done:
-		if err == nil || !strings.Contains(err.Error(), "deadline exceeded") {
-			t.Errorf("a module that never finishes loading: %v", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("loading a module that never returns wasn't stopped")
+	if err := waitfor.Recv(t, "loading a module that never returns to be stopped", done); err == nil || !strings.Contains(err.Error(), "deadline exceeded") {
+		t.Errorf("a module that never finishes loading: %v", err)
 	}
 }
 
