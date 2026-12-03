@@ -35,6 +35,7 @@ type session struct {
 	restarted    string     // why it was restarted, for the turn that tells it to carry on
 	refused      bool       // the agent couldn't start for a lost login: started once it's back
 	loginRetried bool       // a sandboxed agent's lost sign-in was tried again with the host's, since its last turn that worked
+	loginGone    bool       // the agent running said its login is gone, and not that it's back: started again once it is
 	dialog       *dialogAsk // the card for a dialog the agent's terminal shows
 	notes        []string
 	delivered    []core.ThreadID // the threads the turn now running was given
@@ -108,7 +109,7 @@ func (h *session) start() error {
 		h.refusedForLogin(err)
 		return err
 	}
-	h.sess, h.box = sess, box
+	h.sess, h.box, h.loginGone = sess, box, false
 	if first.text != "" {
 		_ = h.r.st.Mutate(h.id, func(se core.SessionState) error {
 			h.give(se, first)

@@ -116,6 +116,32 @@ type LoginRenewer interface {
 	RenewLogin(ctx context.Context)
 }
 
+// LoginVerifier is a provider that can ask its service whether the sign-in on this machine works, without asking a
+// model (so it bills nothing). An agent's own copy of a sign-in can stop working while this machine's still works
+// (renewed since, by the provider's CLI or another of its processes), which the files alone can't tell.
+type LoginVerifier interface {
+	VerifyLogin(ctx context.Context) LoginVerdict
+}
+
+// LoginVerdict is what a provider's service says of this machine's sign-in.
+type LoginVerdict int
+
+const (
+	LoginUnknown  LoginVerdict = iota // it couldn't be asked, or didn't say
+	LoginAccepted                     // it works
+	LoginRefused                      // it's expired, revoked, or there's none
+)
+
+func (v LoginVerdict) String() string {
+	switch v {
+	case LoginAccepted:
+		return "accepted"
+	case LoginRefused:
+		return "refused"
+	}
+	return "unknown"
+}
+
 // Login is a sign-in under way.
 type Login struct {
 	URL  string

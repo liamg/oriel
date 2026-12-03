@@ -7,8 +7,11 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/liamg/oriel/agent"
 )
 
 // signedIn writes a Claude sign-in into a home of the test's own, its token running out at expires.
@@ -58,5 +61,43 @@ func TestUsageAPISkipsAnExpiredToken(t *testing.T) {
 	p := &Provider{}
 	if _, ok, _ := p.apiUsage(context.Background(), srv.Client(), srv.URL); ok || asked {
 		t.Errorf("an expired token was used: ok %v, asked %v", ok, asked)
+	}
+}
+
+// Whether this machine's sign-in works is the usage API's answer to its token, which asks no model: a token past its
+// end is refused unasked, and an answer that isn't about the token (a server error) says nothing.
+func TestVerifyLoginAsksTheUsageAPI(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	var status, asked atomic.Int32
+	status.Store(http.StatusOK)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked.Add(1)
+		if r.Header.Get("Authorization") != "Bearer tok-1" || r.Header.Get("anthropic-beta") != "oauth-2025-04-20" {
+			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		w.WriteHeader(int(status.Load()))
+	}))
+	defer srv.Close()
+	p := &Provider{UsageURL: srv.URL, HTTP: srv.Client()}
+	p.box.Keychain = func(context.Context) ([]byte, error) { return nil, os.ErrNotExist }
+	if v := p.VerifyLogin(context.Background()); v != agent.LoginUnknown || asked.Load() != 0 {
+		t.Errorf("with no sign-in: %v, asked %d", v, asked.Load())
+	}
+	signedIn(t, time.Now().Add(time.Hour))
+	for _, c := range []struct {
+		status int
+		want   agent.LoginVerdict
+	}{{http.StatusOK, agent.LoginAccepted}, {http.StatusUnauthorized, agent.LoginRefused}, {http.StatusForbidden, agent.LoginRefused},
+		{http.StatusInternalServerError, agent.LoginUnknown}, {http.StatusTooManyRequests, agent.LoginUnknown}} {
+		status.Store(int32(c.status))
+		if v := p.VerifyLogin(context.Background()); v != c.want {
+			t.Errorf("answered %d: %v, want %v", c.status, v, c.want)
+		}
+	}
+	signedIn(t, time.Now().Add(-time.Minute))
+	asked.Store(0)
+	if v := p.VerifyLogin(context.Background()); v != agent.LoginRefused || asked.Load() != 0 {
+		t.Errorf("past its end: %v, asked %d", v, asked.Load())
 	}
 }

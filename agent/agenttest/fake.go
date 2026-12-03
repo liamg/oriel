@@ -36,6 +36,8 @@ type Fake struct {
 	Has *agent.Features
 	Web []string          // its own tools that reach the web (agent.WebTooled); WebSearch if nil
 	MCP []agent.MCPServer // the MCP servers installed for it (agent.MCPInstalled)
+	// Unverified says its service can't be asked about its login: VerifyLogin says LoginUnknown.
+	Unverified bool
 
 	mu        sync.Mutex
 	seq       int // sessions it has named
@@ -43,6 +45,7 @@ type Fake struct {
 	signedOut bool
 	logins    int  // how many times it has signed in: its login's mark
 	ranOut    bool // its login is past its end, still on disk: RenewLogin renews it
+	revoked   int  // one past the login its service refuses though its files hold it (RevokeLogin); 0 for none
 	refuse    error
 	login     chan error // the sign-in under way, when there is one
 }
@@ -94,6 +97,19 @@ func (f *Fake) RenewLogin(context.Context) {
 		f.ranOut = false
 		f.logins++
 	}
+}
+
+// VerifyLogin is what its service says of the login its files hold: refused when signed out, run out or revoked.
+func (f *Fake) VerifyLogin(context.Context) agent.LoginVerdict {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Unverified {
+		return agent.LoginUnknown
+	}
+	if f.signedOut || f.ranOut || f.revoked == f.logins+1 {
+		return agent.LoginRefused
+	}
+	return agent.LoginAccepted
 }
 
 func (f *Fake) SignedOut() bool {
@@ -362,6 +378,16 @@ func (s *FakeSession) LoseLogin(detail string) {
 // RevokeLogin says the login stopped working while its files still hold it, as a provider does when its token is
 // revoked: Detect still reports it signed in, with the same login.
 func (s *FakeSession) RevokeLogin(detail string) {
+	s.fake.mu.Lock()
+	s.fake.revoked = s.fake.logins + 1
+	s.fake.mu.Unlock()
+	s.Emit(agent.AuthExpired{Provider: s.fake.ID(), Account: s.fake.Account, Detail: detail, Terminal: "/login", Shell: "fake, then /login"})
+}
+
+// LoseCopyOfLogin says the session's own copy of the login stopped working while the machine's still works, as an
+// agent's does when the machine's login was renewed since (by the provider's CLI, another of its processes, or the
+// host for a sandbox's copy): Detect reports the same login, and its service accepts it.
+func (s *FakeSession) LoseCopyOfLogin(detail string) {
 	s.Emit(agent.AuthExpired{Provider: s.fake.ID(), Account: s.fake.Account, Detail: detail, Terminal: "/login", Shell: "fake, then /login"})
 }
 

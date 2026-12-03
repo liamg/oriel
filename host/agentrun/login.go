@@ -133,6 +133,7 @@ func (h *session) retryLogin(ev agent.AuthExpired) bool {
 	h.relogin = false
 	h.mu.Unlock()
 	h.r.env.Go("a sandbox's sign-in again", func() {
+		h.r.renewLogin(ev.Provider)
 		h.r.detect(ev.Provider) // reads the host's sign-in afresh and hands it to the sandboxes
 		h.restart("its sign-in, handed over again from this machine")
 		if relogin {
@@ -261,6 +262,21 @@ func (x *Runner) renewLogin(provider string) {
 	}
 }
 
+// verifyLogin asks provider's service whether this machine's login works (agent.LoginVerifier).
+func (x *Runner) verifyLogin(provider string) agent.LoginVerdict {
+	p, ok := x.deps.Providers.Get(provider)
+	if !ok {
+		return agent.LoginUnknown
+	}
+	v, ok := p.(agent.LoginVerifier)
+	if !ok {
+		return agent.LoginUnknown
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return v.VerifyLogin(ctx)
+}
+
 // markRefused records the login the provider's files hold as it's lost.
 func (x *Runner) markRefused(l *lostLogin) {
 	defer close(l.marked)
@@ -275,11 +291,13 @@ func (x *Runner) markRefused(l *lostLogin) {
 	x.loginMu.Unlock()
 }
 
-// CheckLogin asks the provider whether it's signed in, and clears its flags if it is, with a login other than the one
-// refused. seen says a login has just worked (an agent's request was answered), which is proof enough: the provider's
-// files may not show it, as a sandbox's /login signs in only there.
+// CheckLogin asks the provider whether it's signed in, and clears its flags if it is: its service accepts the login
+// (agent.LoginVerifier), or, where it can't say, it's a login other than the one refused. seen says a login has just
+// worked (an agent's request was answered), which is proof enough: the provider's files may not show it, as a
+// sandbox's /login signs in only there.
 func (x *Runner) CheckLogin(provider string, seen bool) bool {
 	if seen {
+		x.env.Log.Info("agent login checked: an agent's request was answered", "provider", provider)
 		x.loginBack(provider)
 		return true
 	}
@@ -287,6 +305,17 @@ func (x *Runner) CheckLogin(provider string, seen bool) bool {
 	in, ok := x.detect(provider)
 	if !ok || !in.LoggedIn {
 		x.env.Log.Info("agent login checked: still signed out", "provider", provider, "note", in.Note)
+		return false
+	}
+	// An agent's copy of the login may be one this machine has renewed since, so the login on disk may work though
+	// it's the one there as the agent's went: its service says.
+	switch x.verifyLogin(provider) {
+	case agent.LoginAccepted:
+		x.env.Log.Info("agent login checked: its service accepts this machine's login", "provider", provider)
+		x.loginBack(provider)
+		return true
+	case agent.LoginRefused:
+		x.env.Log.Info("agent login checked: its service refuses this machine's login", "provider", provider)
 		return false
 	}
 	for _, l := range x.lostOf(provider) {
@@ -351,12 +380,19 @@ func (x *Runner) loginBack(provider string) {
 			continue
 		}
 		h.mu.Lock()
-		relogin, refused := h.relogin, h.refused
+		relogin, refused, gone := h.relogin, h.refused, h.loginGone
 		h.relogin, h.refused = false, false
 		h.mu.Unlock()
 		switch {
 		case refused:
 			_ = h.start()
+		case gone:
+			// Its process holds the login that went (a sandbox's copy, or one renewed since by another): started
+			// again, it reads this machine's, handed to the sandboxes as it was checked.
+			h.restart("signed in again on this machine")
+			if relogin {
+				h.note(carryOn)
+			}
 		case relogin:
 			h.note(carryOn)
 		default:

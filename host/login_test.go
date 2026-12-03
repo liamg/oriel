@@ -141,10 +141,18 @@ func TestAnAgentRefusedForItsLoginStartsOnceSignedIn(t *testing.T) {
 }
 
 // Check again with a revoked token on disk stays signed out against a fake provider. The provider's
-// files still hold the login the API refused, so it stays signed out until there's a new one, or one is seen to work.
+// files still hold the login the API refused, so it stays signed out until there's a new one, or one is seen to work:
+// its service says so where it can be asked, and where it can't, the login on disk is the one refused.
 func TestARevokedLoginStaysSignedOutUntilANewOne(t *testing.T) {
+	for _, unverified := range []bool{false, true} {
+		t.Run(fmt.Sprintf("unverified=%v", unverified), func(t *testing.T) { revokedLoginStaysSignedOut(t, unverified) })
+	}
+}
+
+func revokedLoginStaysSignedOut(t *testing.T, unverified bool) {
 	r := newRig(t)
 	r.fake.Account = "u1"
+	r.fake.Unverified = unverified
 	id, a := r.workSession("x")
 	a.WaitSent(t)
 	a.RevokeLogin("OAuth token revoked · Please run /login")
@@ -168,6 +176,7 @@ func TestARevokedLoginStaysSignedOutUntilANewOne(t *testing.T) {
 	}
 	r.eventually(id, "the card to go", func(se core.SessionState) bool { _, ok := loginCard(se); return !ok })
 	r.signedIn()
+	a = r.agent() // started again, on the new login
 
 	// A login seen to work clears it whatever is on disk.
 	a.RevokeLogin("OAuth token revoked · Please run /login")
@@ -296,10 +305,45 @@ func TestARunOutLoginIsRenewedByACheck(t *testing.T) {
 	}
 	r.eventually(id, "the card to go", func(se core.SessionState) bool { _, ok := loginCard(se); return !ok })
 	r.signedIn()
+	a = r.agent() // started again, on the renewed login
 
 	a.ExpireLogin("OAuth token has expired · Please run /login")
 	r.eventually(id, "the login's card", flagged)
 	r.clock.Advance(time.Minute)
+	r.eventually(id, "the card to go by itself", func(se core.SessionState) bool { _, ok := loginCard(se); return !ok })
+	r.signedIn()
+}
+
+// An agent's own copy of the login can stop working while this machine's still works, renewed since by claude run
+// elsewhere: the check asks the provider's service, which accepts this machine's login though it's the one on disk as
+// the agent's went, and the agent is started again on it, the card and the machine's flag gone, with no restart of
+// Oriel. Check again does it now; the check made by itself each minute does it with no click.
+func TestALoginRenewedElsewhereBringsTheAgentBack(t *testing.T) {
+	r := newRig(t)
+	id, a := r.workSession("x")
+	a.WaitSent(t)
+	a.Emit(agent.TurnStart{})
+	r.eventually(id, "the turn", func(se core.SessionState) bool { return se.Agent.Working })
+	a.LoseCopyOfLogin("OAuth token has expired · Please run /login")
+	a.Emit(agent.TurnEnd{})
+	card, _ := loginCard(r.eventually(id, "the login's card", flagged))
+	if err := r.w.run.Answer(hostapi.AnswerReq{Session: id, Ask: card.ID, Decision: "recheck"}); err != nil {
+		t.Fatal(err)
+	}
+	again := r.agent()
+	r.eventually(id, "the card to go", func(se core.SessionState) bool { _, ok := loginCard(se); return !ok })
+	r.signedIn()
+	if !a.Closed() {
+		t.Error("the agent that lost its copy of the login runs on with it")
+	}
+	if got := again.WaitSent(t); !strings.Contains(got.Text, "signed in again") {
+		t.Errorf("the agent whose turn it stopped was told %q", got.Text)
+	}
+
+	again.LoseCopyOfLogin("OAuth token has expired · Please run /login")
+	r.eventually(id, "the login's card", flagged)
+	r.clock.Advance(time.Minute)
+	r.agent()
 	r.eventually(id, "the card to go by itself", func(se core.SessionState) bool { _, ok := loginCard(se); return !ok })
 	r.signedIn()
 }

@@ -279,8 +279,8 @@ func (k *askCardParts) login(r registry.Contributions, se core.SessionState, a c
 		k.o.Note = "opens its terminal with " + l.Terminal
 		k.action(widget.CardAction{Label: "Log in", Key: "l", Primary: true}, askAct{cmd: "agent.login.start"})
 	case len(l.HostCommand) > 0:
-		k.o.Note = "signs in on this machine: " + strings.Join(l.HostCommand, " ")
-		k.action(widget.CardAction{Label: "Log in", Key: "l", Primary: true}, askAct{cmd: "agent.login.start"})
+		k.o.Note = "signs in on this machine, not the sandbox: " + strings.Join(l.HostCommand, " ")
+		k.action(widget.CardAction{Label: "Log in on this machine", Key: "l", Primary: true}, askAct{cmd: "agent.login.start"})
 	case l.Shell != "":
 		k.o.Note = "run " + l.Shell + " in a terminal"
 	}

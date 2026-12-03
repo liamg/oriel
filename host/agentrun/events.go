@@ -80,6 +80,9 @@ func (h *session) handle(sess agent.Session, ev agent.Event) {
 	case agent.AuthExpired:
 		h.authExpired(ev, now)
 	case agent.AuthRestored:
+		h.mu.Lock()
+		h.loginGone = false
+		h.mu.Unlock()
 		if x.SignedOut(ev.Provider) {
 			x.env.Go("a login check", func() { x.CheckLogin(ev.Provider, true) })
 		}
@@ -120,7 +123,11 @@ func (h *session) toolCall(ev agent.ToolCall, now time.Time) {
 func (h *session) authExpired(ev agent.AuthExpired, now time.Time) {
 	h.mu.Lock()
 	h.relogin = h.relogin || h.working
+	h.loginGone = true
+	retried := h.loginRetried
 	h.mu.Unlock()
+	h.r.env.Log.Info("agent says it's signed out", "session", h.id, "provider", ev.Provider, "account", ev.Account,
+		"sandboxed", h.snapshot().Agent.Sandboxed, "retried", retried, "detail", ev.Detail)
 	h.appendItem(core.Item{ID: hostcore.NewID(6), Kind: core.ItemError, Text: "Signed out: " + ev.Detail, Time: now})
 	if !h.retryLogin(ev) {
 		h.r.LoginLost(h.id, ev)

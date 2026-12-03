@@ -3,10 +3,12 @@ package host
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/agent/agenttest"
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/host/hostapi"
 )
 
 // A sandboxed agent's sign-in is a copy of the host's, which the host may have renewed since: one it says is gone is
@@ -46,4 +48,36 @@ func TestASandboxThatNeedsTheHostsSignInAsksForIt(t *testing.T) {
 	if card.Login == nil || card.Login.Provider != "boxed" || !slices.Equal(card.Login.HostCommand, []string{"boxed", "login"}) {
 		t.Errorf("the card = %+v", card.Login)
 	}
+}
+
+// A sandboxed agent's copy of the sign-in that stays refused while the host's works (renewed since) raises the card,
+// and the check brings it back with no restart of Oriel: the host's sign-in, which its service accepts, is handed over
+// and the agent started again on it, the card and the machine's flag gone. Check again does it now, and the check made
+// by itself each minute with no click.
+func TestASandboxedAgentsStaleSignInComesBackOnACheck(t *testing.T) {
+	s := newSandboxRig(t)
+	id := s.start(core.SessionSpec{Kind: core.KindWork, Prompt: "Work", Provider: "fake", Repos: []core.RepoID{core.RepoID(s.repo.Dir)},
+		Sandbox: core.SandboxPolicy{Container: true, Network: "ask"}})
+	a := s.agent()
+	a.WaitSent(t)
+	a.LoseCopyOfLogin("OAuth token has expired · Please run /login")
+	again := s.agent() // started again once, with no card
+	again.LoseCopyOfLogin("OAuth token has expired · Please run /login")
+	card, _ := loginCard(s.eventually(id, "the login's card", flagged))
+	if err := s.w.run.Answer(hostapi.AnswerReq{Session: id, Ask: card.ID, Decision: "recheck"}); err != nil {
+		t.Fatal(err)
+	}
+	third := s.agent()
+	s.eventually(id, "the card to go", func(se core.SessionState) bool { _, ok := loginCard(se); return !ok && se.Agent.Running })
+	s.signedIn()
+	if !again.Closed() {
+		t.Error("the agent runs on with the copy that was refused")
+	}
+
+	third.LoseCopyOfLogin("OAuth token has expired · Please run /login")
+	s.eventually(id, "the login's card", flagged)
+	s.clock.Advance(time.Minute)
+	s.agent()
+	s.eventually(id, "the card to go by itself", func(se core.SessionState) bool { _, ok := loginCard(se); return !ok && se.Agent.Running })
+	s.signedIn()
 }
