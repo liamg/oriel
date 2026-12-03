@@ -2,6 +2,8 @@ package ship_test
 
 import (
 	"context"
+	"github.com/liamg/oriel/agent"
+	"github.com/liamg/oriel/core"
 	"testing"
 
 	gh "github.com/liamg/oriel/integ/github"
@@ -11,8 +13,16 @@ import (
 // A raised PR's overview says where it stands at a glance: Open, then Approved once a reviewer approves on GitHub,
 // then Merged, which outranks the approval.
 func TestARaisedPRsBadgeSaysWhereItStands(t *testing.T) {
-	s, _, hub, se, pr := raisedScene(t)
+	s, lw, hub, se, pr := raisedScene(t)
 	x := shipOf(s)
+	// The agent mid-turn, so the merge doesn't start the next PR by itself (TestMergedOnGitHubStartsTheNextPR) and the
+	// session stays on this one.
+	a := lw.Fake.WaitStarted(t)
+	a.Emit(agent.TurnStart{})
+	s.UntilState("the agent working", func(st core.State) bool {
+		sess, ok := st.Session(se.ID)
+		return ok && sess.Snapshot().Agent.Working
+	})
 	s.Run("ship.pr.open", registry.Args{"project": "search-api"})
 	s.Until("the PR open", func() bool { return s.Find("Pull request: Open") != nil })
 	if s.Find("Pull request open") != nil {
