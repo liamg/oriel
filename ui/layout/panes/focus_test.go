@@ -84,3 +84,25 @@ func TestPressOnAPaneFocusesItsDefault(t *testing.T) {
 		t.Errorf("a press in the editor's pane left focus on %v, want its field %v", f, h.fields[code])
 	}
 }
+
+// A view a command focuses while a click into another pane is on its way, made on the frame before, doesn't take
+// keyboard focus from where the click put it: the click came after, and the focused view follows it.
+func TestAClickAfterAViewIsFocusedKeepsFocus(t *testing.T) {
+	h := newFieldsHarness(t)
+	h.click(h.outside)
+	r, _ := h.u.Rect(h.fields[code])
+	p := render.Point{X: (r.Min.X + r.Max.X) / 2, Y: (r.Min.Y + r.Max.Y) / 2}
+	h.r.Focus = &tree // a command, between frames
+	for _, k := range []render.PointerKind{render.PointerMove, render.PointerPress, render.PointerRelease} {
+		h.u.Pointer(render.PointerEvent{Kind: k, Pos: p, Buttons: render.ButtonPrimary})
+	}
+	for range 3 {
+		h.frame()
+	}
+	if f := h.u.Focused(); f != h.fields[code] {
+		t.Errorf("focus went to %v, not the field clicked %v", f, h.fields[code])
+	}
+	if *h.r.Focus != code {
+		t.Errorf("the focused view is %s, not the one clicked into", h.r.Focus)
+	}
+}

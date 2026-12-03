@@ -286,7 +286,9 @@ started again on the host's.
   - Focus has one owner, the toolkit. A view marks its default target and moves focus on purpose with
     `Ctx.RequestFocus`. A node built under another parent from frame to frame (a card that follows its line between a
     list's rows) is named with `Style.Moves`: focus in it follows it, and takes it back when it's built again after a
-    frame or two without it, unless a key or click came meanwhile.
+    frame or two without it, unless a key or click came meanwhile. A click is taken on the frame it was aimed at, so
+    one into a pane after a command focused another view, before a frame showed it, keeps focus where it went
+    (`Ctx.FocusMovedByInput`).
   - Text never runs out of its box: a row too narrow cuts its text with "…". Strips of tabs scroll sideways
     (`widget.Strip`); tables scroll (`ScrollX`); rows that scroll across together, as a diff's lines do, name one
     `ScrollWith`; a chip that must stay whole is `Keep`. A view's scrolling list that should come back where it was
