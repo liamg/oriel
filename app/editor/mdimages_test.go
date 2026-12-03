@@ -58,9 +58,9 @@ func TestMarkdownRemoteImages(t *testing.T) {
 		s.NodeRole("status", name)
 	}
 	release()
-	framesUntil(s, t, "the badges to load", func(int) {}, func() bool {
-		n := s.FindRole("image", "License")
-		return n != nil && n.Bounds.Dx() == 90
+	framesUntil(s, t, "the badges to load", func(int) {}, func() bool { // fetched side by side: either may land first
+		n, ci := s.FindRole("image", "License"), s.FindRole("image", "CI")
+		return n != nil && n.Bounds.Dx() == 90 && ci != nil && s.FindRole("status", "Loading CI") == nil
 	})
 	if w := s.NodeRole("image", "CI").Bounds.Dx(); w != 100 {
 		t.Errorf("the CI badge is %v wide, want the fetched PNG's 100", w)
