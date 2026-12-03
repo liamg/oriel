@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -16,6 +17,7 @@ import (
 	"github.com/liamg/oriel/agent/agenttest"
 	"github.com/liamg/oriel/agent/claude/claudebox"
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/sandbox"
 	"github.com/liamg/oriel/sandbox/hookcall"
 )
@@ -733,9 +735,7 @@ func TestMessagesFromTheLog(t *testing.T) {
 func TestForkBeforeAnything(t *testing.T) {
 	h := fakeHarness(t)
 	s := agenttest.Start(t, h)
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	if got, err := s.S.Fork(ctx, agent.ForkSpec{Prompt: "why?"}); err != nil || got != "complete: why?" {
+	if got, err := s.S.Fork(t.Context(), agent.ForkSpec{Prompt: "why?"}); err != nil || got != "complete: why?" {
 		t.Errorf("fork = %q, %v; want the model's answer alone", got, err)
 	}
 }
@@ -747,7 +747,7 @@ func TestTerminal(t *testing.T) {
 	if term == nil {
 		t.Fatal("no terminal")
 	}
-	waitShown(t, term, "fake claude "+s.S.ID(), h.Timeout)
+	waitShown(t, term, "fake claude "+s.S.ID())
 	if err := term.Resize(100, 30); err != nil {
 		t.Error(err)
 	}
@@ -762,21 +762,16 @@ func TestTerminal(t *testing.T) {
 }
 
 // waitShown reads what term shows, from its backlog on, until it has shown want.
-func waitShown(t *testing.T, term agent.Terminal, want string, hang time.Duration) {
+func waitShown(t *testing.T, term agent.Terminal, want string) {
 	t.Helper()
 	shown, more, stop := term.Attach()
 	defer stop()
-	hung := time.After(hang)
 	for !bytes.Contains(shown, []byte(want)) {
-		select {
-		case chunk, ok := <-more:
-			if !ok {
-				t.Fatalf("the terminal closed after %q", shown)
-			}
-			shown = append(shown, chunk...)
-		case <-hung:
-			t.Fatalf("the terminal showed %q", shown)
+		chunk := waitfor.Recv(t, "the terminal to show "+want, more, func() string { return fmt.Sprintf("it showed %q", shown) })
+		if chunk == nil {
+			t.Fatalf("the terminal closed after %q", shown)
 		}
+		shown = append(shown, chunk...)
 	}
 }
 

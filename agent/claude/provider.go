@@ -27,6 +27,7 @@ import (
 	"github.com/liamg/oriel/agent/hostexec"
 	"github.com/liamg/oriel/agent/price"
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/semver"
 )
 
@@ -43,6 +44,7 @@ type Provider struct {
 
 	usage usageBook
 	box   claudebox.Box
+	clock clock.Clock // times the /usage probe; nil is the system's
 }
 
 var _ agent.Provider = (*Provider)(nil)
@@ -580,8 +582,7 @@ func (p *Provider) launch(ctx context.Context, spec agent.StartSpec, l *claudeLa
 		asks:   map[string]chan agent.Decision{},
 		forks:  map[string]chan forkAnswerIn{},
 		heard:  time.Now(),
-
-		unattendedWait: unattendedWait,
+		clock:  p.clock,
 	}
 	if submitsFirst(spec, l.resume) {
 		s.cmds = append(s.cmds, waitOut{Kind: "submit", Text: strings.TrimSpace(spec.Prompt)})

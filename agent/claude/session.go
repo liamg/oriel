@@ -20,6 +20,7 @@ import (
 	"github.com/liamg/oriel/agent/eventq"
 	"github.com/liamg/oriel/agent/price"
 	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/internal/clock"
 )
 
 // waitPoll is how long the mod's long poll is held before it's told to ask again.
@@ -68,7 +69,7 @@ type session struct {
 	drawn  bool       // its terminal draws a dialog not since answered, said or not: an ask may carry it
 	title  string     // what the dialog drawn asks
 
-	unattendedWait time.Duration // how long an unattended agent's ask waits for an answer
+	clock clock.Clock // times an unattended agent's asks; nil is the system's
 }
 
 func (s *session) ID() string {
@@ -721,11 +722,11 @@ func (s *session) ask(ctx context.Context, id string, ev agent.Event) (agent.Dec
 	s.mu.Unlock()
 	s.askOpened()
 	s.push(ev)
-	var unanswered <-chan time.Time
+	var unanswered chan struct{}
 	if s.spec.Unattended {
-		t := time.NewTimer(cmp.Or(s.unattendedWait, unattendedWait))
+		unanswered = make(chan struct{})
+		t := clock.Or(s.clock).AfterFunc(unattendedWait, func() { close(unanswered) })
 		defer t.Stop()
-		unanswered = t.C
 	}
 	forget := func() {
 		s.mu.Lock()

@@ -52,7 +52,7 @@ func TestTerminalOverRPC(t *testing.T) {
 	if term == nil {
 		t.Fatal("no terminal over the protocol")
 	}
-	waitShown(t, term, "fake claude "+s.S.ID(), h.Timeout)
+	waitShown(t, term, "fake claude "+s.S.ID())
 	if err := term.Resize(120, 40); err != nil {
 		t.Error(err)
 	}

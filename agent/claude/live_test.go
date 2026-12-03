@@ -45,9 +45,7 @@ func TestLive(t *testing.T) {
 		s.Wait("ready", func(ev agent.Event) bool { _, ok := ev.(agent.Ready); return ok })
 		s.Send("Reply with exactly the word hello and nothing else.")
 		s.Reply()
-		ctx, cancel := context.WithTimeout(context.Background(), h.Timeout)
-		defer cancel()
-		got, err := s.S.Fork(ctx, agent.ForkSpec{Prompt: "Repeat this back exactly: why decimal?"})
+		got, err := s.S.Fork(t.Context(), agent.ForkSpec{Prompt: "Repeat this back exactly: why decimal?"})
 		if err != nil {
 			t.Fatal(err)
 		}
