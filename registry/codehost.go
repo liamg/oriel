@@ -44,6 +44,9 @@ type CodeHost struct {
 	// Submit posts the user's review of someone else's PR. Each of r.Comments goes on its lines, or as near as the host
 	// takes it (on its file); never all of them in the review's body because one can't go on its line.
 	Submit func(ctx context.Context, s Site, url string, r ReviewSubmit) error
+	// Timeline is url's pull request's history, oldest first: opened, pushes, reviews, comments, the checks on each
+	// head, draft and ready, retitles, closes, reopens and the merge. nil: what Lookup says of it (PRTimeline).
+	Timeline func(ctx context.Context, s Site, url string) ([]PREvent, error)
 	// React reacts to someone else's PR as the user, with an emoji ("👀"); a host that hasn't it refuses.
 	React func(ctx context.Context, s Site, url, emoji string) error
 	// Unreact takes back the user's emoji reaction to someone else's PR; not having it is no error.
