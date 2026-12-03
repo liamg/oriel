@@ -27,12 +27,13 @@ func (r *Refetch) Begin(refresh bool) (chan struct{}, bool) {
 	return r.busy, true
 }
 
-// Again says whether the ask that just answered is to go once more, for a refresh asked for while it was out.
-func (r *Refetch) Again() bool {
-	a := r.again
-	r.again = false
-	return a
+// Answered is the ask under way answering, ok if its answer is good: it says to go once more, for a refresh asked for
+// while it was out, else ends the ask, so a refresh after it starts one of its own. Its owner takes the answer under
+// the same hold of its lock, then closes the channel Begin gave.
+func (r *Refetch) Answered(ok bool) (again bool) {
+	again, r.again = r.again && ok, false
+	if !again {
+		r.busy = nil
+	}
+	return again
 }
-
-// End ends the ask under way; its owner closes the channel Begin gave, once it's taken the answer.
-func (r *Refetch) End() { r.busy = nil }
