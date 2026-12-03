@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -338,4 +339,44 @@ func LongFiles(files []File, max int) []Hit {
 		}
 	}
 	return hits
+}
+
+// realtimeMark says, on a hit's line or the one above it, that it needs the real clock, and why: "//oriel:realtime
+// frame latency is measured against the screen". A mark without a reason doesn't count.
+const realtimeMark = "//oriel:realtime "
+
+// Realtime drops the hits marked as needing the real clock (realtimeMark), from what the timing ratchets count.
+func Realtime(files []File, hits []Hit) []Hit {
+	marks := map[string]map[int]bool{} // file, lines with a mark
+	for _, f := range files {
+		for _, g := range f.AST.Comments {
+			for _, c := range g.List {
+				if why, ok := strings.CutPrefix(c.Text, realtimeMark); ok && strings.TrimSpace(why) != "" {
+					p := f.Fset.Position(c.Pos())
+					if marks[p.Filename] == nil {
+						marks[p.Filename] = map[int]bool{}
+					}
+					marks[p.Filename][p.Line] = true
+				}
+			}
+		}
+	}
+	var out []Hit
+	for _, h := range hits {
+		file, line, ok := fileLine(h.Pos)
+		if !ok || !marks[file][line] && !marks[file][line-1] {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+// fileLine splits a position, "path:line:col".
+func fileLine(pos string) (string, int, bool) {
+	parts := strings.Split(pos, ":")
+	if len(parts) < 3 {
+		return "", 0, false
+	}
+	n, err := strconv.Atoi(parts[len(parts)-2])
+	return strings.Join(parts[:len(parts)-2], ":"), n, err == nil
 }
