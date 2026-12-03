@@ -72,7 +72,7 @@ func (s *Scene) SettleGit() {
 			return
 		}
 		if time.Now().After(deadline) {
-			s.T.Fatal("the projects' git status never came")
+			s.T.Fatalf("the projects' git status never came%s", s.stuck())
 		}
 		time.Sleep(5 * time.Millisecond)
 	}

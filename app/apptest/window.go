@@ -221,7 +221,7 @@ func (w *Window) RunFinished(id string, a registry.Args) {
 			w.T.Fatal(err)
 		}
 	case <-time.After(Timeout):
-		w.T.Fatalf("%s never finished%s", id, rig.Stuck())
+		w.T.Fatalf("%s never finished%s", id, w.stuck())
 	}
 }
 
@@ -237,7 +237,7 @@ func (w *Window) WaitFor(what string, ok func() bool) {
 			return
 		}
 		if time.Now().After(deadline) {
-			w.T.Fatalf("waiting for %s%s", what, rig.Stuck())
+			w.T.Fatalf("waiting for %s%s", what, w.stuck())
 		}
 	}
 }
@@ -406,7 +406,7 @@ func (w *Window) clicksOn(what string, find func(headless.Frame) (render.Point, 
 			return
 		}
 		if time.Now().After(deadline) {
-			w.T.Fatalf("%s: gone from screen whenever it was aimed at%s", what, rig.Stuck())
+			w.T.Fatalf("%s: gone from screen whenever it was aimed at%s", what, w.stuck())
 		}
 	}
 }
@@ -545,7 +545,7 @@ func (w *Window) hoverUntil(text, what string, shown func() bool) {
 			return
 		}
 		if time.Now().After(deadline) {
-			w.T.Fatalf("hovering %q never showed %s%s", text, what, rig.Stuck())
+			w.T.Fatalf("hovering %q never showed %s%s", text, what, w.stuck())
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
@@ -728,7 +728,7 @@ func (w *Window) waitAccess(what func() string, ok func(w *Window) bool) {
 	deadline := time.Now().Add(Timeout)
 	for !ok(w) {
 		if time.Now().After(deadline) {
-			w.T.Fatalf("never: %s%s", what(), rig.Stuck())
+			w.T.Fatalf("never: %s%s", what(), w.stuck())
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
@@ -845,7 +845,7 @@ func (w *Window) WaitGit() {
 			return
 		}
 		if time.Now().After(deadline) {
-			w.T.Fatal("git's work never finished")
+			w.T.Fatalf("git's work never finished%s", w.stuck())
 		}
 		time.Sleep(5 * time.Millisecond)
 	}

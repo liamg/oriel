@@ -30,7 +30,7 @@ func (s *Scene) SettleReads() {
 			return
 		}
 		if time.Now().After(deadline) {
-			s.T.Fatal("the window's reads never came in")
+			s.T.Fatalf("the window's reads never came in%s", s.stuck())
 		}
 	}
 }
@@ -87,7 +87,7 @@ func (s *Scene) arrived() {
 			return
 		}
 		if time.Now().After(deadline) {
-			s.T.Fatal("the window never laid out the directory it moved onto")
+			s.T.Fatalf("the window never laid out the directory it moved onto%s", s.stuck())
 		}
 		time.Sleep(time.Millisecond)
 	}

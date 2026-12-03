@@ -35,7 +35,7 @@ func (s *Scene) SettleStats() {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	s.T.Fatal("the stats never settled")
+	s.T.Fatalf("the stats never settled%s", s.stuck())
 }
 
 // StatsScene is the app on the stats rig's session host, on the rig's clock, with pricing-rounding in front and its
