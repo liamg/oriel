@@ -71,7 +71,7 @@ func planNow(t *testing.T, w *apptest.Window) core.SessionState {
 // worktree and sets the agent to work.
 func TestPlanFlowWorksEndToEnd(t *testing.T) {
 	w, a, lw := planSession(t)
-	w.WaitFrame("the plan view, waiting for its docs", func(s string) bool { return apptest.HasAll(s, "DOCS", "SOURCE") })
+	w.WaitFrame("the plan view, waiting for its docs", func(s string) bool { return apptest.HasAll(s, "DOCS", "ON THE WHOLE PLAN") })
 
 	// The agent drafts the plan and says it's ready.
 	se := planNow(t, w)
@@ -248,7 +248,7 @@ func TestStartWorkModelsOptional(t *testing.T) {
 // composer.
 func TestAResolvedLineTakesANewThreadInTheWindow(t *testing.T) {
 	w, a, _ := planSession(t)
-	w.WaitFrame("the plan view, waiting for its docs", func(s string) bool { return apptest.HasAll(s, "DOCS", "SOURCE") })
+	w.WaitFrame("the plan view, waiting for its docs", func(s string) bool { return apptest.HasAll(s, "DOCS", "ON THE WHOLE PLAN") })
 	se := planNow(t, w)
 	doc := filepath.Join(se.Dir, "PLAN.md")
 	a.Emit(agent.TurnStart{})

@@ -15,7 +15,7 @@ import (
 // under the strip, until it's answered there; Go to terminal opens it.
 func TestAQuestionLeftToTheTerminalStillNeedsYou(t *testing.T) {
 	w, a, _ := planSession(t)
-	w.WaitFrame("the plan view", func(s string) bool { return apptest.HasAll(s, "DOCS", "SOURCE") })
+	w.WaitFrame("the plan view", func(s string) bool { return apptest.HasAll(s, "DOCS", "ON THE WHOLE PLAN") })
 	a.Emit(agent.Question{ID: "q1", Questions: []core.Question{{Question: "Which colour do you want?", Header: "Colour", Options: []string{"Red", "Blue"}}}})
 	w.WaitAccess("the question counted", func(w *apptest.Window) bool { return w.Access("1 needs you") != nil })
 	w.WaitAccess("the question's prompt", func(w *apptest.Window) bool { return w.Access("Fake asks: Which colour do you want?") != nil })
@@ -43,7 +43,7 @@ func TestAQuestionLeftToTheTerminalStillNeedsYou(t *testing.T) {
 // the agent waits on you, until it's answered, and its Answer brings the question back to answer.
 func TestAPutOffQuestionWaitsUnderTheStrip(t *testing.T) {
 	w, a, _ := planSession(t)
-	w.WaitFrame("the plan view", func(s string) bool { return apptest.HasAll(s, "DOCS", "SOURCE") })
+	w.WaitFrame("the plan view", func(s string) bool { return apptest.HasAll(s, "DOCS", "ON THE WHOLE PLAN") })
 	answer := a.Expect("q1")
 	a.Emit(agent.Question{ID: "q1", Questions: []core.Question{{Question: "Which colour do you want?", Header: "Colour", Options: []string{"Red", "Blue"}}}})
 	w.WaitAccess("the question's prompt", func(w *apptest.Window) bool { return w.Access("Fake asks: Which colour do you want?") != nil })
@@ -64,7 +64,7 @@ func TestAPutOffQuestionWaitsUnderTheStrip(t *testing.T) {
 // Answer brings the banner back.
 func TestAPutOffLoginWaitsUnderTheStrip(t *testing.T) {
 	w, a, _ := planSession(t)
-	w.WaitFrame("the plan view", func(s string) bool { return apptest.HasAll(s, "DOCS", "SOURCE") })
+	w.WaitFrame("the plan view", func(s string) bool { return apptest.HasAll(s, "DOCS", "ON THE WHOLE PLAN") })
 	a.LoseLogin("OAuth token revoked")
 	st := w.UntilState("the login asked", func(st core.State) bool {
 		se, ok := st.Session(apptest.Named(st, "rounding"))

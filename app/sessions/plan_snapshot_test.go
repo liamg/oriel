@@ -12,6 +12,7 @@ import (
 	"github.com/liamg/oriel/agent/agenttest"
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/apptest/rig"
+	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/sessions"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
@@ -456,5 +457,27 @@ func TestAPlanDocsGIFPlays(t *testing.T) {
 	s.Frames(2)
 	if c := middle(); c.B != 255 || c.R != 0 {
 		t.Errorf("150ms on, drawn %v, want the blue frame", c)
+	}
+}
+
+// The plan's docs show once, in the navigator's Docs: never docked beside it as well. Its prompt isn't repeated there:
+// it's the plan's own thread, under On the whole plan.
+func TestPlanDocsShowOnce(t *testing.T) {
+	dir := t.TempDir()
+	s := apptest.New(t, apptest.Options{WorkDir: dir})
+	s.Apply(core.SessionSynced{Session: core.SessionState{ID: "p", Name: "p", Kind: core.KindPlan, StartWork: true, Status: core.StatusQuiet,
+		Dir: t.TempDir(), Prompt: "plan the rounding", Projects: []core.Project{{Name: "x", Repo: dir, Dir: dir, Primary: true, ReadOnly: true}}}})
+	s.Apply(core.SessionFocused{ID: "p"})
+	s.Until("the plan laid out", func() bool { return s.Has("NO PLAN DOCS YET") })
+	s.Run("plan.open", nil)
+	s.Frames(2)
+	if slices.ContainsFunc(s.Host().Layout().All(), func(v layout.ViewRef) bool { return v.ID == kit.PlanDocsView }) {
+		t.Errorf("the plan's docs are docked beside the navigator: %v", s.Host().Layout().All())
+	}
+	if n := s.Count("On the whole plan"); n != 1 {
+		t.Errorf("the plan's docs show %d times", n)
+	}
+	if s.Find("Source") != nil || strings.Contains(s.Text(), "plan the rounding") {
+		t.Errorf("Docs repeats the plan's prompt:\n%s", s.Text())
 	}
 }
