@@ -92,8 +92,10 @@ type Error = jsonrpc.Error
 // message is any JSON-RPC 2.0 message.
 type message = jsonrpc.Message
 
-// cancel is MCP's cancellation notification.
-var cancel = &jsonrpc.Cancel{Method: "notifications/cancelled", Field: "requestId"}
+// cancelNote is MCP's cancellation notification.
+func cancelNote() *jsonrpc.Cancel {
+	return &jsonrpc.Cancel{Method: "notifications/cancelled", Field: "requestId"}
+}
 
 type initializeResult struct {
 	ProtocolVersion string          `json:"protocolVersion"`

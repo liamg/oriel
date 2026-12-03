@@ -253,24 +253,18 @@ func systemCandidates(r rune) []string {
 	return append(out, systemFontFiles()...)
 }
 
-var (
-	systemFontsOnce sync.Once
-	systemFonts     []string
-)
-
-func systemFontFiles() []string {
-	systemFontsOnce.Do(func() {
-		systemFonts = fontFilesIn(fontDirs[runtime.GOOS])
-		rank := func(p string) int {
-			n := strings.ToLower(filepath.Base(p))
-			for i, k := range []string{"symbol", "emoji", "cjk", "dejavu", "unicode"} {
-				if strings.Contains(n, k) {
-					return i
-				}
+// systemFontFiles are the system's font files, found once, the likeliest fallbacks first.
+var systemFontFiles = sync.OnceValue(func() []string {
+	files := fontFilesIn(fontDirs[runtime.GOOS])
+	rank := func(p string) int {
+		n := strings.ToLower(filepath.Base(p))
+		for i, k := range []string{"symbol", "emoji", "cjk", "dejavu", "unicode"} {
+			if strings.Contains(n, k) {
+				return i
 			}
-			return 99
 		}
-		slices.SortStableFunc(systemFonts, func(a, b string) int { return cmp.Compare(rank(a), rank(b)) })
-	})
-	return systemFonts
-}
+		return 99
+	}
+	slices.SortStableFunc(files, func(a, b string) int { return cmp.Compare(rank(a), rank(b)) })
+	return files
+})

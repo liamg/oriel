@@ -61,15 +61,26 @@ func init() {
 	}
 }
 
+// motion is the motion key runs: the engine's own, else the built-in; nil for none.
+func (e *Engine) motion(key string) motion {
+	if m, ok := e.ownMotions[key]; ok {
+		return m
+	}
+	return motions[key]
+}
+
 // RegisterMotion adds a motion that plain keys and operators both use. A plugin's motion shadows a built-in one.
-func RegisterMotion(key string, m func(e *Engine, from Pos, count int) (Pos, bool), linewiseMotion, inclusiveMotion bool) {
+func (e *Engine) RegisterMotion(key string, m func(e *Engine, from Pos, count int) (Pos, bool), linewiseMotion, inclusiveMotion bool) {
 	kind := exclusive
 	if linewiseMotion {
 		kind = linewise
 	} else if inclusiveMotion {
 		kind = inclusive
 	}
-	motions[key] = func(e *Engine, v *view, mc motionCtx) (target, bool) {
+	if e.ownMotions == nil {
+		e.ownMotions = map[string]motion{}
+	}
+	e.ownMotions[key] = func(e *Engine, v *view, mc motionCtx) (target, bool) {
 		p, ok := m(e, e.cur, mc.count)
 		return target{pos: p, kind: kind}, ok
 	}
@@ -77,7 +88,7 @@ func RegisterMotion(key string, m func(e *Engine, from Pos, count int) (Pos, boo
 
 // move runs a motion without an operator.
 func (e *Engine) move(v *view, c cmd) {
-	t, ok := motions[c.key](e, v, motionCtx{count: c.count, arg: c.arg, key: c.key})
+	t, ok := e.motion(c.key)(e, v, motionCtx{count: c.count, arg: c.arg, key: c.key})
 	if !ok {
 		e.failed = true
 		return

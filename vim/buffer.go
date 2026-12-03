@@ -218,62 +218,11 @@ func (e *Engine) exBuffer(name, args string, r exRange, bang bool) error {
 			e.alt = b
 		}
 	case "bdelete", "bwipeout", "bunload":
-		b := e.buffer
-		if args != "" {
-			if n, err := strconv.Atoi(args); err == nil {
-				if b = e.bufferByNum(n); b == nil {
-					return errNoneDeleted.with()
-				}
-			} else if b, err = e.findBuffer(args, exRange{}); err != nil {
-				return err
-			}
-		} else if r.given > 0 {
-			if b = e.bufferByNum(r.to + 1); b == nil {
-				return errNoneDeleted.with()
-			}
-		}
-		if b.modified && !bang {
-			return errUnsavedBuffer.with(b.num)
-		}
-		e.deleteBuffer(b, name == "bwipeout", name == "bunload")
+		return e.exDeleteBuffer(name, args, r, bang)
 	case "edit":
-		switch args {
-		case "#":
-			if e.alt == nil {
-				return errNoAlternate.with()
-			}
-			if e.alt.name == "" {
-				return errNoFileName.with()
-			}
-			return e.editBuffer(e.alt, bang)
-		case "":
-			if bang {
-				return e.reload()
-			}
-			return nil
-		}
-		b, err := e.openFile(args, true)
-		if err != nil {
-			return err
-		}
-		return e.editBuffer(b, bang)
+		return e.exEdit(args, bang)
 	case "ls", "buffers", "files":
-		for _, b := range listed {
-			flags := " h"
-			switch {
-			case b == e.buffer:
-				flags = "%a"
-			case b == e.alt:
-				flags = "#h"
-			case e.visible(b):
-				flags = " a"
-			}
-			line := b.last.Line + 1
-			if b == e.buffer {
-				line = e.cur.Line + 1
-			}
-			e.notify(msgBufferLine.with(b.num, flags, flag(b.modified), b.displayName(), line))
-		}
+		e.listBuffers(listed)
 	case "file":
 		if args != "" {
 			if e.name != "" {
@@ -287,6 +236,73 @@ func (e *Engine) exBuffer(name, args string, r exRange, bang bool) error {
 		e.fileInfo()
 	}
 	return nil
+}
+
+// exDeleteBuffer is :bdelete, :bwipeout and :bunload, name, of the buffer args or r names, else the current one.
+func (e *Engine) exDeleteBuffer(name, args string, r exRange, bang bool) error {
+	b := e.buffer
+	if args != "" {
+		if n, err := strconv.Atoi(args); err == nil {
+			if b = e.bufferByNum(n); b == nil {
+				return errNoneDeleted.with()
+			}
+		} else if b, err = e.findBuffer(args, exRange{}); err != nil {
+			return err
+		}
+	} else if r.given > 0 {
+		if b = e.bufferByNum(r.to + 1); b == nil {
+			return errNoneDeleted.with()
+		}
+	}
+	if b.modified && !bang {
+		return errUnsavedBuffer.with(b.num)
+	}
+	e.deleteBuffer(b, name == "bwipeout", name == "bunload")
+	return nil
+}
+
+// exEdit is :edit of args: a file, # for the alternate, or nothing to reload with bang.
+func (e *Engine) exEdit(args string, bang bool) error {
+	switch args {
+	case "#":
+		if e.alt == nil {
+			return errNoAlternate.with()
+		}
+		if e.alt.name == "" {
+			return errNoFileName.with()
+		}
+		return e.editBuffer(e.alt, bang)
+	case "":
+		if bang {
+			return e.reload()
+		}
+		return nil
+	}
+	b, err := e.openFile(args, true)
+	if err != nil {
+		return err
+	}
+	return e.editBuffer(b, bang)
+}
+
+// listBuffers is :ls of the listed buffers.
+func (e *Engine) listBuffers(listed []*buffer) {
+	for _, b := range listed {
+		flags := " h"
+		switch {
+		case b == e.buffer:
+			flags = "%a"
+		case b == e.alt:
+			flags = "#h"
+		case e.visible(b):
+			flags = " a"
+		}
+		line := b.last.Line + 1
+		if b == e.buffer {
+			line = e.cur.Line + 1
+		}
+		e.notify(msgBufferLine.with(b.num, flags, flag(b.modified), b.displayName(), line))
+	}
 }
 
 // unloadCurrent is :e!: the buffer goes back to what is on disk, which with no file is nothing.

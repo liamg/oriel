@@ -12,6 +12,7 @@ import (
 	"gioui.org/io/event"
 	"gioui.org/io/key"
 	"gioui.org/io/system"
+	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
 
@@ -181,34 +182,13 @@ func loop(w *app.Window, s scenes.Scene, auto bool, r *autoRun) error {
 			gtx := app.NewContext(&ops, e)
 			event.Op(gtx.Ops, tag)
 			gtx.Execute(key.FocusCmd{Tag: tag})
-			for {
-				ev, ok := gtx.Event(key.FocusFilter{Target: tag}, key.Filter{Focus: tag, Name: ""}, key.Filter{Focus: tag, Name: "J"}, key.Filter{Focus: tag, Name: "K"}, key.Filter{Focus: tag, Name: key.NameDeleteBackward})
-				if !ok {
-					break
-				}
-				switch ev := ev.(type) {
-				case key.Event:
-					if ev.State != key.Press {
-						continue
-					}
-					switch ev.Name {
-					case "J":
-						st.Line++
-					case "K":
-						st.Line--
-					case key.NameEscape:
-						printKeys(auto, keyLat)
-						return nil
-					case key.NameDeleteBackward:
-						if len(st.Typed) > 0 {
-							st.Typed = st.Typed[:len(st.Typed)-1]
-						}
-					}
-					pendingKey = t0
-				case key.EditEvent:
-					st.Typed = replaceRunes(st.Typed, ev.Range, ev.Text)
-					pendingKey = t0
-				}
+			typed, quit := readKeys(gtx, tag, st)
+			if quit {
+				printKeys(auto, keyLat)
+				return nil
+			}
+			if typed {
+				pendingKey = t0
 			}
 			// Keep the platform's text-input state in step with ours, as a real editor must.
 			n := len(st.Typed)
@@ -222,18 +202,8 @@ func loop(w *app.Window, s scenes.Scene, auto bool, r *autoRun) error {
 			// this frame, and one executed after Frame returns can be missed.
 			var ends bool
 			if auto {
-				p := script[pi]
-				ends = (p.frames > 0 && pframes >= p.frames) || (p.frames == 0 && pframes > 0 && t0.Sub(pstart) >= p.dur)
-				next := t0
-				switch {
-				case ends || p.frames > 0:
-				case p.invalidate > 0:
-					next = t0.Add(p.invalidate)
-				case pframes == 0:
-					next = t0.Add(p.dur)
-				default:
-					next = pstart.Add(p.dur)
-				}
+				var next time.Time
+				ends, next = script[pi].schedule(t0, pstart, pframes)
 				if !ends || pi+1 < len(script) {
 					gtx.Execute(op.InvalidateCmd{At: next})
 					r.nextFrame.Store(next.UnixNano())
@@ -267,23 +237,9 @@ func loop(w *app.Window, s scenes.Scene, auto bool, r *autoRun) error {
 			// Scripted measurement.
 			p := script[pi]
 			if pframes == 0 {
-				pstart, pcpu = t0, cpuTime()
-				if p.frames == 0 {
-					// Timed phases start after the scene's first frame and a GC, so they measure
-					// the steady state rather than the switch.
-					runtime.GC()
-					pstart, pcpu = time.Now(), cpuTime()
-				}
-				pgc = numGC()
+				pstart, pcpu, pgc = p.start(t0)
 			} else {
-				ps := &stats[pi]
-				ps.build = append(ps.build, t1.Sub(t0))
-				ps.frame = append(ps.frame, t2.Sub(t1))
-				if d := t0.Sub(lastFrame); d >= stallAt && p.frames > 0 {
-					ps.stalls = append(ps.stalls, d)
-				} else {
-					ps.interval = append(ps.interval, d)
-				}
+				stats[pi].record(t0, t1, t2, lastFrame, p.frames > 0)
 			}
 			lastFrame = t0
 			pframes++
@@ -302,6 +258,78 @@ func loop(w *app.Window, s scenes.Scene, auto bool, r *autoRun) error {
 			}
 		}
 	}
+}
+
+// start begins measuring the phase at its first frame, at t0: when it starts, and the CPU time and GCs then.
+// A timed phase starts after a GC, so it measures the steady state rather than the switch.
+func (p phase) start(t0 time.Time) (time.Time, time.Duration, uint32) {
+	at, cpu := t0, cpuTime()
+	if p.frames == 0 {
+		runtime.GC()
+		at, cpu = time.Now(), cpuTime()
+	}
+	return at, cpu, numGC()
+}
+
+// record adds a frame built from t0 to t1 and drawn by t2 to ps, with its interval since last: a long one in a
+// phase of continuous frames is a stall.
+func (ps *phaseStats) record(t0, t1, t2, last time.Time, continuous bool) {
+	ps.build = append(ps.build, t1.Sub(t0))
+	ps.frame = append(ps.frame, t2.Sub(t1))
+	if d := t0.Sub(last); d >= stallAt && continuous {
+		ps.stalls = append(ps.stalls, d)
+	} else {
+		ps.interval = append(ps.interval, d)
+	}
+}
+
+// readKeys applies the frame's key events to st. typed says one came; quit, that Escape was pressed.
+func readKeys(gtx layout.Context, tag any, st *scenes.State) (typed, quit bool) {
+	for {
+		ev, ok := gtx.Event(key.FocusFilter{Target: tag}, key.Filter{Focus: tag, Name: ""}, key.Filter{Focus: tag, Name: "J"}, key.Filter{Focus: tag, Name: "K"}, key.Filter{Focus: tag, Name: key.NameDeleteBackward})
+		if !ok {
+			return typed, false
+		}
+		switch ev := ev.(type) {
+		case key.Event:
+			if ev.State != key.Press {
+				continue
+			}
+			switch ev.Name {
+			case "J":
+				st.Line++
+			case "K":
+				st.Line--
+			case key.NameEscape:
+				return typed, true
+			case key.NameDeleteBackward:
+				if len(st.Typed) > 0 {
+					st.Typed = st.Typed[:len(st.Typed)-1]
+				}
+			}
+			typed = true
+		case key.EditEvent:
+			st.Typed = replaceRunes(st.Typed, ev.Range, ev.Text)
+			typed = true
+		}
+	}
+}
+
+// schedule says whether the phase, begun at pstart with pframes frames drawn, ends at the frame at t0, and when
+// its next frame is due.
+func (p phase) schedule(t0, pstart time.Time, pframes int) (ends bool, next time.Time) {
+	ends = (p.frames > 0 && pframes >= p.frames) || (p.frames == 0 && pframes > 0 && t0.Sub(pstart) >= p.dur)
+	next = t0
+	switch {
+	case ends || p.frames > 0:
+	case p.invalidate > 0:
+		next = t0.Add(p.invalidate)
+	case pframes == 0:
+		next = t0.Add(p.dur)
+	default:
+		next = pstart.Add(p.dur)
+	}
+	return ends, next
 }
 
 // replaceRunes replaces the runes in r (clamped to t) with text.

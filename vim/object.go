@@ -52,9 +52,20 @@ func init() {
 	}
 }
 
+// object is the text object keys selects: the engine's own, else the built-in; nil for none.
+func (e *Engine) object(keys string) object {
+	if o, ok := e.ownObjects[keys]; ok {
+		return o
+	}
+	return objects[keys]
+}
+
 // RegisterObject adds a text object, "iX" and "aX" style keys included. A plugin's object shadows a built-in one.
-func RegisterObject(keys string, o func(e *Engine, from Pos, count int, inner bool) (start, end Pos, linewiseObj bool, ok bool)) {
-	objects[keys] = func(e *Engine, v *view, n int, inner bool) (span, bool) {
+func (e *Engine) RegisterObject(keys string, o func(e *Engine, from Pos, count int, inner bool) (start, end Pos, linewiseObj bool, ok bool)) {
+	if e.ownObjects == nil {
+		e.ownObjects = map[string]object{}
+	}
+	e.ownObjects[keys] = func(e *Engine, v *view, n int, inner bool) (span, bool) {
 		s, en, lw, ok := o(e, e.cur, n, inner)
 		kind := exclusive
 		if lw {

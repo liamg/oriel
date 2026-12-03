@@ -43,11 +43,9 @@ type matcher struct {
 	next int
 }
 
-var noState State
-
 func (r *Regex) newMatcher(in Input, st *State) *matcher {
 	if st == nil {
-		st = &noState
+		st = &State{}
 	}
 	m := &matcher{re: r, in: in, st: st, n: in.Lines(), ic: r.ic, ncap: max(10, r.ncap)}
 	for i := range m.cache {
@@ -183,34 +181,7 @@ func (m *matcher) match1(n *node, p pos, k cont) bool {
 		q, ok := m.backref(n.num, p, n.fold)
 		return ok && k(q)
 	case opCapture:
-		i := n.num
-		old := m.caps[i]
-		if m.re.pcre {
-			// PCRE2: inside the group, a reference to it is still its last complete capture.
-			return m.match(n.subs[0], p, func(q pos) bool {
-				inner := m.caps[i]
-				m.caps[i] = span{s: p, e: q, sSet: true, eSet: true}
-				if k(q) {
-					return true
-				}
-				m.caps[i] = inner
-				return false
-			}) || func() bool { m.caps[i] = old; return false }()
-		}
-		m.caps[i].s, m.caps[i].sSet = p, true
-		if m.match(n.subs[0], p, func(q pos) bool {
-			inner := m.caps[i]
-			m.caps[i].e, m.caps[i].eSet = q, true
-			if k(q) {
-				return true
-			}
-			m.caps[i] = inner
-			return false
-		}) {
-			return true
-		}
-		m.caps[i] = old
-		return false
+		return m.capture(n, p, k)
 	case opConcat:
 		return m.seq(n.subs, 0, p, k)
 	case opAlt:
@@ -261,23 +232,60 @@ func (m *matcher) match1(n *node, p pos, k cont) bool {
 		m.saved = sv
 		return false
 	case opBehind, opNotBehind:
-		sv := m.save()
-		ok := m.behind(n, p)
-		if n.op == opNotBehind {
-			m.saved = sv
-			return !ok && m.err == nil && k(p)
-		}
-		if !ok {
-			m.saved = sv
+		return m.lookBehind(n, p, k)
+	}
+	return false
+}
+
+// capture matches group n at p, setting its capture while k runs.
+func (m *matcher) capture(n *node, p pos, k cont) bool {
+	i := n.num
+	old := m.caps[i]
+	if m.re.pcre {
+		// PCRE2: inside the group, a reference to it is still its last complete capture.
+		return m.match(n.subs[0], p, func(q pos) bool {
+			inner := m.caps[i]
+			m.caps[i] = span{s: p, e: q, sSet: true, eSet: true}
+			if k(q) {
+				return true
+			}
+			m.caps[i] = inner
 			return false
-		}
-		m.dropZ(sv)
-		if k(p) {
+		}) || func() bool { m.caps[i] = old; return false }()
+	}
+	m.caps[i].s, m.caps[i].sSet = p, true
+	if m.match(n.subs[0], p, func(q pos) bool {
+		inner := m.caps[i]
+		m.caps[i].e, m.caps[i].eSet = q, true
+		if k(q) {
 			return true
 		}
+		m.caps[i] = inner
+		return false
+	}) {
+		return true
+	}
+	m.caps[i] = old
+	return false
+}
+
+// lookBehind matches the look-behind n, or its negation, before p, then k.
+func (m *matcher) lookBehind(n *node, p pos, k cont) bool {
+	sv := m.save()
+	ok := m.behind(n, p)
+	if n.op == opNotBehind {
+		m.saved = sv
+		return !ok && m.err == nil && k(p)
+	}
+	if !ok {
 		m.saved = sv
 		return false
 	}
+	m.dropZ(sv)
+	if k(p) {
+		return true
+	}
+	m.saved = sv
 	return false
 }
 

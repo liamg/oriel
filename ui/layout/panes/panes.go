@@ -658,33 +658,8 @@ func tab(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, i int, v layo
 			st.edits = append(st.edits, func() { r.ShrinkDock(head, true) })
 		}
 	}
-	switch {
-	case in.Held && !r.IsFixed(v):
-		if st.drag == nil {
-			st.drag = &drag{view: v, from: in.Pointer()}
-		}
-		if d := st.drag; d.view == v {
-			d.at = in.Pointer()
-			if !d.moving && math.Hypot(float64(d.at.X-d.from.X), float64(d.at.Y-d.from.Y)) > dragSlop {
-				d.moving = true
-			}
-		}
-	case st.drag != nil && st.drag.view == v:
-		d := st.drag
-		st.drag = nil
-		if d.moving && d.spot.ok {
-			st.edits = append(st.edits, func() {
-				if r.Drop(v, d.spot.target) == nil {
-					st.focus = nil // the dropped view takes keyboard focus where it lands
-				}
-			})
-			return false
-		}
-		if in.Clicked {
-			pick(d.moving)
-		}
-	case in.Clicked:
-		pick(false)
+	if tabDrag(r, st, v, in, pick) {
+		return false
 	}
 	on := i == l.Active
 	fill, fg, edge := render.Color{}, th.C(tTabFg), render.Color{}
@@ -740,20 +715,7 @@ func tab(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, i int, v layo
 		// session tabs above and read as theirs.
 		defer c.Box("edge", ui.Style{W: ui.Flex(1), H: ui.Px(2), Fill: edge}, nil)
 		if head != "" {
-			c.Row("label", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Insets{L: 14, R: 6}, Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-				if led {
-					c.Box("lead", ui.Style{W: ui.Px(7), H: ui.Px(7), Radius: 1, Fill: lead}, nil)
-				}
-				if v.Project != "" {
-					c.Text("p", v.Project, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 11.5, Weight: typeset.SemiBold}, Color: th.C(tTabFgOn)})
-				}
-				c.Text("t", strings.ToUpper(name), ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10, Weight: typeset.SemiBold, Tracking: .12},
-					Color: th.C(tTabFg)})
-				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-				if !kept {
-					closed = widget.IconButton(c, "x", "✕", widget.IconButtonOpts{Label: "Close " + title, Help: HelpTab, Size: closeSide})
-				}
-			})
+			closed = dockHead(c, v.Project, name, title, lead, led, !kept)
 			return
 		}
 		c.Row("label", ui.Style{H: ui.Flex(1), Pad: ui.Insets{L: 14, R: 6}, Gap: 7, Cross: ui.Center}, func(c *ui.Ctx) {
@@ -787,6 +749,61 @@ func tab(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, i int, v layo
 		return false
 	}
 	return changed
+}
+
+// tabDrag follows the pointer on tab v: held, it drags the tab once it moves past dragSlop; let go, it drops it
+// where it's over, or picks it on a click, moved or not. dropped says it was dropped.
+func tabDrag(r *layout.Root, st *viewState, v layout.ViewRef, in ui.Interaction, pick func(moved bool)) (dropped bool) {
+	switch {
+	case in.Held && !r.IsFixed(v):
+		if st.drag == nil {
+			st.drag = &drag{view: v, from: in.Pointer()}
+		}
+		if d := st.drag; d.view == v {
+			d.at = in.Pointer()
+			if !d.moving && math.Hypot(float64(d.at.X-d.from.X), float64(d.at.Y-d.from.Y)) > dragSlop {
+				d.moving = true
+			}
+		}
+	case st.drag != nil && st.drag.view == v:
+		d := st.drag
+		st.drag = nil
+		if d.moving && d.spot.ok {
+			st.edits = append(st.edits, func() {
+				if r.Drop(v, d.spot.target) == nil {
+					st.focus = nil // the dropped view takes keyboard focus where it lands
+				}
+			})
+			return true
+		}
+		if in.Clicked {
+			pick(d.moving)
+		}
+	case in.Clicked:
+		pick(false)
+	}
+	return false
+}
+
+// dockHead is a tab drawn as its dock's header: the lead mark if led, the project, the name in capitals, and a ✕
+// with closable. It reports a click on the ✕.
+func dockHead(c *ui.Ctx, project, name, title string, lead render.Color, led, closable bool) (closed bool) {
+	th := c.Theme()
+	c.Row("label", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Insets{L: 14, R: 6}, Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
+		if led {
+			c.Box("lead", ui.Style{W: ui.Px(7), H: ui.Px(7), Radius: 1, Fill: lead}, nil)
+		}
+		if project != "" {
+			c.Text("p", project, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 11.5, Weight: typeset.SemiBold}, Color: th.C(tTabFgOn)})
+		}
+		c.Text("t", strings.ToUpper(name), ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10, Weight: typeset.SemiBold, Tracking: .12},
+			Color: th.C(tTabFg)})
+		c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+		if closable {
+			closed = widget.IconButton(c, "x", "✕", widget.IconButtonOpts{Label: "Close " + title, Help: HelpTab, Size: closeSide})
+		}
+	})
+	return closed
 }
 
 // target is where a drop at p would land, and how to show it.

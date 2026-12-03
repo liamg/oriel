@@ -77,33 +77,9 @@ func (ps *Processes) Spawn(p Caller, name string, o SpawnOpts) (*Process, error)
 	// A bundled plugin's program is oriel itself, as trusted as oriel; a GUI binary can't start under macOS's
 	// deny-default profile either. Its calls to the host still meet the plugin's guard.
 	_, bundled := p.Programs[name]
-	args := append(pre, o.Args...)
-	var cmd *exec.Cmd
-	tmp := ""
-	var data []string
-	if p.Data != "" {
-		if err := os.MkdirAll(p.Data, 0o700); err != nil {
-			return nil, err
-		}
-		data = []string{EnvData + "=" + p.Data}
-	}
-	if p.Trusted() || bundled {
-		cmd = exec.Command(path, args...)
-		cmd.Env = append(append(os.Environ(), data...), o.Env...)
-	} else {
-		if tmp, err = os.MkdirTemp("", "oriel-plugin-"); err != nil {
-			return nil, err
-		}
-		prof := ProfileFor(p, ps.Places)
-		prof.Write = append(prof.Write, tmp)
-		if p.Data != "" {
-			prof.Write = append(prof.Write, RealPath(p.Data))
-		}
-		if cmd, err = ossandbox.Command(prof, path, args...); err != nil {
-			_ = os.RemoveAll(tmp)
-			return nil, fmt.Errorf("%s: can't sandbox its process: %w", p.ID, err)
-		}
-		cmd.Env = append(append(pluginEnv(tmp), data...), o.Env...)
+	cmd, tmp, err := ps.command(p, path, append(pre, o.Args...), bundled, o.Env)
+	if err != nil {
+		return nil, err
 	}
 	cmd.Dir = cmp.Or(o.Dir, p.Dir)
 	stdin, err := cmd.StdinPipe()
@@ -137,8 +113,70 @@ func (ps *Processes) Spawn(p Caller, name string, o SpawnOpts) (*Process, error)
 		return nil, err
 	}
 	pr := &Process{Plugin: p.ID, Path: path, Started: time.Now(), cmd: cmd, done: make(chan struct{}), stopper: ps.StopAfter}
+	pr.conn = jsonrpc.NewConn(stdout, stdin, ps.handlers(p, o), jsonrpc.Options{Version: "2.0", Cancel: o.Cancel})
+	ps.mu.Lock()
+	ps.procs = append(ps.procs, pr)
+	ps.mu.Unlock()
+	go func() {
+		err := cmd.Wait()
+		select {
+		case <-pr.conn.Done():
+		case <-time.After(pr.stopAfter()):
+		}
+		_ = pr.conn.Close()
+		if lines != nil {
+			_ = lines.Close()
+		}
+		if tmp != "" {
+			_ = os.RemoveAll(tmp)
+		}
+		pr.err = err
+		ps.mu.Lock()
+		ps.procs = slices.DeleteFunc(ps.procs, func(x *Process) bool { return x == pr })
+		ps.mu.Unlock()
+		close(pr.done)
+		if o.Exit != nil {
+			o.Exit(err)
+		}
+	}()
+	return pr, nil
+}
+
+// command is the command that runs path with args for p, its environment with env: in p's sandbox unless p is
+// trusted or the program is bundled, with tmp the sandbox's temporary directory, to remove once it exits.
+func (ps *Processes) command(p Caller, path string, args []string, bundled bool, env []string) (cmd *exec.Cmd, tmp string, err error) {
+	var data []string
+	if p.Data != "" {
+		if err := os.MkdirAll(p.Data, 0o700); err != nil {
+			return nil, "", err
+		}
+		data = []string{EnvData + "=" + p.Data}
+	}
+	if p.Trusted() || bundled {
+		cmd = exec.Command(path, args...)
+		cmd.Env = append(append(os.Environ(), data...), env...)
+		return cmd, "", nil
+	}
+	if tmp, err = os.MkdirTemp("", "oriel-plugin-"); err != nil {
+		return nil, "", err
+	}
+	prof := ProfileFor(p, ps.Places)
+	prof.Write = append(prof.Write, tmp)
+	if p.Data != "" {
+		prof.Write = append(prof.Write, RealPath(p.Data))
+	}
+	if cmd, err = ossandbox.Command(prof, path, args...); err != nil {
+		_ = os.RemoveAll(tmp)
+		return nil, "", fmt.Errorf("%s: can't sandbox its process: %w", p.ID, err)
+	}
+	cmd.Env = append(append(pluginEnv(tmp), data...), env...)
+	return cmd, tmp, nil
+}
+
+// handlers answer p's process: o's handlers first, then the host's methods, at most maxRequests at once.
+func (ps *Processes) handlers(p Caller, o SpawnOpts) jsonrpc.Handlers {
 	running := make(chan struct{}, maxRequests)
-	pr.conn = jsonrpc.NewConn(stdout, stdin, jsonrpc.Handlers{
+	return jsonrpc.Handlers{
 		Request: func(r *jsonrpc.Request) {
 			running <- struct{}{}
 			go func() {
@@ -166,33 +204,7 @@ func (ps *Processes) Spawn(p Caller, name string, o SpawnOpts) (*Process, error)
 				_, _ = ps.Methods.Call(context.Background(), p, method, params)
 			}
 		},
-	}, jsonrpc.Options{Version: "2.0", Cancel: o.Cancel})
-	ps.mu.Lock()
-	ps.procs = append(ps.procs, pr)
-	ps.mu.Unlock()
-	go func() {
-		err := cmd.Wait()
-		select {
-		case <-pr.conn.Done():
-		case <-time.After(pr.stopAfter()):
-		}
-		_ = pr.conn.Close()
-		if lines != nil {
-			_ = lines.Close()
-		}
-		if tmp != "" {
-			_ = os.RemoveAll(tmp)
-		}
-		pr.err = err
-		ps.mu.Lock()
-		ps.procs = slices.DeleteFunc(ps.procs, func(x *Process) bool { return x == pr })
-		ps.mu.Unlock()
-		close(pr.done)
-		if o.Exit != nil {
-			o.Exit(err)
-		}
-	}()
-	return pr, nil
+	}
 }
 
 // program is the path of what p asked to run, and the arguments it goes before p's: its own file or one of its

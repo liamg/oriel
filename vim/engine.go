@@ -78,6 +78,8 @@ type Engine struct {
 	noremap      int
 	mapDepth     int
 	abbrs        map[byte]map[string]abbrev
+	ownMotions   map[string]motion // RegisterMotion's, over the built-ins
+	ownObjects   map[string]object // RegisterObject's, over the built-ins
 	noAbbr       int
 	lastExReg    rune
 	host         Host
@@ -197,7 +199,7 @@ func (e *Engine) inOpPending() bool {
 	if e.mode == Insert || e.mode == Replace || e.cmdline != nil || e.visual != nil {
 		return false
 	}
-	c, st := parse(e.pend, false)
+	c, st := e.parse(e.pend, false)
 	return st == incomplete && c.op != ""
 }
 
@@ -318,7 +320,7 @@ func (e *Engine) normalKey(k string) {
 		e.pend = nil
 		return
 	}
-	c, st := parse(e.pend, e.visual != nil)
+	c, st := e.parse(e.pend, e.visual != nil)
 	switch st {
 	case incomplete:
 		return
@@ -417,56 +419,147 @@ func mulCount(a, b int) int {
 	return a * b
 }
 
-func parse(keys []string, visual bool) (c cmd, st status) {
-	i := 0
-	readCount := func() (int, bool) {
-		n, any := 0, false
-		for i < len(keys) && isDigit(keys[i]) && (keys[i] != "0" || any) {
-			if n >= maxCount/10 {
-				n = maxCount
-			} else {
-				n = n*10 + int(keys[i][0]-'0')
-			}
-			any = true
-			i++
+// keyReader reads a command's keys in turn.
+type keyReader struct {
+	keys []string
+	i    int
+}
+
+// count reads a count, if one is next.
+func (r *keyReader) count() (int, bool) {
+	n, any := 0, false
+	for r.i < len(r.keys) && isDigit(r.keys[r.i]) && (r.keys[r.i] != "0" || any) {
+		if n >= maxCount/10 {
+			n = maxCount
+		} else {
+			n = n*10 + int(r.keys[r.i][0]-'0')
 		}
-		return n, any
+		any = true
+		r.i++
 	}
+	return n, any
+}
+
+// key reads a key, with its prefix if it has one.
+func (r *keyReader) key() (string, status) {
+	if r.i >= len(r.keys) {
+		return "", incomplete
+	}
+	k := r.keys[r.i]
+	r.i++
+	if prefixes[k] {
+		if r.i >= len(r.keys) {
+			return "", incomplete
+		}
+		k += r.keys[r.i]
+		r.i++
+	}
+	return k, complete
+}
+
+// prefix reads the counts and register typed before a command into c.
+func (r *keyReader) prefix(c *cmd) status {
 	for {
-		if n, ok := readCount(); ok {
+		if n, ok := r.count(); ok {
 			c.count = mulCount(c.count, n)
 			continue
 		}
-		if i < len(keys) && keys[i] == `"` {
-			if i+1 >= len(keys) {
-				return c, incomplete
+		if r.i < len(r.keys) && r.keys[r.i] == `"` {
+			if r.i+1 >= len(r.keys) {
+				return incomplete
 			}
-			r, ok := argRune(keys[i+1])
-			if !ok || !validReg(r) {
-				return c, invalid
+			reg, ok := argRune(r.keys[r.i+1])
+			if !ok || !validReg(reg) {
+				return invalid
 			}
-			c.reg = r
-			i += 2
+			c.reg = reg
+			r.i += 2
 			continue
 		}
-		break
+		return complete
 	}
-	key := func() (string, status) {
-		if i >= len(keys) {
-			return "", incomplete
-		}
-		k := keys[i]
-		i++
-		if prefixes[k] {
-			if i >= len(keys) {
-				return "", incomplete
-			}
-			k += keys[i]
-			i++
-		}
-		return k, complete
+}
+
+// arg reads a command's argument key into c.
+func (r *keyReader) arg(c *cmd) status {
+	if r.i >= len(r.keys) {
+		return incomplete
 	}
-	k, st := key()
+	a, ok := argRune(r.keys[r.i])
+	if !ok {
+		return invalid
+	}
+	c.arg = a
+	c.body = append(c.body, r.keys[r.i])
+	r.i++
+	return complete
+}
+
+// parseObject reads the key after an object's i or a, k, into c, and into its body too with body.
+func (e *Engine) parseObject(r *keyReader, c *cmd, k string, body bool) status {
+	if r.i >= len(r.keys) {
+		return incomplete
+	}
+	c.obj = k + r.keys[r.i]
+	if body {
+		c.body = append(c.body, r.keys[r.i])
+	}
+	if e.object(c.obj) == nil {
+		return invalid
+	}
+	return complete
+}
+
+// parseVisual reads what only Visual mode takes after k: an object, an operator or a Visual command. done says
+// the command ends there.
+func (e *Engine) parseVisual(r *keyReader, c *cmd, k string) (st status, done bool) {
+	_, isOp := operators[k]
+	switch {
+	case k == "i" || k == "a":
+		return e.parseObject(r, c, k, false), true
+	case isOp || visualCmds[k]:
+		c.key = k
+		c.body = append(c.body, k)
+		if takesArg[k] {
+			return r.arg(c), true
+		}
+		return complete, true
+	}
+	return complete, false
+}
+
+// parseOperator reads what follows operator k, whose doubled key is second: a count, then the line, an object or
+// a motion. done says the command ends there; else m is the motion.
+func (e *Engine) parseOperator(r *keyReader, c *cmd, k, second string) (m string, st status, done bool) {
+	c.op = k
+	c.body = append(c.body, k)
+	if n2, got := r.count(); got {
+		c.count = mulCount(c.count, n2)
+	}
+	m, st = r.key()
+	if st != complete {
+		return m, st, true
+	}
+	c.body = append(c.body, m)
+	switch m {
+	case second, k:
+		c.line = true
+		return m, complete, true
+	case "i", "a":
+		return m, e.parseObject(r, c, m, true), true
+	}
+	if e.motion(m) == nil {
+		return m, invalid, true
+	}
+	return m, complete, false
+}
+
+func (e *Engine) parse(keys []string, visual bool) (c cmd, st status) {
+	r := &keyReader{keys: keys}
+	if st := r.prefix(&c); st != complete {
+		return c, st
+	}
+	k, st := r.key()
 	if st != complete {
 		return c, st
 	}
@@ -475,83 +568,25 @@ func parse(keys []string, visual bool) (c cmd, st status) {
 		return c, complete
 	}
 	if visual {
-		_, isOp := operators[k]
-		switch {
-		case k == "i" || k == "a":
-			if i >= len(keys) {
-				return c, incomplete
-			}
-			c.obj = k + keys[i]
-			if _, ok := objects[c.obj]; !ok {
-				return c, invalid
-			}
-			return c, complete
-		case isOp || visualCmds[k]:
-			c.key = k
-			c.body = append(c.body, k)
-			if takesArg[k] {
-				if i >= len(keys) {
-					return c, incomplete
-				}
-				r, ok := argRune(keys[i])
-				if !ok {
-					return c, invalid
-				}
-				c.arg = r
-				c.body = append(c.body, keys[i])
-			}
-			return c, complete
+		if st, done := e.parseVisual(r, &c, k); done {
+			return c, st
 		}
 	}
 	if second, ok := operators[k]; ok {
-		c.op = k
-		c.body = append(c.body, k)
-		n2, got := readCount()
-		if got {
-			c.count = mulCount(c.count, n2)
-		}
-		m, st := key()
-		if st != complete {
+		m, st, done := e.parseOperator(r, &c, k, second)
+		if done {
 			return c, st
 		}
-		c.body = append(c.body, m)
-		switch m {
-		case second, k:
-			c.line = true
-			return c, complete
-		case "i", "a":
-			if i >= len(keys) {
-				return c, incomplete
-			}
-			c.obj = m + keys[i]
-			c.body = append(c.body, keys[i])
-			if _, ok := objects[c.obj]; !ok {
-				return c, invalid
-			}
-			return c, complete
-		}
 		k = m
-		if _, ok := motions[k]; !ok {
-			return c, invalid
-		}
 	} else {
 		c.body = append(c.body, k)
-		if _, ok := motions[k]; !ok && !commands[k] {
+		if e.motion(k) == nil && !commands[k] {
 			return c, invalid
 		}
 	}
 	c.key = k
 	if takesArg[k] {
-		if i >= len(keys) {
-			return c, incomplete
-		}
-		r, ok := argRune(keys[i])
-		if !ok {
-			return c, invalid
-		}
-		c.arg = r
-		c.body = append(c.body, keys[i])
-		i++
+		return c, r.arg(&c)
 	}
 	return c, complete
 }
@@ -600,7 +635,7 @@ func (e *Engine) exec(c cmd) {
 	case c.op != "":
 		e.startChange(c)
 		e.operator(v, c)
-	case motions[c.key] != nil:
+	case e.motion(c.key) != nil:
 		e.move(v, c)
 	default:
 		if changes[c.key] {

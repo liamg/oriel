@@ -75,18 +75,7 @@ func Builtins(h Host) map[string]Builtin {
 
 	add("commit", "Commit changes in a project on the host, with the user's git identity and signing. files defaults to every changed file.",
 		schema(map[string]any{"message": strProp, "files": map[string]any{"type": "array", "items": strProp}, "project": projectProp}, "message"), false,
-		func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
-			var in struct {
-				Message string   `json:"message"`
-				Files   []string `json:"files"`
-				Project string   `json:"project"`
-			}
-			if err := decodeArgs(args, &in); err != nil {
-				return toolResult(err, ""), nil
-			}
-			n, err := h.Commit(ctx, in.Project, in.Message, in.Files)
-			return toolResult(err, fmt.Sprintf("Committed %d file(s).", n)), nil
-		})
+		commitRun(h))
 	add("push", "Push this workspace's branch to its push remote (origin, or a fork set by remote.pushDefault), from the host.", schema(map[string]any{"project": projectProp}), false,
 		sync(h.Push, "Pushed."))
 	add("pull", "Pull the branch from its push remote, fast-forward only, on the host.", schema(map[string]any{"project": projectProp}), false,
@@ -95,24 +84,7 @@ func Builtins(h Host) map[string]Builtin {
 		sync(h.Fetch, "Fetched."))
 	add("pr_create", "Open the pull request, from the saved PR draft unless a title and body are given.",
 		schema(map[string]any{"title": strProp, "body": strProp, "project": projectProp}), false,
-		func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
-			var in struct {
-				Title   string `json:"title"`
-				Body    string `json:"body"`
-				Project string `json:"project"`
-			}
-			if err := decodeArgs(args, &in); err != nil {
-				return toolResult(err, ""), nil
-			}
-			url, err := h.CreatePR(ctx, in.Project, in.Title, in.Body)
-			if errors.Is(err, ErrVerify) {
-				return mcp.TextResult("The user has to verify this change in Oriel before it is raised. Ask them to press Verify & raise on the Pull request page.", true), nil
-			}
-			if err != nil {
-				return toolResult(err, ""), nil
-			}
-			return mcp.TextResult("Opened "+url, false), nil
-		})
+		prCreateRun(h))
 	add("ci", "The pull request's checks, and with logs=true the failed jobs' logs.",
 		schema(map[string]any{"project": projectProp, "logs": map[string]any{"type": "boolean"}}), false,
 		func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
@@ -127,35 +99,10 @@ func Builtins(h Host) map[string]Builtin {
 		})
 	add("repos", "List the user's repositories that could join this workspace, by name and host path. The sandbox cannot see them itself; pass a path to oriel__add_project.",
 		schema(map[string]any{}), false,
-		func(ctx context.Context, _ json.RawMessage) (mcp.CallResult, error) {
-			repos, err := h.Repos(ctx)
-			if err != nil {
-				return toolResult(err, ""), nil
-			}
-			if len(repos) == 0 {
-				return mcp.TextResult("No repositories available to add: none found under the repository roots in Oriel's settings.", false), nil
-			}
-			var sb strings.Builder
-			for _, r := range repos {
-				fmt.Fprintf(&sb, "%s\t%s\n", r.Name, r.Path)
-			}
-			return mcp.TextResult(sb.String(), false), nil
-		})
+		reposRun(h))
 	add("add_project", "Bring another of the user's repositories into this workspace. The agent restarts, resumed, once its turn ends, to see it.",
 		schema(map[string]any{"repo": map[string]any{"type": "string", "description": "Path of the repository on the host, as oriel__repos lists it"}}, "repo"), false,
-		func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
-			var in struct {
-				Repo string `json:"repo"`
-			}
-			if err := decodeArgs(args, &in); err != nil {
-				return toolResult(err, ""), nil
-			}
-			a, err := h.AddProject(ctx, in.Repo)
-			if err != nil {
-				return mcp.TextResult(err.Error(), true), nil
-			}
-			return mcp.TextResult(addedText(a), false), nil
-		})
+		addProjectRun(h))
 	add("ask_user_to_run", "Ask the user to let Oriel run a command on their machine that the sandbox cannot (docker, tilt, anything needing the host), once. cwd is the workspace root by default, a path relative to it, or an absolute host path. Blocks until they answer; returns the command's output, or their note if they refuse. Never use it to install dependencies: that runs the repo's own scripts on the host; use oriel__ssh_agent and install in the sandbox.",
 		schema(map[string]any{"command": strProp, "why": strProp, "cwd": strProp}, "command", "why"), true,
 		func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
@@ -170,20 +117,7 @@ func Builtins(h Host) map[string]Builtin {
 		})
 	add("ssh_agent", "Let the sandbox use the user's ssh-agent for a few minutes (at most 5): for cloning or installing dependencies from private repositories over ssh. The keys stay on the host; each use may need the user's security-key touch.",
 		schema(map[string]any{"why": strProp, "minutes": map[string]any{"type": "integer", "minimum": 1, "maximum": 5}}, "why"), false,
-		func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
-			var in struct {
-				Minutes int `json:"minutes"`
-			}
-			if err := decodeArgs(args, &in); err != nil {
-				return toolResult(err, ""), nil
-			}
-			until, err := h.SSHAgent(ctx, time.Duration(in.Minutes)*time.Minute)
-			if err != nil {
-				return mcp.TextResult(err.Error(), true), nil
-			}
-			return mcp.TextResult(fmt.Sprintf("The ssh-agent is available until %s, at $SSH_AUTH_SOCK. Run what needs it now; after that it is closed again.",
-				until.Format("15:04:05")), false), nil
-		})
+		sshAgentRun(h))
 	for _, name := range []string{"fetch", "ci", "repos"} {
 		looks(name)
 	}
@@ -203,6 +137,97 @@ func Builtins(h Host) map[string]Builtin {
 		},
 	}
 	return b
+}
+
+// commitRun commits, for oriel__commit.
+func commitRun(h Host) func(context.Context, json.RawMessage) (mcp.CallResult, error) {
+	return func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
+		var in struct {
+			Message string   `json:"message"`
+			Files   []string `json:"files"`
+			Project string   `json:"project"`
+		}
+		if err := decodeArgs(args, &in); err != nil {
+			return toolResult(err, ""), nil
+		}
+		n, err := h.Commit(ctx, in.Project, in.Message, in.Files)
+		return toolResult(err, fmt.Sprintf("Committed %d file(s).", n)), nil
+	}
+}
+
+// prCreateRun opens the pull request, for oriel__pr_create.
+func prCreateRun(h Host) func(context.Context, json.RawMessage) (mcp.CallResult, error) {
+	return func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
+		var in struct {
+			Title   string `json:"title"`
+			Body    string `json:"body"`
+			Project string `json:"project"`
+		}
+		if err := decodeArgs(args, &in); err != nil {
+			return toolResult(err, ""), nil
+		}
+		url, err := h.CreatePR(ctx, in.Project, in.Title, in.Body)
+		if errors.Is(err, ErrVerify) {
+			return mcp.TextResult("The user has to verify this change in Oriel before it is raised. Ask them to press Verify & raise on the Pull request page.", true), nil
+		}
+		if err != nil {
+			return toolResult(err, ""), nil
+		}
+		return mcp.TextResult("Opened "+url, false), nil
+	}
+}
+
+// reposRun lists the repositories that could join, for oriel__repos.
+func reposRun(h Host) func(context.Context, json.RawMessage) (mcp.CallResult, error) {
+	return func(ctx context.Context, _ json.RawMessage) (mcp.CallResult, error) {
+		repos, err := h.Repos(ctx)
+		if err != nil {
+			return toolResult(err, ""), nil
+		}
+		if len(repos) == 0 {
+			return mcp.TextResult("No repositories available to add: none found under the repository roots in Oriel's settings.", false), nil
+		}
+		var sb strings.Builder
+		for _, r := range repos {
+			fmt.Fprintf(&sb, "%s\t%s\n", r.Name, r.Path)
+		}
+		return mcp.TextResult(sb.String(), false), nil
+	}
+}
+
+// addProjectRun adds a project, for oriel__add_project.
+func addProjectRun(h Host) func(context.Context, json.RawMessage) (mcp.CallResult, error) {
+	return func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
+		var in struct {
+			Repo string `json:"repo"`
+		}
+		if err := decodeArgs(args, &in); err != nil {
+			return toolResult(err, ""), nil
+		}
+		a, err := h.AddProject(ctx, in.Repo)
+		if err != nil {
+			return mcp.TextResult(err.Error(), true), nil
+		}
+		return mcp.TextResult(addedText(a), false), nil
+	}
+}
+
+// sshAgentRun lends the ssh-agent, for oriel__ssh_agent.
+func sshAgentRun(h Host) func(context.Context, json.RawMessage) (mcp.CallResult, error) {
+	return func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
+		var in struct {
+			Minutes int `json:"minutes"`
+		}
+		if err := decodeArgs(args, &in); err != nil {
+			return toolResult(err, ""), nil
+		}
+		until, err := h.SSHAgent(ctx, time.Duration(in.Minutes)*time.Minute)
+		if err != nil {
+			return mcp.TextResult(err.Error(), true), nil
+		}
+		return mcp.TextResult(fmt.Sprintf("The ssh-agent is available until %s, at $SSH_AUTH_SOCK. Run what needs it now; after that it is closed again.",
+			until.Format("15:04:05")), false), nil
+	}
 }
 
 // addedText is add_project's answer. The sandbox the agent is in cannot see

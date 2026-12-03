@@ -52,6 +52,9 @@ func lineSpan(v *view, line, left, right int) (int, int, bool) {
 	return start, end, true
 }
 
+// blockSpan is a block's part of a line: its bytes from to to.
+type blockSpan struct{ line, from, to int }
+
 // blockOp runs an operator over a Visual block.
 func (e *Engine) blockOp(v *view, op string, c cmd) {
 	a, cur := *e.visual, e.cur
@@ -59,18 +62,17 @@ func (e *Engine) blockOp(v *view, op string, c cmd) {
 	left, right := e.blockCols(v)
 	toEnd := e.want == maxCol
 	e.endVisual()
-	type span struct{ line, from, to int }
-	var spans []span
+	var spans []blockSpan
 	for l := top; l <= bot; l++ {
 		r := right
 		if toEnd {
 			r = maxCol
 		}
 		f, t, _ := lineSpan(v, l, left, r)
-		spans = append(spans, span{l, f, t})
+		spans = append(spans, blockSpan{l, f, t})
 	}
 	startPos := Pos{top, spans[0].from}
-	text_ := func(sp span) string { return string(v.line(sp.line)[sp.from:sp.to]) }
+	text_ := func(sp blockSpan) string { return string(v.line(sp.line)[sp.from:sp.to]) }
 	switch op {
 	case "y", "d", "c":
 		var parts []string
@@ -120,20 +122,7 @@ func (e *Engine) blockOp(v *view, op string, c cmd) {
 		e.blockInsert(top, bot, col, true, c)
 		e.ins.block.left = startPos
 	case "r":
-		var rs []text.Replace
-		for _, sp := range spans {
-			if sp.from >= sp.to {
-				continue
-			}
-			st := v.s.LineStart(sp.line)
-			vf, vt := v.vcol(sp.line, sp.from), v.vcol(sp.line, sp.to)
-			r := right
-			if toEnd {
-				r = vt
-			}
-			body := strings.Repeat(" ", max(0, left-vf)) + strings.Repeat(string(c.arg), min(vt, r)-max(vf, left)) + strings.Repeat(" ", max(0, vt-r))
-			rs = append(rs, text.Replace{Range: text.Range{Start: st + sp.from, End: st + sp.to}, Text: []byte(body)})
-		}
+		rs := blockReplaceChars(v, spans, left, right, toEnd, c.arg)
 		e.cur = startPos
 		if len(rs) > 0 {
 			e.do(e.group, rs...)
@@ -150,28 +139,7 @@ func (e *Engine) blockOp(v *view, op string, c cmd) {
 		e.do(e.group, rs...)
 		e.cur = startPos
 	case ">", "<":
-		var rs []text.Replace
-		amount := e.opts.shiftWidth() * c.count1()
-		for _, sp := range spans {
-			l := v.line(sp.line)
-			if sp.from >= len(l) {
-				continue
-			}
-			st := v.s.LineStart(sp.line)
-			if op == ">" {
-				ws := sp.from
-				for ws < len(l) && isWhite(rune(l[ws])) {
-					ws++
-				}
-				startV := v.vcol(sp.line, sp.from)
-				total := v.vcol(sp.line, ws) - startV + amount
-				rs = append(rs, text.Replace{Range: text.Range{Start: st + sp.from, End: st + ws}, Text: []byte(e.makeIndentFrom(startV, total))})
-				continue
-			}
-			if r, ok := e.shiftBlockLeft(v, sp.line, left, amount); ok {
-				rs = append(rs, text.Replace{Range: text.Range{Start: st, End: st + len(l)}, Text: []byte(r)})
-			}
-		}
+		rs := e.blockShift(v, spans, op == ">", left, e.opts.shiftWidth()*c.count1())
 		e.cur = startPos
 		if len(rs) > 0 {
 			e.do(e.group, rs...)
@@ -186,6 +154,52 @@ func (e *Engine) blockOp(v *view, op string, c cmd) {
 	if e.mode == Normal {
 		e.clamp(e.view())
 	}
+}
+
+// blockReplaceChars are the changes r with ch makes to a block's spans, its columns left to right, or to each
+// line's end with toEnd: a tab it cuts into turns into spaces.
+func blockReplaceChars(v *view, spans []blockSpan, left, right int, toEnd bool, ch rune) []text.Replace {
+	var rs []text.Replace
+	for _, sp := range spans {
+		if sp.from >= sp.to {
+			continue
+		}
+		st := v.s.LineStart(sp.line)
+		vf, vt := v.vcol(sp.line, sp.from), v.vcol(sp.line, sp.to)
+		r := right
+		if toEnd {
+			r = vt
+		}
+		body := strings.Repeat(" ", max(0, left-vf)) + strings.Repeat(string(ch), min(vt, r)-max(vf, left)) + strings.Repeat(" ", max(0, vt-r))
+		rs = append(rs, text.Replace{Range: text.Range{Start: st + sp.from, End: st + sp.to}, Text: []byte(body)})
+	}
+	return rs
+}
+
+// blockShift are the changes > (right) or < makes to a block's spans, starting at column left, by amount columns.
+func (e *Engine) blockShift(v *view, spans []blockSpan, right bool, left, amount int) []text.Replace {
+	var rs []text.Replace
+	for _, sp := range spans {
+		l := v.line(sp.line)
+		if sp.from >= len(l) {
+			continue
+		}
+		st := v.s.LineStart(sp.line)
+		if right {
+			ws := sp.from
+			for ws < len(l) && isWhite(rune(l[ws])) {
+				ws++
+			}
+			startV := v.vcol(sp.line, sp.from)
+			total := v.vcol(sp.line, ws) - startV + amount
+			rs = append(rs, text.Replace{Range: text.Range{Start: st + sp.from, End: st + ws}, Text: []byte(e.makeIndentFrom(startV, total))})
+			continue
+		}
+		if r, ok := e.shiftBlockLeft(v, sp.line, left, amount); ok {
+			rs = append(rs, text.Replace{Range: text.Range{Start: st, End: st + len(l)}, Text: []byte(r)})
+		}
+	}
+	return rs
 }
 
 // shiftBlockLeft is vim's shift_block() to the left: the white space at the block's start shrinks by up to

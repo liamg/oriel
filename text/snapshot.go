@@ -16,7 +16,7 @@ type Snapshot struct {
 
 func (s Snapshot) r() *node {
 	if s.root == nil {
-		return emptyLeaf
+		return emptyLeaf()
 	}
 	return s.root
 }
