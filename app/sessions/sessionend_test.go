@@ -2,6 +2,7 @@ package sessions_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -23,7 +24,7 @@ func endScene(t *testing.T) (*apptest.Scene, core.SessionState) {
 }
 
 // Ending a session: the session tab's right-click menu has End session…, which opens the dialog;
-// with nothing pushed it starts on Delete, and ⌘↵ deletes it.
+// it starts on Delete, and ⌘↵ deletes it.
 func TestEndSessionFromItsTab(t *testing.T) {
 	s, _ := endScene(t)
 	text := s.RightClick(apptest.Centre(s.Node("rounding").Bounds))
@@ -34,6 +35,7 @@ func TestEndSessionFromItsTab(t *testing.T) {
 	s.WaitFor("Nothing unsaved is lost.")
 	s.WantFrame("END SESSION", "Its worktrees, workspace and log go")
 	s.Lint("the End session dialog")
+	wantHow(s, "Delete")
 	s.Press("<D-CR>")
 	s.UntilState("the session gone", func(st core.State) bool { _, ok := st.Session(apptest.Named(st, "rounding")); return !ok })
 }
@@ -136,7 +138,7 @@ func TestClosingASessionsTabWarnsFirst(t *testing.T) {
 	}
 	closeByTab(s, se)
 	s.WaitFor("1 file uncommitted, lost: notes.txt")
-	s.WantFrame("END SESSION", "Discard and archive")
+	wantHow(s, "Delete")
 	s.ClickText("Cancel")
 	s.Until("the dialog closed", func() bool { return !s.Has("END SESSION") })
 	st := s.Store().State()
@@ -153,6 +155,7 @@ func TestClosingADoneSessionsTabOffersArchiveOrDelete(t *testing.T) {
 	closeByTab(s, se)
 	s.Until("the End session dialog", func() bool { return s.Has("END SESSION", "It's done.", "Nothing unsaved is lost.") })
 	s.WantFrame("Archive", "Delete")
+	wantHow(s, "Delete")
 	if b := s.Node("Delete the local branches too (remote branches stay)"); b.Checked == nil || !*b.Checked {
 		t.Error("deleting the local branches isn't ticked")
 	}
@@ -161,6 +164,78 @@ func TestClosingADoneSessionsTabOffersArchiveOrDelete(t *testing.T) {
 	if archived(s.Store().State(), se.ID) || len(s.Store().State().Tabs) != 1 {
 		t.Error("cancelling ended the session")
 	}
+}
+
+// wantHow fails unless the End session dialog's choice is how.
+func wantHow(s *apptest.Scene, how string) {
+	s.T.Helper()
+	other := map[string]string{"Delete": "Archive", "Archive": "Delete"}[how]
+	s.Quiet()
+	if !s.Within("How to end it", how).Selected || s.Within("How to end it", other).Selected {
+		s.T.Fatalf("the End session dialog doesn't start on %s:\n%s", how, s.Text())
+	}
+}
+
+// The dialog starts on Delete whichever way it's reached, even with uncommitted work (Archive loses it too), and ⌘↵
+// deletes the session and its worktree.
+func TestEndSessionStartsOnDelete(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		open func(*apptest.Scene, core.SessionState)
+	}{
+		{"its tab's close", closeByTab},
+		{"its tab's End session", func(s *apptest.Scene, se core.SessionState) {
+			s.RightClick(apptest.Centre(s.NodeRole(render.RoleTab, se.Name).Bounds))
+			s.ClickText("End session…")
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, se := endScene(t)
+			if err := os.WriteFile(filepath.Join(se.Projects[0].Dir, "notes.txt"), []byte("x\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			tc.open(s, se)
+			s.WaitFor("1 file uncommitted, lost: notes.txt")
+			wantHow(s, "Delete")
+			s.WantFrame("⌘↵")
+			s.Press("<D-CR>")
+			s.UntilState("the session deleted", func(st core.State) bool { _, ok := st.Session(se.ID); return !ok })
+			s.WaitFor("Deleted rounding.")
+			if _, err := os.Stat(se.Projects[0].Dir); err == nil {
+				t.Error("the worktree is still there")
+			}
+		})
+	}
+}
+
+// Commits not pushed would go with a deleted session's local branch, so the dialog starts on Archive, which keeps
+// them on it; Delete still says they're lost with it.
+func TestEndSessionWithUnpushedCommitsStartsOnArchive(t *testing.T) {
+	s, se := endScene(t)
+	dir := se.Projects[0].Dir
+	if out, err := exec.Command("git", "-C", dir, "-c", "user.name=x", "-c", "user.email=x@x", "commit", "-q", "--allow-empty", "-m", "wip").CombinedOutput(); err != nil {
+		t.Fatalf("git commit: %v\n%s", err, out)
+	}
+	closeByTab(s, se)
+	s.WaitFor("1 commit not pushed: they stay on its branch")
+	wantHow(s, "Archive")
+	s.Click(apptest.Centre(s.Within("How to end it", "Delete").Bounds), 0)
+	s.WaitFor("1 commit not pushed: lost with its branch")
+	s.ClickText("Cancel")
+	s.Until("the dialog closed", func() bool { return !s.Has("END SESSION") })
+}
+
+// session.end_default set to archive starts the dialog on Archive instead.
+func TestEndSessionDefaultIsAnOption(t *testing.T) {
+	s, se := endScene(t)
+	if err := s.Registry().Options().Set("session.end_default", registry.LayerUser, registry.At{}, "archive"); err != nil {
+		t.Fatal(err)
+	}
+	s.Run("session.end", registry.Args{"id": string(se.ID)})
+	s.WaitFor("Nothing unsaved is lost.")
+	wantHow(s, "Archive")
+	s.Press("<D-CR>")
+	s.UntilState("the session archived", func(st core.State) bool { return archived(st, se.ID) })
 }
 
 // What the agent is still running is listed too: its turn, the subagents it started, the background tasks that will
