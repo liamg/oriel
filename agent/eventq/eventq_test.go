@@ -2,10 +2,10 @@ package eventq
 
 import (
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/internal/isolate"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // Pushing never waits on a reader, and what was pushed comes out in order before the channel closes.
@@ -20,11 +20,7 @@ func TestQueue(t *testing.T) {
 		q.Close()
 		close(done)
 	}()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("Push waited for a reader")
-	}
+	waitfor.Recv(t, "the pushes, with no reader", done)
 	n := 0
 	for ev := range q.Out() {
 		if ev.(agent.Ready).ID != string(rune('a'+n%26)) {

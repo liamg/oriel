@@ -10,12 +10,12 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/agent/agenttest"
 	"github.com/liamg/oriel/agent/mcptools/mcpstdio"
 	"github.com/liamg/oriel/internal/isolate"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // ref:   acp/docs/session-setup.mdx#Stdio Transport
@@ -66,13 +66,8 @@ func TestServeOverStdio(t *testing.T) {
 	if err := inW.Close(); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case c := <-code:
-		if c != 0 {
-			t.Errorf("exit = %d", c)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("Main didn't return at EOF")
+	if c := waitfor.Recv(t, "Main to return at EOF", code); c != 0 {
+		t.Errorf("exit = %d", c)
 	}
 }
 
@@ -128,11 +123,7 @@ func TestToolsChangeAfterTheStart(t *testing.T) {
 	if err := inW.Close(); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case <-code:
-	case <-time.After(10 * time.Second):
-		t.Fatal("Main didn't return at EOF")
-	}
+	waitfor.Recv(t, "Main to return at EOF", code)
 }
 
 // However long the temp directory, the socket's path fits sun_path whatever MkdirTemp's random suffix.

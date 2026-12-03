@@ -8,13 +8,13 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/agent/agenttest"
 	"github.com/liamg/oriel/agent/hostexec"
 	"github.com/liamg/oriel/agent/mcptools/mcpstdio"
 	"github.com/liamg/oriel/internal/isolate"
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/jsonrpc"
 )
 
@@ -96,13 +96,8 @@ func TestPluginAsksForTheToolsAsAnMCPServer(t *testing.T) {
 	if m == nil || m.Command != "/opt/oriel" || strings.Join(m.Args, " ") != "hook mcp" || m.Env[mcpstdio.SockEnv] != m.Socket || m.Socket == "" {
 		t.Fatalf("the MCP server = %+v", m)
 	}
-	select {
-	case got := <-p.out:
-		if strings.TrimSpace(got) != "sock="+m.Socket {
-			t.Errorf("the process printed %q, want the socket", got)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("the process never exited")
+	if got := waitfor.Recv(t, "the process to exit", p.out); strings.TrimSpace(got) != "sock="+m.Socket {
+		t.Errorf("the process printed %q, want the socket", got)
 	}
 
 	inR, inW := io.Pipe()
