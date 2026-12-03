@@ -59,14 +59,18 @@ L.hud.indicator("next-meeting", L.ui.row{
 		}
 	})
 	s.Hold(render.ModAlt, 300*time.Millisecond)
-	held := s.Now()
+	held := rig.StatsNow.Add(300 * time.Millisecond) // the hold's end, wherever settling before it stepped the clock
 	s.SettleStats()
 	s.SettleGit()
 	s.Quiet() // the usage history the HUD's projections are worked out from is read off the loop
-	// The projections are drawn at the hold's end: settling may have stepped the clock on to a watch's settle, by as
-	// much as the files' events took to come, which isn't the same on every machine.
-	s.SetNow(held)
 	s.Lint("the HUD")
-	s.Golden("hud-10")
+	// The projections are drawn at the hold's end: settling may step the clock on to a watch's settle, by as much as
+	// the files' events took to come, which isn't the same on every machine. Settled, the golden is taken there
+	// without settling again.
+	s.Midway(func() {
+		s.SetNow(held)
+		s.Frame()
+		s.Golden("hud-10")
+	})
 	s.WantFrame("PLAN USAGE", "2 accounts", "5H", "WK", "38%", "71%", "THIS MACHINE", "mbp", "15m", "SESSIONS", "open", "need you", "TODAY", "since 00:00", "TOKENS", "COST", "CACHE", "THREADS", "NEXT MEETING · 14:30", "Pricing sync", "⌥ RELEASE TO HIDE · CLICK TO PIN", "⌥ HUD", "CPU")
 }
