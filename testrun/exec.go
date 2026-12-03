@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/internal/procgroup"
 )
 
@@ -37,7 +38,11 @@ type Request struct {
 	Change    string        // a fingerprint of the code being tested (a tree hash), for flaky detection
 	Timeout   time.Duration // kill the run after this long; tests still running time out. Zero: no limit
 	ID        string        // the run's id; one is made when empty
+	Clock     clock.Clock   // times Timeout and stamps the run; the system's if nil
 }
+
+// errTimedOut ends a run whose Timeout ran out.
+var errTimedOut = errors.New("testrun: timed out")
 
 // Exec is a run in progress.
 type Exec struct {
@@ -75,11 +80,12 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 	if len(args) == 0 {
 		return nil, errors.New("testrun: empty command")
 	}
-	var cancel context.CancelFunc
+	clk := clock.Or(req.Clock)
+	ctx, cancelCause := context.WithCancelCause(ctx)
+	cancel := func() { cancelCause(context.Canceled) }
+	stopTimeout := func() bool { return false }
 	if req.Timeout > 0 {
-		ctx, cancel = context.WithTimeout(ctx, req.Timeout)
-	} else {
-		ctx, cancel = context.WithCancel(ctx)
+		stopTimeout = clk.AfterFunc(req.Timeout, func() { cancelCause(errTimedOut) }).Stop
 	}
 	c := exec.CommandContext(ctx, args[0], args[1:]...)
 	c.Dir = cmd.Dir
@@ -103,11 +109,12 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 		id = NewRunID()
 	}
 	run := &Run{ID: id, Trigger: req.Trigger, By: req.By, Change: req.Change, Mode: req.Mode.String(),
-		Adapter: req.Adapter.Name(), Args: args, Start: time.Now()}
+		Adapter: req.Adapter.Name(), Args: args, Start: clk.Now()}
 	for _, it := range req.Items {
 		run.Scope = append(run.Scope, it.Key())
 	}
 	if err := c.Start(); err != nil {
+		stopTimeout()
 		cancel()
 		_ = os.RemoveAll(dir)
 		return nil, err
@@ -143,7 +150,7 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 		run.Stderr = stderr.String()
 		mu.Unlock()
 		switch {
-		case ctx.Err() == context.DeadlineExceeded:
+		case context.Cause(ctx) == errTimedOut || context.Cause(ctx) == context.DeadlineExceeded:
 			run.finishUnfinished(ReasonTimeout, fmt.Sprintf("run timed out after %s", req.Timeout), send)
 			run.Status = StatusTimedOut
 		case ctx.Err() != nil:
@@ -165,7 +172,8 @@ func Start(ctx context.Context, req Request, emit func(Event)) (*Exec, error) {
 				}
 			}
 		}
-		run.End = time.Now()
+		run.End = clk.Now()
+		stopTimeout()
 		cancel()
 	}()
 	return x, nil

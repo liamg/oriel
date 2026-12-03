@@ -262,6 +262,7 @@ func recordOne(t *testing.T, rc recording) {
 	if timeout == 0 {
 		timeout = 5 * time.Minute
 	}
+	//oriel:realtime -record runs the real runners, and kills one still going after the fixture's timeout to record what it prints
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	c := exec.CommandContext(ctx, args[0], args[1:]...)

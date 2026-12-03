@@ -6,10 +6,13 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/liamg/oriel/internal/clock/clocktest"
 	"github.com/liamg/oriel/internal/testhook"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 func goBasic(t *testing.T) (Workspace, string) {
@@ -70,11 +73,7 @@ func TestExecCancel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case <-started:
-	case <-time.After(time.Minute):
-		t.Fatal("TestSlow never started")
-	}
+	waitfor.Recv(t, "TestSlow to start", started)
 	x.Cancel()
 	run, _ := x.Wait()
 	if run.Status != StatusCanceled {
@@ -82,12 +81,22 @@ func TestExecCancel(t *testing.T) {
 	}
 }
 
+// A run still going when its Timeout runs out on its clock is killed, and the tests it was running time out.
 func TestExecTimeout(t *testing.T) {
 	ws, root := goBasic(t)
-	x, err := Start(context.Background(), Request{Adapter: &Go{}, Workspace: ws, Items: slowItem(root), Timeout: 3 * time.Second}, nil)
+	clk := clocktest.New(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
+	started := make(chan struct{})
+	var once sync.Once
+	x, err := Start(context.Background(), Request{Adapter: &Go{}, Workspace: ws, Items: slowItem(root), Timeout: 3 * time.Second, Clock: clk}, func(e Event) {
+		if e.Kind == Started && e.Test == "TestSlow" {
+			once.Do(func() { close(started) })
+		}
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
+	waitfor.Recv(t, "TestSlow to start", started)
+	clk.Advance(3 * time.Second)
 	run, _ := x.Wait()
 	if run.Status != StatusTimedOut {
 		t.Errorf("status = %s, want timed out", run.Status)
@@ -120,11 +129,7 @@ func TestExecEndsWhenAChildHoldsStdout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case <-x.Done():
-	case <-time.After(20 * time.Second):
-		t.Fatal("the run waited on a child holding its stdout")
-	}
+	waitfor.Recv(t, "the run to end with a child holding its stdout", x.Done())
 	if run, _ := x.Wait(); run.Raw != "hi\n" || run.Status == StatusError {
 		t.Errorf("raw = %q, status %s", run.Raw, run.Status)
 	}
