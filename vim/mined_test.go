@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
+	"github.com/liamg/oriel/internal/waitfor"
 	"github.com/liamg/oriel/vim/vimtest"
 	"github.com/liamg/oriel/vim/vimtest/nvim"
 )
@@ -27,7 +27,7 @@ func TestMined(t *testing.T) {
 					c.Compare(t, got)
 				}
 			}
-			for _, d := range runQuietly(c) {
+			for _, d := range runQuietly(t, c) {
 				if c.Deviation != "" {
 					t.Logf("engine (deviation: %s): %s", c.Deviation, oneLine(d))
 				} else {
@@ -38,9 +38,10 @@ func TestMined(t *testing.T) {
 	}
 }
 
-// runQuietly runs a case on the engine and returns its diffs, turning a fatal error, a panic or a hang
-// into a diff instead of failing the test.
-func runQuietly(c vimtest.Case) (diffs []string) {
+// runQuietly runs a case on the engine and returns its diffs, turning a fatal error or a panic into a diff instead
+// of failing the test. A case that hangs fails it.
+func runQuietly(t *testing.T, c vimtest.Case) (diffs []string) {
+	t.Helper()
 	done := make(chan []string, 1)
 	go func() {
 		qt := &quietTB{}
@@ -55,12 +56,7 @@ func runQuietly(c vimtest.Case) (diffs []string) {
 		}()
 		done <- c.Diff(vimtest.Run(qt, newTestEngine, c))
 	}()
-	select {
-	case d := <-done:
-		return d
-	case <-time.After(5 * time.Second):
-		return []string{"timed out"}
-	}
+	return waitfor.Recv(t, "the case to finish on the engine", done)
 }
 
 // quietTB is a testing.TB whose Fatal panics, so a case's fatal error can be recovered from.
