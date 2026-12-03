@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -13,6 +12,7 @@ import (
 	"github.com/liamg/oriel/agent/claude/transcript"
 	"github.com/liamg/oriel/fswatch"
 	"github.com/liamg/oriel/internal/clock/clocktest"
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 func logLine(text string) string {
@@ -160,9 +160,7 @@ func TestTailPollsWithoutAWatch(t *testing.T) {
 	tl.clock = clk
 	tl.start(t, got)
 	appendLog(t, p, logLine("polled"))
-	for clk.Waiting() == 0 {
-		runtime.Gosched() // the poll's first timer, set as follow starts
-	}
+	waitfor.Poll(t, "the poll's first timer, set as follow starts", func() bool { return clk.Waiting() > 0 })
 	clk.Advance(tailPoll)
 	if got := read(got); !slices.Equal(got, []string{"polled"}) {
 		t.Fatalf("read %q", got)

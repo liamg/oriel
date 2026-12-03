@@ -48,6 +48,43 @@ func buildTag(f File, tag string) bool {
 	return false
 }
 
+// SpinWaits finds loops that wait by spinning: a for whose condition, step or body yields (runtime.Gosched) or reads
+// the wall clock (time.Now, time.Since) for a deadline of its own. internal/waitfor's Poll, Change and Recv, and
+// apptest's waits, wait with the harness's one timeout and say what they waited for.
+func SpinWaits(files []File) []Hit {
+	var hits []Hit
+	for _, f := range files {
+		ast.Inspect(f.AST, func(n ast.Node) bool {
+			loop, ok := n.(*ast.ForStmt)
+			if !ok {
+				return true
+			}
+			spins := false
+			ast.Inspect(loop, func(m ast.Node) bool {
+				switch x := m.(type) {
+				case *ast.FuncLit:
+					return false
+				case *ast.ForStmt:
+					return x == loop // a loop inside is counted on its own
+				case *ast.SelectorExpr:
+					if id, ok := x.X.(*ast.Ident); ok {
+						switch id.Name + "." + x.Sel.Name {
+						case "runtime.Gosched", "time.Now", "time.Since":
+							spins = true
+						}
+					}
+				}
+				return !spins
+			})
+			if spins {
+				hits = append(hits, Hit{pos(f, loop), "spin-wait"})
+			}
+			return true
+		})
+	}
+	return hits
+}
+
 // AnyPkgSelectors finds pkg.name for any of names.
 func AnyPkgSelectors(files []File, pkg string, names ...string) []Hit {
 	var hits []Hit

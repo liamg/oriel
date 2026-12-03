@@ -28,7 +28,7 @@ func (s *Scene) Run(id string, args registry.Args) {
 		s.T.Fatal(err)
 	}
 	if !done && !s.Headless.Until(Timeout, func() bool { return done }) {
-		s.T.Fatalf("%s never finished", id)
+		s.T.Fatalf("%s never finished%s", id, s.stuck())
 	}
 	if err != nil {
 		s.T.Fatal(err)

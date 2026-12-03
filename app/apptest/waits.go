@@ -3,13 +3,13 @@ package apptest
 import (
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/liamg/oriel/registry/services"
 
-	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/app/editor"
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/core"
@@ -27,7 +27,7 @@ func (w *Window) WaitExit() {
 			w.T.Fatalf("the app exited with %v", err)
 		}
 	case <-time.After(10 * time.Second):
-		w.T.Fatal("Oriel didn't quit")
+		w.T.Fatalf("Oriel didn't quit%s", w.stuck())
 	}
 }
 
@@ -76,7 +76,7 @@ func (w *Window) Taken() {
 		select {
 		case <-built:
 		case <-deadline:
-			w.T.Fatal("the window never handled what was sent")
+			w.T.Fatalf("the window never handled what was sent%s", w.stuck())
 		}
 		if !slices.Contains(busy, "input") {
 			return
@@ -87,6 +87,7 @@ func (w *Window) Taken() {
 // WaitSearch frames until project search has finished and the frame has want, and answers the frame's text.
 func (s *Scene) WaitSearch(want string) string {
 	s.T.Helper()
+	defer s.wait()()
 	deadline := time.Now().Add(Timeout)
 	for {
 		PluginOf[*editor.Search](s, "search").Wait()
@@ -96,7 +97,7 @@ func (s *Scene) WaitSearch(want string) string {
 			return text
 		}
 		if time.Now().After(deadline) {
-			s.T.Fatalf("no %q:\n%s", want, text)
+			s.T.Fatalf("no %q from search%s", want, s.stuck())
 		}
 	}
 }
@@ -120,7 +121,7 @@ func (w *Window) Idle() {
 		select {
 		case <-built:
 		case <-deadline:
-			w.T.Fatalf("the app never went idle: still at work: %s", strings.Join(append(busy, "the frame after a look"), ", "))
+			w.T.Fatalf("the app never went idle: still at work: %s%s", strings.Join(append(busy, "the frame after a look"), ", "), w.stuck())
 		}
 	}
 }
@@ -171,8 +172,9 @@ func dueSources(r registry.Registry, st core.State) []string {
 // Until draws frames, running the work handed to the loop, until ok; it fails the test after Timeout.
 func (s *Scene) Until(what string, ok func() bool) {
 	s.T.Helper()
+	defer s.wait()()
 	if !s.Headless.Until(Timeout, ok) {
-		s.T.Fatalf("waiting for %s; notices %q:\n%s%s", what, rig.NoticeTexts(s.Store().State().Notifications), s.Text(), rig.Stuck())
+		s.T.Fatalf("waiting for %s%s", what, s.stuck())
 	}
 }
 
@@ -184,16 +186,13 @@ func (s *Scene) UntilState(what string, ok func(core.State) bool) core.State {
 	return st
 }
 
-// WaitFor frames until the frame's text, its lines run together, has want, for up to Timeout, and answers that text.
+// WaitFor is Until the frame's text, its lines run together, has want, and answers that text.
 func (s *Scene) WaitFor(want string) string {
 	s.T.Helper()
-	deadline := time.Now().Add(Timeout)
-	for {
-		s.Frame()
-		text := strings.ReplaceAll(s.Text(), "\n", "")
-		if strings.Contains(text, want) || time.Now().After(deadline) {
-			return text
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
+	var text string
+	s.Until(strconv.Quote(want), func() bool {
+		text = strings.ReplaceAll(s.Text(), "\n", "")
+		return strings.Contains(text, want)
+	})
+	return text
 }

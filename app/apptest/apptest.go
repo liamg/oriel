@@ -110,6 +110,9 @@ type Scene struct {
 	nowMu       sync.Mutex       // guards now: work off the loop reads the clock while a test moves it
 	now         time.Time        // the window's clock
 	files       *fswatch.Scripts // the app's file watchers, with ScriptedFiles
+	waits       int              // waits under way: what they read is their condition, not a look
+	looks       []look           // the looks taken while the app was busy, listed if the test fails
+	strictLooks bool             // a look taken while the app was busy fails the test (LooksEnv)
 }
 
 // New starts a scene with a home and config of the test's, and stops it when the test ends.
@@ -131,7 +134,8 @@ func New(t testing.TB, o Options) *Scene {
 			t.Fatal(err)
 		}
 	}
-	s := &Scene{T: t, Desktop: &Desktop{}, ConfigDir: conf, now: o.Now}
+	s := &Scene{T: t, Desktop: &Desktop{}, ConfigDir: conf, now: o.Now, strictLooks: strictLooksFromEnv()}
+	t.Cleanup(s.reportLooks)
 	s.clock = &sceneClock{now: s.Now}
 	cfg := app.Config{
 		Window: app.Window{Store: eventstore.New(), Registry: testRegistry(s.clock), Logs: app.NewLogs(app.LogOpts{}),

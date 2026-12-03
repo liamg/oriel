@@ -44,6 +44,28 @@ func Change(t testing.TB, what string, ok func() bool, changed func() <-chan str
 	}
 }
 
+// Recv waits for ch to send, and answers what it sent; it fails the test after Timeout naming what, with what each
+// of more adds. It's the hang guard on a channel in place of a select on a timer of the test's own guessing.
+func Recv[T any](t testing.TB, what string, ch <-chan T, more ...func() string) T {
+	t.Helper()
+	return RecvFor(t, Timeout, what, ch, more...)
+}
+
+// RecvFor is Recv with a hang guard of its own.
+func RecvFor[T any](t testing.TB, timeout time.Duration, what string, ch <-chan T, more ...func() string) T {
+	t.Helper()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case v := <-ch:
+		return v
+	case <-timer.C:
+		t.Fatalf("waiting for %s%s", what, details(more))
+	}
+	var zero T
+	return zero
+}
+
 func details(more []func() string) string {
 	var b strings.Builder
 	for _, m := range more {

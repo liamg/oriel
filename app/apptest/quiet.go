@@ -4,7 +4,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/registry"
 )
@@ -38,7 +37,7 @@ func (s *Scene) Quiet() {
 			if s.Poked() {
 				busy = append(busy, "a redraw asked for each frame")
 			}
-			s.T.Fatalf("the app never settled: still busy: %s", strings.Join(busy, ", "))
+			s.T.Fatalf("the app never settled: still busy: %s%s", strings.Join(busy, ", "), s.stuck())
 		}
 		time.Sleep(time.Millisecond)
 	}
@@ -68,7 +67,7 @@ func (s *Scene) Idle() {
 		}
 		calm = 0
 		if time.Now().After(deadline) {
-			s.T.Fatalf("the app never went idle: still at work: %s", strings.Join(busy, ", "))
+			s.T.Fatalf("the app never went idle: still at work: %s%s", strings.Join(busy, ", "), s.stuck())
 		}
 		time.Sleep(time.Millisecond)
 	}
@@ -78,6 +77,7 @@ func (s *Scene) Idle() {
 // calls check with the frame's number (0 is the first drawn), and stops once ok; it fails the test after Timeout.
 func (s *Scene) UntilEach(what string, check func(frame int), ok func() bool) {
 	s.T.Helper()
+	defer s.wait()()
 	deadline := time.Now().Add(Timeout)
 	for n := 0; ; n++ {
 		s.RunQueued()
@@ -87,7 +87,7 @@ func (s *Scene) UntilEach(what string, check func(frame int), ok func() bool) {
 			return
 		}
 		if time.Now().After(deadline) {
-			s.T.Fatalf("waiting for %s:\n%s%s", what, s.Text(), rig.Stuck())
+			s.T.Fatalf("waiting for %s%s", what, s.stuck())
 		}
 		time.Sleep(time.Millisecond)
 	}

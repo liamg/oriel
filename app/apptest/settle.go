@@ -30,7 +30,7 @@ func (s *Scene) SettleDrawn() {
 			break
 		}
 		if time.Now().After(deadline) {
-			s.T.Fatalf("what the frame shows never settled: reads busy %v, explain busy %v", ok && rd.Busy(), e != nil && e.Busy())
+			s.T.Fatalf("what the frame shows never settled: reads busy %v, explain busy %v%s", ok && rd.Busy(), e != nil && e.Busy(), s.stuck())
 		}
 	}
 	s.Frame()
