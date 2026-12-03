@@ -2,9 +2,10 @@ package gio
 
 import (
 	"testing"
-	"time"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/liamg/oriel/internal/waitfor"
 )
 
 // The desktop portal's SettingChanged for org.freedesktop.appearance color-scheme reads the preference again at
@@ -34,11 +35,7 @@ func TestPortalSettingChangedReadsAppearance(t *testing.T) {
 		}
 	}
 	emit("org.freedesktop.appearance", "color-scheme")
-	select {
-	case <-changed:
-	case <-time.After(30 * time.Second):
-		t.Fatal("the change wasn't noticed")
-	}
+	waitfor.Recv(t, "the change to be noticed", changed)
 	signal := func(ns, key string) *dbus.Signal {
 		return &dbus.Signal{Name: portalSettings + ".SettingChanged", Body: []any{ns, key, dbus.MakeVariant(uint32(1))}}
 	}
