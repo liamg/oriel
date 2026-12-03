@@ -47,11 +47,15 @@ type Explainer struct {
 	Source string
 }
 
+// ErrNoExplainer is Explain's error with no explainer to ask.
+var ErrNoExplainer = errors.New("Explaining code needs an agent, and none is running here. Start a session with an agent, " +
+	"or add an explainer in init.lua (oriel.agent.explainer), then try again.")
+
 // Explain asks the first explainer about r, and says which answered.
 func Explain(ctx context.Context, reg Registry, r ExplainRequest) (string, Explainer, error) {
 	es := Explainers(reg)
 	if len(es) == 0 {
-		return "", Explainer{}, errors.New("nothing can explain yet: it needs an agent")
+		return "", Explainer{}, ErrNoExplainer
 	}
 	var md string
 	err := RecoverAsError(func() (err error) { md, err = es[0].Explain(ctx, r); return err })

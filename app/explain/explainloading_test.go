@@ -6,11 +6,12 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/app/explain"
 	"github.com/liamg/oriel/registry"
 )
 
 // Asking for a walkthrough can take minutes, so the view says how long it's been and offers
-// Cancel, which drops the answer when it comes.
+// Cancel, which drops the answer when it comes and closes the tab rather than leave it empty.
 func TestExplainChangeAskingShowsTimeAndCancels(t *testing.T) {
 	s, _, _, _ := walkScene(t)
 	s.SetNow(apptest.At(14, 30, 0))
@@ -24,7 +25,9 @@ func TestExplainChangeAskingShowsTimeAndCancels(t *testing.T) {
 	if text := s.Text(); strings.Contains(text, "Asking for a walkthrough") || strings.Contains(text, "STEP") {
 		t.Errorf("after Cancel the walkthrough still came:\n%s", text)
 	}
-	wantText(t, s, "cancelled", "No walkthrough")
+	if s.Showing(explain.ExplainChangeView) || walker(s).Held() {
+		t.Errorf("after Cancel the walkthrough's tab is still up:\n%s", s.Text())
+	}
 }
 
 // The explain card says it's asking, and for how long, until the answer comes.
@@ -50,10 +53,10 @@ func TestExplainAskSaysItsAsking(t *testing.T) {
 	s, _, _ := explainScene(t)
 	s.Run("explain.ask", registry.Args{"text": "x := 1", "subject": "an assignment"})
 	s.Frame()
-	wantText(t, s, "asking", "Asking the explainer; its answer comes here.")
+	wantText(t, s, "asking", "Asking the agent; its answer will appear here.")
 	settle(s)
 	s.Frame()
-	if strings.Contains(s.Text(), "Asking the explainer") {
+	if strings.Contains(s.Text(), "Asking the agent") {
 		t.Errorf("the asking notice stayed up:\n%s", s.Text())
 	}
 }

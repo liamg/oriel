@@ -144,7 +144,8 @@ func parseWalkthrough(answer string) ([]walkStep, error) {
 	if len(start) > 60 {
 		start = append(start[:60], '…')
 	}
-	return nil, fmt.Errorf("the answer has no walkthrough in it (its steps should be JSON in a ```json block); it began %q", string(start))
+	return nil, fmt.Errorf("The agent answered, but not with a walkthrough Oriel can show: its steps should be JSON in a ```json block. "+
+		"Its answer began %q. Try again for a new answer.", string(start))
 }
 
 func decodeSteps(src string) []walkStep {
@@ -253,10 +254,14 @@ func gatherChange(ctx context.Context, projects []walkProject, open map[string]o
 		}
 	}
 	if len(ch.files) == 0 {
-		return nil, errors.New("the branch changes nothing to explain yet")
+		return nil, errNoChange
 	}
 	return ch, nil
 }
+
+// errNoChange is why there's no walkthrough of a branch that changes nothing.
+var errNoChange = errors.New("There's nothing to explain yet: this branch has no changes from its base, committed or not. " +
+	"Make a change, then try again.")
 
 // maxDiffLines is how much of one file's diff the explainer is shown.
 const maxDiffLines = 800

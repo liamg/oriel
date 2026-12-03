@@ -107,7 +107,7 @@ func TestExplainChangeIsThrowaway(t *testing.T) {
 	if n := len(f.Asked()); n != 3 {
 		t.Fatalf("after an edit inside step 1, explain.change.open asked %d times in all, want 3: a new walkthrough", n)
 	}
-	if !strings.Contains(s.FullText(), "discarded: round.go changed") {
+	if !strings.Contains(s.FullText(), "The walkthrough was closed: round.go changed") {
 		t.Errorf("no notice of the discard:\n%s", s.FullText())
 	}
 
@@ -133,7 +133,7 @@ func TestExplainChangeFromTheOmniboxAndKeys(t *testing.T) {
 	walkKeys(s, "<CR>")
 	walkSettle(s)
 	wantText(t, s, "an answer with no steps", "Try again")
-	if !strings.Contains(strings.ReplaceAll(s.FullText(), "\n", " "), `the answer has no walkthrough in it (its steps should be JSON in a `+"```json"+` block); it began "I'd rather chat about it."`) {
+	if !strings.Contains(strings.ReplaceAll(s.FullText(), "\n", " "), `The agent answered, but not with a walkthrough Oriel can show: its steps should be JSON in a `+"```json"+` block. Its answer began "I'd rather chat about it."`) {
 		t.Errorf("the error:\n%s", s.FullText())
 	}
 	f.SetAnswer(rig.WalkAnswer)

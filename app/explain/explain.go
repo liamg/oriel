@@ -296,6 +296,9 @@ func (x *Explain) Busy() bool {
 	return false
 }
 
+// errNoFile is why there's nothing in the editor to explain.
+var errNoFile = errors.New("Open a file in the editor first, then put the cursor on the code to explain.")
+
 func (x *Explain) notify(err error) {
 	x.h.Notify(core.Notice{ID: "explain", Severity: core.SevWarning, Source: "explain", AutoClear: true, Text: err.Error()})
 }
@@ -353,7 +356,7 @@ func firstNonBlank(snap text.Snapshot, line int) int {
 func (x *Explain) explainUnit(a registry.Args) error {
 	ed, ok := services.EditorsOf(x.h)
 	if !ok {
-		return errors.New("no editor")
+		return errNoFile
 	}
 	var path string
 	var buf *text.Buffer
@@ -361,7 +364,7 @@ func (x *Explain) explainUnit(a registry.Args) error {
 	if f := a.String("file"); f != "" {
 		fs, ok := ed.Buffer(f)
 		if !ok {
-			return fmt.Errorf("%s isn't open", filepath.Base(f))
+			return fmt.Errorf("%s isn't open in the editor: open it, then try again", filepath.Base(f))
 		}
 		path, buf = f, fs.Text
 		snap := buf.Snapshot()
@@ -370,7 +373,7 @@ func (x *Explain) explainUnit(a registry.Args) error {
 	} else {
 		b, ok := ed.Current()
 		if !ok || b.Path == "" {
-			return errors.New("the editor has no file here")
+			return errNoFile
 		}
 		path, buf = b.Path, b.Text
 		snap, cur := buf.Snapshot(), b.Cursor
@@ -386,7 +389,7 @@ func (x *Explain) explainUnit(a registry.Args) error {
 	units := x.unitsNow(path, buf)
 	i := unitOnLine(units, buf.Snapshot(), line, at)
 	if i < 0 {
-		return errors.New("no code unit here: select some code, and ␣e explains the selection")
+		return errors.New("There's no function or block at the cursor to explain. Select the code you want explained, then press ␣e.")
 	}
 	x.openCard(path, buf, units, text.UnitPath(units, i), nil, "")
 	return nil
@@ -421,12 +424,12 @@ func (x *Explain) current() (services.EditorBuffer, bool) {
 func (x *Explain) explainSelection() error {
 	ed, ok := services.EditorsOf(x.h)
 	if !ok {
-		return errors.New("no editor")
+		return errNoFile
 	}
 	b, _ := ed.Current()
 	r, ok := ed.Selection()
 	if !ok {
-		return errors.New("nothing is selected")
+		return errors.New("Select the code you want explained first.")
 	}
 	x.leaveVisual()
 	return x.explainRange(b.Path, b.Text, r, "", "", "")

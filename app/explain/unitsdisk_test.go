@@ -44,5 +44,5 @@ func TestChangedUnitsOutsideARepo(t *testing.T) {
 	s.SetNow(s.Now().Add(time.Second))
 	s.Frame()
 	s.Frame()
-	s.WantFrame("Not in a git repository")
+	s.WantFrame("This folder isn't a git repository")
 }

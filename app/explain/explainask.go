@@ -255,7 +255,7 @@ func (x *Explain) ask(a registry.Args) error {
 		line := max(a.Int("line"), 1)
 		ed, ok := services.EditorsOf(x.h)
 		if !ok {
-			return errors.New("no editor")
+			return errNoFile
 		}
 		fs, ok := ed.Buffer(f)
 		if !ok {
@@ -293,7 +293,7 @@ func (x *Explain) ask(a registry.Args) error {
 		return nil
 	}
 	x.h.Notify(core.Notice{ID: explainAsking, Severity: core.SevInfo, Source: "explain", Title: "Explain: " + req.Subject,
-		Text: "Asking the explainer; its answer comes here."})
+		Text: "Asking the agent; its answer will appear here."})
 	x.busy.Go(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
@@ -310,12 +310,15 @@ func (x *Explain) ask(a registry.Args) error {
 	return nil
 }
 
+// errCodeGone is why an explanation can't be followed up or pinned.
+var errCodeGone = errors.New("The code this explanation was about has been deleted, so there's nothing to attach it to.")
+
 // followUp opens a new request with the explanation and the code attached.
 func (x *Explain) followUp(ctx registry.Ctx) error {
 	cd := x.card
 	r, ok := cd.rangeOf(cd.sel)
 	if !ok {
-		return errors.New("the explained code is gone")
+		return errCodeGone
 	}
 	snap := cd.buf.Snapshot()
 	ctxt := fmt.Sprintf("%s in %s\n```\n%s```", cd.breadcrumb(), x.relName(cd.path), codeOf(snap, r))
@@ -330,11 +333,11 @@ func (x *Explain) pin(ctx registry.Ctx) error {
 	cd := x.card
 	a := x.shown(cd)
 	if a == nil || a.text == "" {
-		return errors.New("there's no explanation to pin yet")
+		return errors.New("There's no explanation to pin yet: wait for the answer, then pin it.")
 	}
 	r, ok := cd.rangeOf(cd.sel)
 	if !ok {
-		return errors.New("the explained code is gone")
+		return errCodeGone
 	}
 	snap := cd.buf.Snapshot()
 	from, to := spanLines(snap, r)
@@ -351,11 +354,11 @@ func (x *Explain) pin(ctx registry.Ctx) error {
 func (x *Explain) requestThis(ctx registry.Ctx, what string) error {
 	ed, ok := services.EditorsOf(x.h)
 	if !ok {
-		return errors.New("no editor")
+		return errNoFile
 	}
 	b, ok := ed.Current()
 	if !ok || b.Path == "" {
-		return errors.New("the editor has no file here")
+		return errNoFile
 	}
 	path, snap := b.Path, b.Text.Snapshot()
 	r, ok := ed.Selection()
