@@ -77,10 +77,12 @@ func TestFollowingASessionKeepsThePluginsRunning(t *testing.T) {
 		t.Fatalf("both sessions are in %s", dirOf(a))
 	}
 	follows(a)
+	w.Idle()
 	// A global float stays over every session; another float stays with its session's layout.
 	w.Run("view.open", registry.Args{"id": "problems", "place": "float", "global": true})
 	w.Run("view.open", registry.Args{"id": kit.RequestsView, "place": "float"})
 	follows(b)
+	w.Idle()
 	floating := func(id string) bool {
 		var ok bool
 		if err := w.Do(func() error {
@@ -97,6 +99,7 @@ func TestFollowingASessionKeepsThePluginsRunning(t *testing.T) {
 		t.Errorf("on b: want the global float and not a's other one")
 	}
 	follows(a)
+	w.Idle()
 	if !floating("problems") || !floating(kit.RequestsView) {
 		t.Errorf("back on a: want both floats")
 	}
