@@ -186,7 +186,7 @@ func PromptCard(c *ui.Ctx, key any, o PromptCardOpts) PromptCardResult {
 				Segmented(c, "scope", o.Scopes, o.Scope, SegmentedOpts{Help: o.Help, Label: "Allow"})
 			})
 		}
-		if i := promptOptions(c, o, st); i >= 0 {
+		if i := promptOptions(c, o, st, inner); i >= 0 {
 			res.Option = i
 		}
 		if o.Foot != nil {
@@ -350,8 +350,9 @@ func promptWrap(c *ui.Ctx, lines []PromptLine, width float32) []promptRow {
 	return rows
 }
 
-// promptOptions are the card's answers as a list; it returns the one clicked, or -1.
-func promptOptions(c *ui.Ctx, o PromptCardOpts, st *promptState) int {
+// promptOptions are the card's answers as a list, inner wide; it returns the one clicked, or -1. A label too long
+// for its row wraps, so the whole answer is read before it's picked.
+func promptOptions(c *ui.Ctx, o PromptCardOpts, st *promptState, inner float32) int {
 	picked := -1
 	c.Column("options", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: promptPad, R: promptPad}}, func(c *ui.Ctx) {
 		c.Column("list", ui.Style{W: ui.Flex(1), Stroke: col(c, tPromptLine), Border: 1, Radius: 8, Clip: true, Role: ui.RoleList, Label: "Answers"},
@@ -375,16 +376,30 @@ func promptOptions(c *ui.Ctx, o PromptCardOpts, st *promptState) int {
 					if a.Note != "" {
 						name += ", " + a.Note
 					}
-					if Clickable(c, i, ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Px(promptOptionH), Pad: ui.PadXY(12, 0), Gap: 12, Cross: ui.Center, Fill: fill,
-						EaseFill: true, Role: ui.RoleListItem, Label: name, Selected: on, Help: o.Help}, func(c *ui.Ctx) {
+					label, note := uiText(c, 13, typeset.Medium, fg), monoText(11, typeset.Medium, col(c, tPromptMuted), 0)
+					width := inner - 2 - 24 - 26 - 12
+					if a.Note != "" {
+						width -= 12 + c.Shaper().Shape(a.Note, note.Font).Advance
+					}
+					row := ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Px(promptOptionH), Pad: ui.PadXY(12, 0), Gap: 12, Cross: ui.Center, Fill: fill,
+						EaseFill: true, Role: ui.RoleListItem, Label: name, Selected: on, Help: o.Help}
+					long := len(WrapLines(c.Shaper(), a.Label, width, label.Font)) > 1
+					if long {
+						row.H, row.Pad, row.Cross = ui.Size{Kind: ui.Fit}, ui.PadXY(12, 8), ui.Start
+					}
+					if Clickable(c, i, row, func(c *ui.Ctx) {
 						c.Row("key", ui.Style{W: ui.Px(26), H: ui.Px(17), Main: ui.Center, Cross: ui.Center,
 							Stroke: alpha(keyFg, .45), Border: 1, Radius: 3}, func(c *ui.Ctx) {
 							c.Text("k", promptKeyLabel(a.Key), monoText(10.5, typeset.Medium, keyFg, 0))
 						})
-						c.Text("label", a.Label, uiText(c, 13, typeset.Medium, fg))
+						if long {
+							Wrap(c, "label", a.Label, width, label)
+						} else {
+							c.Text("label", a.Label, label)
+						}
 						c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 						if a.Note != "" {
-							c.Text("note", a.Note, monoText(11, typeset.Medium, col(c, tPromptMuted), 0))
+							c.Text("note", a.Note, note)
 						}
 					}).Clicked {
 						st.sel, picked = i, i

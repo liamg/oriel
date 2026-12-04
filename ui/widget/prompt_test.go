@@ -241,3 +241,40 @@ func TestPromptCardActionsAndFoot(t *testing.T) {
 		t.Errorf("g picked action %d", action)
 	}
 }
+
+// An answer too long for its row wraps inside the card, every word drawn, and its row grows to hold it; a short one
+// keeps its single-line row.
+func TestPromptCardWrapsLongAnswers(t *testing.T) {
+	long := "Rebase onto origin/main, drop the two fixup commits, force-push the branch and re-run CI before asking for another review"
+	var id ui.ID
+	h := newHarness(t, theme.Dark, render.Point{X: 560, Y: 700}, func(c *ui.Ctx) {
+		id = c.Next("prompt")
+		PromptCard(c, "prompt", PromptCardOpts{Title: "How should I land this?", Tone: col(c, tCardFg), Help: "test/prompt",
+			Options: []PromptOption{{Key: "1", Label: "Merge as is"}, {Key: "2", Label: long, Note: "Edit"}}})
+	})
+	h.frame()
+	option := func(i int) ui.ID { return ui.Child(ui.Child(ui.Child(id, "options"), "list"), i) }
+	short, wrapped := h.rect(option(0)), h.rect(option(1))
+	if short.Dy() != promptOptionH {
+		t.Errorf("the short answer's row is %v high, want %d", short.Dy(), promptOptionH)
+	}
+	if wrapped.Dy() <= 2*promptOptionH-12 {
+		t.Errorf("the long answer's row is %v high: it isn't wrapped", wrapped.Dy())
+	}
+	var drawn strings.Builder
+	for _, r := range h.list.Runs() {
+		if r.Box.Min.Y < wrapped.Min.Y || r.Box.Max.Y > wrapped.Max.Y {
+			continue
+		}
+		if strings.HasSuffix(r.Text, "…") || r.Box.Max.X > wrapped.Max.X {
+			t.Errorf("%q is cut or runs out of its row: %v", r.Text, r.Box)
+		}
+		drawn.WriteString(r.Text + " ")
+	}
+	if got := strings.Join(strings.Fields(drawn.String()), " "); !strings.Contains(got, long) {
+		t.Errorf("the row drew %q, want all of %q", got, long)
+	}
+	if n := h.access(option(1)); n == nil || !strings.Contains(n.Name, long) {
+		t.Error("the long answer's list item isn't named with all of it")
+	}
+}
