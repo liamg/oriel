@@ -108,7 +108,7 @@ quiz, second opinion). A gate can offer a button on its row that works towards i
 the verify quiz (`git/verify`), **Review** gets a second opinion. A gate that doesn't apply is greyed out: the plan of work
 started with no plan or ticket. A plugin can stop a commit with a veto hook on `ShipCommit`:
 its reason shows in the commit box, and a rewrite can change the commit (add a trailer, say). A veto on `ShipRaise`
-stops a raise the same way.
+stops a raise the same way, the agent's included.
 
 ## Sync {#sync}
 
@@ -150,6 +150,10 @@ the tab shows the PR itself (below), headed with a badge of where it stands: **M
 **Cancel** leaves it as it was. **Push + raise all** raises every project's in merge order. A description is sent as
 written: Oriel adds nothing to it, and takes out the list of linked PRs earlier versions added. A repo with a fork
 beside origin also shows **PUSH TO** and **OPEN PR ON** above the title ([Forks](#fork)).
+
+The session's agent can raise it too, when you ask it to, with its `pr_create` tool: the same push and raise, through the same
+`ShipRaise` hooks, from its saved draft unless it gives a title and body. A sandboxed agent uses its gateway's
+`oriel__pr_create` instead.
 
 ## Forks {#fork}
 

@@ -253,40 +253,40 @@ func hosted(s shipRead, can bool) (registry.CodeHost, error) {
 }
 
 // raisePR raises a project's PR from its branch, or edits the open one, and asks its reviewers.
-func (x *Ship) raisePR(ctx context.Context, se core.SessionState, s shipRead, r prReq) error {
+func (x *Ship) raisePR(ctx context.Context, se core.SessionState, s shipRead, r prReq) (registry.PR, error) {
 	h, err := hosted(s, s.CodeHost != nil && s.CodeHost.ForBranch != nil && s.CodeHost.Create != nil)
 	if err != nil {
-		return err
+		return registry.PR{}, err
 	}
 	if s.Branch == "" {
-		return fmt.Errorf("%s has no branch to raise a %s from", s.Project, h.Said().Short)
+		return registry.PR{}, fmt.Errorf("%s has no branch to raise a %s from", s.Project, h.Said().Short)
 	}
 	repo := s.codeRepo(se.ID)
 	pr, err := x.forBranch(ctx, h, repo, s.Branch)
 	if err != nil {
-		return err
+		return registry.PR{}, err
 	}
 	if pr.Open() {
 		if h.Edit == nil {
-			return fmt.Errorf("%s can't edit a %s: %w", h.Label(), h.Said().Short, registry.ErrNotOffered)
+			return registry.PR{}, fmt.Errorf("%s can't edit a %s: %w", h.Label(), h.Said().Short, registry.ErrNotOffered)
 		}
 		open, body := *pr, withoutLinkedPRs(r.Body)
 		err = registry.RecoverAsError(func() (err error) { pr, err = h.Edit(ctx, repo, open, r.Title, body); return err })
 	} else {
 		if s.Base == "" {
-			return fmt.Errorf("%s has no base branch for the %s", s.Project, h.Said().Short)
+			return registry.PR{}, fmt.Errorf("%s has no base branch for the %s", s.Project, h.Said().Short)
 		}
 		if err := x.ownBranch(ctx, se.ID, s); err != nil {
-			return err
+			return registry.PR{}, err
 		}
 		n := registry.NewPR{Title: r.Title, Body: withoutLinkedPRs(r.Body), Branch: s.Branch, Base: s.Base, Draft: r.Draft}
 		err = registry.RecoverAsError(func() (err error) { pr, err = h.Create(ctx, repo, n); return err })
 	}
 	if err != nil {
-		return err
+		return registry.PR{}, err
 	}
 	if pr == nil {
-		return fmt.Errorf("%s didn't answer with the %s", h.Label(), h.Said().Short)
+		return registry.PR{}, fmt.Errorf("%s didn't answer with the %s", h.Label(), h.Said().Short)
 	}
 	x.sawPR(repo, s.Branch, true)
 	x.cache.mu.Lock()
@@ -298,10 +298,10 @@ func (x *Ship) raisePR(ctx context.Context, se core.SessionState, s shipRead, r 
 	x.showRaised(se.ID, s.Project, *pr)
 	if len(r.Reviewers) > 0 && h.RequestReviewers != nil {
 		if err := registry.RecoverAsError(func() error { return h.RequestReviewers(ctx, repo, *pr, r.Reviewers) }); err != nil {
-			return err
+			return *pr, err
 		}
 	}
-	return nil
+	return *pr, nil
 }
 
 // showRaised puts a PR just raised or edited on its project's reading at once, so its tab shows it as soon as the code
