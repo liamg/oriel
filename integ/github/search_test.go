@@ -11,30 +11,26 @@ import (
 // The PR lists are mine and review-requested. GitHub's issue search finds them across repositories
 // (author:@me, review-requested:@me), the most recently updated first.
 func TestSearchPRs(t *testing.T) {
-	for _, transport := range []string{"http", "cli"} {
-		t.Run(transport, func(t *testing.T) {
-			s := ghtest.New(t)
-			c := client(t, transport, s)
-			s.AddPR("acme/api", gh.PR{Title: "retry transient 502s", Author: "maria", Reviewers: []string{"you"}})
-			s.AddPR("acme/api", gh.PR{Title: "round half to even", Draft: true})
-			s.AddPR("acme/web", gh.PR{Title: "old one", State: "closed"})
-			s.AddPR("acme/web", gh.PR{Title: "dark mode"})
-			mine, err := c.SearchPRs(context.Background(), gh.SearchMine)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(mine) != 2 || mine[0].Title != "dark mode" || mine[0].Repo != "acme/web" || mine[1].Title != "round half to even" ||
-				!mine[1].Draft || mine[1].Author != "you" || mine[1].URL == "" || mine[1].Number == 0 {
-				t.Errorf("mine: %+v", mine)
-			}
-			review, err := c.SearchPRs(context.Background(), gh.SearchReview)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if len(review) != 1 || review[0].Title != "retry transient 502s" || review[0].Author != "maria" || review[0].Repo != "acme/api" {
-				t.Errorf("review requests: %+v", review)
-			}
-		})
+	s := ghtest.New(t)
+	c := s.Client()
+	s.AddPR("acme/api", gh.PR{Title: "retry transient 502s", Author: "maria", Reviewers: []string{"you"}})
+	s.AddPR("acme/api", gh.PR{Title: "round half to even", Draft: true})
+	s.AddPR("acme/web", gh.PR{Title: "old one", State: "closed"})
+	s.AddPR("acme/web", gh.PR{Title: "dark mode"})
+	mine, err := c.SearchPRs(context.Background(), gh.SearchMine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(mine) != 2 || mine[0].Title != "dark mode" || mine[0].Repo != "acme/web" || mine[1].Title != "round half to even" ||
+		!mine[1].Draft || mine[1].Author != "you" || mine[1].URL == "" || mine[1].Number == 0 {
+		t.Errorf("mine: %+v", mine)
+	}
+	review, err := c.SearchPRs(context.Background(), gh.SearchReview)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review) != 1 || review[0].Title != "retry transient 502s" || review[0].Author != "maria" || review[0].Repo != "acme/api" {
+		t.Errorf("review requests: %+v", review)
 	}
 }
 

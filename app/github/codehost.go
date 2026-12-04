@@ -63,7 +63,7 @@ func (x *Host) Activate(_ context.Context, h plugin.Host) error {
 		MergeMethods: x.mergeMethods, Blockers: x.blockers, Merge: x.merge, Threads: x.threads, Reply: x.reply, Resolve: x.resolve,
 		Reactions: githubReactions, ReactNote: x.reactNote,
 		Template: githubTemplate, Owners: githubOwners, Allowance: x.allowance}))
-	for _, t := range gatewayTools() {
+	for _, t := range x.gatewayTools() {
 		x.Add(h.Contribute(t))
 	}
 	x.Add(h.Option(registry.OptionSpec{Name: trustedOrgsOption, Section: "git", Type: registry.List, Default: []string{}, Scopes: registry.ScopeUser,

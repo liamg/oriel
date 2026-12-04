@@ -25,13 +25,6 @@ type Host interface {
 	Push(ctx context.Context, project string) error
 	Pull(ctx context.Context, project string) error
 	Fetch(ctx context.Context, project string) error
-	// CreatePR opens the pull request and returns its URL. An empty title
-	// means the saved PR draft; with none saved, ErrNoDraft. ErrVerify means
-	// the user has to verify the change first.
-	CreatePR(ctx context.Context, project, title, body string) (string, error)
-	// GH runs the host's gh in project's checkout and returns its stdout;
-	// the error carries gh's stderr (RunGH does both).
-	GH(ctx context.Context, project string, args ...string) (string, error)
 	// Repos are the user's repositories that could join the workspace.
 	Repos(ctx context.Context) ([]Repo, error)
 	// AddProject brings the repository at a host path into the workspace,
@@ -68,8 +61,4 @@ var (
 	// ErrNoProject is wrapped by a Host error naming a project that is not
 	// in the workspace.
 	ErrNoProject = errors.New("no such project")
-	// ErrNoDraft is CreatePR with no title and no saved draft.
-	ErrNoDraft = errors.New("no title given and no PR draft saved: save one with mcp__oriel__pr_draft first")
-	// ErrVerify is CreatePR on a change the user has not verified yet.
-	ErrVerify = errors.New("the change is not verified yet")
 )

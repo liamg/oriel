@@ -128,7 +128,7 @@ func (x *Ship) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.DeclareEvent(registry.EventInfo{Name: "PrMerged", Fired: true, Payload: prui.PrMerged{},
 		Doc: "A session's pull request read as merged, the first time Oriel sees it so, whoever merged it; the subject is its URL. open is how many of the session's other PRs are still open. { session, project, ticket, number, url, title, open }"}))
 	x.Add(h.DeclareEvent(registry.EventInfo{Name: "ShipRaise", Fired: true, Payload: ShipRaise{},
-		Doc: "A pull request about to be raised or edited from the Ship page; a veto stops it (a quiz to take first), a rewrite changes it. { session, project, title, body, draft, reviewers, edit, all }"}))
+		Doc: "A pull request about to be raised or edited from the Ship page or by an agent's pr_create; a veto stops it (a quiz to take first), a rewrite changes it. { session, project, title, body, draft, reviewers, edit, all }"}))
 	x.Add(h.Contribute(uireg.RepoLine{Name: "ship", Order: 10, Parts: x.projectState, Next: x.repoNext}))
 	x.Add(h.Contribute(registry.Service{Name: services.ShipsService, Impl: ships{x}}))
 	x.Add(h.Contribute(registry.CardChips{Name: "pr", Chips: x.prChips}))
@@ -138,6 +138,8 @@ func (x *Ship) Activate(_ context.Context, h plugin.Host) error {
 	x.gates()
 	x.activateMerge(h)
 	x.commands()
+	x.Add(h.Contribute(x.prCreateTool()))
+	x.Add(h.Contribute(x.prCreateGatewayTool()))
 	x.views()
 	x.budget.PerHour, x.budget.Clock = prBudget, h.Clock()
 	x.budget.Strain = func() float64 { return statefile.CodeHostStrain(x.ctx, x.h) }

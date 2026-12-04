@@ -148,7 +148,8 @@ type AgentTool struct {
 	// called, the answer is each one's result under its Reads (or Name): agentbus's review requests beside GitHub's.
 	Adds string
 	// CoveredBy are MCP servers that already do what it does, by name or part of where they run (mcp.linear.app): an
-	// agent that reaches one of its own, or through its sandbox's gateway, isn't offered it.
+	// agent that reaches one of its own, or through its sandbox's gateway, isn't offered it. "oriel-gw" is the gateway
+	// itself, for what a sandbox's agent does through it instead.
 	CoveredBy []string
 	Source    string
 }

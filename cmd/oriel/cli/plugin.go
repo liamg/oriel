@@ -15,6 +15,7 @@ import (
 	"github.com/liamg/oriel/catalog"
 	"github.com/liamg/oriel/catalog/registrycmd"
 	"github.com/liamg/oriel/integ"
+	gh "github.com/liamg/oriel/integ/github"
 	"github.com/liamg/oriel/internal/pathx"
 )
 
@@ -65,7 +66,13 @@ func runPlugin(args []string, stdout, stderr io.Writer) error {
 		}
 		return nil
 	case "publish":
-		p, err := catalog.Publish(context.Background(), catalog.PublishOpts{Dir: dir, Registry: *reg, Registrar: catalog.GH{}})
+		ctx := context.Background()
+		token := gh.Token(ctx)
+		if token == "" {
+			return errors.New("publishing opens a PR as you: set GITHUB_TOKEN, or store a git credential for github.com")
+		}
+		r := catalog.GitHubRegistrar{T: gh.HTTP{Base: "https://api.github.com", Token: token}}
+		p, err := catalog.Publish(ctx, catalog.PublishOpts{Dir: dir, Registry: *reg, Registrar: r})
 		if err != nil {
 			return err
 		}

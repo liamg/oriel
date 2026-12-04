@@ -1,20 +1,16 @@
 package catalog
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
-
-	gh "github.com/liamg/oriel/integ/github"
 
 	"github.com/liamg/oriel/gitx"
 	"github.com/liamg/oriel/plugin"
@@ -185,87 +181,4 @@ func githubRepo(url string) (string, bool) {
 		return "", false
 	}
 	return m[1], true
-}
-
-// GH is the Registrar through the gh CLI: the user's own login, as Homebrew's bump-formula-pr works.
-type GH struct{}
-
-func (GH) gh(ctx context.Context, dir string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, "gh", args...)
-	cmd.Dir = dir
-	var out, errb bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errb
-	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("gh %s: %w", args[0], gh.CLIError(err, out.Bytes(), errb.String()))
-	}
-	return strings.TrimSpace(out.String()), nil
-}
-
-func (g GH) Listing(ctx context.Context, registry, id string) ([]byte, bool, error) {
-	out, err := g.gh(ctx, "", "api", "-H", "Accept: application/vnd.github.raw", "repos/"+registry+"/contents/"+PluginsDir+"/"+id+"/"+PluginFile)
-	if err != nil {
-		if gh.NotFound(err) {
-			return nil, false, nil
-		}
-		return nil, false, err
-	}
-	return []byte(out + "\n"), true, nil
-}
-
-func (g GH) OpenPR(ctx context.Context, registry, branch, path, title, body string, file func(pr string) []byte) (string, error) {
-	user, err := g.gh(ctx, "", "api", "user", "--jq", ".login")
-	if err != nil {
-		return "", err
-	}
-	if _, err := g.gh(ctx, "", "repo", "fork", registry, "--clone=false"); err != nil {
-		return "", err
-	}
-	tmp, err := os.MkdirTemp("", "oriel-registry-")
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = os.RemoveAll(tmp) }()
-	_, name, _ := strings.Cut(registry, "/")
-	if _, err := g.gh(ctx, "", "repo", "clone", user+"/"+name, tmp, "--", "--depth", "1"); err != nil {
-		return "", err
-	}
-	r := gitx.Repo{Dir: tmp}
-	if _, err := r.Run(ctx, "fetch", "--depth", "1", "upstream"); err != nil {
-		return "", err
-	}
-	def := r.DefaultBranch(ctx)
-	if _, err := r.Run(ctx, "checkout", "-q", "-B", branch, "upstream/"+cmp.Or(def, "main")); err != nil {
-		return "", err
-	}
-	write := func(b []byte, msg string) error {
-		p := filepath.Join(tmp, filepath.FromSlash(path))
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(p, b, 0o644); err != nil {
-			return err
-		}
-		if _, err := r.Run(ctx, "add", path); err != nil {
-			return err
-		}
-		if _, err := r.Run(ctx, "commit", "-q", "-m", msg); err != nil {
-			return err
-		}
-		_, err := r.Run(ctx, "push", "-q", "--force", "origin", branch)
-		return err
-	}
-	first := file("")
-	if err := write(first, title); err != nil {
-		return "", err
-	}
-	url, err := g.gh(ctx, tmp, "pr", "create", "--repo", registry, "--head", user+":"+branch, "--title", title, "--body", body)
-	if err != nil {
-		return "", err
-	}
-	if final := file(url); string(final) != string(first) {
-		if err := write(final, "Record the review PR"); err != nil {
-			return url, err
-		}
-	}
-	return url, nil
 }
