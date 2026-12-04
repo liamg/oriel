@@ -30,15 +30,34 @@ func (x *Editor) decorations(p vim.Pane, top, bottom int, wake func(time.Time)) 
 		Snap: p.Buf(), Top: top, Bottom: bottom, FileBytes: p.FileBytes, Wake: wake})
 }
 
-// lineBg is the background a line's LineBg decoration gives it, and its gutter edge.
-func lineBg(th *theme.Resolved, ds []uireg.Decoration) (bg, edge color.NRGBA) {
+// lineBg is the background a line's LineBg decoration gives it, and its gutter edge; a flashing one washes over it.
+func lineBg(c *ui.Ctx, th *theme.Resolved, ds []uireg.Decoration) (bg, edge color.NRGBA) {
 	for _, d := range ds {
-		if d.Kind == uireg.LineBg {
+		if d.Kind == uireg.LineBg && d.Flash == nil {
 			bg = kit.TokenColour(th, d.Style, bg)
 			edge = kit.TokenColour(th, d.Edge, edge)
 		}
 	}
+	for _, d := range ds {
+		if d.Kind == uireg.LineBg && d.Flash != nil {
+			if f := c.Flash(d.Flash, d.Flash, d.FlashFor); f > 0 {
+				bg = flashOver(kit.TokenColour(th, d.Style, th.C(theme.Accent)), .3*f, bg)
+			}
+		}
+	}
 	return bg, edge
+}
+
+// flashOver is col at alpha a washed over bg.
+func flashOver(col color.NRGBA, a float32, bg color.NRGBA) color.NRGBA {
+	fg := theme.WithAlpha(col, float64(a))
+	if bg.A == 255 {
+		return theme.Over(fg, bg)
+	}
+	if bg.A > fg.A {
+		return bg
+	}
+	return fg
 }
 
 // signColW is the width of the gutter's sign column, and signBarW what its right edge keeps for block signs.
@@ -149,6 +168,12 @@ func spans(c *ui.Ctx, th *theme.Resolved, r paneRow) {
 		}
 		a, z := p.VCol(line, d.From)+inlayShift(ds, d.From, true), p.VCol(line, d.To)+inlayShift(ds, d.To, false)
 		col := kit.TokenColour(th, d.Style, th.C(theme.Accent))
+		alpha := float32(.22)
+		if d.Flash != nil {
+			if alpha = .45 * c.Flash(d.Flash, d.Flash, d.FlashFor); alpha <= 0 {
+				continue
+			}
+		}
 		for r, g := range segs {
 			dx, w, ok := g.clip(a, z, m)
 			if !ok {
@@ -156,7 +181,7 @@ func spans(c *ui.Ctx, th *theme.Resolved, r paneRow) {
 			}
 			x := x0 + dx
 			if d.Kind == uireg.Highlight {
-				c.Box(fmt.Sprint("hl", i, ".", r), ui.Style{W: ui.Px(w), H: ui.Px(m.LineH), Fill: theme.WithAlpha(col, .22), Z: ui.LayerContent + 1,
+				c.Box(fmt.Sprint("hl", i, ".", r), ui.Style{W: ui.Px(w), H: ui.Px(m.LineH), Fill: theme.WithAlpha(col, float64(alpha)), Z: ui.LayerContent + 1,
 					Float: &ui.Float{To: rowID, Offset: render.Point{X: x, Y: g.y}}}, nil)
 				continue
 			}

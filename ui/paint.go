@@ -99,6 +99,29 @@ func (u *UI) Paint(f render.Frame) {
 		u.paint(f, e, full)
 	}
 	u.noHits = false
+	u.scanlines(f, full)
+}
+
+// tScanline is a scanline's colour at the theme's scanline effect's full strength.
+var tScanline = theme.Declare("effect.scanline", "alpha(#000000, 22%)")
+
+// scanlineGap is how far apart the scanlines are.
+const scanlineGap = 3
+
+// scanlines draws faint lines across the whole window, as a CRT's, at the theme's scanline effect's strength.
+func (u *UI) scanlines(f render.Frame, full render.Rect) {
+	if u.theme == nil {
+		return
+	}
+	s := u.theme.Effect("scanline")
+	col := u.theme.C(tScanline)
+	col.A = uint8(min(float64(col.A)*s, 255))
+	if s <= 0 || col.A == 0 {
+		return
+	}
+	for y := full.Min.Y; y < full.Max.Y; y += scanlineGap {
+		f.Rect(render.Rect{Min: render.Point{X: full.Min.X, Y: y}, Max: render.Point{X: full.Max.X, Y: y + 1}}, render.Style{Fill: col})
+	}
 }
 
 // paintFloat paints a float outside its parent's clip; an inlaid one stays inside the clips of the view it's in.

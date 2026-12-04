@@ -73,6 +73,12 @@ func init() { theme.Readable("input.selection", "input.bg", 1.5) }
 
 func col(c *ui.Ctx, id theme.TokenID) color.NRGBA { return c.Theme().C(id) }
 
+// CascadeIn is the Enter of row i of a list, so its rows follow each other in as it opens, each rising a little as it
+// fades in: a menu's, the omnibox's.
+func CascadeIn(i int) *ui.Transition {
+	return &ui.Transition{Fade: true, Shift: render.Point{Y: 4}, Delay: ui.Cascade(i)}
+}
+
 // The widgets' motion: what fades, and where from.
 var (
 	fade    = &ui.Transition{Fade: true}

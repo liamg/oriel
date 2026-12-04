@@ -136,7 +136,7 @@ clip 760,50 640x835.48 r 0
   clip 760,81 640x804.48 r 0
     clip 770,91 620x784.48 r 0
       text ":HOOKS" @784,111.2 #ffd23f JetBrains Mono 10
-      text "25 hooks · 12 events" @830,111.71 #7c7566 JetBrains Mono 10.5
+      text "26 hooks · 13 events" @830,111.71 #7c7566 JetBrains Mono 10.5
       text "EVENT" @784,130.55 #7c7566 JetBrains Mono 9.5
       text "HOOK" @932,130.55 #7c7566 JetBrains Mono 9.5
       text "KIND" @1110,130.55 #7c7566 JetBrains Mono 9.5

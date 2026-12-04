@@ -145,6 +145,7 @@ func (x *frames) homeView(c *ui.Ctx, vc uireg.ViewCtx) {
 			body := ui.Style{W: ui.Flex(1), H: ui.Flex(1), Fill: th.C(theme.BgBase), Selectable: true, Role: ui.RoleRegion, Label: cur.Title + " section",
 				Help: homeHelp}
 			c.Column("body", body, func(c *ui.Ctx) {
+				widget.GridBackdrop(c, "grid")
 				if ok && cur.Build != nil {
 					build := cur.Build
 					if err := registry.RecoverAsError(func() error { build(c, vc); return nil }); err != nil {

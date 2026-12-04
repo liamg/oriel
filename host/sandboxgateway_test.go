@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -42,8 +41,7 @@ func (s *sandboxRig) allowed(id core.SessionID, root, tool string, args any) mcp
 }
 
 // The agent in the sandbox keeps its branch in step with origin through the gateway: oriel__fetch and oriel__pull
-// run git on the host, fast-forwarding to what someone else pushed; oriel__pr_create with no title and no saved
-// draft says to save one.
+// run git on the host, fast-forwarding to what someone else pushed.
 func TestGatewayFetchesAndPullsForTheAgent(t *testing.T) {
 	s := newSandboxRig(t)
 	id, _, b := s.sandboxed()
@@ -88,10 +86,6 @@ func TestGatewayFetchesAndPullsForTheAgent(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(p.Dir, "theirs.go")); err != nil {
 		t.Fatalf("the pull didn't bring their commit: %v", err)
 	}
-
-	if r := s.allowed(id, b.Root(), "oriel__pr_create", map[string]any{}); !r.IsError || !strings.Contains(r.Text(), "draft") {
-		t.Errorf("pr_create with no draft: %q", r.Text())
-	}
 }
 
 // oriel__ask_user_to_run, allowed to run, runs the command on the host in the workspace (or the cwd it names) and
@@ -130,19 +124,10 @@ func TestGatewayRunsOnTheHostAndLendsTheSSHAgent(t *testing.T) {
 }
 
 // A checkout of a fork ships through the gateway as it does on the host: oriel__push and oriel__pull use the
-// branch's push remote, and oriel__pr_create raises the PR on origin's repo from the fork's branch.
+// branch's push remote. (Its PR is raised through Ship's oriel__pr_create: app/ship's fork tests.)
 // spec/git-docs/remote.txt: "remote.pushDefault:: The remote to push to by default."
-// spec/github-rest/pulls.json, create's head: "For cross-repository pull requests in the same network, namespace
-// `head` with a user like this: `username:branch`."
 func TestGatewayShipsFromAFork(t *testing.T) {
 	s := newSandboxRig(t)
-	bin := t.TempDir()
-	calls := filepath.Join(bin, "calls")
-	fake := "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + calls + "\necho https://github.com/acme/pricing/pull/7\n"
-	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(fake), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	fork := filepath.Join(t.TempDir(), "fork.git")
 	s.repo.Git("init", "-q", "--bare", fork)
 	s.repo.Git("remote", "set-url", "origin", "https://github.com/acme/pricing.git")
@@ -191,49 +176,5 @@ func TestGatewayShipsFromAFork(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(p.Dir, "theirs.go")); err != nil {
 		t.Fatalf("the pull didn't bring the fork's commit: %v", err)
-	}
-
-	if r := s.allowed(id, b.Root(), "oriel__pr_create", map[string]any{"title": "feat: new", "body": "New."}); r.IsError {
-		t.Fatalf("pr_create: %s", r.Text())
-	}
-	got, err := os.ReadFile(calls)
-	if err != nil {
-		t.Fatal(err)
-	}
-	args := strings.Split(strings.TrimSpace(string(got)), "\n")
-	flag := func(name string) string {
-		if i := slices.Index(args, name); i >= 0 && i+1 < len(args) {
-			return args[i+1]
-		}
-		return ""
-	}
-	if flag("--repo") != "github.com/acme/pricing" || flag("--head") != "you:"+p.Branch {
-		t.Errorf("gh %q", args)
-	}
-
-	// A PR picked to go on the fork itself is raised there, from its own branch.
-	s.repo.Git("config", "branch."+p.Branch+".orielPrRemote", "fork")
-	if r := s.allowed(id, b.Root(), "oriel__pr_create", map[string]any{"title": "feat: new", "body": "New."}); r.IsError {
-		t.Fatalf("pr_create on the fork: %s", r.Text())
-	}
-	if got, err = os.ReadFile(calls); err != nil {
-		t.Fatal(err)
-	}
-	args = strings.Split(strings.TrimSpace(string(got)), "\n")
-	if flag("--repo") != "github.com/you/pricing" || flag("--head") != p.Branch {
-		t.Errorf("gh on the fork %q", args)
-	}
-
-	// Pushed to origin with the PR on the fork: the head is origin's branch.
-	s.repo.Git("config", "branch."+p.Branch+".pushRemote", "origin")
-	if r := s.allowed(id, b.Root(), "oriel__pr_create", map[string]any{"title": "feat: new", "body": "New."}); r.IsError {
-		t.Fatalf("pr_create from origin: %s", r.Text())
-	}
-	if got, err = os.ReadFile(calls); err != nil {
-		t.Fatal(err)
-	}
-	args = strings.Split(strings.TrimSpace(string(got)), "\n")
-	if flag("--repo") != "github.com/you/pricing" || flag("--head") != "acme:"+p.Branch {
-		t.Errorf("gh from origin onto the fork %q", args)
 	}
 }

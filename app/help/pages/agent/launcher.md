@@ -64,7 +64,7 @@ own; its name is separate, and you can change it. To register a repo first, run 
 
 ## Runs in
 
-Whether the agent runs in a sandbox (with the gateway for git and gh; on unless the `sandbox.default` setting says
+Whether the agent runs in a sandbox (with the gateway for git and GitHub; on unless the `sandbox.default` setting says
 `host`), and whether the sandbox's network is open or asks per new host.
 
 **Sandbox type** shows when this machine can run more than one kind of sandbox: `docker`, a container, or `seatbelt`,

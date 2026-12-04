@@ -16,26 +16,22 @@ import (
 // ref:   github-rest/people.json
 // quote: "Lists all teams in an organization that are visible to the authenticated user."
 func TestPeople(t *testing.T) {
-	for _, transport := range []string{"http", "cli"} {
-		t.Run(transport, func(t *testing.T) {
-			s := ghtest.New(t)
-			c := client(t, transport, s)
-			ctx := context.Background()
-			s.AddMember("acme", "priya-k")
-			s.AddMember("acme", "jkowalski")
-			s.AddTeam("acme/platform", "priya-k")
-			ps, err := c.People(ctx, acme)
-			if err != nil {
-				t.Fatal(err)
-			}
-			want := []gh.Person{{Login: "priya-k"}, {Login: "jkowalski"}, {Login: "@acme/platform", Name: "platform", Team: true}}
-			if !slices.Equal(ps, want) {
-				t.Errorf("acme's people %+v, want %+v", ps, want)
-			}
-			mine, err := c.People(ctx, gh.Repo{Owner: "you", Name: "dotfiles"})
-			if err != nil || !slices.Equal(mine, []gh.Person{{Login: "you"}}) {
-				t.Errorf("a user's own repo: %+v, %v; want its collaborators", mine, err)
-			}
-		})
+	s := ghtest.New(t)
+	c := s.Client()
+	ctx := context.Background()
+	s.AddMember("acme", "priya-k")
+	s.AddMember("acme", "jkowalski")
+	s.AddTeam("acme/platform", "priya-k")
+	ps, err := c.People(ctx, acme)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []gh.Person{{Login: "priya-k"}, {Login: "jkowalski"}, {Login: "@acme/platform", Name: "platform", Team: true}}
+	if !slices.Equal(ps, want) {
+		t.Errorf("acme's people %+v, want %+v", ps, want)
+	}
+	mine, err := c.People(ctx, gh.Repo{Owner: "you", Name: "dotfiles"})
+	if err != nil || !slices.Equal(mine, []gh.Person{{Login: "you"}}) {
+		t.Errorf("a user's own repo: %+v, %v; want its collaborators", mine, err)
 	}
 }

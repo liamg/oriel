@@ -139,6 +139,8 @@ Every option Oriel registers. A test checks this table against the registry.
 | `editor.font_size` | 13.5 | app | |
 | `editor.line_height` | 1.55: a multiple of the font size | app | |
 | `editor.cursor_glide` | true: the cursor glides between places; typing, single steps and held keys still move it at once | app | |
+| `editor.yank_flash` | true: the text a yank copies flashes | app | |
+| `editor.jump_flash` | true: the line the cursor lands on after a jump of more than a screen flashes | app | |
 | `markdown.remote_images` | true: markdown previews and threads load images from http(s) URLs; off, each is a chip with its address (no tracking pixels) | app | |
 | `editor.end_of_line` | `keep`: the file's own; or `lf`, `crlf` | app | |
 | `editor.charset` | `keep`; or `utf-8`, `utf-8-bom` | app | |

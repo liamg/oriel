@@ -35,6 +35,19 @@ type BeforeWriter interface {
 	BeforeWrite(name string, buf *text.Buffer, f *edit.File) error
 }
 
+// Yanker is a Host told of each yank, as vim's TextYankPost: an operator's y, or :yank.
+type Yanker interface {
+	Yanked(name string, y Yank)
+}
+
+// Yank is the text a yank copied, from Start up to End (not included); a Linewise one is the whole lines Start.Line
+// to End.Line.
+type Yank struct {
+	Start, End Pos
+	Linewise   bool
+	Register   rune
+}
+
 // Disk is the Host for files on this machine, with names relative to Dir, and nothing to quit or show.
 type Disk struct{ Dir string }
 

@@ -63,6 +63,10 @@ type Decoration struct {
 	// Old puts it on Line of the file before the change: a diff's removed line. Only a presenter that shows removed
 	// lines (DecorationCtx.Removed) gets it, under that line's number beside the new lines' own.
 	Old bool
+	// Flash, for a Highlight or LineBg, shows it once and fades it (ui.Ctx.Flash) rather than holding it: a value new
+	// for each flash, such as a yank's number. FlashFor is how long it takes (ui.FlashTime when 0).
+	Flash    any
+	FlashFor time.Duration
 }
 
 // EveryLine is the Line of a Sign drawn on each line, however many the file has: one decoration, which Decorate gives

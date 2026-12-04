@@ -484,7 +484,7 @@ clip 0,0 856x709 r 0
   clip 0,31 856x678 r 0
     clip 0,31 856x678 r 0
       clip 0,57 856x652 r 0
-        rect 118.4375,190 8.40625x19 fill #ffd23f
+        rect 118.4375,190 8.40625x19 fill #ff7ad6
         text "s" @118.4375,203.77 #141006 JetBrains Mono 13.5
       pop
     pop

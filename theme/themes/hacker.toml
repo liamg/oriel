@@ -5,6 +5,8 @@ extends = "oriel"
 variant = "dark"
 
 [effects]
+brackets = 1
+scanline = 1
 glow = 1
 
 [palette]

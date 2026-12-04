@@ -7,12 +7,11 @@ import (
 	"testing"
 	"time"
 
-	gh "github.com/liamg/oriel/integ/github"
 	"github.com/liamg/oriel/sandbox/mcp"
 )
 
-// fakeHost is a workspace with one project, "demo", whose gh is the one on
-// PATH. It records what it was asked to do.
+// fakeHost is a workspace with one project, "demo". It records what it was
+// asked to do.
 type fakeHost struct {
 	dir     string
 	commits []string
@@ -46,23 +45,6 @@ func (f *fakeHost) Commit(_ context.Context, project, message string, files []st
 func (f *fakeHost) Push(_ context.Context, project string) error  { return f.project(project) }
 func (f *fakeHost) Pull(_ context.Context, project string) error  { return f.project(project) }
 func (f *fakeHost) Fetch(_ context.Context, project string) error { return f.project(project) }
-
-func (f *fakeHost) CreatePR(_ context.Context, project, title, _ string) (string, error) {
-	if err := f.project(project); err != nil {
-		return "", err
-	}
-	if title == "" {
-		return "", ErrNoDraft
-	}
-	return "https://github.com/o/r/pull/1", nil
-}
-
-func (f *fakeHost) GH(ctx context.Context, project string, args ...string) (string, error) {
-	if err := f.project(project); err != nil {
-		return "", err
-	}
-	return gh.Run(ctx, f.dir, nil, args...)
-}
 
 func (f *fakeHost) Repos(context.Context) ([]Repo, error) { return nil, nil }
 
@@ -109,7 +91,7 @@ func TestCommitToolCommits(t *testing.T) {
 
 func TestHostToolsNameTheirProject(t *testing.T) {
 	h := newFakeHost(t)
-	for _, tool := range []string{"oriel__fetch", "oriel__commit", "oriel__pr_create", "oriel__ci"} {
+	for _, tool := range []string{"oriel__fetch", "oriel__commit"} {
 		res := runTool(t, h, tool, `{"project":"nope","message":"m","files":["a"],"title":"t"}`)
 		if !res.IsError || !strings.Contains(res.Text(), `no such project "nope"`) {
 			t.Errorf("%s: %q", tool, res.Text())
@@ -169,13 +151,6 @@ func TestSSHAgentNamesTheSocket(t *testing.T) {
 	res := runTool(t, newFakeHost(t), "oriel__ssh_agent", `{"why":"private module","minutes":2}`)
 	if res.IsError || !strings.Contains(res.Text(), "until 12:00:00") || !strings.Contains(res.Text(), "$SSH_AUTH_SOCK") {
 		t.Fatalf("ssh_agent: %q", res.Text())
-	}
-}
-
-func TestFailedRunIDs(t *testing.T) {
-	checks := "build\tfail\t1m\thttps://github.com/o/r/actions/runs/11/job/1\nlint\tpass\t1m\thttps://github.com/o/r/actions/runs/12/job/2\ntest\tfail\t1m\thttps://github.com/o/r/actions/runs/11/job/3\n"
-	if got := failedRunIDs(checks); len(got) != 1 || got[0] != "11" {
-		t.Fatalf("failed runs %v", got)
 	}
 }
 

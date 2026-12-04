@@ -978,3 +978,21 @@ func TestAlwaysNotSavedReachesTheTranscript(t *testing.T) {
 	}
 	notSaved("pkgs.mirror.test")
 }
+
+// A sandbox's agent isn't offered an app tool the gateway covers ("oriel-gw"): it does that through the gateway.
+func TestAToolTheGatewayCoversIsntOfferedInASandbox(t *testing.T) {
+	s := newSandboxRig(t)
+	s.w.setApp(hostapi.App{Tools: func(hostapi.ToolsReq) []agent.Tool {
+		return []agent.Tool{
+			{Name: "pr_create", Schema: json.RawMessage(`{"type":"object"}`), CoveredBy: []string{sandboxhost.GatewayServer}},
+			{Name: "lsp_definition", Schema: json.RawMessage(`{"type":"object"}`)},
+		}
+	}})
+	_, spec, _ := s.sandboxed()
+	has := func(name string) bool {
+		return slices.ContainsFunc(spec.Tools, func(tl agent.Tool) bool { return tl.Name == name })
+	}
+	if has("pr_create") || !has("lsp_definition") {
+		t.Errorf("offered pr_create %v, lsp_definition %v; want only lsp_definition", has("pr_create"), has("lsp_definition"))
+	}
+}

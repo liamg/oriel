@@ -96,7 +96,7 @@ func (a *APIs) viewCtx(vc uireg.ViewCtx) script.Table {
 //oriel:api name=decorations cap=ui
 type Decor struct{ a *APIs }
 
-//oriel:api doc="Decorate the lines in view: fn(buf, top, bottom) returns a list of { line, sign, hl, text, bg, command, args, tooltip, menu, on_hover, every_line } (1-based lines; bg draws the text as a chip on that colour; a sign runs command with args when clicked, menu = { { label, command, args } } is what a right-click on it offers, and on_hover shows it only while the pointer is on its line, as the + that comments on a line does; every_line puts the sign on every line instead of line, its args given that line and {line} in its tooltip the number). fn is called again when the buffer's text or the lines in view change, or after decorations.refresh(name). Takes its spec too: { name, run = fn }." optional=fn
+//oriel:api doc="Decorate the lines in view: fn(buf, top, bottom) returns a list of { line, sign, hl, text, bg, command, args, tooltip, menu, on_hover, every_line, flash } (1-based lines; bg draws the text as a chip on that colour; a sign runs command with args when clicked, menu = { { label, command, args } } is what a right-click on it offers, and on_hover shows it only while the pointer is on its line, as the + that comments on a line does; every_line puts the sign on every line instead of line, its args given that line and {line} in its tooltip the number; flash, any value new for each flash, washes the line in hl, or the accent, once and fades it). fn is called again when the buffer's text or the lines in view change, or after decorations.refresh(name). Takes its spec too: { name, run = fn }." optional=fn
 func (d Decor) Provider(spec any, fn *script.Fn) error {
 	name, fn, err := specOr(spec, fn, "name")
 	if err != nil {
@@ -129,11 +129,17 @@ func (d Decor) Provider(spec any, fn *script.Fn) error {
 			if s := str(t, "text"); s != "" {
 				ds = append(ds, uireg.Decoration{Kind: uireg.VirtualText, Line: int(line) - 1, Text: s, Style: str(t, "hl"), Bg: str(t, "bg")})
 			}
+			if f, ok := t["flash"]; ok && f != nil && line >= 1 {
+				ds = append(ds, uireg.Decoration{Kind: uireg.LineBg, Line: int(line) - 1, Style: cmp.Or(str(t, "hl"), "accent"), Flash: luaFlash{name, fmt.Sprint(f)}})
+			}
 		}
 		return ds
 	})))
 	return nil
 }
+
+// luaFlash is a Lua decoration's flash, told apart by its provider.
+type luaFlash struct{ provider, call string }
 
 // luaSign is a Lua decoration's sign: its command, tooltip and right-click menu.
 func luaSign(t script.Table, line int, text string) uireg.Decoration {

@@ -305,7 +305,7 @@ func resultRow(c *ui.Ctx, i int, h hit, on, picked bool) bool {
 	}
 	it := h.item
 	return widget.Clickable(c, fmt.Sprint("r", i), ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Px(32), Pad: ui.Insets{R: 10}, Gap: 10, Cross: ui.Center,
-		Fill: fill, Radius: 6, Help: "shell/omnibox", Role: ui.RoleListItem, Selected: on, Label: it.Label}, func(c *ui.Ctx) {
+		Fill: fill, Radius: 6, Help: "shell/omnibox", Role: ui.RoleListItem, Selected: on, Label: it.Label, Enter: widget.CascadeIn(i)}, func(c *ui.Ctx) {
 		c.Box("edge", ui.Style{W: ui.Px(2), H: ui.Px(20), Fill: edge}, nil)
 		icon := kit.TokenColour(th, it.IconStyle, th.C(theme.FgFaint))
 		c.Row("icon", ui.Style{W: ui.Px(16), Main: ui.Center, Cross: ui.Center}, func(c *ui.Ctx) {

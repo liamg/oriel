@@ -24,6 +24,7 @@ var (
 	tPaneBg     = theme.Declare("pane.bg", "bg.base")
 	tDockBg     = theme.Declare("dock.bg", "bg.surface")
 	tDivider    = theme.Declare("pane.divider", "line")
+	tBrackets   = theme.Declare("pane.brackets", "alpha(accent, 55%)")
 	tEdgeHot    = theme.Declare("pane.edge.hot", "accent")
 	tDrop       = theme.DeclareOn("drop.target.bg", "alpha(accent, 12%)", "bg.base")
 	tDropEdge   = theme.Declare("drop.target.edge", "accent")
@@ -628,8 +629,47 @@ func leaf(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, content Cont
 				content(c, v, focused)
 			})
 		}
+		if focused && len(r.Visible()) > 1 {
+			brackets(c)
+		}
 	})
 	return changed
+}
+
+// The focused pane's corner brackets: each arm's length, and how far in from the pane's edge they sit.
+const (
+	bracketArm   = 12
+	bracketInset = 3
+)
+
+// brackets marks the focused pane HUD-style, a bracket in each corner, at the theme's brackets effect's strength.
+func brackets(c *ui.Ctx) {
+	th := c.Theme()
+	s := th.Effect("brackets")
+	col := th.C(tBrackets)
+	col.A = uint8(min(float64(col.A)*s, 255))
+	if s <= 0 || col.A == 0 {
+		return
+	}
+	c.Box("brackets", ui.Style{Float: &ui.Float{Fill: true}, W: ui.Flex(1), H: ui.Flex(1), Z: ui.LayerContent + 3, Enter: &ui.Transition{Fade: true}}, func(c *ui.Ctx) {
+		c.Paint("corners", ui.Flex(1), ui.Flex(1), func(f render.Frame, r render.Rect) {
+			x0, y0, x1, y1 := r.Min.X+bracketInset, r.Min.Y+bracketInset, r.Max.X-bracketInset, r.Max.Y-bracketInset
+			for _, k := range [4][2]float32{{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}} {
+				dx, dy := float32(bracketArm), float32(bracketArm)
+				if k[0] == x1 {
+					dx = -dx
+				}
+				if k[1] == y1 {
+					dy = -dy
+				}
+				p := new(render.Path)
+				p.MoveTo(render.Point{X: k[0] + dx, Y: k[1]})
+				p.LineTo(render.Point{X: k[0], Y: k[1]})
+				p.LineTo(render.Point{X: k[0], Y: k[1] + dy})
+				f.Path(p, render.Style{Stroke: col, Width: 1.5})
+			}
+		})
+	})
 }
 
 // closeSide is a tab's ✕ button: big enough to see and to hit.

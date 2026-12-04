@@ -370,12 +370,20 @@ func (x *Ship) raiseReq(ctx registry.Ctx, se core.SessionState, p string, a regi
 
 // raise pushes what's unpushed, then raises the PR or edits it.
 func (x *Ship) raise(ctx registry.Ctx, se core.SessionState, p string, a registry.Args) error {
+	return x.raiseThen(ctx, se, p, a, nil)
+}
+
+// raiseThen is raise, telling raised, when given, how the step it starts ends.
+func (x *Ship) raiseThen(ctx registry.Ctx, se core.SessionState, p string, a registry.Args, raised func(registry.PR, error)) error {
 	req, err := x.raiseReq(ctx, se, p, a, false)
 	if err != nil {
 		return err
 	}
 	s, _ := x.ship(se.ID, p)
 	if first, err := x.setupFirst(ctx, s); first {
+		if err == nil && raised != nil {
+			err = fmt.Errorf("%s's code host isn't set up yet: its setup is open for the user", p)
+		}
 		return err
 	}
 	label := "Creating"
@@ -383,13 +391,21 @@ func (x *Ship) raise(ctx registry.Ctx, se core.SessionState, p string, a registr
 		label = "Updating"
 	}
 	return x.step(se.ID, p, label, func(cx context.Context, c hostapi.ShipCalls) error {
-		if len(s.Unpushed) > 0 || !s.Pushed {
-			if err := c.ShipPush(cx, hostapi.ShipRef{Session: se.ID, Project: p}); err != nil {
-				return err
-			}
+		pr, err := x.pushAndRaise(cx, c, se, s, req)
+		if raised != nil {
+			raised(pr, err)
 		}
-		return x.raisePR(cx, se, s, req)
+		return err
 	}, func() { x.editPR(se.ID, p, false) })
+}
+
+func (x *Ship) pushAndRaise(ctx context.Context, c hostapi.ShipCalls, se core.SessionState, s shipRead, req prReq) (registry.PR, error) {
+	if len(s.Unpushed) > 0 || !s.Pushed {
+		if err := c.ShipPush(ctx, hostapi.ShipRef{Session: se.ID, Project: s.Project}); err != nil {
+			return registry.PR{}, err
+		}
+	}
+	return x.raisePR(ctx, se, s, req)
 }
 
 // raiseAll raises each project with commits, one after another in merge order, so each PR links the ones before it.
@@ -420,7 +436,8 @@ func (x *Ship) raiseAll(ctx registry.Ctx, se core.SessionState) error {
 				if err := c.ShipPush(cx, hostapi.ShipRef{Session: se.ID, Project: req.Project}); err != nil {
 					return err
 				}
-				return x.raisePR(cx, se, s, req)
+				_, err := x.raisePR(cx, se, s, req)
+				return err
 			})
 			if err != nil {
 				kit.NotifyFailure(x.h, core.Notice{ID: "ship." + req.Project, Title: req.Project}, err)
