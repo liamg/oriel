@@ -37,6 +37,7 @@ const (
 	promptWhyMax  = 3  // the lines of its why shown until "more"
 	promptScroll  = 3  // the lines ⇧↓ and ⇧↑ scroll
 	promptOptionH = 34
+	promptFoot    = 18 // under its last part
 )
 
 // PromptOption is one of a prompt card's answers: a row of its list.
@@ -89,10 +90,10 @@ type PromptCardResult struct {
 	Dismissed bool
 }
 
-// promptState is a prompt card's highlighted option and whether its why is open.
+// promptState is a prompt card's highlighted option, the one last brought into view, and whether its why is open.
 type promptState struct {
-	sel  int
-	more bool
+	sel, shown int
+	more       bool
 }
 
 // promptRows are a detail's lines wrapped to a width, kept while neither changes.
@@ -141,16 +142,30 @@ func PromptCard(c *ui.Ctx, key any, o PromptCardOpts) PromptCardResult {
 	if label == "" {
 		label = o.Title
 	}
-	// The card fits the window: what isn't the detail is drawn whole, and the detail takes what's left, up to 40%.
+	// The card fits the window: what isn't the detail or the answers is drawn whole; the answers take what's left
+	// but the detail's least, scrolling past it, and the detail takes the rest, up to 40%.
 	most := max(win.Y-2*promptMargin, 120)
-	rest := float32(0)
+	list := ui.Child(ui.Child(id, "options"), "list")
+	fixed := float32(0)
 	if cr, ok := c.Rect(id); ok {
 		dr, _ := c.Rect(ui.Child(id, "detailbox"))
-		rest = cr.Dy() - dr.Dy()
+		lr, _ := c.Rect(list)
+		fr, _ := c.Rect(ui.Child(id, "foot"))
+		fixed = lr.Min.Y - cr.Min.Y - dr.Dy() + fr.Dy() + promptFoot
 	}
-	room := min(win.Y*promptDetail, most-rest)
+	least := float32(0)
+	if len(o.Detail) > 0 {
+		least = promptRowH + 50
+	}
+	answers, _ := c.ScrollExtent(list)
+	listMax := max(most-fixed-least, 2*promptOptionH)
+	room := min(win.Y*promptDetail, most-fixed-min(answers.Y+2, listMax))
+	if st.sel != st.shown {
+		c.ScrollIntoView(list, ui.Child(list, st.sel))
+		st.shown = st.sel
+	}
 	muted := monoText(11, typeset.Medium, col(c, tPromptMuted), 0)
-	c.Column(key, ui.Style{W: ui.Px(width), H: ui.Size{Kind: ui.Fit}.Clamp(0, most), Pad: ui.Insets{T: 16, B: 18}, Fill: col(c, tPromptBg),
+	c.Column(key, ui.Style{W: ui.Px(width), H: ui.Size{Kind: ui.Fit}.Clamp(0, most), Pad: ui.Insets{T: 16, B: promptFoot}, Fill: col(c, tPromptBg),
 		Stroke: o.Tone, Border: 1, Radius: 12, Clip: true, Focusable: true, Selectable: true, FocusOnOpen: o.TakeFocus, KeyMode: "card", Help: o.Help,
 		Role: ui.RoleGroup, Label: label}, func(c *ui.Ctx) {
 		c.Row("head", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: promptPad, R: 14}, Gap: 10, Cross: ui.Center}, func(c *ui.Ctx) {
@@ -186,7 +201,7 @@ func PromptCard(c *ui.Ctx, key any, o PromptCardOpts) PromptCardResult {
 				Segmented(c, "scope", o.Scopes, o.Scope, SegmentedOpts{Help: o.Help, Label: "Allow"})
 			})
 		}
-		if i := promptOptions(c, o, st, inner); i >= 0 {
+		if i := promptOptions(c, o, st, inner, listMax); i >= 0 {
 			res.Option = i
 		}
 		if o.Foot != nil {
@@ -350,12 +365,13 @@ func promptWrap(c *ui.Ctx, lines []PromptLine, width float32) []promptRow {
 	return rows
 }
 
-// promptOptions are the card's answers as a list, inner wide; it returns the one clicked, or -1. A label too long
-// for its row wraps, so the whole answer is read before it's picked.
-func promptOptions(c *ui.Ctx, o PromptCardOpts, st *promptState, inner float32) int {
+// promptOptions are the card's answers as a list, inner wide and scrolling past most high; it returns the one
+// clicked, or -1. A label too long for its row wraps, so the whole answer is read before it's picked.
+func promptOptions(c *ui.Ctx, o PromptCardOpts, st *promptState, inner, most float32) int {
 	picked := -1
 	c.Column("options", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: promptPad, R: promptPad}}, func(c *ui.Ctx) {
-		c.Column("list", ui.Style{W: ui.Flex(1), Stroke: col(c, tPromptLine), Border: 1, Radius: 8, Clip: true, Role: ui.RoleList, Label: "Answers"},
+		c.Column("list", ui.Style{W: ui.Flex(1), H: ui.Size{Kind: ui.Fit}.Clamp(0, most), Stroke: col(c, tPromptLine), Border: 1, Radius: 8, Clip: true,
+			ScrollY: true, Bars: ui.BarsAlways, Role: ui.RoleList, Label: "Answers"},
 			func(c *ui.Ctx) {
 				for i, a := range o.Options {
 					if i > 0 {
