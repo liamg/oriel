@@ -53,7 +53,7 @@ func TestOriRestsUnfocused(t *testing.T) {
 			clk.Set(next)
 			frame()
 			if step := u.NextFrame().Sub(next); step < ui.DecorInterval {
-				t.Errorf("busy: frames %v apart, want at most 15 a second", step)
+				t.Errorf("busy: frames %v apart, want at most 60 a second", step)
 			}
 		}
 		for _, w := range [][2]bool{{false, true}, {true, false}} {

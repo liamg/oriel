@@ -7,8 +7,9 @@ import (
 )
 
 const (
-	FrameInterval = time.Second / 120 // the shortest time between frames
-	DecorInterval = time.Second / 8   // the shortest step of a decorative loop: a spinner, typing dots
+	FrameInterval      = time.Second / 120 // the shortest time between frames
+	DecorInterval      = time.Second / 60  // the shortest step of a repainted decorative loop (Animate): a spinner, typing dots
+	DecorBuildInterval = time.Second / 30  // the shortest step of a decorative loop built again each step (Decorative)
 )
 
 // Pacer spaces frames at least Interval apart (FrameInterval when 0). A frame asked for inside the interval is held
@@ -65,11 +66,11 @@ func (c *Ctx) WindowFocused() bool { return !c.u.unfocused }
 func (c *Ctx) WindowVisible() bool { return !c.u.hidden }
 
 // Decorative is where a decorative loop (a pulse that changes styles) is: its phase in [0, 1) through period, moved
-// in steps steps a period but at most 8 a second, and asking for the frame of the next step, built again. It holds at
+// in steps steps a period but at most 30 a second, and asking for the frame of the next step, built again. It holds at
 // 0, with moving false, under reduced motion, while the window is unfocused or hidden, and while what's building it
 // was out of sight in the last frame. A loop drawn in a Paint takes Animate instead, which only repaints.
 func (c *Ctx) Decorative(period time.Duration, steps int) (phase float64, moving bool) {
-	l := c.Animate(period, steps)
+	l := c.animate(period, steps, DecorBuildInterval)
 	if !l.Moving() {
 		return 0, false
 	}
@@ -96,13 +97,17 @@ func (l Loop) Phase() float64 {
 }
 
 // Animate starts a decorative loop (a spinner, typing dots) whose Phase a Paint reads as it draws: its steps, at most
-// 8 a second, are drawn by painting the last layout again (UI.Repaint), not building it. It holds still as Decorative
+// 60 a second, are drawn by painting the last layout again (UI.Repaint), not building it. It holds still as Decorative
 // does.
 func (c *Ctx) Animate(period time.Duration, steps int) Loop {
+	return c.animate(period, steps, DecorInterval)
+}
+
+func (c *Ctx) animate(period time.Duration, steps int, floor time.Duration) Loop {
 	if c.Still() || c.u.unfocused || c.u.hidden || period <= 0 || !c.u.shownLast(c.e.id) {
 		return Loop{}
 	}
-	l := Loop{u: c.u, period: period, tick: max(period/time.Duration(max(steps, 1)), DecorInterval)}
+	l := Loop{u: c.u, period: period, tick: max(period/time.Duration(max(steps, 1)), floor)}
 	c.u.loops = append(c.u.loops, l.tick)
 	if next := c.Now().Truncate(l.tick).Add(l.tick); c.u.loopWake.IsZero() || next.Before(c.u.loopWake) {
 		c.u.loopWake, c.u.looper = next, c.e

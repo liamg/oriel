@@ -16,7 +16,7 @@ var tShimmer = theme.Declare("shimmer", "alpha(fg, 9%)")
 const (
 	shimmerPeriod = 2 * time.Second
 	shimmerSweep  = .45
-	shimmerSteps  = 24
+	shimmerSteps  = 120
 	shimmerBand   = .35 // the band's width, as a share of the node's
 )
 

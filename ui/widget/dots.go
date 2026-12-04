@@ -15,7 +15,7 @@ var tDots = theme.Declare("dots.fg", "status.working")
 // A wave crosses the dots once a dotsCycle in dotsSteps ticks: a frame a tick, not one a refresh.
 const (
 	dotsCycle = 1200 * time.Millisecond
-	dotsSteps = 9
+	dotsSteps = 72
 	dotsN     = 3
 )
 

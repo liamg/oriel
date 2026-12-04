@@ -24,7 +24,7 @@ const (
 	oriBlinkCycle  = 16 * time.Second
 	OriBlinkFor    = 140 * time.Millisecond
 	oriGlanceEvery = 1400 * time.Millisecond
-	oriGlanceSteps = 11 // 8 a second
+	oriGlanceSteps = 84 // 60 a second
 )
 
 // oriBlinks are when it blinks in each oriBlinkCycle: unevenly, and now and then twice.

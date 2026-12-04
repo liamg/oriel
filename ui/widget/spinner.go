@@ -18,7 +18,7 @@ var (
 // The spinner goes round once a spinnerTurn in spinnerSteps ticks: a frame a tick, not one a refresh.
 const (
 	spinnerTurn  = 1200 * time.Millisecond
-	spinnerSteps = 9
+	spinnerSteps = 72
 )
 
 type SpinnerOpts struct {

@@ -17,7 +17,7 @@ const (
 	pulseTimes  = 3
 	pulsePeriod = 1200 * time.Millisecond
 	pulseRest   = 0.45
-	pulseSteps  = 12
+	pulseSteps  = 36
 )
 
 type pulseState struct {
