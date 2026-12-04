@@ -35,6 +35,8 @@ var (
 	tGutterCur     = theme.Declare("editor.gutter.current", "fg.faint")
 	tCursorBg      = theme.Declare("editor.cursor", "accent")
 	tCursorFg      = theme.Declare("editor.cursor.fg", "accent.ink")
+	tCursorInsert  = theme.Declare("editor.cursor.insert", "statusline.mode.insert")
+	tCursorVisual  = theme.Declare("editor.cursor.visual", "statusline.mode.visual")
 	tFoldBg        = theme.DeclareOn("editor.fold.bg", "alpha(fg, 5%)", "bg.base")
 	tFoldFg        = theme.Declare("editor.fold.fg", "fg.faint")
 	tCmdlineBg     = theme.Declare("editor.cmdline.bg", "bg.raised")
@@ -733,7 +735,11 @@ func (x *Editor) overlay(c *ui.Ctx, r paneRow) {
 		if size > 0 && r != '\t' {
 			ch = string(r)
 		}
-		st := ui.Style{W: ui.Px(w * m.CharW), H: ui.Px(m.LineH - 2), Fill: th.C(tCursorBg), Float: &ui.Float{To: rowID, Offset: render.Point{X: cx, Y: cy + 1}},
+		bg, fg := tCursorBg, tCursorFg
+		if p.Current() {
+			bg, fg = x.cursorTokens()
+		}
+		st := ui.Style{W: ui.Px(w * m.CharW), H: ui.Px(m.LineH - 2), Fill: th.C(bg), EaseFill: true, Float: &ui.Float{To: rowID, Offset: render.Point{X: cx, Y: cy + 1}},
 			Role: ui.RoleText, Label: "cursor"}
 		switch shape {
 		case vim.Bar:
@@ -754,7 +760,7 @@ func (x *Editor) overlay(c *ui.Ctx, r paneRow) {
 		}
 		c.Row("cursor", st, func(c *ui.Ctx) {
 			if ch != "" {
-				c.Text("ch", ch, ui.TextStyle{Font: x.pane.Font, Color: th.C(tCursorFg)})
+				c.Text("ch", ch, ui.TextStyle{Font: x.pane.Font, Color: th.C(fg)})
 			}
 		})
 	})
