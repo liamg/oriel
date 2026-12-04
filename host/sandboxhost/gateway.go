@@ -14,7 +14,6 @@ import (
 	"github.com/liamg/oriel/gitx"
 	"github.com/liamg/oriel/host/hostapi"
 	"github.com/liamg/oriel/host/hostcore"
-	gh "github.com/liamg/oriel/integ/github"
 	"github.com/liamg/oriel/sandbox"
 	"github.com/liamg/oriel/sandbox/gateway"
 	"github.com/liamg/oriel/sandbox/mcp"
@@ -213,59 +212,6 @@ func (g gatewayHost) keyed(ctx context.Context, p core.Project, what string, arg
 		_, err := g.b.d.Env.Git.Git(ctx, p.Dir, args...)
 		return err
 	})
-}
-
-func (g gatewayHost) CreatePR(ctx context.Context, project, title, body string) (string, error) {
-	p, err := g.project(project)
-	if err != nil {
-		return "", err
-	}
-	branch, err := hostcore.OwnBranch(g.b.d.Env.Git, p)
-	if err != nil {
-		return "", err
-	}
-	if strings.TrimSpace(title) == "" {
-		title, body = g.prDraft(p.Name)
-	}
-	if strings.TrimSpace(title) == "" {
-		return "", gateway.ErrNoDraft
-	}
-	head, repo := branch, []string(nil)
-	r, err := g.repo(p)
-	if err != nil {
-		return "", err
-	}
-	if base, ok := gh.ParseRepo(r.RemoteURL(ctx, r.PRRemote(ctx, branch))); ok {
-		// gh would pick the repo from the checkout's remotes, and may pick the fork.
-		repo = []string{"--repo", "github.com/" + base.String()}
-		if fork, ok := gh.ParseRepo(r.PushURL(ctx, branch)); ok && !strings.EqualFold(fork.Owner, base.Owner) {
-			head = fork.Owner + ":" + branch
-		}
-	}
-	out, err := g.GH(ctx, p.Name, append([]string{"pr", "create", "--title", title, "--body", body, "--head", head}, repo...)...)
-	if err != nil {
-		return "", err
-	}
-	lines := strings.Split(strings.TrimSpace(out), "\n")
-	return strings.TrimSpace(lines[len(lines)-1]), nil
-}
-
-// prDraft is the draft the agent saved with pr_draft.
-func (g gatewayHost) prDraft(project string) (title, body string) {
-	d := g.b.d.Env.ReadDraft(g.b.id, project, "pr")
-	return d.Title, d.Body
-}
-
-func (g gatewayHost) GH(ctx context.Context, project string, args ...string) (string, error) {
-	p, err := g.project(project)
-	if err != nil {
-		return "", err
-	}
-	env, err := g.b.d.Env.Git.GitEnv(p.Dir)
-	if err != nil {
-		return "", err
-	}
-	return gh.Run(ctx, p.Dir, env, args...)
 }
 
 func (g gatewayHost) Repos(context.Context) ([]gateway.Repo, error) {

@@ -152,8 +152,8 @@ written: Oriel adds nothing to it, and takes out the list of linked PRs earlier 
 beside origin also shows **PUSH TO** and **OPEN PR ON** above the title ([Forks](#fork)).
 
 The session's agent can raise it too, when you ask it to, with its `pr_create` tool: the same push and raise, through the same
-`ShipRaise` hooks, from its saved draft unless it gives a title and body. A sandboxed agent uses its gateway's
-`oriel__pr_create` instead.
+`ShipRaise` hooks, from its saved draft unless it gives a title and body. A sandboxed agent has the same through its
+gateway, as `oriel__pr_create`, which asks you first.
 
 ## Forks {#fork}
 

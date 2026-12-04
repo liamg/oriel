@@ -4,9 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 	"time"
 
@@ -82,21 +80,6 @@ func Builtins(h Host) map[string]Builtin {
 		sync(h.Pull, "Pulled."))
 	add("fetch", "Fetch origin, and the branch's push remote when it's a fork, on the host.", schema(map[string]any{"project": projectProp}), false,
 		sync(h.Fetch, "Fetched."))
-	add("pr_create", "Open the pull request, from the saved PR draft unless a title and body are given.",
-		schema(map[string]any{"title": strProp, "body": strProp, "project": projectProp}), false,
-		prCreateRun(h))
-	add("ci", "The pull request's checks, and with logs=true the failed jobs' logs.",
-		schema(map[string]any{"project": projectProp, "logs": map[string]any{"type": "boolean"}}), false,
-		func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
-			var in struct {
-				Project string `json:"project"`
-				Logs    bool   `json:"logs"`
-			}
-			if err := decodeArgs(args, &in); err != nil {
-				return toolResult(err, ""), nil
-			}
-			return ciReport(ctx, h, in.Project, in.Logs), nil
-		})
 	add("repos", "List the user's repositories that could join this workspace, by name and host path. The sandbox cannot see them itself; pass a path to oriel__add_project.",
 		schema(map[string]any{}), false,
 		reposRun(h))
@@ -118,7 +101,7 @@ func Builtins(h Host) map[string]Builtin {
 	add("ssh_agent", "Let the sandbox use the user's ssh-agent for a few minutes (at most 5): for cloning or installing dependencies from private repositories over ssh. The keys stay on the host; each use may need the user's security-key touch.",
 		schema(map[string]any{"why": strProp, "minutes": map[string]any{"type": "integer", "minimum": 1, "maximum": 5}}, "why"), false,
 		sshAgentRun(h))
-	for _, name := range []string{"fetch", "ci", "repos"} {
+	for _, name := range []string{"fetch", "repos"} {
 		looks(name)
 	}
 	b[Prefix+"request_host"] = Builtin{
@@ -152,28 +135,6 @@ func commitRun(h Host) func(context.Context, json.RawMessage) (mcp.CallResult, e
 		}
 		n, err := h.Commit(ctx, in.Project, in.Message, in.Files)
 		return toolResult(err, fmt.Sprintf("Committed %d file(s).", n)), nil
-	}
-}
-
-// prCreateRun opens the pull request, for oriel__pr_create.
-func prCreateRun(h Host) func(context.Context, json.RawMessage) (mcp.CallResult, error) {
-	return func(ctx context.Context, args json.RawMessage) (mcp.CallResult, error) {
-		var in struct {
-			Title   string `json:"title"`
-			Body    string `json:"body"`
-			Project string `json:"project"`
-		}
-		if err := decodeArgs(args, &in); err != nil {
-			return toolResult(err, ""), nil
-		}
-		url, err := h.CreatePR(ctx, in.Project, in.Title, in.Body)
-		if errors.Is(err, ErrVerify) {
-			return mcp.TextResult("The user has to verify this change in Oriel before it is raised. Ask them to press Verify & raise on the Pull request page.", true), nil
-		}
-		if err != nil {
-			return toolResult(err, ""), nil
-		}
-		return mcp.TextResult("Opened "+url, false), nil
 	}
 }
 
@@ -244,52 +205,4 @@ func addedText(a Added) string {
 	}
 	sb.WriteString(" This sandbox has neither the project nor its toolchains. Run nothing else: end your turn now. You restart, with this conversation, in a sandbox that has both.")
 	return sb.String()
-}
-
-// ciReport is the pull request's checks as text, with the failed logs if
-// asked for.
-func ciReport(ctx context.Context, h Host, project string, logs bool) mcp.CallResult {
-	out, err := h.GH(ctx, project, "pr", "checks")
-	if strings.TrimSpace(out) == "" && err != nil {
-		if errors.Is(err, ErrNoProject) {
-			return mcp.TextResult(err.Error(), true)
-		}
-		return mcp.TextResult("no checks: "+err.Error(), true)
-	}
-	if !logs {
-		return mcp.TextResult(out, false)
-	}
-	var sb strings.Builder
-	sb.WriteString(out)
-	for _, id := range failedRunIDs(out) {
-		log, _ := h.GH(ctx, project, "run", "view", id, "--log-failed")
-		sb.WriteString("\n\n--- failed jobs in run " + id + " ---\n" + tailLines(log, 200))
-	}
-	return mcp.TextResult(sb.String(), false)
-}
-
-var runID = regexp.MustCompile(`/actions/runs/(\d+)`)
-
-// failedRunIDs picks the workflow runs of failing checks out of `gh pr checks`.
-func failedRunIDs(checks string) []string {
-	var out []string
-	seen := map[string]bool{}
-	for _, line := range strings.Split(checks, "\n") {
-		if !strings.Contains(line, "fail") {
-			continue
-		}
-		if m := runID.FindStringSubmatch(line); m != nil && !seen[m[1]] {
-			seen[m[1]] = true
-			out = append(out, m[1])
-		}
-	}
-	return out
-}
-
-func tailLines(s string, n int) string {
-	lines := strings.Split(strings.TrimRight(s, "\n"), "\n")
-	if len(lines) > n {
-		lines = lines[len(lines)-n:]
-	}
-	return strings.Join(lines, "\n")
 }

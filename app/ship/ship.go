@@ -139,6 +139,7 @@ func (x *Ship) Activate(_ context.Context, h plugin.Host) error {
 	x.activateMerge(h)
 	x.commands()
 	x.Add(h.Contribute(x.prCreateTool()))
+	x.Add(h.Contribute(x.prCreateGatewayTool()))
 	x.views()
 	x.budget.PerHour, x.budget.Clock = prBudget, h.Clock()
 	x.budget.Strain = func() float64 { return statefile.CodeHostStrain(x.ctx, x.h) }
