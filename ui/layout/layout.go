@@ -70,6 +70,8 @@ type Float struct {
 	Leaf *Node       `json:"leaf"`
 	Rect render.Rect `json:"rect"`
 	From Edge        `json:"from,omitempty"` // the dock it was popped out of, to go back to
+	// Global stays when another layout is loaded (the window moving to another session's), and isn't saved with one.
+	Global bool `json:"global,omitempty"`
 }
 
 // Root is a whole layout.
@@ -160,6 +162,17 @@ func (r *Root) All() []ViewRef {
 	}
 	if r.Pair != nil && r.Pair.Shrunk {
 		out = append(out, r.Pair.Views...)
+	}
+	return out
+}
+
+// Saved is All without the views in global floats: what Save keeps.
+func (r *Root) Saved() []ViewRef {
+	out := r.All()
+	for _, f := range r.Floats {
+		if f.Global {
+			out = slices.DeleteFunc(out, func(v ViewRef) bool { return slices.Contains(f.Leaf.Tabs, v) })
+		}
 	}
 	return out
 }
@@ -290,6 +303,7 @@ type Opts struct {
 	Alone  bool        `json:"alone,omitempty"`  // in a dock, by itself: what was there closes
 	Fixed  bool        `json:"fixed,omitempty"`  // it can't be dragged away
 	Shrunk bool        `json:"shrunk,omitempty"` // in a dock, shrunk to its strip; else a dock opened to shows it whole
+	Global bool        `json:"global,omitempty"` // floating, it stays across layouts (Float.Global)
 }
 
 // Open puts v at p and focuses it. A view already open is moved instead, but one already in the main area, opened as a
@@ -367,7 +381,7 @@ func (r *Root) open(v ViewRef, p Placement, o Opts) error {
 		if rect == (render.Rect{}) {
 			rect = render.XYWH(200, 120, 640, 400)
 		}
-		r.Floats = append(r.Floats, &Float{Leaf: &Node{Tabs: []ViewRef{v}}, Rect: rect})
+		r.Floats = append(r.Floats, &Float{Leaf: &Node{Tabs: []ViewRef{v}}, Rect: rect, Global: o.Global})
 	case DropDown:
 		r.DropDown.Leaf.add(v)
 		r.DropDown.Open = true
@@ -797,8 +811,11 @@ func (r *Root) Equalize() {
 // Snapshot is a saved layout.
 type Snapshot []byte
 
+// Save is the layout as a Snapshot, without its global floats.
 func (r *Root) Save() Snapshot {
-	b, _ := json.Marshal(r)
+	c := *r
+	c.Floats = slices.DeleteFunc(slices.Clone(r.Floats), func(f *Float) bool { return f.Global })
+	b, _ := json.Marshal(&c)
 	return b
 }
 
@@ -811,13 +828,22 @@ func Restore(s Snapshot) (*Root, error) {
 	return r, nil
 }
 
-// Load replaces the layout with a saved one in place, keeping whoever listens for closes and shows.
+// Load replaces the layout with a saved one in place, keeping whoever listens for closes and shows, and its global
+// floats: a view one holds moves out of where the saved layout has it.
 func (r *Root) Load(s Snapshot) error {
 	n, err := Restore(s)
 	if err != nil {
 		return err
 	}
 	n.onClose, n.onShow = r.onClose, r.onShow
+	for _, f := range r.Floats {
+		if f.Global {
+			for _, v := range f.Leaf.Tabs {
+				n.detach(v)
+			}
+			n.Floats = append(n.Floats, f)
+		}
+	}
 	*r = *n
 	return nil
 }

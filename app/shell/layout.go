@@ -290,7 +290,7 @@ func (l *layoutPlugin) commands(h plugin.Host) []registry.Command {
 		return ok || held
 	}
 	return []registry.Command{
-		{ID: "view.open", Grant: registry.Open, Title: "Open a view: {id, instance, place, edge, side, size, beside, title, project}; alone, in a dock, closes what was there; fixed, it can't be dragged away", Available: viewRegistered, Args: []registry.Arg{registry.BoolArg("alone"), registry.StringArg("beside"), registry.StringArg("edge"), registry.BoolArg("fixed"), registry.StringArg("id"), registry.StringArg("instance"), registry.StringArg("place"), registry.StringArg("project"), registry.BoolArg("shrunk"), registry.StringArg("side"), registry.FloatArg("size"), registry.StringArg("title")}, Run: func(_ registry.Ctx, a registry.Args) error {
+		{ID: "view.open", Grant: registry.Open, Title: "Open a view: {id, instance, place, edge, side, size, beside, title, project}; alone, in a dock, closes what was there; fixed, it can't be dragged away; global, floating, it stays over every session", Available: viewRegistered, Args: []registry.Arg{registry.BoolArg("alone"), registry.StringArg("beside"), registry.StringArg("edge"), registry.BoolArg("fixed"), registry.BoolArg("global"), registry.StringArg("id"), registry.StringArg("instance"), registry.StringArg("place"), registry.StringArg("project"), registry.BoolArg("shrunk"), registry.StringArg("side"), registry.FloatArg("size"), registry.StringArg("title")}, Run: func(_ registry.Ctx, a registry.Args) error {
 			id := a.String("id")
 			if _, ok := viewFor(h, id); !ok {
 				return fmt.Errorf("no view %q", id)
@@ -300,7 +300,7 @@ func (l *layoutPlugin) commands(h plugin.Host) []registry.Command {
 				place = layout.Tab
 			}
 			o := layout.Opts{Edge: layout.Edge(a.String("edge")), Side: layout.Side(a.String("side")), Size: float32(a.Float("size")), Alone: a.Bool("alone"),
-				Fixed: a.Bool("fixed"), Shrunk: a.Bool("shrunk")}
+				Fixed: a.Bool("fixed"), Shrunk: a.Bool("shrunk"), Global: a.Bool("global")}
 			if b := a.String("beside"); b != "" {
 				id, inst, _ := strings.Cut(b, "#")
 				o.Beside = &layout.ViewRef{ID: id, Instance: inst}
@@ -312,7 +312,7 @@ func (l *layoutPlugin) commands(h plugin.Host) []registry.Command {
 			return l.root.Open(layout.ViewRef{ID: id, Instance: a.String("instance"), Title: a.String("title"), Project: a.String("project")}, place, o)
 		}},
 		{ID: "view.toggle", Grant: registry.Open, Title: "Show a view {id} (for a {project}), or close it if it's showing", Available: viewRegistered,
-			Args: []registry.Arg{registry.BoolArg("alone"), registry.StringArg("beside"), registry.StringArg("edge"), registry.BoolArg("fixed"), registry.StringArg("id"), registry.StringArg("instance"), registry.StringArg("place"), registry.StringArg("project"), registry.BoolArg("shrunk"), registry.StringArg("side"), registry.FloatArg("size"), registry.StringArg("title")}, Run: func(ctx registry.Ctx, a registry.Args) error {
+			Args: []registry.Arg{registry.BoolArg("alone"), registry.StringArg("beside"), registry.StringArg("edge"), registry.BoolArg("fixed"), registry.BoolArg("global"), registry.StringArg("id"), registry.StringArg("instance"), registry.StringArg("place"), registry.StringArg("project"), registry.BoolArg("shrunk"), registry.StringArg("side"), registry.FloatArg("size"), registry.StringArg("title")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 				if a.String("place") == string(layout.Docked) && !h.State().Home && edgeClose(h, a.String("edge"), a) {
 					return nil
 				}

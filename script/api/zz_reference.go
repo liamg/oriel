@@ -168,6 +168,7 @@ var Reference = map[string][]RefFunc{
 		{Call: "oriel.ui.spacer()", Doc: "Space that takes what's left.", Cap: "ui"},
 		{Call: "oriel.ui.spinner(spec)", Doc: "Something in progress with no known end (widget.Spinner): { name (what's in progress, read out), color (a theme token or #rrggbb; the accent by default), size (px across, 14 by default), id }. It holds still with reduced motion.", Cap: "ui"},
 		{Call: "oriel.ui.state(key, initial?)", Doc: "A table kept by key across redraws and calls, made from initial the first time: a view's own state. Include ctx.instance in the key for one per instance.", Cap: "ui"},
+		{Call: "oriel.ui.tabs(spec)", Doc: "Tabs (widget.Tabs) that fill the width they're given and scroll sideways when they don't fit: { tabs = { { key, label, count, tooltip } }, active (a tab's key), on_pick = fn(key), id }. count shows beside a tab's label (unread messages, say), none at 0; the active tab is brought into view when it changes, and with the strip focused Left/Right (h/l) move.", Cap: "ui"},
 		{Call: "oriel.ui.text(s, style?, opts?)", Doc: "Text, in a style: dim, faint, accent, warn, error, ok, or title (larger and bold: a heading, a meeting's name). opts: wrap (breaks onto lines to the width it's given, in the UI's face rather than mono), select (selects and copies on its own, even inside something clickable), tooltip.", Cap: "ui"},
 		{Call: "oriel.ui.toggle(spec)", Doc: "An on/off switch: { on, on_change = fn(on), id, label }.", Cap: "ui"},
 	},

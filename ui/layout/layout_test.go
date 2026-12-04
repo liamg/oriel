@@ -150,6 +150,37 @@ func TestSaveAndRestore(t *testing.T) {
 	}
 }
 
+// A global float isn't saved with the layout, and stays when another is loaded, out of where that one had its view.
+func TestGlobalFloatStaysAcrossLoads(t *testing.T) {
+	r := start(t)
+	other := start(t)
+	if err := other.Move(probs, Floating, Opts{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Move(probs, Floating, Opts{Global: true, Rect: render.XYWH(1, 2, 3, 4)}); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := Restore(r.Save())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Find(probs) != nil {
+		t.Errorf("the global float was saved:\n%s", saved.Dump())
+	}
+	if err := r.Load(other.Save()); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Floats) != 1 || !r.Floats[0].Global || r.Floats[0].Rect != render.XYWH(1, 2, 3, 4) {
+		t.Errorf("want only the global float, where it was:\n%s", r.Dump())
+	}
+	if err := r.Load(New().Save()); err != nil {
+		t.Fatal(err)
+	}
+	if w := r.Find(probs); w == nil || w.Placement != Floating {
+		t.Errorf("an empty layout loaded: the global float went:\n%s", r.Dump())
+	}
+}
+
 func TestMoveErrors(t *testing.T) {
 	r := start(t)
 	if err := r.Move(reqs, Tab, Opts{}); err == nil {
