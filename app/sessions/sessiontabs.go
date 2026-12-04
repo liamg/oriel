@@ -19,6 +19,7 @@ import (
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/services"
 	"github.com/liamg/oriel/registry/uireg"
+	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/render/typeset"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
@@ -291,15 +292,23 @@ func (t *SessionTabs) tab(c *ui.Ctx, h plugin.Host, i int, s core.Session, on bo
 		case hover:
 			widget.Joined(c, "surface", th.C(tTabHover), tabRadius)
 		}
+		if s.Status() == core.StatusWorking {
+			widget.Shimmer(c, "shimmer", widget.ShimmerOpts{Tone: th.C(theme.StatusWorking), Radius: tabRadius})
+		}
+		var call float32
+		var callTone render.Color
 		if !on {
-			callFrom(c, h, s)
+			call, callTone = callFrom(c, h, s)
 		}
 		top := ui.Style{H: ui.Px(16), Gap: 7, Cross: ui.Center}
 		if hover || compact {
 			top.W = ui.Flex(1)
 		}
 		c.Row("top", top, func(c *ui.Ctx) {
-			draw.StatusMark(c, "mark", s.Status(), 9)
+			mark := draw.StatusMark(c, "mark", s.Status(), 9)
+			if call > 0 {
+				widget.GlowRing(c, "glow", mark, theme.WithAlpha(callTone, float64(call)))
+			}
 			if t.renaming == s.ID() {
 				t.nameField(c, h, s)
 			} else if hover {
@@ -397,15 +406,15 @@ func (t *SessionTabs) peek(c *ui.Ctx, h plugin.Host, s core.Session, anchor ui.I
 }
 
 // callFrom washes the tab of s, behind, in the tone of a prompt waiting in it: a few pulses as each comes, then
-// steady until it's seen.
-func callFrom(c *ui.Ctx, h plugin.Host, s core.Session) {
+// steady until it's seen. It returns how strongly it's calling now, and in what colour.
+func callFrom(c *ui.Ctx, h plugin.Host, s core.Session) (float32, render.Color) {
 	needs, ok := services.NeedsOf(h)
 	if !ok {
-		return
+		return 0, render.Color{}
 	}
 	key, tone, ok := needs.Calling(string(s.ID()))
 	if !ok {
-		return
+		return 0, render.Color{}
 	}
 	th := c.Theme()
 	col, ok := th.Color(tone)
@@ -413,11 +422,15 @@ func callFrom(c *ui.Ctx, h plugin.Host, s core.Session) {
 		col = th.C(theme.StatusPermission)
 	}
 	wash := th.C(tTabCalling)
-	strength := widget.Pulse(c, "call", key, widget.PulseOpts{})
+	strength := widget.Pulse(c, "call", key, widget.PulseOpts{Rest: callRest})
 	col.A = uint8(float32(wash.A) * strength)
 	widget.Joined(c, "calling", col, tabRadius)
 	c.Box("calls", ui.Style{Float: &ui.Float{Fill: true}, W: ui.Flex(1), H: ui.Flex(1), Z: ui.LayerUnder, Role: ui.RoleText, Label: "Calls for you"}, nil)
+	return (strength - callRest) / (1 - callRest), col
 }
+
+// callRest is the strength a call's pulses settle at.
+const callRest = .45
 
 // weight is a tab name's: the one in front's is heavier.
 func weight(on bool) typeset.Weight {
