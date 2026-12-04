@@ -42,7 +42,7 @@ func List(l *render.List) string {
 		case render.OpImage:
 			fmt.Fprintf(&b, "image %dx%d @%s,%s", op.Image.Rect.Dx(), op.Image.Rect.Dy(), num(op.At.X), num(op.At.Y))
 		case render.OpEffect:
-			fmt.Fprintf(&b, "effect %s %s blur %s %s", [...]string{"glow", "glow-disc"}[op.Effect], rect(op.Rect), num(op.Amount), hex(op.Color))
+			fmt.Fprintf(&b, "effect %s %s blur %s %s", [...]string{"glow", "glow-disc", "blur"}[op.Effect], rect(op.Rect), num(op.Amount), hex(op.Color))
 		case render.OpPushClip:
 			fmt.Fprintf(&b, "clip %s r %s", rect(op.Rect), num(op.Amount))
 			depth++

@@ -40,6 +40,7 @@ type EffectKind int
 const (
 	Glow     EffectKind = iota // box-shadow: 0 0 blur colour, around a rect
 	GlowDisc                   // the same around the disc inscribed in a rect
+	Blur                       // backdrop-filter: blur what's already drawn in the rect, then tint it with the colour
 )
 
 // Backend is what a renderer (Gio now, wgpu later, headless in tests) implements.

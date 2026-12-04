@@ -171,9 +171,30 @@ func Scrim(c *ui.Ctx, key any, o ScrimOpts, body func(c *ui.Ctx)) bool {
 		closed = closed || k.Key == "Esc" && k.Mods == 0
 	}
 	size := c.Size()
-	c.Box(key, ui.Style{W: ui.Px(size.X), H: ui.Px(size.Y), Z: o.Z, Fill: o.Fill, Interactive: true, Help: o.Help, KeyMode: ScrimKeyMode,
-		Float: &ui.Float{Point: &render.Point{}}}, body)
+	st := ui.Style{W: ui.Px(size.X), H: ui.Px(size.Y), Z: o.Z, Fill: o.Fill, Interactive: true, Help: o.Help, KeyMode: ScrimKeyMode,
+		Float: &ui.Float{Point: &render.Point{}}}
+	body = frosted(c, &st, body)
+	c.Box(key, st, body)
 	return closed
+}
+
+// frosted is a scrim's body, under it what the scrim covers blurred and tinted its fill, when the theme's blur
+// effect is on: its fill goes, the frost tints in its place.
+func frosted(c *ui.Ctx, st *ui.Style, body func(c *ui.Ctx)) func(c *ui.Ctx) {
+	blur := float32(c.Theme().Effect("blur"))
+	if blur <= 0 || st.Fill.A == 0 {
+		return body
+	}
+	tint := st.Fill
+	st.Fill = render.Color{}
+	return func(c *ui.Ctx) {
+		c.Box("frost", ui.Style{Float: &ui.Float{Fill: true}, W: ui.Flex(1), H: ui.Flex(1)}, func(c *ui.Ctx) {
+			c.Paint("blur", ui.Flex(1), ui.Flex(1), func(f render.Frame, r render.Rect) { f.Effect(render.Blur, r, 12*blur, tint) })
+		})
+		if body != nil {
+			body(c)
+		}
+	}
 }
 
 // ScrimKeyMode is a scrim's: the keys a dialog over it doesn't take reach it.

@@ -385,6 +385,11 @@ func (c *Frame) Effect(kind render.EffectKind, r render.Rect, blur float32, col 
 		c.glow(r, blur, col)
 	case render.GlowDisc:
 		c.glowDisc((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2, r.Dx()/2, blur, col)
+	case render.Blur:
+		// Gio's ops can't read back what's drawn: the frost is its tint alone, a little stronger.
+		frost := col
+		frost.A = uint8(min(int(col.A)+48, 255))
+		c.Rect(r, render.Style{Fill: frost})
 	}
 }
 

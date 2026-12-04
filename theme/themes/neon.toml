@@ -4,6 +4,8 @@ extends = "oriel"
 variant = "dark"
 
 [effects]
+brackets = 1
+blur = 1
 glow = 0
 
 [palette]
