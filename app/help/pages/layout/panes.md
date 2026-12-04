@@ -40,12 +40,12 @@ on the head does the same as the shrink mark: anywhere on it when the dock shows
 shows several (a click on a tab still brings that view to the front). Down a side, a shrunk dock's strip reads each
 view's name down it, with its icon and count; along the bottom it's a line (the agent's ticker). A click on the strip
 opens the dock again, so a click toggles it either way. Popped out, a view is a window, as Ori's is: drag it by its
-title bar, resize it by its edges and corner, and **⤓** in its title bar docks it back where it came from.
+title bar, resize it by its edges and corner, and **⤓** in its title bar docks it back where it came from. A floating pane holding one view has no tab strip: its title bar names it, and its **✕** closes it.
 
 ## Drag and drop {#drag-and-drop}
 
 Drag a tab onto another pane's edge to split it, onto its middle or its tab strip to join its tabs, or onto a window
-edge to dock it. A floating pane's tab strip takes the tab too.
+edge to dock it. A floating pane's tab strip, where it has one, takes the tab too.
 
 While you drag, the target lights up and a label says what letting go does: *Split right*, *Tab with main.go*,
 *Dock bottom*, *Move tab*. Joining a pane's tabs, or a dock that already has views, outlines its tab strip, shows the

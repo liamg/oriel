@@ -50,6 +50,13 @@ func tabPoint(s *apptest.Scene, name string) render.Point {
 	return s.TextPoint(strings.ToUpper(name))
 }
 
+// floatHead is a point on the floating pane's title bar.
+func floatHead(s *apptest.Scene) render.Point {
+	s.T.Helper()
+	b := s.NodeRole(render.RoleDialog, "Floating pane").Bounds
+	return render.Point{X: b.Min.X + b.Dx()/2, Y: b.Min.Y + 12}
+}
+
 func region(s *apptest.Scene, name string) render.Rect {
 	s.T.Helper()
 	return s.NodeRole(render.RoleRegion, name).Bounds
@@ -111,9 +118,6 @@ func TestTabDragKeepsTheView(t *testing.T) {
 		{"split below, then back into the other's tabs", []func(*apptest.Scene){
 			dragTab("a.go", mainAt(.5, .9)), dragTab("a.go", mainAt(.5, .2))},
 			"leaf [editor#2 *editor#1]"},
-		{"into a float, then the bottom dock", []func(*apptest.Scene){
-			dragTab("a.go", func(s *apptest.Scene) render.Point { return render.Point{X: 600, Y: 10} }), toDock},
-			"dock bottom open=true [agent-console *editor#1]"},
 		{"main emptied into the dock, then filled again", []func(*apptest.Scene){
 			dragTab("b.go", centreOf("Bottom dock")), toDock, dragTab("a.go", mainAt(.5, .5))},
 			"leaf [*editor#1]"},
@@ -123,10 +127,14 @@ func TestTabDragKeepsTheView(t *testing.T) {
 		{"split right, then onto the other's tab strip", []func(*apptest.Scene){
 			dragTab("a.go", mainAt(.9, .5)), dragTab("a.go", func(s *apptest.Scene) render.Point { return tabPoint(s, "b.go") })},
 			"leaf [editor#2 *editor#1]"},
+		{"onto a float's title bar", []func(*apptest.Scene){
+			dragTab("b.go", func(s *apptest.Scene) render.Point { return render.Point{X: 600, Y: 10} }), dragTab("a.go", floatHead)},
+			"[editor#2 *editor#1]\n"},
 		{"onto a float's tab strip", []func(*apptest.Scene){
 			dragTab("b.go", func(s *apptest.Scene) render.Point { return render.Point{X: 600, Y: 10} }),
+			dragTab("Agent", floatHead),
 			dragTab("a.go", func(s *apptest.Scene) render.Point { return tabPoint(s, "b.go") })},
-			"[editor#2 *editor#1]\n"},
+			"[editor#2 *editor#1 agent-console]\n"},
 		{"onto its own leaf's middle: stays", []func(*apptest.Scene){dragTab("a.go", mainAt(.5, .5))}, "leaf [*editor#1 editor#2]"},
 	}
 	for _, f := range flows {

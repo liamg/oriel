@@ -82,6 +82,7 @@ type viewState struct {
 	drag   *drag
 	leaves map[*layout.Node]ui.ID // this frame's leaves, for drop targets and ⌃W h/j/k/l
 	strips map[*layout.Node]tabRow
+	wheads map[*layout.Node]ui.ID // this frame's floats with no tab strip: their windows, whose title bars take drops
 	tabs   map[ui.ID]layout.ViewRef
 	docks  map[layout.Edge]ui.ID
 	resize *resize
@@ -125,6 +126,7 @@ func View(c *ui.Ctx, key any, r *layout.Root, panes *Panes, content Content) boo
 	id := c.Next(key)
 	st := ui.State[viewState](c, id)
 	st.leaves, st.strips, st.tabs, st.docks = map[*layout.Node]ui.ID{}, map[*layout.Node]tabRow{}, map[ui.ID]layout.ViewRef{}, map[layout.Edge]ui.ID{}
+	st.wheads = map[*layout.Node]ui.ID{}
 	st.title, st.mark, st.lead, st.tip, st.strip, st.keep = nil, nil, nil, nil, nil, nil
 	if panes != nil {
 		panes.leaves, panes.tabs = st.leaves, st.tabs
@@ -190,7 +192,7 @@ func View(c *ui.Ctx, key any, r *layout.Root, panes *Panes, content Content) boo
 			size := c.Size()
 			c.Column("dropdown", ui.Style{W: ui.Px(size.X), H: ui.Px(r.DropDown.Size), Z: ui.LayerPane + 50, Fill: th.C(tDropDownBg),
 				Stroke: th.C(tFloatEdge), Border: 1, Float: &ui.Float{Point: &render.Point{}}, Role: ui.RoleRegion, Label: "Drop-down"}, func(c *ui.Ctx) {
-				changed = leaf(c, r, st, r.DropDown.Leaf, content, "") || changed
+				changed = leaf(c, r, st, r.DropDown.Leaf, content, "", false) || changed
 			})
 		}
 		if st.drag != nil && r.Find(st.drag.view) == nil {
@@ -282,7 +284,7 @@ func dock(c *ui.Ctx, r *layout.Root, st *viewState, e layout.Edge, content Conte
 			inner = ui.Style{W: ui.Flex(1), H: ui.Px(d.Size), Fade: 1 - p}
 		}
 		c.Column("content", inner, func(c *ui.Ctx) {
-			changed = leaf(c, r, st, d.Leaf, content, e)
+			changed = leaf(c, r, st, d.Leaf, content, e, false)
 		})
 	})
 	if p == 1 {
@@ -292,7 +294,8 @@ func dock(c *ui.Ctx, r *layout.Root, st *viewState, e layout.Edge, content Conte
 }
 
 // floating draws a floating pane as a window, as Ori's is: dragged by its title bar, resized by its edges and corner,
-// and, popped out of a dock, ⤓ in its title bar to dock it back.
+// and, popped out of a dock, ⤓ in its title bar to dock it back. Holding one view, it has no tabs: its title bar's ✕
+// closes the view.
 func floating(c *ui.Ctx, r *layout.Root, st *viewState, i int, f *layout.Float, wins map[*layout.Float]*widget.WindowState, content Content) bool {
 	ws := wins[f]
 	if ws == nil {
@@ -306,8 +309,9 @@ func floating(c *ui.Ctx, r *layout.Root, st *viewState, i int, f *layout.Float, 
 	if len(f.Leaf.Tabs) > 0 {
 		title = tabName(st, f.Leaf.Tabs[f.Leaf.Active])
 	}
+	one := len(f.Leaf.Tabs) == 1
 	changed := false
-	res := widget.Window(c, fk{i}, ws, widget.WindowOpts{Title: title, Default: f.Rect, Z: ui.LayerPane + i, Label: "Floating pane", Help: HelpPane,
+	res := widget.Window(c, fk{i}, ws, widget.WindowOpts{Title: title, Default: f.Rect, Z: ui.LayerPane + i, Label: "Floating pane", Help: HelpPane, Close: one,
 		Head: func(c *ui.Ctx) {
 			c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 			if f.From == "" || len(f.Leaf.Tabs) == 0 {
@@ -318,8 +322,15 @@ func floating(c *ui.Ctx, r *layout.Root, st *viewState, i int, f *layout.Float, 
 				st.edits = append(st.edits, func() { _ = r.DockBack(v) })
 			}
 		}}, func(c *ui.Ctx) {
-		changed = leaf(c, r, st, f.Leaf, content, "")
+		changed = leaf(c, r, st, f.Leaf, content, "", one)
 	})
+	if one {
+		st.wheads[f.Leaf] = res.ID
+	}
+	if res.Closed && one {
+		v := f.Leaf.Tabs[0]
+		st.edits = append(st.edits, func() { r.Close(v) })
+	}
 	if res.Moved {
 		f.Rect, changed = ws.Rect, true
 	}
@@ -464,7 +475,7 @@ type dockKey struct{ e layout.Edge }
 
 func node(c *ui.Ctx, r *layout.Root, st *viewState, n *layout.Node, content Content) bool {
 	if n.IsLeaf() {
-		return leaf(c, r, st, n, content, "")
+		return leaf(c, r, st, n, content, "", false)
 	}
 	changed := false
 	box := c.Column
@@ -555,8 +566,8 @@ type leafKey struct{ n *layout.Node }
 func (k leafKey) String() string { return fmt.Sprintf("leaf %p", k.n) }
 
 // leaf draws a group of tabs and its front view; docked on an edge, its head has the dock's controls, and popped out of
-// one, ⤓ to dock it back.
-func leaf(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, content Content, edge layout.Edge) bool {
+// one, ⤓ to dock it back. bare draws the view alone, with no strip: its window heads it.
+func leaf(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, content Content, edge layout.Edge, bare bool) bool {
 	docked := edge != ""
 	changed := false
 	th := c.Theme()
@@ -596,7 +607,9 @@ func leaf(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, content Cont
 			}
 			sid = widget.Strip(c, "tabs", strip, o, tabs)
 		}
-		if docked {
+		switch {
+		case bare:
+		case docked:
 			// A click on the bar beside its tabs shrinks the dock, as its shrink mark does; its strip opens it again.
 			if c.Interaction(c.Next("bar")).Clicked {
 				st.edits = append(st.edits, func() { r.ShrinkDock(edge, true) })
@@ -606,13 +619,15 @@ func leaf(c *ui.Ctx, r *layout.Root, st *viewState, l *layout.Node, content Cont
 				bar(c)
 				dockControls(c, r, st, l, edge)
 			})
-		} else {
+		default:
 			bar(c)
 		}
 		s := st.strips[l]
 		s.id = sid
 		st.strips[l] = s
-		c.Box("rule", ui.Style{W: ui.Flex(1), H: ui.Px(1), Fill: th.C(tDivider)}, nil)
+		if !bare {
+			c.Box("rule", ui.Style{W: ui.Flex(1), H: ui.Px(1), Fill: th.C(tDivider)}, nil)
+		}
 		if len(l.Tabs) > 0 {
 			v := l.Tabs[l.Active]
 			body := c.Next(v)
@@ -889,6 +904,18 @@ func target(c *ui.Ctx, r *layout.Root, st *viewState, p render.Point) spot {
 		}
 		b := l.Tabs[l.Active]
 		return onStrip(c, st, l, rc, p, layout.Target{Beside: &b, Zone: layout.ZoneCenter})
+	}
+	// A float with no tab strip takes the tab on its title bar.
+	for l, id := range st.wheads {
+		win, ok := c.Rect(id)
+		body, ok2 := c.Rect(st.leaves[l])
+		if !ok || !ok2 || !in(p, win) || p.Y >= body.Min.Y || len(l.Tabs) == 0 || st.drag == nil || slices.Contains(l.Tabs, st.drag.view) {
+			continue
+		}
+		b := l.Tabs[l.Active]
+		head := render.Rect{Min: win.Min, Max: render.Point{X: win.Max.X, Y: body.Min.Y}}
+		return spot{ok: true, target: layout.Target{Beside: &b, Zone: layout.ZoneCenter}, lit: head, body: body, area: body,
+			label: "Tab with " + tabName(st, b)}
 	}
 	// A float or the drop-down sits over main.
 	for l, id := range st.leaves {
