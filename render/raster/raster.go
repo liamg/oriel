@@ -478,6 +478,14 @@ func (f *Frame) Effect(kind render.EffectKind, r render.Rect, blur float32, col 
 	}
 	pad := int(math.Ceil(3 * sigma))
 	switch kind {
+	case render.Blur:
+		area := ir.Intersect(f.clipBounds())
+		blurRect(f.dst, area, max(int(math.Round(sigma)), 1))
+		for y := area.Min.Y; y < area.Max.Y; y++ {
+			for x := area.Min.X; x < area.Max.X; x++ {
+				f.blend(x, y, col, 1)
+			}
+		}
 	case render.Glow:
 		prof := func(v, lo, hi int) float64 {
 			c := float64(v) + 0.5
@@ -500,6 +508,54 @@ func (f *Frame) Effect(kind render.EffectKind, r render.Rect, blur float32, col 
 			for x := area.Min.X; x < area.Max.X; x++ {
 				c := img.NRGBAAt(x-o.X, y-o.Y)
 				f.blend(x, y, color.NRGBA{R: c.R, G: c.G, B: c.B, A: 255}, float32(c.A)/255)
+			}
+		}
+	}
+}
+
+// blurRect blurs area of img in place: three box blurs of radius r each way, near enough a gaussian.
+func blurRect(img *image.RGBA, area image.Rectangle, r int) {
+	if area.Empty() {
+		return
+	}
+	w, h := area.Dx(), area.Dy()
+	buf := make([]float32, w*h*4)
+	for y := range h {
+		for x := range w {
+			i, j := img.PixOffset(area.Min.X+x, area.Min.Y+y), (y*w+x)*4
+			for k := range 4 {
+				buf[j+k] = float32(img.Pix[i+k])
+			}
+		}
+	}
+	line := make([]float32, max(w, h)*4)
+	pass := func(n, stride, count, step int) {
+		for c := range count {
+			base := c * step
+			for k := range 4 {
+				var sum float32
+				for i := -r; i <= r; i++ {
+					sum += buf[base+min(max(i, 0), n-1)*stride+k]
+				}
+				for i := range n {
+					line[i*4+k] = sum / float32(2*r+1)
+					sum += buf[base+min(i+r+1, n-1)*stride+k] - buf[base+max(i-r, 0)*stride+k]
+				}
+			}
+			for i := range n {
+				copy(buf[base+i*stride:base+i*stride+4], line[i*4:i*4+4])
+			}
+		}
+	}
+	for range 3 {
+		pass(w, 4, h, w*4)
+		pass(h, w*4, w, 4)
+	}
+	for y := range h {
+		for x := range w {
+			i, j := img.PixOffset(area.Min.X+x, area.Min.Y+y), (y*w+x)*4
+			for k := range 4 {
+				img.Pix[i+k] = uint8(min(max(buf[j+k]+.5, 0), 255))
 			}
 		}
 	}

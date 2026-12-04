@@ -199,7 +199,7 @@ func threadsPopover(c *ui.Ctx, h plugin.Host, se core.SessionState, line int, ts
 						c.Text("title", t.Title, widget.UIFont(12, th.C(theme.FgMuted)))
 					}
 					c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-					widget.Chip(c, "status", word, th.C(tok), "editor/pane#threads")
+					widget.ChipWith(c, "status", word, th.C(tok), widget.ChipOpts{Help: "editor/pane#threads", Shimmer: tok == theme.StatusWorking})
 				})
 				from := max(len(t.Comments)-2, 0)
 				for j, cm := range t.Comments[from:] {

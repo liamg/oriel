@@ -1027,6 +1027,7 @@ type spring struct {
 	x, v float32
 	at   time.Time
 	seen int
+	wait time.Time // an enter's Delay: it holds at 0 until then
 }
 
 // Springs are critically damped: within 2% of their target after 200 ms, and settled (under 0.01 away,

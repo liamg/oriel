@@ -41,8 +41,10 @@ func Modal(c *ui.Ctx, key any, open *bool, o ModalOpts, body func(c *ui.Ctx)) {
 		st.shown = true
 		c.FocusInto(id)
 	}
-	c.Box(struct{ k any }{key}, ui.Style{W: ui.Px(size.X), H: ui.Px(size.Y), Fill: col(c, tScrim), Z: ui.LayerDialog, Interactive: true,
-		Help: o.Help, Float: &ui.Float{Point: &render.Point{}}, Enter: fade, Exit: fade}, nil)
+	scrimSt := ui.Style{W: ui.Px(size.X), H: ui.Px(size.Y), Fill: col(c, tScrim), Z: ui.LayerDialog, Interactive: true,
+		Help: o.Help, Float: &ui.Float{Point: &render.Point{}}, Enter: fade, Exit: fade}
+	frost := frosted(c, &scrimSt, nil)
+	c.Box(struct{ k any }{key}, scrimSt, frost)
 	w := o.Width
 	if w == 0 {
 		w = 600

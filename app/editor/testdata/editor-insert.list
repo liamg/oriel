@@ -482,7 +482,7 @@ clip 0,0 856x709 r 0
   clip 0,31 856x678 r 0
     clip 0,31 856x678 r 0
       clip 0,57 856x652 r 0
-        rect 210.90625,232 2x19 fill #ffd23f
+        rect 210.90625,232 2x19 fill #4fe0a0
       pop
     pop
   pop

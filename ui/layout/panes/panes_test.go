@@ -852,3 +852,29 @@ func TestAFloatingPaneMovesAndResizes(t *testing.T) {
 		t.Errorf("dragged by its corner, the pane is %v", got)
 	}
 }
+
+// Where the theme's brackets effect is on, the focused pane among several carries a bracket in each corner; the
+// default theme draws none.
+func TestFocusedPaneBrackets(t *testing.T) {
+	h := newHarness(t)
+	corners := func() (n int) {
+		for _, op := range h.list.Ops {
+			if op.Kind == render.OpPath && op.Style.Width == 1.5 && len(op.Path.Segs) == 3 {
+				n++
+			}
+		}
+		return n
+	}
+	if n := corners(); n != 0 {
+		t.Errorf("oriel draws %d brackets, want none", n)
+	}
+	neon, err := theme.ResolveNamed(theme.Builtins(), "neon", theme.Dark)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.u.SetTheme(neon)
+	h.frame()
+	if n := corners(); n != 4 {
+		t.Errorf("neon draws %d brackets, want the focused pane's 4", n)
+	}
+}

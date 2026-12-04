@@ -104,6 +104,7 @@ type UI struct {
 
 	in        input
 	springs   map[ID]*spring
+	fade      *themeFade // a switch of theme under way
 	glides    map[ID]*glideState
 	fills     map[ID]*fillState
 	exitable  map[ID]*elem // this frame's nodes with an Exit
@@ -262,6 +263,7 @@ func (u *UI) Layout(size render.Point, build func(c *Ctx)) {
 	u.floats = u.floats[:0]
 	u.animating, u.wake, u.waker = false, time.Time{}, nil
 	u.loopWake, u.looper, u.loops = time.Time{}, nil, u.loops[:0]
+	u.crossfade()
 	u.shown = false
 	u.tracked, u.regions = false, u.regions[:0]
 	u.in.dragged = false
@@ -472,20 +474,7 @@ func (u *UI) add(e *elem, key any, k kind) *elem {
 	return c
 }
 
-// SetTheme takes the UI's own colours (text, focus ring, tooltips) from r, and paints over its base background.
-func (u *UI) SetTheme(r *theme.Resolved) {
-	u.opts.MotionSpeed = float32(r.Effect("motion"))
-	u.theme = r
-	u.text.Color = r.C(theme.Fg)
-	u.opts.FocusRing = r.C(theme.FocusRing)
-	u.opts.ScrollThumb, u.opts.ScrollThumbHot = r.C(theme.ScrollThumb), r.C(theme.ScrollThumbHot)
-	u.opts.Hover, u.opts.Pressed = r.C(theme.Hover), r.C(theme.Pressed)
-	u.opts.Tooltip.Color = r.C(theme.Fg)
-	u.opts.TooltipFill = r.C(theme.BgOverlay)
-	u.opts.TooltipStroke = r.C(theme.LineStrong)
-}
-
-// Theme is the theme set last, or nil.
+// Theme is the theme showing: the one set last, or a frame of a crossfade to it; nil before one's set.
 func (u *UI) Theme() *theme.Resolved { return u.theme }
 
 // Overflowing lists the latest frame's texts drawn past the inner edge of a box they're in, up to one that scrolls:

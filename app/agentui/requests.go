@@ -70,6 +70,7 @@ type Requests struct {
 	reveal     core.ThreadID                    // a thread to bring into view
 	focusReply core.ThreadID                    // a thread whose reply field takes focus
 	unfolded   map[core.ThreadID]bool           // closed threads opened to read in a presentation's margin
+	cardH      map[core.ThreadID]float32        // how tall each open thread's inline card was last frame, to fold from
 	expanded   map[core.ThreadID]bool           // long threads showing all their comments
 	turns      map[string]bool                  // the agent's replies whose turn's work is unfolded, by comment
 	work       map[string]workMade              // each reply's turn's work, by comment, for the transcript it's read from
@@ -134,6 +135,7 @@ func (x *Requests) Activate(_ context.Context, h plugin.Host) error {
 	x.anchors = map[threadAnchor]text.AnchorID{}
 	x.shown, x.bubbles, x.lineNow = map[string]threadsShown{}, map[string]map[int]core.ThreadID{}, map[core.ThreadID]int{}
 	x.unfolded = map[core.ThreadID]bool{}
+	x.cardH = map[core.ThreadID]float32{}
 	x.expanded = map[core.ThreadID]bool{}
 	x.turns = map[string]bool{}
 	x.hostFiles = hostFiles{x: x}

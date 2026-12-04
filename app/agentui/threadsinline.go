@@ -296,10 +296,15 @@ func (x *Requests) inlineThread(c *ui.Ctx, id core.ThreadID) {
 	if t.Open() || asksIn(se, id) {
 		delete(x.unfolded, id)
 	} else if !x.unfolded[id] {
-		if foldedThread(c, x.h, se, t, x.lineNow[id]) {
+		from := x.cardH[id]
+		delete(x.cardH, id)
+		if foldedThread(c, x.h, se, t, x.lineNow[id], from) {
 			x.unfolded[id] = true
 		}
 		return
+	}
+	if r, ok := c.Rect(c.Next("card")); ok && t.Open() {
+		x.cardH[id] = r.Dy()
 	}
 	st := x.state(se.ID)
 	d := x.draftFor(st, id)
@@ -307,20 +312,29 @@ func (x *Requests) inlineThread(c *ui.Ctx, id core.ThreadID) {
 	if focus {
 		x.focusReply = ""
 	}
-	inlineThreadCard(c, x.h, se, t, &d.text, func() {
-		if err := x.send(context.Background(), st, id, false); err != nil {
-			kit.NotifyError(x.h, "requests", err, true)
-		}
-	}, threadCardOpts{Defer: se.Planning(), Focus: focus, Fold: func() { delete(x.unfolded, id) },
-		Recent: x.recentComments(), Expanded: x.expanded[id], Expand: func(on bool) { x.expanded[id] = on }})
+	c.Column("card", ui.Style{W: ui.Flex(1)}, func(c *ui.Ctx) {
+		inlineThreadCard(c, x.h, se, t, &d.text, func() {
+			if err := x.send(context.Background(), st, id, false); err != nil {
+				kit.NotifyError(x.h, "requests", err, true)
+			}
+		}, threadCardOpts{Defer: se.Planning(), Focus: focus, Fold: func() { delete(x.unfolded, id) },
+			Recent: x.recentComments(), Expanded: x.expanded[id], Expand: func(on bool) { x.expanded[id] = on }})
+	})
 }
 
+type foldKey struct{}
+
+// foldedH is a closed thread's line's height.
+const foldedH = 32
+
 // foldedThread is a closed thread as one line: where it is, its state, what it asked and the answer, and reopen. It
-// says whether the line was clicked, to unfold the thread for reading without reopening it.
-func foldedThread(c *ui.Ctx, h plugin.Host, se core.SessionState, t core.Thread, line int) (unfold bool) {
+// says whether the line was clicked, to unfold the thread for reading without reopening it. A thread just closed
+// folds shut from its card's height, from, on the motion spring.
+func foldedThread(c *ui.Ctx, h plugin.Host, se core.SessionState, t core.Thread, line int, from float32) (unfold bool) {
 	th := c.Theme()
 	_, tok := statusLabel(h, se, t)
-	c.Row("folded", ui.Style{W: ui.Flex(1), H: ui.Px(32), Pad: ui.PadXY(12, 0), Gap: 8, Cross: ui.Center, Radius: 6, Stroke: th.C(tReqThreadBd), Border: 1,
+	height := c.MotionFrom(foldKey{}, max(from, foldedH), foldedH)
+	c.Row("folded", ui.Style{W: ui.Flex(1), H: ui.Px(height), Clip: height > foldedH, Pad: ui.PadXY(12, 0), Gap: 8, Cross: ui.Center, Radius: 6, Stroke: th.C(tReqThreadBd), Border: 1,
 		Role: ui.RoleGroup, Label: "Thread " + t.Heading()}, func(c *ui.Ctx) {
 		unfold = widget.Clickable(c, "unfold", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Gap: 8, Cross: ui.Center, Focusable: true, Role: ui.RoleButton,
 			Label: "Show the thread", Tooltip: "Show the thread; it stays " + string(t.Status), Help: "agent/requests#inline"}, func(c *ui.Ctx) {
@@ -408,7 +422,7 @@ func inlineThreadCard(c *ui.Ctx, h plugin.Host, se core.SessionState, t core.Thr
 				if t.Anchor != nil {
 					c.Text("l", fmt.Sprintf("· L%d ·", t.Anchor.Line), widget.MonoFont(10.5, th.C(theme.FgFaint)))
 				}
-				widget.Chip(c, "status", word, th.C(tok), "agent/requests#inline")
+				widget.ChipWith(c, "status", word, th.C(tok), widget.ChipOpts{Help: "agent/requests#inline", Shimmer: tok == theme.StatusWorking})
 			}
 			c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 			if widget.IconButton(c, "open", "", widget.IconButtonOpts{Label: "Full view", Tooltip: "Open the thread in full view, in Requests",

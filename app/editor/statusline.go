@@ -35,21 +35,13 @@ func (x *Editor) modeSegment(c *ui.Ctx) {
 	if !x.shown() {
 		return
 	}
-	mode := x.e.Mode()
-	label := modeName(mode)
-	if st := x.inputFor(x.current()); !isVim(st) {
-		mode, label = "insert", st.Mode().Label
-	}
-	if _, pr, ok := x.presenting(x.current()); ok {
-		mode, label = "", strings.ToUpper(cmp.Or(pr.Label, pr.Name))
-	}
-	bg := map[string]theme.TokenID{"insert": tModeInsert, "replace": tModeInsert, "visual": tModeVisual, "visual-line": tModeVisual,
-		"visual-block": tModeVisual, "cmdline": tModeCommand}[mode]
+	mode, label := x.mode()
+	bg := modeTokens[mode]
 	if bg == 0 {
 		bg = tModeNormal
 	}
 	c.Row("modes", ui.Style{H: ui.Flex(1)}, func(c *ui.Ctx) {
-		c.Row("mode", ui.Style{H: ui.Flex(1), Pad: ui.PadXY(12, 0), Cross: ui.Center, Fill: th.C(bg), Role: ui.RoleStatus, Label: "Mode"}, func(c *ui.Ctx) {
+		c.Row("mode", ui.Style{H: ui.Flex(1), Pad: ui.PadXY(12, 0), Cross: ui.Center, Fill: th.C(bg), EaseFill: true, Role: ui.RoleStatus, Label: "Mode"}, func(c *ui.Ctx) {
 			c.Text("m", label, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 10.5, Weight: typeset.Bold, Tracking: .12},
 				Color: th.C(tModeFg)})
 		})
@@ -147,6 +139,36 @@ func (x *Editor) wrapSegment(c *ui.Ctx) {
 	if in.Clicked {
 		x.e.Run("set wrap!")
 	}
+}
+
+// modeTokens are the status line chip's colour in each mode but normal.
+var modeTokens = map[string]theme.TokenID{"insert": tModeInsert, "replace": tModeInsert, "visual": tModeVisual, "visual-line": tModeVisual,
+	"visual-block": tModeVisual, "cmdline": tModeCommand}
+
+// mode is the current window's mode and how the status line says it: its engine's, insert for an engine that isn't
+// vim's, and none for a presenter.
+func (x *Editor) mode() (mode, label string) {
+	mode = x.e.Mode()
+	label = modeName(mode)
+	if st := x.inputFor(x.current()); !isVim(st) {
+		mode, label = "insert", st.Mode().Label
+	}
+	if _, pr, ok := x.presenting(x.current()); ok {
+		mode, label = "", strings.ToUpper(cmp.Or(pr.Label, pr.Name))
+	}
+	return mode, label
+}
+
+// cursorTokens are the current window's cursor colour and its character's in its mode: the mode chip's colour.
+func (x *Editor) cursorTokens() (bg, fg theme.TokenID) {
+	mode, _ := x.mode()
+	switch modeTokens[mode] {
+	case tModeInsert:
+		return tCursorInsert, tModeFg
+	case tModeVisual:
+		return tCursorVisual, tModeFg
+	}
+	return tCursorBg, tCursorFg
 }
 
 // modeName is the engine's mode as the status line chip says it.

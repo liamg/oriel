@@ -225,6 +225,9 @@ func (e *Engine) yank(v *view, r oprange, reg rune) {
 	}
 	e.setReg(reg, val)
 	e.setOpMarks(v, r)
+	if y, ok := e.host.(Yanker); ok {
+		y.Yanked(e.name, Yank{Start: r.start, End: r.end, Linewise: r.kind == linewise, Register: reg})
+	}
 }
 
 // deleteRegs fills the registers a deletion writes.

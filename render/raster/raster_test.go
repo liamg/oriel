@@ -136,3 +136,26 @@ func TestGlyphsAndScale(t *testing.T) {
 		t.Errorf("H inks %d pixels at 1× and %d at 2×; want about 4×", one, two)
 	}
 }
+
+// A blur softens a hard edge inside its rect, leaves what's outside it alone, and tints what it blurred.
+func TestBlurSoftensWhatsUnderIt(t *testing.T) {
+	img := draw(40, 10, 1, func(f render.Frame) {
+		f.Rect(render.XYWH(0, 0, 20, 10), render.Style{Fill: white})
+		f.Effect(render.Blur, render.XYWH(10, 0, 20, 10), 6, color.NRGBA{})
+	})
+	if l, r := at(img, 19, 5).R, at(img, 20, 5).R; l == 255 || r == 0 || l <= r {
+		t.Errorf("across the edge %d then %d, want it soft: between, falling", l, r)
+	}
+	if got := at(img, 5, 5).R; got != 255 {
+		t.Errorf("outside the blur, %d, want the white it was", got)
+	}
+	if got := at(img, 35, 5).R; got != 0 {
+		t.Errorf("outside the blur, %d, want the black it was", got)
+	}
+	tinted := draw(10, 10, 1, func(f render.Frame) {
+		f.Effect(render.Blur, render.XYWH(0, 0, 10, 10), 4, color.NRGBA{R: 255, G: 255, B: 255, A: 128})
+	})
+	if got := at(tinted, 5, 5).R; got != 128 {
+		t.Errorf("a half-white tint over black blurred = %d, want 128", got)
+	}
+}
