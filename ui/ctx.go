@@ -173,6 +173,18 @@ func (c *Ctx) WrappedText(key any, s string, ts TextStyle, join string) ID {
 	return id
 }
 
+// WithTooltip gives each node body adds the tooltip tip, as Style.Tooltip does, unless it has one of its own: for what
+// a widget builds, with no box around it.
+func (c *Ctx) WithTooltip(tip string, body func(c *Ctx)) {
+	n := len(c.e.kids)
+	body(c)
+	for _, k := range c.e.kids[n:] {
+		if k.style.Tooltip == "" && k.style.TooltipView == nil {
+			k.style.Tooltip = tip
+		}
+	}
+}
+
 // Paint adds a node drawn by fn into its rect.
 func (c *Ctx) Paint(key any, w, h Size, fn func(f render.Frame, r render.Rect)) ID {
 	e := c.u.add(c.e, key, kPaint)

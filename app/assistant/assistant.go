@@ -26,7 +26,6 @@ import (
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
-	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
 	"github.com/liamg/oriel/ui/widget"
 )
@@ -503,27 +502,17 @@ func (x *Assistant) needsItems() []uireg.NeedsItem {
 	return out
 }
 
-var tOriButtonOn = theme.DeclareOn("ori.button.active.bg", "alpha(accent, 10%)", "bg.surface")
-
 // titleButton is Ori in the title bar: its face, lit while its window's open, with what's unread; a click opens or
 // closes its window.
 func (x *Assistant) titleButton(c *ui.Ctx) {
-	th := c.Theme()
 	tip := "Ori"
 	if k := kit.BoundKey(x.h, "assistant.toggle", nil); k != "" {
 		tip += "  " + k
 	}
-	fill := render.Color{}
-	if x.open {
-		fill = th.C(tOriButtonOn)
-	}
-	if widget.Clickable(c, "ori", ui.Style{Dir: ui.Row, H: ui.Px(24), Pad: ui.PadXY(6, 0), Gap: 5, Cross: ui.Center, Radius: 6, Fill: fill, Label: "Ori",
-		Tooltip: tip, Selected: x.open, Help: assistantHelp, NoFocus: true}, func(c *ui.Ctx) {
-		ori(c, "face", 16, oriMood{busy: x.conv.Busy(), unread: x.unread() > 0})
-		if n := x.unread(); n > 0 {
-			widget.Badge(c, "n", n, widget.BadgeOpts{Size: 8.5})
-		}
-	}).Clicked {
+	if widget.BarButton(c, "ori", widget.BarButtonOpts{Label: "Ori", Tooltip: tip, Help: assistantHelp, On: x.open, Badge: x.unread(),
+		Icon: func(c *ui.Ctx, _ render.Color) {
+			ori(c, "face", 16, oriMood{busy: x.conv.Busy(), unread: x.unread() > 0})
+		}}) {
 		kit.RunOrNotify(x.h, "assistant", "assistant.toggle", nil)
 	}
 }
