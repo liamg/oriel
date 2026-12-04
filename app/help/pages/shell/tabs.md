@@ -26,7 +26,7 @@ comes, then stays lit until you go to it, when the permission comes up at once
 - Its `✕`, shown under the pointer at the tab's end (the name gives up room for it, so the tab keeps its width), ends
   the session: its agent stops and it's archived, asking first when something would be lost
   ([Ending a session](#end)).
-- Right-click a tab for **Rename…** (edit the name in the tab; ⏎ keeps it, Escape drops it), **Close tab** and **End session…**.
+- Right-click a tab for **Rename…** (edit the name in the tab; ⏎ keeps it, Escape drops it), **Delete session**, **Archive session** and **End session…**.
 
 ## Many sessions {#many}
 
@@ -59,31 +59,28 @@ are open: with tabs open, one is always in front.
 commits not pushed, an open pull request of its own (it stays open on its host), an unsent review, an agent mid-turn, the subagents, background
 tasks and processes it's still running (they stop with it), a running sandbox.
 
-- **Archive**: the worktrees go; threads, transcript and test runs stay, searchable, and opening it again makes its
-  worktrees again on their branches. It's the choice to start on while a project has commits not pushed, which
+- **Archive**: the worktrees go; each project's local branch, threads, transcript and test runs stay, searchable, and
+  opening it again makes its worktrees again on their branches. It's the choice to start on while a project has commits not pushed, which
   deleting its branch would lose.
-- **Delete**: the worktrees, workspace and log go, with everything in them. The repos themselves stay. Its id isn't
+- **Delete**: the worktrees, each project's local branch, workspace and log go, with everything in them. The repos
+  and remote branches, a pull request's included, stay. Its id isn't
   given to another session: one started later with the same name is `name-2`. It's the choice to start on otherwise,
   however the dialog opened; `session.end_default` set to `archive` starts it on Archive instead. A direct session's
   directory isn't Oriel's, so it can only be archived.
 - With uncommitted work, Archive becomes **Discard and archive**.
-- **Delete the local branches too** deletes each project's local branch; remote branches, a pull request's included, stay.
-  It's ticked on Delete and clear on Archive, until you tick or clear it yourself; commits that would go with a branch
-  are listed first, as lost with it.
+- Commits not pushed are listed first: deleting loses them with the branch.
 
-`⌘↵` ends it, `Esc` cancels. Archiving offers **Undo** in its notice while the branches are still there.
+`⌘↵` ends it, `Esc` cancels. Archiving offers **Undo** in its notice.
 
 The same dialog opens from the Workspace page's Overview, and **Finish session** on the Ship
 page once every pull request is merged.
 
-Closing a session's tab (its `✕`, **Close tab**, `session.close`) archives it. When nothing would be lost it does so
-without asking, and its notice offers **Undo**. When something would be (any of the list above but a sandbox), the
-dialog opens first, starting where End session… would. A session that looks finished opens the dialog too, with **Delete the local branches
-too** ticked: a review whose last review you sent approved the pull request, or a session whose pull requests are all
-merged with nothing uncommitted or unpushed in any of its projects. Closing a pull request review deletes it, its
-local branch too: there's nothing of it to keep (a kind of session says so with `deletes-on-end` in its `can`). It
-asks first, starting on Delete, only when something would be lost, such as a review you haven't sent. Cancel leaves
-the session as it was, its tab open. A plugin says when a session is finished with `oriel.session.done`, and what
+Closing a session's tab (its `✕`, **Delete session**, `session.close`) deletes it, its local branches too. When
+nothing would be lost it does so without asking; an open pull request of its own isn't counted, as it stays open on
+its host. When something would be (any of the list above but a sandbox or an open pull request), the dialog opens
+first, starting where End session… would, and says why the session looks finished if it does. **Archive session**
+archives it without asking, keeping its local branches. A direct session can't be deleted, so closing its tab
+archives it. Cancel leaves the session as it was, its tab open. A plugin says when a session is finished with `oriel.session.done`, and what
 ending it would lose that only the plugin knows of with `oriel.session.unsaved`. `session.end` with `how` (`archive` or `delete`) ends one without asking; `session.tab.close`
 closes only the tab.
 

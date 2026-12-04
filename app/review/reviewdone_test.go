@@ -35,7 +35,7 @@ func TestClosingAnApprovedReviewDeletesIt(t *testing.T) {
 	sess, _ := s.Store().State().Session(id)
 	s.Until("its tab", func() bool { return s.FindRole(render.RoleTab, sess.Name()) != nil })
 	s.RightClick(apptest.Centre(s.NodeRole(render.RoleTab, sess.Name()).Bounds))
-	s.ClickText("Close tab")
+	s.ClickText("Delete session")
 	s.UntilState("the review deleted", func(st core.State) bool { _, ok := st.Session(id); return !ok })
 	if s.Has("END SESSION") {
 		t.Error("closing a sent review asked first")
@@ -48,7 +48,7 @@ func closeReview(s *apptest.Scene, id core.SessionID) {
 	sess, _ := s.Store().State().Session(id)
 	s.Until("its tab", func() bool { return s.FindRole(render.RoleTab, sess.Name()) != nil })
 	s.RightClick(apptest.Centre(s.NodeRole(render.RoleTab, sess.Name()).Bounds))
-	s.ClickText("Close tab")
+	s.ClickText("Delete session")
 }
 
 // A review with nothing unsent is done with once it's closed: closing its tab deletes it without asking.
@@ -73,7 +73,7 @@ func TestClosingAReviewWithAnUnsentReviewAsks(t *testing.T) {
 	s.Quiet()
 	closeReview(s, id)
 	s.Until("the End session dialog", func() bool { return s.Has("END SESSION", "Your review isn't sent: 1 comment, lost.") })
-	s.WantFrame("Its worktrees, workspace and log go")
+	s.WantFrame("Its worktrees, local branches, workspace and log go")
 	s.ClickText("Cancel")
 	s.Until("the dialog closed", func() bool { return !s.Has("END SESSION") })
 	if _, ok := s.Store().State().Session(id); !ok {

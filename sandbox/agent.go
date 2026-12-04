@@ -314,7 +314,7 @@ func writeSSH(dir string) error {
 const ShimDir = ".oriel-bin"
 
 const ghShim = `#!/bin/sh
-echo "oriel sandbox: gh has no credentials here. Use the oriel-gw gateway tools instead: oriel__pr_create to open the PR, oriel__ci for checks and logs, oriel__push to push, oriel__gh_pr_view/gh_pr_edit for the PR's description, oriel__gh_pr_jobs and oriel__gh_job_log for CI jobs and their logs as each finishes, oriel__gh_* for tags, workflow runs, compares and repo variables, or github__* when the GitHub server is installed." >&2
+echo "oriel sandbox: gh has no credentials here. Use the oriel-gw gateway tools instead: oriel__pr_create to open the PR, oriel__ci for checks and logs, oriel__push to push, oriel__gh_pr_view/gh_pr_edit for the PR's description, oriel__gh_pr_jobs, oriel__gh_job_log and oriel__gh_job_rerun for CI jobs, their logs as each finishes and reruns, oriel__gh_* for tags, workflow runs, compares and repo variables, or github__* when the GitHub server is installed." >&2
 exit 1
 `
 

@@ -283,3 +283,30 @@ func TestCIListsChecksAndFailedLogs(t *testing.T) {
 		t.Errorf("read a passing job's log:\n%s", got)
 	}
 }
+
+func TestGHJobRerunPostsToTheJob(t *testing.T) {
+	x, f, dir := ghProject(t, map[string]string{"POST repos/o/r/actions/jobs/9/rerun": ""})
+	out, isErr := callGH(t, x, dir, "gh_job_rerun", map[string]any{"job": 9})
+	if isErr || out != "Rerunning job 9." {
+		t.Fatalf("got %q (error %v)", out, isErr)
+	}
+	if got := f.sent(); got != "POST repos/o/r/actions/jobs/9/rerun" {
+		t.Errorf("not a POST to the job's rerun:\n%s", got)
+	}
+}
+
+func TestGHJobRerunRefuses(t *testing.T) {
+	x, f, dir := ghProject(t, nil)
+	if out, isErr := callGH(t, x, dir, "gh_job_rerun", map[string]any{}); !isErr {
+		t.Errorf("rerun with no job accepted: %s", out)
+	}
+	if out, isErr := callGH(t, x, dir, "gh_job_rerun", map[string]any{"job": 9, "repo": "../x"}); !isErr {
+		t.Errorf("bad repo accepted: %s", out)
+	}
+	if got := f.sent(); got != "" {
+		t.Errorf("called GitHub for a refused rerun:\n%s", got)
+	}
+	if out, isErr := callGH(t, x, dir, "gh_job_rerun", map[string]any{"job": 10}); !isErr {
+		t.Errorf("a failed rerun reported success: %s", out)
+	}
+}

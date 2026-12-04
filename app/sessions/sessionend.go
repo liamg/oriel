@@ -27,8 +27,8 @@ import (
 
 // Ending a session (help shell/tabs#end): session.end archives or deletes one, and with no {how} opens the
 // End session dialog, which says per project what would be lost first. The tab's menu, the
-// Workspace page and Ship reach it through the command. session.close, a session tab's ✕, archives it, opening the
-// dialog first when something would be lost or when it's done (registry.SessionDone).
+// Workspace page and Ship reach it through the command. session.close, a session tab's ✕, deletes it, opening the
+// dialog first when something would be lost. An archive keeps each project's local branch; a delete never does.
 
 // SessionEndKeyMode is the End session dialog's keys: ⌘↵ ends it, Esc cancels.
 const SessionEndKeyMode = "session.end"
@@ -52,23 +52,16 @@ type End struct {
 
 // endAsk is the dialog while it's open.
 type endAsk struct {
-	id           core.SessionID
-	how          int // into endHows
-	picked       bool
-	deleteBranch bool
-	branchSet    bool // the branches box ticked or cleared by hand
-	focus        bool
-	closing      bool   // its tab was closed: with nothing to lose and not done, it's archived without asking
-	done         string // why it looks finished, when closing its tab opened the dialog
+	id      core.SessionID
+	how     int // into endHows
+	picked  bool
+	focus   bool
+	closing bool   // its tab was closed: with nothing to lose, it's deleted without asking
+	done    string // why it looks finished, when closing its tab opened the dialog
 }
 
-// branches says the local branches go too: as ticked by hand, else on a delete or for a session that looks done.
-func (a *endAsk) branches() bool {
-	if a.branchSet {
-		return a.deleteBranch
-	}
-	return a.deleteBranch || a.how == 1
-}
+// deletes says the session and its local branches go.
+func (a *endAsk) deletes() bool { return a.how == 1 }
 
 func (x *End) Manifest() plugin.Manifest { return plugin.Manifest{ID: "session-end"} }
 
@@ -90,9 +83,13 @@ func (x *End) Activate(_ context.Context, h plugin.Host) error {
 		}
 	}
 	for _, it := range []registry.MenuItem{
-		{Name: "session.tab.close", Label: "Close tab", Group: "session", Order: 10, When: registry.MenuWhen{Subject: kit.SessionSubject, Help: "shell/tabs"},
+		{Name: "session.tab.close", Label: "Delete session", Group: "session", Order: 10, When: registry.MenuWhen{Subject: kit.SessionSubject, Help: "shell/tabs"},
 			Source: "builtin:session-end", Run: onSession(func(ctx registry.Ctx, id string) error {
 				return h.Run(ctx, "session.close", registry.Args{"id": id})
+			})},
+		{Name: "session.archive", Label: "Archive session", Group: "session", Order: 20, When: registry.MenuWhen{Subject: kit.SessionSubject, Help: "shell/tabs"},
+			Source: "builtin:session-end", Run: onSession(func(ctx registry.Ctx, id string) error {
+				return h.Run(ctx, "session.end", registry.Args{"id": id, "how": endArchive})
 			})},
 		{Name: "session.end", Label: "End session…", Group: "session", Order: 90, When: registry.MenuWhen{Subject: kit.SessionSubject},
 			Source: "builtin:session-end", Run: onSession(func(ctx registry.Ctx, id string) error {
@@ -125,19 +122,19 @@ func (x *End) commands() []registry.Command {
 	}
 	open := func(registry.Args) bool { return x.ask != nil }
 	return []registry.Command{
-		{ID: "session.end", Grant: string(plugin.CapSessionControl), Title: "End {id}, or the session in front: {how} archive or delete, {discard} uncommitted work, {delete_branch}; no {how} opens the dialog",
-			Available: has, Args: []registry.Arg{registry.BoolArg("delete_branch"), registry.BoolArg("discard"), registry.StringArg("how"), registry.StringArg("id")}, Run: func(ctx registry.Ctx, a registry.Args) error {
+		{ID: "session.end", Grant: string(plugin.CapSessionControl), Title: "End {id}, or the session in front: {how} archive (its local branches stay) or delete (they go), {discard} uncommitted work; no {how} opens the dialog",
+			Available: has, Args: []registry.Arg{registry.BoolArg("discard"), registry.StringArg("how"), registry.StringArg("id")}, Run: func(ctx registry.Ctx, a registry.Args) error {
 				id := core.SessionID(cmp.Or(a.String("id"), string(h.State().Focus)))
 				switch a.String("how") {
 				case "":
 					return x.open(id)
 				case endArchive, endDelete:
-					return x.end(ctx, hostapi.EndReq{Session: id, Delete: a.String("how") == endDelete, Discard: a.Bool("discard"),
-						DeleteBranch: a.Bool("delete_branch")})
+					del := a.String("how") == endDelete
+					return x.end(ctx, hostapi.EndReq{Session: id, Delete: del, Discard: a.Bool("discard"), DeleteBranch: del})
 				}
 				return fmt.Errorf("a session ends by archive or delete, not %q", a.String("how"))
 			}},
-		{ID: "session.close", Grant: string(plugin.CapSessionControl), Title: "Close {id}, or the session in front: stop its agent and archive it, asking first when something would be lost, or archive or delete it when it's done",
+		{ID: "session.close", Grant: string(plugin.CapSessionControl), Title: "Close {id}, or the session in front: stop its agent and delete it, its local branches too, asking first when something would be lost",
 			Available: has, Args: []registry.Arg{registry.StringArg("id")}, Run: func(_ registry.Ctx, a registry.Args) error {
 				return x.close(core.SessionID(cmp.Or(a.String("id"), string(h.State().Focus))))
 			}},
@@ -160,23 +157,15 @@ func (x *End) open(id core.SessionID) error {
 	return nil
 }
 
-// close opens the dialog on id once its projects are read afresh, when something would be lost or it looks done (its
-// local branches then ticked to go); one with nothing to lose that isn't done is archived without asking (view). One whose
-// kind ends by deleting (core.DeletesOnEnd) is deleted, its local branches too, asking first, on Delete, only when
-// something would be lost.
+// close deletes id, its local branches too, once its projects are read afresh and nothing would be lost (view);
+// otherwise it opens the dialog. A kind that can't be deleted is archived instead.
 func (x *End) close(id core.SessionID) error {
 	if err := x.open(id); err != nil {
 		return err
 	}
 	s, _ := x.h.State().Session(id)
 	x.ask.closing = true
-	se := s.Snapshot()
-	if why := registry.DoneReason(x.h, se); why != "" {
-		x.ask.done, x.ask.deleteBranch = why, true
-	}
-	if registry.Can(x.h, se.Kind, core.DeletesOnEnd) {
-		x.ask.deleteBranch = true
-	}
+	x.ask.done = registry.DoneReason(x.h, s.Snapshot())
 	return nil
 }
 
@@ -263,10 +252,10 @@ func (x *End) confirm(ctx registry.Ctx) error {
 		ships = s.For(se)
 	}
 	x.ask = nil
-	return x.end(ctx, hostapi.EndReq{Session: a.id, Delete: a.how == 1, Discard: a.how == 0 && prui.Uncommitted(ships) > 0, DeleteBranch: a.branches()})
+	return x.end(ctx, hostapi.EndReq{Session: a.id, Delete: a.deletes(), Discard: !a.deletes() && prui.Uncommitted(ships) > 0, DeleteBranch: a.deletes()})
 }
 
-// end closes the session's tab, then ends it off the loop; an archive offers Undo while its branches stay.
+// end closes the session's tab, then ends it off the loop; an archive offers Undo.
 func (x *End) end(ctx registry.Ctx, r hostapi.EndReq) error {
 	w, _ := sessionkit.SessionCalls(x.h)
 	if w == nil {
@@ -291,9 +280,7 @@ func (x *End) end(ctx registry.Ctx, r hostapi.EndReq) error {
 			n := core.Notice{ID: "session.ended." + string(r.Session), Severity: core.SevInfo, Text: "Deleted " + name + "."}
 			if !r.Delete {
 				n.Session, n.Text = r.Session, "Archived "+name+"."
-				if !r.DeleteBranch {
-					n.Actions = []core.Action{{Title: "Undo", Command: "session.open", Args: map[string]any{"id": string(r.Session)}}}
-				}
+				n.Actions = []core.Action{{Title: "Undo", Command: "session.open", Args: map[string]any{"id": string(r.Session)}}}
 			}
 			x.h.Notify(n)
 			return nil
@@ -312,17 +299,18 @@ func (x *End) view(c *ui.Ctx) {
 	}
 	se := s.Snapshot()
 	ships, st := x.preview(c, se)
-	deletes := registry.Can(x.h, se.Kind, core.DeletesOnEnd) && registry.Can(x.h, se.Kind, core.Delete)
-	if a.closing && (a.done == "" || deletes) && st.Phase == widget.Ready && !slices.ContainsFunc(x.lossesOf(se, ships, a.branches()), loss.matters) {
+	canDelete := registry.Can(x.h, se.Kind, core.Delete)
+	deletes := canDelete && registry.Can(x.h, se.Kind, core.DeletesOnEnd)
+	if a.closing && st.Phase == widget.Ready && !slices.ContainsFunc(x.lossesOf(se, ships, canDelete), loss.matters) {
 		x.ask = nil
 		x.h.Do(func() {
-			if err := x.end(context.Background(), hostapi.EndReq{Session: a.id, Delete: deletes, DeleteBranch: deletes}); err != nil {
+			if err := x.end(context.Background(), hostapi.EndReq{Session: a.id, Delete: canDelete, DeleteBranch: canDelete}); err != nil {
 				kit.NotifyFailure(x.h, core.Notice{ID: "session.end." + string(a.id), AutoClear: true, Session: a.id}, err)
 			}
 		})
 		return
 	}
-	a.settle(registry.Can(x.h, se.Kind, core.Delete), deletes, unpushed(ships), x.endDefault(se), st)
+	a.settle(canDelete, deletes, unpushed(ships), x.endDefault(se), st)
 	th := c.Theme()
 	size := c.Size()
 	centre := render.Point{X: size.X / 2, Y: size.Y / 2}
@@ -388,9 +376,9 @@ func (x *End) body(c *ui.Ctx, a *endAsk, se core.SessionState, ships []services.
 			widget.Wrap(c, "t", a.done, width-24, widget.UIFont(12.5, th.C(theme.Fg)))
 		})
 	}
-	what := "Its worktrees go; its threads, transcript and test runs stay, searchable, and it can be reopened."
-	if a.how == 1 {
-		what = "Its worktrees, workspace and log go, with everything in them. The repos themselves stay."
+	what := "Its worktrees go; its local branches, threads, transcript and test runs stay, searchable, and it can be reopened."
+	if a.deletes() {
+		what = "Its worktrees, local branches, workspace and log go, with everything in them. The repos and remote branches stay."
 	}
 	widget.Wrap(c, "what", what, width, widget.UIFont(12.5, th.C(theme.FgMuted)))
 	widget.Async(c, "read", st, widget.AsyncOpts{Policy: widget.Gate, Label: "Reading what would be lost", Help: kit.EndHelp,
@@ -401,10 +389,6 @@ func (x *End) body(c *ui.Ctx, a *endAsk, se core.SessionState, ships []services.
 		}}, func(c *ui.Ctx) {
 		c.Column("losses", ui.Style{W: ui.Flex(1), Gap: 6}, func(c *ui.Ctx) { x.losses(c, a, se, ships, width) })
 	})
-	if registry.Can(x.h, se.Kind, core.OwnsBranch) && widget.Check(c, "branch", widget.CheckStateOf(a.branches()), widget.CheckOpts{Text: "Delete the local branches too (remote branches stay)", Help: kit.EndHelp,
-		Tooltip: "Each project's local branch; the remote's stays"}) {
-		a.deleteBranch, a.branchSet = !a.branches(), true
-	}
 }
 
 // loss is a line of what ending a session would lose or leave behind.
@@ -443,7 +427,7 @@ func lossesOf(se core.SessionState, ships []services.ProjectShip, deleteBranch, 
 		}
 		if ownPRs && s.PR.Open() {
 			w := prui.WordsOf(s.Code)
-			out = append(out, loss{key: s.Project + "/pr", text: fmt.Sprintf("%s: %s%d stays open on %s", s.Project, w.Sigil, s.PR.Number, s.Code.Label())})
+			out = append(out, loss{key: s.Project + "/pr", info: true, text: fmt.Sprintf("%s: %s%d stays open on %s", s.Project, w.Sigil, s.PR.Number, s.Code.Label())})
 		}
 	}
 	if se.Agent.Working {
@@ -488,7 +472,7 @@ func (x *End) losses(c *ui.Ctx, a *endAsk, se core.SessionState, ships []service
 			widget.Wrap(c, "t", text, width-24, widget.UIFont(12.5, th.C(theme.FgMuted)))
 		})
 	}
-	ls := x.lossesOf(se, ships, a.branches())
+	ls := x.lossesOf(se, ships, a.deletes())
 	for _, l := range ls {
 		glyph, tone := "·", th.C(theme.FgFaint)
 		if l.alarm {

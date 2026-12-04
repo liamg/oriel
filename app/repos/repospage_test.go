@@ -135,12 +135,15 @@ func TestReposPageRemoves(t *testing.T) {
 
 func reposScene(t *testing.T) *apptest.Scene { return apptest.ReposScene(t) }
 
-// The Repos page: the list with a found repo, the detail's stats, housekeeping and tags.
+// The Repos page: the list, with no badge on a discovered repo, the detail's stats, housekeeping and tags.
 func TestReposPageLayout(t *testing.T) {
 	s := reposScene(t)
 	s.Lint("the repos page")
-	s.WantFrame("REPOS", "2 repos", "+ Add repo", "Scan for repos", "pricing", "billing", "FOUND", "Reveal",
+	s.WantFrame("REPOS", "2 repos", "+ Add repo", "Scan for repos", "pricing", "billing", "Reveal",
 		"Remove", "New session", "STATS", "HOUSEKEEPING", "liam/eng-2190-usage-cache", "MERGED", "TAGS", "latest v0.4.2", "New tag…")
+	if strings.Contains(s.Text(), "FOUND") {
+		t.Fatal("a discovered repo has a found badge")
+	}
 	s.ClickTop("New tag…")
 	s.Until("the tag form", func() bool { return strings.Contains(s.Text(), "Create tag v0.4.3") })
 	s.Lint("the new tag form")

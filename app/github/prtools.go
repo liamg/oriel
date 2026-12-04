@@ -145,6 +145,12 @@ func (x *Host) ghPRTools() []registry.GatewayTool {
 				"tail": map[string]any{"type": "integer", "minimum": 1, "maximum": 5000},
 			}), "job"), true,
 			x.jobLogRun)
+
+		add("gh_job_rerun", "Rerun one finished CI job, e.g. a failed one, from gh_pr_jobs. Its new attempt shows in gh_pr_jobs under a new id.",
+			schema(ghProps(map[string]any{
+				"job": map[string]any{"type": "integer", "description": "The job's id, from gh_pr_jobs"},
+			}), "job"), false,
+			x.jobRerunRun)
 	})
 }
 
@@ -217,6 +223,24 @@ func (x *Host) jobLogRun(ctx context.Context, call registry.GatewayCall) (string
 		return "", err
 	}
 	return fmt.Sprintf("%s: %s\n%s", job.Name, job.Conclusion, tailLines(log, in.Tail)), nil
+}
+
+func (x *Host) jobRerunRun(ctx context.Context, call registry.GatewayCall) (string, error) {
+	var in struct {
+		ghArgs
+		Job int64 `json:"job"`
+	}
+	c, err := x.called(ctx, call, &in)
+	if err != nil {
+		return "", err
+	}
+	if in.Job <= 0 {
+		return "", errors.New("job is required: an id from gh_pr_jobs")
+	}
+	if err := c.send(ctx, "POST", fmt.Sprintf("actions/jobs/%d/rerun", in.Job), nil, nil); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Rerunning job %d.", in.Job), nil
 }
 
 // runningJob says how far a job that hasn't finished has got: GitHub serves a job's log only once it has.
