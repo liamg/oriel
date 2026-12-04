@@ -511,7 +511,7 @@ func (x *Requests) comment(c *ui.Ctx, se core.SessionState, t core.Thread, cm co
 				askedChip(c, cm)
 				// A progress note is "working on it" only while it's the agent's last word on an open request.
 				if cm.Progress && t.Open() && lastAgent == cm.ID {
-					widget.Chip(c, "progress", "working on it", th.C(theme.StatusWorking), "agent/requests#request")
+					widget.ChipWith(c, "progress", "working on it", th.C(theme.StatusWorking), widget.ChipOpts{Help: "agent/requests#request", Shimmer: true})
 				}
 				if cm.Author == core.AuthorYou && !cm.Delivered && !cm.Btw && se.Agent.Provider != "" {
 					if t.Open() {
@@ -680,7 +680,11 @@ func (x *Requests) summary(c *ui.Ctx) {
 				}
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 				if n := counts[kit.GroupResolved]; n > 0 {
-					c.Text("res", fmt.Sprintf("%d resolved", n), widget.MonoFont(11, th.C(theme.FgFaint)))
+					font := widget.MonoFont(11, th.C(theme.FgFaint))
+					c.Row("res", ui.Style{Cross: ui.Center, Role: ui.RoleText, Label: fmt.Sprintf("%d resolved", n)}, func(c *ui.Ctx) {
+						widget.Rolling(c, "n", fmt.Sprint(n), font, 16)
+						c.Text("t", " resolved", font)
+					})
 				}
 			})
 			for i, t := range searched(se, "") {

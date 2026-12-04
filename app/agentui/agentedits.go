@@ -22,6 +22,19 @@ var (
 // agentEditShown is how long the agent's latest edit to a file shows.
 const agentEditShown = 10 * time.Minute
 
+// An edit the agent has just made glows in the brand colour over agentEditGlow as its lines first show, if they show
+// within agentEditFresh of it.
+const (
+	agentEditGlow  = 1500 * time.Millisecond
+	agentEditFresh = 5 * time.Second
+)
+
+// agentEditFlash is the glow of an edit's lines in one file.
+type agentEditFlash struct {
+	path string
+	at   time.Time
+}
+
 // agentEdit is the agent's latest edit to a file, found in a transcript, and its lines a buffer's version still reads
 // as it left them.
 type agentEdit struct {
@@ -59,6 +72,12 @@ func (x *Requests) agentEdits(ctx uireg.DecorationCtx) []uireg.Decoration {
 	lo := sort.Search(len(e.lit), func(i int) bool { return e.lit[i].Line >= ctx.Top })
 	hi := sort.Search(len(e.lit), func(i int) bool { return e.lit[i].Line >= ctx.Bottom })
 	out := slices.Clone(e.lit[lo:max(lo, hi)])
+	if ctx.Now.Sub(it.Time) < agentEditFresh {
+		for _, d := range e.lit[lo:max(lo, hi)] {
+			out = append(out, uireg.Decoration{Kind: uireg.LineBg, Line: d.Line, Style: "brand", Priority: 6,
+				Flash: agentEditFlash{ctx.Path, it.Time}, FlashFor: agentEditGlow})
+		}
+	}
 	if e.first >= 0 {
 		out = append(out, uireg.Decoration{Kind: uireg.VirtualText, Line: e.first, Text: "agent edited " + editedAgo(ctx.Now, it.Time),
 			Style: tAgentEditedEdge.Name(), Priority: 5})

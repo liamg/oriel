@@ -62,6 +62,8 @@ type MarkdownOpts struct {
 	Group  string
 	Help   string
 	Breaks bool
+	// Streaming says the text is still arriving, as an agent's reply streams: each block that comes in eases in.
+	Streaming bool
 }
 
 // Indicators build indicators to draw inside another panel, as the HUD keeps them.

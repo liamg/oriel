@@ -49,7 +49,7 @@ func (x *Console) item(c *ui.Ctx, k string, se core.SessionState, it core.Item, 
 		c.Row(k, ui.Style{W: ui.Px(width), Role: ui.RoleListItem, Selected: sel}, func(c *ui.Ctx) {
 			c.Box("edge", ui.Style{W: ui.Px(2), H: ui.Flex(1), Fill: map[bool]render.Color{true: th.C(tBlockSelected)}[sel]}, nil)
 			c.Box("gap", ui.Style{W: ui.Px(6)}, nil)
-			markdown.DocText(c, x.h, "md", it.Text, width-8)
+			markdown.Text(c, x.h, "md", it.Text, width-8, widget.UIFont(12, th.C(theme.FgMuted)), kit.MarkdownOpts{Streaming: it.Partial})
 		})
 	case core.ItemThinking:
 		open := st.open(k, false)

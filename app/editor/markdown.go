@@ -276,42 +276,52 @@ func markdownTextIn(c *ui.Ctx, key any, src string, width float32, body ui.TextS
 	prose := widget.RichOpts{Breaks: o.Breaks}
 	c.Column(key, ui.Style{W: ui.Px(width), Gap: 8, Selectable: true}, func(c *ui.Ctx) {
 		for k, b := range mdParsed(c, src) {
-			if len(b.Images) > 0 {
-				mdPictures(c, fmt.Sprint("img", k), b.Images, b.Align, width, o)
-				if b.Text == "" && b.Kind != mdItem {
-					continue
-				}
+			if o.Streaming {
+				c.Column(k, ui.Style{W: ui.Flex(1), Enter: widget.CascadeIn(0)}, func(c *ui.Ctx) { mdTextBlock(c, k, b, width, body, head, code, prose, o) })
+				continue
 			}
-			switch b.Kind {
-			case mdCode:
-				if mdDiagramBox(c, fmt.Sprint("code", k), b, width, o, false) {
-					continue
-				}
-				indent := mdCodeIndent(b, 14)
-				c.Row(fmt.Sprint("code", k), ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: indent}}, func(c *ui.Ctx) {
-					c.Column("box", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(8, 6), Radius: 4, Fill: th.C(theme.BgBase)}, func(c *ui.Ctx) {
-						widget.WrapCode(c, "lines", strings.Join(b.Code, "\n"), width-indent-16, 0, code)
-					})
-				})
-			case mdRule:
-				widget.Rule(c, fmt.Sprint("hr", k))
-			case mdTable:
-				markdownTable(c, fmt.Sprint("table", k), b, width, body, nil)
-			case mdHeading:
-				mdAligned(c, fmt.Sprint("h", k), b.Align, width, func(c *ui.Ctx, key any) {
-					widget.Rich(c, key, markdown.Spans(b.Text), width, head, widget.RichOpts{})
-				})
-			case mdItem:
-				indent := float32(b.Level) * 14
-				c.Row(fmt.Sprint("li", k), ui.Style{Gap: 8, Pad: ui.Insets{L: 4 + indent}}, func(c *ui.Ctx) {
-					c.Text("mark", b.Mark, body)
-					widget.Rich(c, "t", markdown.Spans(b.Text), width-22-indent, body, prose)
-				})
-			default:
-				mdAligned(c, fmt.Sprint("p", k), b.Align, width, func(c *ui.Ctx, key any) { widget.Rich(c, key, markdown.Spans(b.Text), width, body, prose) })
-			}
+			mdTextBlock(c, k, b, width, body, head, code, prose, o)
 		}
 	})
+}
+
+// mdTextBlock draws block k of markdown text.
+func mdTextBlock(c *ui.Ctx, k int, b mdBlock, width float32, body, head, code ui.TextStyle, prose widget.RichOpts, o mdOpts) {
+	th := c.Theme()
+	if len(b.Images) > 0 {
+		mdPictures(c, fmt.Sprint("img", k), b.Images, b.Align, width, o)
+		if b.Text == "" && b.Kind != mdItem {
+			return
+		}
+	}
+	switch b.Kind {
+	case mdCode:
+		if mdDiagramBox(c, fmt.Sprint("code", k), b, width, o, false) {
+			return
+		}
+		indent := mdCodeIndent(b, 14)
+		c.Row(fmt.Sprint("code", k), ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: indent}}, func(c *ui.Ctx) {
+			c.Column("box", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(8, 6), Radius: 4, Fill: th.C(theme.BgBase)}, func(c *ui.Ctx) {
+				widget.WrapCode(c, "lines", strings.Join(b.Code, "\n"), width-indent-16, 0, code)
+			})
+		})
+	case mdRule:
+		widget.Rule(c, fmt.Sprint("hr", k))
+	case mdTable:
+		markdownTable(c, fmt.Sprint("table", k), b, width, body, nil)
+	case mdHeading:
+		mdAligned(c, fmt.Sprint("h", k), b.Align, width, func(c *ui.Ctx, key any) {
+			widget.Rich(c, key, markdown.Spans(b.Text), width, head, widget.RichOpts{})
+		})
+	case mdItem:
+		indent := float32(b.Level) * 14
+		c.Row(fmt.Sprint("li", k), ui.Style{Gap: 8, Pad: ui.Insets{L: 4 + indent}}, func(c *ui.Ctx) {
+			c.Text("mark", b.Mark, body)
+			widget.Rich(c, "t", markdown.Spans(b.Text), width-22-indent, body, prose)
+		})
+	default:
+		mdAligned(c, fmt.Sprint("p", k), b.Align, width, func(c *ui.Ctx, key any) { widget.Rich(c, key, markdown.Spans(b.Text), width, body, prose) })
+	}
 }
 
 // mdCodeIndent is how far a fence sits in, under its list item's text when it's in one: step a level of list.

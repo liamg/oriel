@@ -303,7 +303,7 @@ func blockDecorations(h plugin.Host, dctx uireg.DecorationCtx, b *presentBuild) 
 					bd.signs = append(bd.signs, d)
 				}
 			case uireg.LineBg:
-				if bd.bg == nil {
+				if bd.bg == nil && d.Flash == nil {
 					bd.bg = &d
 				}
 			case uireg.VirtualText:
@@ -311,7 +311,7 @@ func blockDecorations(h plugin.Host, dctx uireg.DecorationCtx, b *presentBuild) 
 					bd.label = &d
 				}
 			case uireg.Underline, uireg.Highlight:
-				if bd.mark == "" {
+				if bd.mark == "" && d.Flash == nil {
 					bd.mark = d.Style
 				}
 			}
