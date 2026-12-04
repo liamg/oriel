@@ -250,6 +250,7 @@ func jobsScene(t *testing.T) (*apptest.Scene, *rig.Jobs, *jobs.Jobs) {
 			}
 		}
 	}
+	s.HoldClock() // the runs' ages ("4m", "started 4m ago") are the fixture's now, not a poll a slow wait steps on to
 	return s, r, x
 }
 
