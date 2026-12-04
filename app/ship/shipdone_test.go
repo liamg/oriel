@@ -10,9 +10,8 @@ import (
 	"github.com/liamg/oriel/render"
 )
 
-// Closing the tab of a session whose PRs are all merged, with nothing uncommitted or unpushed, offers to end it,
-// starting on Delete, its local branches ticked to go; ⌘↵ deletes it and them. While its PR is open, closing it warns
-// that the PR stays open, starting on Delete too: nothing pushed is lost with it.
+// Closing the tab of a session whose agent is mid-turn asks first, starting on Delete, and says whether its PRs are
+// merged or still open (open ones stay so); ⌘↵ deletes it and its local branches.
 func TestClosingAShippedSessionOffersToEndIt(t *testing.T) {
 	s, lw, hub, se, pr := raisedScene(t)
 	x := shipOf(s)
@@ -28,7 +27,7 @@ func TestClosingAShippedSessionOffersToEndIt(t *testing.T) {
 		t.Helper()
 		s.Until("its tab", func() bool { return s.FindRole(render.RoleTab, se.Name) != nil })
 		s.RightClick(apptest.Centre(s.NodeRole(render.RoleTab, se.Name).Bounds))
-		s.ClickText("Close tab")
+		s.ClickText("Delete session")
 	}
 
 	closeTab()
@@ -53,9 +52,6 @@ func TestClosingAShippedSessionOffersToEndIt(t *testing.T) {
 	branch, _ := x.ShipOf(se.ID, "search-api")
 	closeTab()
 	s.Until("the End session dialog", func() bool { return s.Has("END SESSION", "Every pull request is merged") })
-	if b := s.Node("Delete the local branches too (remote branches stay)"); b.Checked == nil || !*b.Checked {
-		t.Error("deleting the local branches isn't ticked")
-	}
 	startsOn("Delete")
 	s.Press("<D-CR>")
 	s.UntilState("the session deleted", func(st core.State) bool { _, ok := st.Session(se.ID); return !ok })
