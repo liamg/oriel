@@ -31,10 +31,16 @@ under the line.
 
 `L.view.override(id, fn)` registers a view: a new one (a panel, opened with `view.open` in a dock, a split or a
 tab), a segment of the title bar or status line (`title-bar.right.*`, `status-line.left.*`, `status-line.right.*`),
-or a built-in it replaces. `fn` returns `L.ui` nodes: `row` and `column` (with `gap` and `pad`), `text`, `spacer`,
-`indicator`, `ring` (a dial with a short label in it), `list`, `button` (`on_click` runs Lua), `input`, `toggle` and `select` (their `on_change` gets the new value),
-and `mode`. `oriel.ui.state(key, initial)` is a table kept across redraws, for what a view shows. Tab moves between
-controls. Any node can be dragged (`drag = { kind, data, label }`) or take drops (`accepts`, `on_drop`), by pointer
+or a built-in it replaces. `fn` returns `L.ui` nodes: `row` and `column` (with `gap` and `pad`), `scroll` (a column
+that scrolls, taking the height it's given; with `follow = true` it stays at its end as lines are added, as a chat
+does, until you scroll up), `text` (its third argument `{ wrap = true, select = true }` wraps it to the width in the
+UI's face and lets it be selected on its own), `markdown` (drawn as comments are, `{ breaks = true }` for a newline
+that breaks the line), `spacer`, `indicator`, `ring` (a dial with a short label in it), `list`, `button` (`on_click`
+runs Lua), `icon_button` (a title bar's button with a built-in icon, a `badge` count and `active` lit while its window
+is open: `L.view.shown(id)` says whether it is), `input`, `toggle` and `select` (their `on_change` gets the new value),
+and `mode`. Any node takes a `tooltip`, shown when the pointer rests on it. `oriel.ui.state(key, initial)` is a table
+kept across redraws, for what a view shows. `view.open` with `place = "float"` opens a view as a floating window.
+Tab moves between controls. Any node can be dragged (`drag = { kind, data, label }`) or take drops (`accepts`, `on_drop`), by pointer
 or keyboard (Space picks up and drops). `oriel.decorations.provider` marks lines in the editor, and `oriel.menu.add` adds a
 right-click entry.
 

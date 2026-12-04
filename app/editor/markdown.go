@@ -284,7 +284,7 @@ func markdownTextIn(c *ui.Ctx, key any, src string, width float32, body ui.TextS
 			}
 			switch b.Kind {
 			case mdCode:
-				if mdDiagramBox(c, fmt.Sprint("code", k), b, width, o, false) {
+				if !o.NoDiagrams && mdDiagramBox(c, fmt.Sprint("code", k), b, width, o, false) {
 					continue
 				}
 				indent := mdCodeIndent(b, 14)

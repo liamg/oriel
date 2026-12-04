@@ -1,0 +1,3 @@
+id          = "test/nodes"
+version     = "0.1.0"
+description = "plugintest's plugin for oriel.ui's scroll, wrapped text, icon_button, markdown and tooltips"

@@ -679,6 +679,12 @@ func (a *APIs) bind(vm *script.VM) {
 				}
 				return []any{x.Dots(c.Table(0))}, nil
 			},
+			"icon_button": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return []any{x.IconButton(c.Table(0))}, nil
+			},
 			"indicator": func(c *script.Args) ([]any, error) {
 				if err := a.check("ui"); err != nil {
 					return nil, err
@@ -696,6 +702,12 @@ func (a *APIs) bind(vm *script.VM) {
 					return nil, err
 				}
 				return []any{x.List(c.Any(0), c.Fn(1))}, nil
+			},
+			"markdown": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return []any{x.Markdown(c.Any(0), c.Table(1))}, nil
 			},
 			"mode": func(c *script.Args) ([]any, error) {
 				if err := a.check("ui"); err != nil {
@@ -720,6 +732,12 @@ func (a *APIs) bind(vm *script.VM) {
 					return nil, err
 				}
 				return []any{x.Row(c.Any(0))}, nil
+			},
+			"scroll": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return []any{x.Scroll(c.Any(0))}, nil
 			},
 			"select": func(c *script.Args) ([]any, error) {
 				if err := a.check("ui"); err != nil {
@@ -755,7 +773,7 @@ func (a *APIs) bind(vm *script.VM) {
 				if err := a.check("ui"); err != nil {
 					return nil, err
 				}
-				return []any{x.Text(c.Any(0), c.String(1))}, nil
+				return []any{x.Text(c.Any(0), c.String(1), c.Table(2))}, nil
 			},
 			"toggle": func(c *script.Args) ([]any, error) {
 				if err := a.check("ui"); err != nil {
@@ -773,6 +791,12 @@ func (a *APIs) bind(vm *script.VM) {
 					return nil, err
 				}
 				return nil, x.Override(c.Any(0), c.Fn(1), c.Where())
+			},
+			"shown": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return []any{x.Shown(c.String(0))}, nil
 			},
 		})
 	}

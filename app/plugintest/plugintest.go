@@ -238,6 +238,32 @@ func (a *App) ClickText(text string) {
 	a.Frame()
 }
 
+// Hover rests the pointer on the run of text reading text painted last, as long as a tooltip waits.
+func (a *App) Hover(text string) {
+	a.t.Helper()
+	p, ok := a.TextAt(text)
+	if !ok {
+		a.t.Fatalf("no %q in the frame:\n%s", text, a.Text())
+	}
+	a.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: p})
+	a.Frame()
+	a.clock.Advance(a.UI().Options().TooltipDelay)
+	a.Frame()
+}
+
+// Wheel turns the wheel over the run of text reading text by dy points: below 0 scrolls up.
+func (a *App) Wheel(text string, dy float32) {
+	a.t.Helper()
+	p, ok := a.TextAt(text)
+	if !ok {
+		a.t.Fatalf("no %q in the frame:\n%s", text, a.Text())
+	}
+	a.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: p})
+	a.UI().Pointer(render.PointerEvent{Kind: render.PointerScroll, Pos: p, Scroll: render.Point{Y: dy}})
+	a.Frame()
+	a.Frame()
+}
+
 // Type presses each key (a character, or a name such as "CR", "Esc", "Tab") on what has focus.
 func (a *App) Type(keys ...string) {
 	a.t.Helper()

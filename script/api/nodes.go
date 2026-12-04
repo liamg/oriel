@@ -3,12 +3,16 @@ package api
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
 
+	"github.com/liamg/oriel/app/kit/icons"
+	"github.com/liamg/oriel/app/kit/markdown"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry/uireg"
@@ -56,14 +60,41 @@ func container(kind string, v any) script.Table {
 	return t
 }
 
-//oriel:api doc="Text, in a style: dim, faint, accent, warn, error, ok, or title (larger and bold: a heading, a meeting's name)." optional=style returns=table
-func (UI) Text(s any, style string) script.Table {
+//oriel:api doc="A column that scrolls up and down, taking the height it's given: its nodes the list part, options beside them: gap, pad (px), id (keeps where it's scrolled to across redraws, and while it's hidden), follow (stays at its end as nodes are added while it's scrolled there, as a chat or a log does; scrolled up, it stays put until scrolled back down). A column holding one grows to give it room." returns=table
+func (UI) Scroll(children any) script.Table { return container("scroll", children) }
+
+//oriel:api doc="Text, in a style: dim, faint, accent, warn, error, ok, or title (larger and bold: a heading, a meeting's name). opts: wrap (breaks onto lines to the width it's given, in the UI's face rather than mono), select (selects and copies on its own, even inside something clickable), tooltip." optional=style,opts returns=table
+func (UI) Text(s any, style string, opts script.Table) script.Table {
 	text := ""
 	if s != nil {
 		text = fmt.Sprint(s)
 	}
-	return script.Table{"type": "text", "text": text, "style": style}
+	t := script.Table{"type": "text", "text": text, "style": style}
+	for _, k := range []string{"wrap", "select", "tooltip"} {
+		if v, ok := opts[k]; ok {
+			t[k] = v
+		}
+	}
+	return t
 }
+
+//oriel:api doc="Markdown, drawn as a thread's comments draw it, wrapped to the width it's given and selectable: opts { breaks (a newline is a line break; otherwise a space), id }. A link shows its address and opens in the browser; remote images load as markdown.remote_images says; a mermaid fence stays code." optional=opts returns=table
+func (UI) Markdown(src any, opts script.Table) script.Table {
+	text := ""
+	if src != nil {
+		text = fmt.Sprint(src)
+	}
+	t := script.Table{"type": "markdown", "src": text}
+	for _, k := range []string{"breaks", "id", "tooltip"} {
+		if v, ok := opts[k]; ok {
+			t[k] = v
+		}
+	}
+	return t
+}
+
+//oriel:api doc="A title bar's button (widget.BarButton), as Ori's is: { icon (a built-in icon's name, such as chat, comment or inbox, or a glyph), label (its accessible name), tooltip, badge (a count of what's new beside it; none at 0 or nil), active (lit, while what it opens shows), on_click = fn(), id }." returns=table
+func (UI) IconButton(spec script.Table) script.Table { return node("icon_button", spec) }
 
 //oriel:api doc="Space that takes what's left." returns=table
 func (UI) Spacer() script.Table { return script.Table{"type": "spacer"} }
@@ -168,14 +199,26 @@ func build(c *ui.Ctx, v any, a *APIs) {
 			}
 		})
 	case script.Table:
+		if tip := str(n, "tooltip"); tip != "" && str(n, "type") != "icon_button" { // a button's tooltip is its own
+			inner := maps.Clone(n)
+			delete(inner, "tooltip")
+			c.WithTooltip(tip, func(c *ui.Ctx) { build(c, inner, a) })
+			return
+		}
 		if dnd(c, n, a) {
 			return
 		}
 		switch str(n, "type") {
 		case "row", "column":
 			buildBox(c, n, a)
+		case "scroll":
+			buildScroll(c, n, a)
 		case "text":
 			buildText(c, n)
+		case "markdown":
+			buildMarkdown(c, n, a)
+		case "icon_button":
+			buildIconButton(c, n, a)
 		case "ring":
 			size, _ := n["size"].(float64)
 			widget.Ring(c, cmp.Or(str(n, "id"), str(n, "name"), "ring"), widget.RingOpts{Frac: num(n["value"]), Label: str(n, "label"),
@@ -263,8 +306,11 @@ func buildBox(c *ui.Ctx, n script.Table, a *APIs) {
 	if p, ok := n["pad"].(float64); ok {
 		st.Pad = ui.Pad(float32(p))
 	}
+	kids, _ := n["children"].([]any)
+	if st.Dir == ui.Column && slices.ContainsFunc(kids, func(k any) bool { t, _ := k.(script.Table); return str(t, "type") == "scroll" }) {
+		st.H = ui.Flex(1)
+	}
 	id := c.Box(nil, st, func(c *ui.Ctx) {
-		kids, _ := n["children"].([]any)
 		for _, x := range kids {
 			build(c, x, a)
 		}
@@ -276,18 +322,75 @@ func buildBox(c *ui.Ctx, n script.Table, a *APIs) {
 	}
 }
 
-// buildText adds a text node to c, in its style.
+// scrollKey keeps a plugin's scroll node's offset while it's hidden.
+type scrollKey struct{ plugin, id string }
+
+// buildScroll adds a scroll node and its children to c: a column that scrolls, following its end with follow.
+func buildScroll(c *ui.Ctx, n script.Table, a *APIs) {
+	key := cmp.Or(str(n, "id"), "scroll")
+	content := ui.Style{Gap: 4}
+	if g, ok := n["gap"].(float64); ok {
+		content.Gap = float32(g)
+	}
+	if p, ok := n["pad"].(float64); ok {
+		content.Pad = ui.Pad(float32(p))
+	}
+	follow, _ := n["follow"].(bool)
+	kids, _ := n["children"].([]any)
+	widget.Scrolled(c, key, &widget.Scroll{Follow: follow}, ui.Style{W: ui.Flex(1), H: ui.Flex(1), KeepScroll: scrollKey{a.Plugin.ID, key}}, content,
+		func(c *ui.Ctx, _ func(string) ui.ID) {
+			for _, x := range kids {
+				build(c, x, a)
+			}
+		})
+}
+
+// buildText adds a text node to c, in its style: one line, or wrapped to its width in the UI's face.
 func buildText(c *ui.Ctx, n script.Table) {
 	th := c.Theme()
 	col := th.C(theme.Fg)
 	if tok, ok := styles[str(n, "style")]; ok {
 		col = th.C(tok)
 	}
+	wrap, _ := n["wrap"].(bool)
+	sel, _ := n["select"].(bool)
 	font := typeset.FontSpec{Family: typeset.Mono, Size: 11}
+	if wrap {
+		font = typeset.FontSpec{Family: typeset.UI, Size: 13}
+	}
 	if str(n, "style") == "title" {
 		font = typeset.FontSpec{Family: typeset.UI, Size: 14, Weight: typeset.SemiBold}
 	}
-	c.Text(nil, str(n, "text"), ui.TextStyle{Font: font, Color: col})
+	ts := ui.TextStyle{Font: font, Color: col}
+	switch {
+	case wrap:
+		widget.FitWidth(c, nil, ui.Style{Selectable: sel}, 320, func(c *ui.Ctx, w float32) { widget.Wrap(c, "t", str(n, "text"), w, ts) })
+	case sel:
+		c.Box(nil, ui.Style{Selectable: true}, func(c *ui.Ctx) { c.Text("t", str(n, "text"), ts) })
+	default:
+		c.Text(nil, str(n, "text"), ts)
+	}
+}
+
+// buildMarkdown adds a markdown node to c, drawn as comments draw theirs, wrapped to its width.
+func buildMarkdown(c *ui.Ctx, n script.Table, a *APIs) {
+	key := cmp.Or(str(n, "id"), "markdown")
+	o := markdown.Comment()
+	o.Breaks, _ = n["breaks"].(bool)
+	o.Group, o.Help, o.NoDiagrams = "plugin:"+a.Plugin.ID+":"+key, "plugins/lua#ui", true
+	body := widget.UIFont(13, c.Theme().C(theme.Fg))
+	widget.FitWidth(c, key, ui.Style{}, 320, func(c *ui.Ctx, w float32) { markdown.Text(c, a.Host, "md", str(n, "src"), w, body, o) })
+}
+
+// buildIconButton adds an icon_button node to c: a title bar's button with a built-in icon and a count.
+func buildIconButton(c *ui.Ctx, n script.Table, a *APIs) {
+	key := cmp.Or(str(n, "id"), str(n, "label"), "icon_button")
+	active, _ := n["active"].(bool)
+	o := widget.BarButtonOpts{Label: cmp.Or(str(n, "label"), key), Tooltip: str(n, "tooltip"), Help: "plugins/lua#ui", Badge: int(num(n["badge"])), On: active,
+		Icon: func(c *ui.Ctx, fg render.Color) { icons.Icon(c, a.Host, "icon", str(n, "icon"), 16, fg) }}
+	if widget.BarButton(c, key, o) {
+		a.callback(n, "on_click")
+	}
 }
 
 // buildBusy adds a busy node to c.

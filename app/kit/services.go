@@ -62,6 +62,8 @@ type MarkdownOpts struct {
 	Group  string
 	Help   string
 	Breaks bool
+	// NoDiagrams draws a mermaid fence as its code, not its diagram.
+	NoDiagrams bool
 }
 
 // Indicators build indicators to draw inside another panel, as the HUD keeps them.
