@@ -141,7 +141,7 @@ func (UI) Button(spec script.Table) script.Table {
 	return t
 }
 
-//oriel:api doc="A text field: { value, placeholder, on_change = fn(text), on_submit = fn(text), id, label, lines, enter_submits, suggestions, max, on_pick = fn(value) }: lines > 1 takes several lines (⏎ a new line, ⌘⏎ submits; with enter_submits, a message's: ⏎ submits, ⇧⏎ a new line). Keep the text in oriel.ui.state and give it back as value. suggestions makes a one-line field autocomplete: a list of values, or of { value, label, detail } (detail dim at the right: a name, a presence), of which those matching what's typed show in a list under it, at most max (8 by default); ↓ ↑ move, ⏎ or Tab or a click picks one, Esc puts the list away. A pick calls on_pick(value), or without it on_change(value), filling the field." returns=table
+//oriel:api doc="A text field: { value, placeholder, on_change = fn(text), on_submit = fn(text), id, label, lines, enter_submits, suggestions, max, on_pick = fn(value), grow }: grow fills the width it's given (220px otherwise); lines > 1 takes several lines (⏎ a new line, ⌘⏎ submits; with enter_submits, a message's: ⏎ submits, ⇧⏎ a new line). Keep the text in oriel.ui.state and give it back as value. suggestions makes a one-line field autocomplete: a list of values, or of { value, label, detail } (detail dim at the right: a name, a presence), of which those matching what's typed show in a list under it, at most max (8 by default); ↓ ↑ move, ⏎ or Tab or a click picks one, Esc puts the list away. A pick calls on_pick(value), or without it on_change(value), filling the field." returns=table
 func (UI) Input(spec script.Table) script.Table { return node("input", spec) }
 
 //oriel:api doc="An on/off switch: { on, on_change = fn(on), id, label }." returns=table
@@ -412,7 +412,11 @@ func buildBusy(c *ui.Ctx, n script.Table, a *APIs) {
 func buildInput(c *ui.Ctx, n script.Table, a *APIs) {
 	key := cmp.Or(str(n, "id"), str(n, "label"), "input")
 	text := str(n, "value")
-	c.Box(key, ui.Style{W: ui.Px(220)}, func(c *ui.Ctx) {
+	w := ui.Px(220)
+	if grow, _ := n["grow"].(bool); grow {
+		w = ui.Flex(1)
+	}
+	c.Box(key, ui.Style{W: w}, func(c *ui.Ctx) {
 		lines, _ := n["lines"].(float64)
 		enter, _ := n["enter_submits"].(bool)
 		label := cmp.Or(str(n, "label"), key)

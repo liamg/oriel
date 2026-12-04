@@ -77,6 +77,20 @@ func TestTextWraps(t *testing.T) {
 	}
 }
 
+// oriel.ui.input with grow fills the width it's given; without, it's its fixed width.
+func TestInputGrows(t *testing.T) {
+	a := nodesApp(t)
+	a.Run("view.open", registry.Args{"id": "nodes-text", "place": "float", "title": "Text"})
+	a.UntilText("one line of text")
+	narrow, wide := a.Find("Narrow"), a.Find("Wide")
+	if narrow == nil || wide == nil {
+		t.Fatalf("the fields in the accessibility tree: %+v %+v", narrow, wide)
+	}
+	if nw, ww := narrow.Bounds.Max.X-narrow.Bounds.Min.X, wide.Bounds.Max.X-wide.Bounds.Min.X; ww <= nw*1.5 {
+		t.Errorf("the grown field is %v wide, the other %v", ww, nw)
+	}
+}
+
 const long = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau" +
 	" upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
 

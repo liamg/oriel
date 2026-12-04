@@ -17,7 +17,7 @@ end)
 local long = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau"
   .. " upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
 
--- nodes-text is text wrapped and not, markdown with and without breaks, and tooltips.
+-- nodes-text is text wrapped and not, markdown with and without breaks, tooltips, and fields narrow and grown.
 L.view.override("nodes-text", function()
   return L.ui.column{
     L.ui.text(long, nil, { wrap = true, select = true }),
@@ -27,6 +27,8 @@ L.view.override("nodes-text", function()
     L.ui.markdown("```mermaid\ngraph TD\n  A-->B\n```", { id = "m3" }),
     L.ui.text("bob", "dim", { tooltip = "bob@x.io" }),
     L.ui.row{ L.ui.text("priya"), tooltip = "priya@x.io" },
+    L.ui.input{ id = "narrow", label = "Narrow" },
+    L.ui.input{ id = "wide", label = "Wide", grow = true },
     gap = 6,
   }
 end)
