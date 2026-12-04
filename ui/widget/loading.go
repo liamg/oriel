@@ -137,7 +137,7 @@ func ProgressBar(c *ui.Ctx, key any, o ProgressOpts) ui.ID {
 	}
 	var loop ui.Loop
 	if o.Frac < 0 {
-		loop = c.Animate(progressSweep, 12)
+		loop = c.Animate(progressSweep, 90)
 	}
 	still := !loop.Moving()
 	return c.Column(key, ui.Style{W: w, Gap: 4, Role: ui.RoleStatus, Label: strings.TrimSpace(o.Label + " " + value), Help: o.Help}, func(c *ui.Ctx) {
@@ -196,7 +196,7 @@ const skeletonPulse = 1600 * time.Millisecond
 // pulses gently, and holds still with reduced motion or the window unfocused.
 func Skeleton(c *ui.Ctx, key any, o SkeletonOpts) ui.ID {
 	fill := col(c, tSkeletonFill)
-	if ph, moving := c.Decorative(skeletonPulse, 16); moving {
+	if ph, moving := c.Decorative(skeletonPulse, 48); moving {
 		fill = alpha(fill, .7+.3*(1+math.Cos(2*math.Pi*ph))/2)
 	}
 	gap := o.Gap

@@ -321,18 +321,22 @@ func (w *Window) WaitText(s string) string {
 	return w.WaitFrame(`"`+s+`"`, func(t string) bool { return strings.Contains(t, s) })
 }
 
-// Latest waits for the frame on screen, settled (no other drawn for a moment, so nothing's still moving), to satisfy
-// ok, and returns it: unlike WaitFrame, not one drawn before.
+// Latest waits for the frame on screen, settled (its text unchanged for a moment, with no input waiting; a spinner
+// may still turn), to satisfy ok, and returns it: unlike WaitFrame, not one drawn before.
 func (w *Window) Latest(what string, ok func(headless.Frame) bool) headless.Frame {
 	w.T.Helper()
 	deadline := time.Now().Add(Timeout)
-	seen := -1
+	prev, seen := "", false
 	for {
 		fs := w.Win.Frames()
-		if len(fs) > 0 && len(fs) == seen && ok(fs[len(fs)-1]) {
-			return fs[len(fs)-1]
+		if len(fs) > 0 {
+			f := fs[len(fs)-1]
+			text := f.Text()
+			if seen && text == prev && w.Win.Pending() == 0 && ok(f) {
+				return f
+			}
+			prev, seen = text, true
 		}
-		seen = len(fs)
 		if time.Now().After(deadline) {
 			last := ""
 			if fs := w.Win.Frames(); len(fs) > 0 {

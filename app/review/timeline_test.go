@@ -82,7 +82,7 @@ func TestBriefShowsTheTimeline(t *testing.T) {
 	hub.Merge("acme/api", pr.Number)
 	prReviewOf(s).RefreshPR(pr.URL)
 	s.Run("review.threads.sync", nil) // the status line's reviews read after the story too, not by a poll some time
-	s.Quiet()
+	s.Idle()                          // what needs you, counted on Home's tab, is a watched read
 	s.WantFrame("merged this into main", "PR 1 approved")
 	s.Lint("the Brief with its timeline")
 	tl := s.TimelineText()

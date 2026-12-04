@@ -35,7 +35,7 @@ func TestPacerHoldsTheTrailingFrame(t *testing.T) {
 	}
 }
 
-func TestDecorativeStepsAtMost8HzAndStopsUnfocused(t *testing.T) {
+func TestDecorativeStepsAtMost30HzAndStopsUnfocused(t *testing.T) {
 	u := newUI()
 	u.opts.ReducedMotion = false
 	clk := clocktest.New(time.Unix(1000, 0))
@@ -53,8 +53,8 @@ func TestDecorativeStepsAtMost8HzAndStopsUnfocused(t *testing.T) {
 		paintOps(u, render.Point{X: 100, Y: 100}, build)
 		frames++
 	}
-	if frames > 8 {
-		t.Fatalf("%d frames in a second, over 8", frames)
+	if frames > 30 {
+		t.Fatalf("%d frames in a second, over 30", frames)
 	}
 	clk.Set(time.Unix(1000, 0).Add(250 * time.Millisecond))
 	paintOps(u, render.Point{X: 100, Y: 100}, build)

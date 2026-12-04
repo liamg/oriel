@@ -25,6 +25,7 @@ func TestShimmer(t *testing.T) {
 	}
 	h := motionHarness(t, false, build)
 	h.frame()
+	h.clock.Advance(100 * time.Millisecond) // into the sweep
 	h.frame()
 	if gradients(h) != 2 {
 		t.Fatalf("as it sweeps, %d gradient rects, want the band's 2", gradients(h))
