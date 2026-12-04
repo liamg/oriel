@@ -408,7 +408,7 @@ func (x *Editor) lines(c *ui.Ctx, p vim.Pane, m draw.PaneMetrics) {
 		}
 		hl, _ = h.doc.Highlights(snap.LineStart(min(line, snap.Lines()-1)), end)
 	}
-	decor := x.decorations(p, line, last, c.WakeAt)
+	decor := x.landed(c, p, rows, x.decorations(p, line, last, c.WakeAt))
 	cur := p.Cursor()
 	gw := gutterWidth(snap.Lines(), m)
 	numStyle := ui.TextStyle{Font: x.pane.Font, Color: th.C(draw.TGutterFg)}
@@ -420,7 +420,7 @@ func (x *Editor) lines(c *ui.Ctx, p vim.Pane, m draw.PaneMetrics) {
 		}
 		foldEnd, folded := p.Fold(line)
 		ds := decor[line]
-		bg, edge := lineBg(th, ds)
+		bg, edge := lineBg(c, th, ds)
 		segs := rowSegs(p, line, m)
 		pr := paneRow{p: p, line: line, id: rowID, folded: folded, x0: gw + 4, m: m, ds: ds, segs: segs, keys: keys}
 		cross := ui.Center

@@ -316,6 +316,27 @@ end)
 	}
 }
 
+// A Lua decoration's flash washes its line once: the same flash as the editor's own, told apart from another
+// provider's flash of the same name.
+func TestLuaDecorationFlash(t *testing.T) {
+	s := apptest.LuaScene(t, `local L = oriel
+L.decorations.provider("deploy", function(buf, top, bottom)
+  return { { line = 2, flash = "deploy 1", hl = "green" } }
+end)
+`)
+	file := filepath.Join(t.TempDir(), "a.txt")
+	if err := os.WriteFile(file, []byte("one\ntwo\nthree\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.Run("editor.open", registry.Args{"path": file})
+	s.Frame()
+	s.Frame()
+	ds := s.Decorations(0, 3)
+	if len(ds[1]) != 1 || ds[1][0].Kind != uireg.LineBg || ds[1][0].Style != "green" || ds[1][0].Flash == nil {
+		t.Errorf("line 2's flash: %+v", ds[1])
+	}
+}
+
 // HUD indicators and status rules are contributions their features will draw and ask; calling them gives what Lua made.
 func TestLuaTatAndStatusRule(t *testing.T) {
 	s := apptest.LuaScene(t, `local L = oriel

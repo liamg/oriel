@@ -8,6 +8,14 @@ type (
 	BufWritePre struct{ Buf, File string }
 	// BufWritePost is a buffer just written.
 	BufWritePost struct{ Buf, File string }
+	// TextYankPost is text just yanked in Buf: from Start up to End (not included), 0-based lines and byte
+	// columns; a Linewise yank is the whole lines StartLine to EndLine.
+	TextYankPost struct {
+		Buf                                  string
+		StartLine, StartCol, EndLine, EndCol int
+		Linewise                             bool
+		Register                             string
+	}
 )
 
 // DirChanged is the DirChanged hook's event: the window has moved onto another directory, as a session in another one

@@ -60,6 +60,11 @@ func (h *editorHost) WriteFile(f *edit.File, t []byte, noLines bool) error {
 	return nil
 }
 
+func (h *editorHost) Yanked(name string, y vim.Yank) {
+	h.x.h.Fire(context.Background(), "TextYankPost", name, &kit.TextYankPost{Buf: name, StartLine: y.Start.Line, StartCol: y.Start.Col,
+		EndLine: y.End.Line, EndCol: y.End.Col, Linewise: y.Linewise, Register: string(y.Register)})
+}
+
 func (h *editorHost) Exists(name string) bool { return h.disk.Exists(name) }
 
 // mapModes are the keymap modes the editor's keys go through for each of vim's mapping modes.

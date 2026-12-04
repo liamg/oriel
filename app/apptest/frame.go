@@ -277,3 +277,15 @@ func (s *Scene) CountPrefix(prefix string) int {
 	walk(s.Access())
 	return n
 }
+
+// Washes is how many rects the frame fills with c's colour, partly see-through: flashes and glows under way.
+func (s *Scene) Washes(c render.Color) int {
+	n := 0
+	for _, op := range s.List().Ops {
+		f := op.Style.Fill
+		if op.Kind == render.OpRect && f.R == c.R && f.G == c.G && f.B == c.B && f.A > 0 && f.A < 255 {
+			n++
+		}
+	}
+	return n
+}

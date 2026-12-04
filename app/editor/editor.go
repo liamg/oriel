@@ -127,6 +127,9 @@ func (x *Editor) Activate(_ context.Context, h plugin.Host) error {
 		Help: "Glide the cursor between places. Typing, single steps and held keys still move it at once."}))
 	x.Add(h.Option(registry.OptionSpec{Name: "editor.line_height", Type: registry.Float, Default: 1.55, Min: 1, Max: 3, Step: 0.05,
 		Scopes: registry.ScopeUser | registry.ScopeProject, Help: "The space between lines of code, as a multiple of editor.font_size."}))
+	for _, d := range x.yankFlashes() {
+		x.Add(d)
+	}
 	for _, s := range x.inspectSections() {
 		x.Add(h.Contribute(s))
 	}
@@ -134,6 +137,7 @@ func (x *Editor) Activate(_ context.Context, h plugin.Host) error {
 		{Name: "BufRead", Doc: "A file read into a buffer; the subject is its name. A rewrite setting read_only opens it read-only.", Payload: kit.BufRead{}, Fired: true},
 		{Name: "BufWritePre", Doc: "A buffer about to be written; a veto stops the write.", Payload: kit.BufWritePre{}, Fired: true},
 		{Name: "BufWritePost", Doc: "A buffer just written.", Payload: kit.BufWritePost{}, Fired: true},
+		{Name: "TextYankPost", Doc: "Text just yanked; the subject is the buffer's name.", Payload: kit.TextYankPost{}, Fired: true},
 	} {
 		x.Add(h.DeclareEvent(e))
 	}
