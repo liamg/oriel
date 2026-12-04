@@ -150,6 +150,9 @@ func (UI) Toggle(spec script.Table) script.Table { return node("toggle", spec) }
 //oriel:api doc="A menu of choices: { value, options = { … }, on_change = fn(value), id, label }." returns=table
 func (UI) Select(spec script.Table) script.Table { return node("select", spec) }
 
+//oriel:api doc="Tabs (widget.Tabs) that fill the width they're given and scroll sideways when they don't fit: { tabs = { { key, label, count, tooltip } }, active (a tab's key), on_pick = fn(key), id }. count shows beside a tab's label (unread messages, say), none at 0; the active tab is brought into view when it changes, and with the strip focused Left/Right (h/l) move." returns=table
+func (UI) Tabs(spec script.Table) script.Table { return node("tabs", spec) }
+
 //oriel:api doc="A range of days (widget.DatePicker): { from, to, on_change = fn(from, to), placeholder, id, label }. Days are YYYY-MM-DD; a button showing the range opens a calendar under it, where arrows move, Enter picks one end then the other, Esc cancels, and a range can be typed as 2026-09-01..2026-09-30." returns=table
 func (UI) DatePicker(spec script.Table) script.Table { return node("date_picker", spec) }
 
@@ -276,6 +279,8 @@ func build(c *ui.Ctx, v any, a *APIs) {
 			}
 		case "chart":
 			chart(c, n, a)
+		case "tabs":
+			buildTabs(c, n, a)
 		case "date_picker":
 			key := cmp.Or(str(n, "id"), str(n, "label"), "date_picker")
 			var r widget.DateRange
@@ -291,6 +296,31 @@ func build(c *ui.Ctx, v any, a *APIs) {
 		}
 	default:
 		c.Text(nil, fmt.Sprint(v), ui.TextStyle{})
+	}
+}
+
+// buildTabs adds a tabs node to c, calling on_pick with the key of the tab picked.
+func buildTabs(c *ui.Ctx, n script.Table, a *APIs) {
+	var keys, labels, tips []string
+	var counts []int
+	at := 0
+	for _, x := range items(n["tabs"]) {
+		t, ok := x.(script.Table)
+		if !ok {
+			continue
+		}
+		k := cmp.Or(str(t, "key"), str(t, "label"))
+		if k == str(n, "active") {
+			at = len(keys)
+		}
+		keys, labels = append(keys, k), append(labels, str(t, "label"))
+		tips, counts = append(tips, str(t, "tooltip")), append(counts, int(num(t["count"])))
+	}
+	if len(keys) == 0 {
+		return
+	}
+	if widget.Tabs(c, cmp.Or(str(n, "id"), "tabs"), labels, &at, widget.TabsOpts{Counts: counts, Tips: tips, Scroll: true, Help: "plugins/lua#ui"}) {
+		a.callback(n, "on_pick", keys[at])
 	}
 }
 

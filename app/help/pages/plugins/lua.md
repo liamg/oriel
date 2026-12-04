@@ -38,6 +38,7 @@ UI's face and lets it be selected on its own), `markdown` (drawn as comments are
 that breaks the line), `spacer`, `indicator`, `ring` (a dial with a short label in it), `list`, `button` (`on_click`
 runs Lua), `icon_button` (a title bar's button with a built-in icon, a `badge` count and `active` lit while its window
 is open: `L.view.shown(id)` says whether it is), `input`, `toggle` and `select` (their `on_change` gets the new value),
+`tabs` (scroll sideways when they don't fit, with a `count` beside a tab's label; `on_pick` gets the tab's `key`)
 and `mode`. Any node takes a `tooltip`, shown when the pointer rests on it. `oriel.ui.state(key, initial)` is a table
 kept across redraws, for what a view shows. `view.open` with `place = "float"` opens a view as a floating window.
 Tab moves between controls. Any node can be dragged (`drag = { kind, data, label }`) or take drops (`accepts`, `on_drop`), by pointer

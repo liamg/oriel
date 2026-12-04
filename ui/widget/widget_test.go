@@ -1,6 +1,7 @@
 package widget
 
 import (
+	"fmt"
 	"image/color"
 	"slices"
 	"strings"
@@ -188,6 +189,43 @@ func TestTabs(t *testing.T) {
 	h.keys("l", "l", "h")
 	if active != 1 {
 		t.Errorf("l l h from 1: %d, want 1 (l stops at the end)", active)
+	}
+}
+
+// Tabs that scroll: too many to fit, the active one is brought into view, a count shows beside its label, and the
+// others past the edge are counted.
+func TestTabsScrollWithCounts(t *testing.T) {
+	var labels []string
+	for i := range 12 {
+		labels = append(labels, fmt.Sprintf("chat%d", i))
+	}
+	counts := make([]int, 12)
+	counts[11] = 3
+	active := 11
+	var id ui.ID
+	h := newHarness(t, theme.Dark, render.Point{X: 300, Y: 40}, func(c *ui.Ctx) {
+		id = c.Next("tabs")
+		Tabs(c, "tabs", labels, &active, TabsOpts{Counts: counts, Scroll: true})
+	})
+	for range 3 {
+		h.frame()
+	}
+	if s := h.u.Scroll(id).X; s <= 0 {
+		t.Fatalf("the last tab active: not scrolled to it (%v)", s)
+	}
+	r, _ := h.u.Rect(ui.Child(id, 11))
+	if r.Max.X > 300 || r.Min.X < 0 {
+		t.Errorf("the active tab isn't in view: %+v", r)
+	}
+	out := texts(h.list)
+	if !strings.Contains(out, "chat11") || !strings.Contains(out, "3") || !strings.Contains(out, "‹") {
+		t.Errorf("want chat11, its count 3 and a count past the left edge:\n%s", out)
+	}
+	x, y := mid(r)
+	h.click(x, y)
+	h.keys("h")
+	if active != 10 {
+		t.Errorf("h from the last tab: %d, want 10", active)
 	}
 }
 

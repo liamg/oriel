@@ -769,6 +769,12 @@ func (a *APIs) bind(vm *script.VM) {
 				}
 				return []any{x.State(c.String(0), c.Any(1))}, nil
 			},
+			"tabs": func(c *script.Args) ([]any, error) {
+				if err := a.check("ui"); err != nil {
+					return nil, err
+				}
+				return []any{x.Tabs(c.Table(0))}, nil
+			},
 			"text": func(c *script.Args) ([]any, error) {
 				if err := a.check("ui"); err != nil {
 					return nil, err

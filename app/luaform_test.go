@@ -195,3 +195,28 @@ end)
 		t.Fatalf("⇧⏎ then ⏎ in a Lua input with enter_submits didn't send two lines:\n%s", s.Text())
 	}
 }
+
+const tabsPlugin = `local s = oriel.ui.state("tabs-demo", { at = "b" })
+oriel.view.override("tabs-demo", function(ctx)
+  return oriel.ui.column{
+    oriel.ui.tabs{ id = "chats", active = s.at, on_pick = function(k) s.at = k end, tabs = {
+      { key = "a", label = "owen", tooltip = "owen@example.com" },
+      { key = "b", label = "vincent", count = 4 },
+    } },
+    oriel.ui.text("at=" .. s.at),
+  }
+end)
+`
+
+// oriel.ui.tabs: the active tab's key picks it, a count shows beside its label, and a click calls on_pick with the
+// tab's key.
+func TestLuaTabs(t *testing.T) {
+	s := apptest.LuaScene(t, tabsPlugin)
+	s.Run("view.open", registry.Args{"id": "tabs-demo", "place": "tab", "title": "Tabs"})
+	s.Frame()
+	s.Frame()
+	s.WantFrame("owen", "vincent", "4", "at=b")
+	s.ClickText("owen")
+	s.Frame()
+	s.WantFrame("at=a")
+}

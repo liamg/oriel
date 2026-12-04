@@ -104,11 +104,11 @@ clip 300,625.48 460x260 r 0
   rect 300,655.48 460x1 fill #24221d
   clip 300,656.48 460x229 r 0
     text ":LUA" @324,686.68 #ffd23f JetBrains Mono 10
-    text "REPL · oriel api 0.7.0" @358,688.72 #7c7566 JetBrains Mono 12
+    text "REPL · oriel api 0.8.0" @358,688.72 #7c7566 JetBrains Mono 12
     text "⇥ complete · ↵ eval · ↑ hi…" @536.46875,688.72 #4f4a40 JetBrains Mono 12
     clip 324,698.32 412x109.32001 r 0
       text "› oriel.api.version" @324,710.56 #ece6d8 JetBrains Mono 12
-      text "\"0.7.0\"" @324,730.4 #b3ab99 JetBrains Mono 12
+      text "\"0.8.0\"" @324,730.4 #b3ab99 JetBrains Mono 12
       text "› #oriel.ui.row{}.children" @324,750.24 #ece6d8 JetBrains Mono 12
       text "0" @324,770.08 #b3ab99 JetBrains Mono 12
       text "› oriel.option.tabstop" @324,789.92 #ece6d8 JetBrains Mono 12
