@@ -241,3 +241,89 @@ func TestPromptCardActionsAndFoot(t *testing.T) {
 		t.Errorf("g picked action %d", action)
 	}
 }
+
+// An answer too long for its row wraps inside the card, every word drawn, and its row grows to hold it; a short one
+// keeps its single-line row.
+func TestPromptCardWrapsLongAnswers(t *testing.T) {
+	long := "Rebase onto origin/main, drop the two fixup commits, force-push the branch and re-run CI before asking for another review"
+	var id ui.ID
+	h := newHarness(t, theme.Dark, render.Point{X: 560, Y: 700}, func(c *ui.Ctx) {
+		id = c.Next("prompt")
+		PromptCard(c, "prompt", PromptCardOpts{Title: "How should I land this?", Tone: col(c, tCardFg), Help: "test/prompt",
+			Options: []PromptOption{{Key: "1", Label: "Merge as is"}, {Key: "2", Label: long, Note: "Edit"}}})
+	})
+	h.frame()
+	option := func(i int) ui.ID { return ui.Child(ui.Child(ui.Child(id, "options"), "list"), i) }
+	short, wrapped := h.rect(option(0)), h.rect(option(1))
+	if short.Dy() != promptOptionH {
+		t.Errorf("the short answer's row is %v high, want %d", short.Dy(), promptOptionH)
+	}
+	if wrapped.Dy() <= 2*promptOptionH-12 {
+		t.Errorf("the long answer's row is %v high: it isn't wrapped", wrapped.Dy())
+	}
+	var drawn strings.Builder
+	for _, r := range h.list.Runs() {
+		if r.Box.Min.Y < wrapped.Min.Y || r.Box.Max.Y > wrapped.Max.Y {
+			continue
+		}
+		if strings.HasSuffix(r.Text, "…") || r.Box.Max.X > wrapped.Max.X {
+			t.Errorf("%q is cut or runs out of its row: %v", r.Text, r.Box)
+		}
+		drawn.WriteString(r.Text + " ")
+	}
+	if got := strings.Join(strings.Fields(drawn.String()), " "); !strings.Contains(got, long) {
+		t.Errorf("the row drew %q, want all of %q", got, long)
+	}
+	if n := h.access(option(1)); n == nil || !strings.Contains(n.Name, long) {
+		t.Error("the long answer's list item isn't named with all of it")
+	}
+}
+
+// Answers too many or too long for the window scroll inside their list: the card stays in the window, the wheel
+// scrolls the list, and ↓ brings the highlighted answer into view.
+func TestPromptCardAnswersScrollInside(t *testing.T) {
+	long := "Rebase onto origin/main, drop the two fixup commits, force-push the branch and re-run CI before asking for another review"
+	var opts []PromptOption
+	for i := range 8 {
+		opts = append(opts, PromptOption{Key: fmt.Sprint(i + 1), Label: fmt.Sprintf("%d: %s", i+1, long)})
+	}
+	var id ui.ID
+	win := render.Point{X: 560, Y: 420}
+	h := newHarness(t, theme.Dark, win, func(c *ui.Ctx) {
+		id = c.Next("prompt")
+		PromptCard(c, "prompt", PromptCardOpts{Title: "How should I land this?", Tone: col(c, tCardFg), Help: "test/prompt",
+			Detail: []PromptLine{{Text: "a line"}, {Text: "another"}}, Options: opts})
+	})
+	h.frame()
+	h.frame()
+	h.u.Focus(id)
+	h.frame()
+	list := ui.Child(ui.Child(id, "options"), "list")
+	card := h.rect(id)
+	if card.Max.Y > win.Y {
+		t.Fatalf("the card runs to %v, past the window's %v", card.Max.Y, win.Y)
+	}
+	view := h.rect(list)
+	if view.Max.Y > card.Max.Y {
+		t.Errorf("the answers run to %v, past the card's foot at %v", view.Max.Y, card.Max.Y)
+	}
+	if view.Dy() < 2*promptOptionH {
+		t.Errorf("the answers have %v of the card", view.Dy())
+	}
+	last := len(opts) - 1
+	if h.rect(ui.Child(list, last)).Min.Y < view.Max.Y {
+		t.Fatal("the last answer is in view already: the test doesn't overflow")
+	}
+	x, y := mid(view)
+	h.wheel(render.Point{X: x, Y: y}, 60)
+	if got := h.rect(ui.Child(list, 0)).Min.Y; got >= view.Min.Y {
+		t.Errorf("the wheel didn't scroll the answers: the first is at %v, the list at %v", got, view.Min.Y)
+	}
+	for range last {
+		h.keys("Down")
+	}
+	h.frame()
+	if r := h.rect(ui.Child(list, last)); r.Min.Y < view.Min.Y-0.5 || r.Max.Y > view.Max.Y+0.5 {
+		t.Errorf("↓ to the last answer left it at %v, out of the list's %v", r, view)
+	}
+}

@@ -30,7 +30,9 @@ that is what it's about: a command in full, wrapped and never cut; an edit's dif
 long and nested values indented under their name; a gateway's call. However long, it scrolls inside its own box, no
 taller than 40% of the window, so the answers always show: the wheel, `⇧↑`/`⇧↓` and `PgUp`/`PgDn` scroll it, and
 it says how much is below. The answers are a list: `↑`/`↓` move the highlight and `↵` picks it, each answer's key
-picks it at once, and a click picks a row. Each says at the right the rule it makes. **Console** (`g`) takes you to
+picks it at once, and a click picks a row. Each says at the right the rule it makes. A long answer wraps, never
+cut, and answers that don't fit the window scroll inside their list, `↑`/`↓` bringing the highlighted one into
+view. **Console** (`g`) takes you to
 the session's console, where the ask waits with what led to it.
 
 ## Permission
