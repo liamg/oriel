@@ -40,7 +40,8 @@ runs Lua), `icon_button` (a title bar's button with a built-in icon, a `badge` c
 is open: `L.view.shown(id)` says whether it is), `input`, `toggle` and `select` (their `on_change` gets the new value),
 `tabs` (scroll sideways when they don't fit, with a `count` beside a tab's label; `on_pick` gets the tab's `key`)
 and `mode`. Any node takes a `tooltip`, shown when the pointer rests on it. `oriel.ui.state(key, initial)` is a table
-kept across redraws, for what a view shows. `view.open` with `place = "float"` opens a view as a floating window.
+kept across redraws, for what a view shows. `view.open` with `place = "float"` opens a view as a floating window;
+with `global = true` too it stays over every session, as a chat window does, rather than with the session's layout.
 Tab moves between controls. Any node can be dragged (`drag = { kind, data, label }`) or take drops (`accepts`, `on_drop`), by pointer
 or keyboard (Space picks up and drops). `oriel.decorations.provider` marks lines in the editor, and `oriel.menu.add` adds a
 right-click entry.

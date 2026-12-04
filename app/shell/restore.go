@@ -77,11 +77,11 @@ func persist(h plugin.Host, v layout.ViewRef) (st json.RawMessage, ok bool) {
 }
 
 // back brings back the layout the window left this directory with, its views as they were, unless something is open
-// already; a view whose instance has gone since closes.
+// already but a global float; a view whose instance has gone since closes.
 func (l *layoutPlugin) back(h plugin.Host) bool {
 	p := l.state.Path()
 	s, ok := l.live[p]
-	if !ok || len(l.root.All()) > 0 {
+	if !ok || len(l.root.Saved()) > 0 {
 		return false
 	}
 	delete(l.live, p)
@@ -112,10 +112,10 @@ func alive(h plugin.Host, v layout.ViewRef) bool {
 }
 
 // restore brings back the layout saved for this directory, as its state file had it, unless something is open
-// already.
+// already but a global float.
 func (l *layoutPlugin) restore(h plugin.Host) {
 	b, path := l.saved, l.state.Path()
-	if b == nil || len(l.root.All()) > 0 {
+	if b == nil || len(l.root.Saved()) > 0 {
 		return
 	}
 	var s savedLayout

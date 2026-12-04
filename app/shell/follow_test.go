@@ -2,6 +2,7 @@ package shell_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/ui/layout"
 )
 
 // counted counts its activations and deactivations.
@@ -75,8 +77,29 @@ func TestFollowingASessionKeepsThePluginsRunning(t *testing.T) {
 		t.Fatalf("both sessions are in %s", dirOf(a))
 	}
 	follows(a)
+	// A global float stays over every session; another float stays with its session's layout.
+	w.Run("view.open", registry.Args{"id": "problems", "place": "float", "global": true})
+	w.Run("view.open", registry.Args{"id": kit.RequestsView, "place": "float"})
 	follows(b)
+	floating := func(id string) bool {
+		var ok bool
+		if err := w.Do(func() error {
+			for _, f := range w.Host.Layout().Floats {
+				ok = ok || slices.ContainsFunc(f.Leaf.Tabs, func(v layout.ViewRef) bool { return v.ID == id })
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	if !floating("problems") || floating(kit.RequestsView) {
+		t.Errorf("on b: want the global float and not a's other one")
+	}
 	follows(a)
+	if !floating("problems") || !floating(kit.RequestsView) {
+		t.Errorf("back on a: want both floats")
+	}
 	if n, d := p.activated.Load(), p.deactivated.Load(); n != 1 || d != 0 {
 		t.Errorf("following sessions activated the plugin %d times and deactivated it %d times, want once and never", n, d)
 	}
