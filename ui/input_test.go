@@ -765,3 +765,42 @@ func TestATooltipCanBeAView(t *testing.T) {
 		t.Error("the tooltip stayed once the pointer left")
 	}
 }
+
+// WithTooltip gives what its body adds the tooltip, a widget's text or box alike, without a box around them: a
+// flexible node keeps the room it takes, and a node with its own tooltip keeps it.
+func TestWithTooltip(t *testing.T) {
+	clk := clocktest.New(time.Unix(1000, 0))
+	u := newUI()
+	u.SetClock(clk)
+	var fill ID
+	frame := func() string {
+		return describe(paintOps(u, render.Point{X: 300, Y: 100}, func(c *Ctx) {
+			c.Row("row", Style{W: Px(300), H: Px(30)}, func(c *Ctx) {
+				c.WithTooltip("bob@x.io", func(c *Ctx) {
+					c.Text("name", "bob", body)
+					fill = c.Box("fill", Style{W: Flex(1), H: Px(20)}, nil)
+					c.Box("own", Style{W: Px(20), H: Px(20), Tooltip: "its own"}, nil)
+				})
+			})
+		}))
+	}
+	frame()
+	if r, _ := u.Rect(fill); r.Dx() < 200 {
+		t.Errorf("the flexible node is %v wide: it lost its room", r.Dx())
+	}
+	hover := func(x float32) string {
+		u.Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: x, Y: 10}})
+		frame()
+		clk.Advance(time.Second)
+		return frame()
+	}
+	if !strings.Contains(hover(5), "bob@x.io") {
+		t.Error("no tooltip over the text")
+	}
+	if !strings.Contains(hover(150), "bob@x.io") {
+		t.Error("no tooltip over the box")
+	}
+	if out := hover(290); !strings.Contains(out, "its own") || strings.Contains(out, "bob@x.io") {
+		t.Errorf("the node with its own tooltip: %s", out)
+	}
+}

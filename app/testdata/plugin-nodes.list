@@ -1,0 +1,152 @@
+backdrop #060606
+rect 0,0 1600x50 fill #1a1a18
+effect glow-disc 16.86,20.16 11x11 blur 4 #ff8a1f38
+effect glow 28.96,20.16 2.8600006x11 blur 4 #ff8a1f4d
+path 6 segments stroke 1.76 #ffd23f
+path 5 segments fill #ff8a1f
+text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
+path 3 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+path 4 segments stroke 1.4545455 #b3ab99
+clip 145.9375,0 1123.1969x50 r 0
+pop
+path 6 segments fill #060606
+path 6 segments stroke 1.4 #ffd23f
+effect glow 1294.5344,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+effect glow 1298.4344,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
+path 5 segments fill #ff8a1f
+path 2 segments stroke 0.8 #ffd23f
+rect 1325.1344,13 46.40625x24 fill #252010 radius 6
+path 8 segments stroke 1.4545455 #ffd23f
+path 7 segments stroke 1.4545455 #ffd23f
+rect 1352.1344,18.25 13.40625x13.5 fill #ff9b45 radius 6.75
+text "2" @1356.1344,28.06 #141006 JetBrains Mono 8.5
+rect 1399.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
+text "nothing needs you" @1408.5406,29.365234 #7c7566 Inter 12
+rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
+text "⌥ HUD" @1546.15,28.419998 #b3ab99 JetBrains Mono 9.5
+rect 0,50 300x924 fill #0c0c0b
+rect 6,56 30x28 fill #1f1c0f radius 6
+path 7 segments stroke 1.3636364 #ffd23f
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 6 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 7 segments stroke 1.3636364 #7c7566
+path 3 segments stroke 1.3636364 #7c7566
+path 2 segments stroke 1.3636364 #7c7566
+text "«" @278.10156,74.356 #7c7566 JetBrains Mono 12.1
+rect 0,90 299x1 fill #24221d
+clip 0,91 299x882 r 0
+  text "⌄" @10,109.729004 #7c7566 Inter 13
+  text "REPOS" @26,108.420006 #b3ab99 JetBrains Mono 9.5
+  clip 153.5,93 109.5x24 r 5
+    rect 222.15001,93 40.84999x24 fill #1f1c0f
+    text "CHANGED" @163.5,108.420006 #7c7566 JetBrains Mono 9.5
+    text "ALL" @232.15001,108.420006 #ffd23f JetBrains Mono 9.5
+  pop
+  rect 153.5,93 109.5x24 radius 5 stroke 1 #332f27
+  path 6 segments stroke 1.25 #7c7566
+  path 6 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  path 2 segments stroke 1.25 #7c7566
+  clip 0,119 299x854 r 0
+    text "▾" @10,135.22 #7c7566 JetBrains Mono 11
+    rect 25,127.26 8x8.000008 fill #4cc9f0 radius 2
+    clip 39,124 234x14.520004 r 0
+      text "001" @39,135.22 #ece6d8 JetBrains Mono 11
+    pop
+    clip 10,140.52 263x0 r 0
+    pop
+    text "⋯" @284.10156,136.616 #7c7566 JetBrains Mono 12.1
+    rect 0,145.52 299x827.48 fill #0c0c0b
+    text "Not a git repository" @14,169.25 #b3ab99 JetBrains Mono 11.5
+    text "Open a directory inside a work tree to s…" @14,189.41002 #7c7566 JetBrains Mono 10.5
+  pop
+pop
+rect 0,973 299x1 fill #24221d
+rect 299,50 1x924 fill #24221d
+rect 300,50 1300x924 fill #060606
+rect 0,974 1600x26 fill #0c0c0b
+text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11
+text "0" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
+text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
+text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
+rect 200,120 640x400 fill #121210f7 radius 10
+clip 200,120 640x400 r 10
+  effect glow 360,120 320x1 blur 8 #ffd23f73
+  rect 360,120 320x1 fill #ffd23f
+  rect 200,120 640x32 fill #191916
+  text "Chat" @210,140.14 #ece6d8 JetBrains Mono 11.5
+  clip 256.0125,136 573.9875x0 r 0
+  pop
+  rect 200,152 640x1 fill #24221d
+  clip 200,153 640x367 r 0
+    clip 200,153 640x367 r 0
+      rect 200,153 640x30 fill #0c0c0b
+      clip 200,153 640x30 r 0
+        rect 200,153 73.515625x30 fill #121210
+        text "Chat" @214,171.36523 #ece6d8 Inter 12
+        text "✕" @254.21875,170.96 #7c7566 JetBrains Mono 11
+        rect 200,181 73.515625x2 fill #ffd23f
+      pop
+      rect 200,183 640x1 fill #24221d
+      clip 200,184 640x336 r 0
+        clip 210,194 620x316 r 0
+          text "bob" @222,217.22 #ffd23f JetBrains Mono 11
+          text "Has anyone looked at the" @222,235.11375 #ece6d8 Inter 13
+          text "pricing" @381.9375,235.11375 #ece6d8 Inter 13
+          text "rounding? Negative values round the wrong way, see" @429.32812,235.11375 #ece6d8 Inter 13
+          text "the issue" @760.40625,235.11375 #ffd23f Inter 13
+          text "." @222,253.84325 #ece6d8 Inter 13
+          text "priya" @222,278.19897 #ffd23f JetBrains Mono 11
+          text "On it." @222,296.0927 #ece6d8 Inter 13
+          text "I'll push a fix to" @222,315.87747 #ece6d8 Inter 13
+          rect 318.5625,302.22845 101.640625x17.839996 fill #161615 radius 3
+          text "roundHalfEven" @322.5625,315.46844 #ece6d8 JetBrains Mono 12
+          text "after lunch." @423.85938,315.87747 #ece6d8 Inter 13
+          text "A long note that wraps to the window's width rather than running past its edge, in the UI's face." @222,342.66223 #b3ab99 Inter 13
+        pop
+      pop
+    pop
+  pop
+pop
+rect 200,120 640x400 radius 10 stroke 1 #ffd23f59
+clip 200,153 640x367 r 0
+  clip 200,153 640x367 r 0
+    clip 200,184 640x336 r 0
+      clip 210,194 620x316 r 0
+        rect 760.40625,237.46303 55.3125x1 fill #ffd23fb3
+      pop
+    pop
+  pop
+pop
+path 4 segments stroke 1 #ffd23f8c

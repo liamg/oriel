@@ -74,6 +74,10 @@ var icons = map[string]func(p *iconPen){
 	"comment": func(p *iconPen) {
 		p.poly(true, 2, 2.5, 14, 2.5, 14, 11, 8, 11, 4.5, 14, 4.5, 11, 2, 11)
 	},
+	"chat": func(p *iconPen) {
+		p.poly(true, 2, 6, 10.5, 6, 10.5, 11.5, 6.5, 11.5, 4, 14, 4, 11.5, 2, 11.5)
+		p.poly(false, 5.5, 6, 5.5, 2.5, 14, 2.5, 14, 8.5, 12.5, 8.5, 12.5, 10.5, 10.5, 8.5)
+	},
 	"pullrequest": func(p *iconPen) {
 		p.circle(4, 3.5, 1.8)
 		p.circle(4, 12.5, 1.8)

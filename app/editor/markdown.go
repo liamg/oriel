@@ -296,7 +296,7 @@ func mdTextBlock(c *ui.Ctx, k int, b mdBlock, width float32, body, head, code ui
 	}
 	switch b.Kind {
 	case mdCode:
-		if mdDiagramBox(c, fmt.Sprint("code", k), b, width, o, false) {
+		if !o.NoDiagrams && mdDiagramBox(c, fmt.Sprint("code", k), b, width, o, false) {
 			return
 		}
 		indent := mdCodeIndent(b, 14)

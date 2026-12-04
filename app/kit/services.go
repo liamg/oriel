@@ -62,6 +62,8 @@ type MarkdownOpts struct {
 	Group  string
 	Help   string
 	Breaks bool
+	// NoDiagrams draws a mermaid fence as its code, not its diagram.
+	NoDiagrams bool
 	// Streaming says the text is still arriving, as an agent's reply streams: each block that comes in eases in.
 	Streaming bool
 }

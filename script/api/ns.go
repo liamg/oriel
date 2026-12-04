@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/liamg/oriel/script"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
+	"github.com/liamg/oriel/ui/layout"
 )
 
 //oriel:api name=keymap cap=keymap
@@ -71,6 +73,12 @@ func (v View) Override(spec any, fn *script.Fn, where string) error {
 		}}
 	})}))
 	return nil
+}
+
+//oriel:api doc="Whether a view of id is open: docked, floating or in a tab, in front or behind another. A title-bar button lights while its window's open so." returns=boolean
+func (v View) Shown(id string) bool {
+	l := v.a.Host.Layout()
+	return l != nil && slices.ContainsFunc(l.All(), func(r layout.ViewRef) bool { return r.ID == id })
 }
 
 // viewCtx is what a Lua view gets: the window's size, the instance and the project it was opened for, and the session in front.
