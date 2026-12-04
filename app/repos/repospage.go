@@ -121,19 +121,13 @@ func (x *Repos) act(id core.RepoID, what string, fn func(ctx context.Context, w 
 	})
 }
 
-// shown are the repos the filter lets through: found ones last, else by name.
+// shown are the repos the filter lets through, by name.
 func (x *Repos) shown() []core.Repo {
 	q := strings.ToLower(strings.TrimSpace(x.filter))
 	rs := slices.DeleteFunc(slices.Clone(x.repos()), func(r core.Repo) bool {
 		return q != "" && !strings.Contains(strings.ToLower(string(r.ID)+" "+r.Path), q)
 	})
 	slices.SortStableFunc(rs, func(a, b core.Repo) int {
-		if fa, fb := kit.RepoFound(a), kit.RepoFound(b); fa != fb {
-			if fa {
-				return 1
-			}
-			return -1
-		}
 		return strings.Compare(string(a.ID), string(b.ID))
 	})
 	return rs
@@ -257,9 +251,6 @@ func (x *Repos) rowView(c *ui.Ctx, r core.Repo, on bool) {
 					c.Box("dot", ui.Style{W: ui.Px(6), H: ui.Px(6), Radius: 3, Fill: th.C(tRepoTidy), Role: ui.RoleText, Label: "to tidy"}, nil)
 				}
 				c.Text("t", string(r.ID), widget.UIFont(13, th.C(theme.Fg)))
-				if kit.RepoFound(r) {
-					widget.Chip(c, "found", "found", th.C(kit.TRepoFound), "agent/repos#discovery")
-				}
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 				c.Text("b", strings.TrimPrefix(r.BaseBranch, "origin/"), widget.MonoFont(10, th.C(theme.FgGhost)))
 			})

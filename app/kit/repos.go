@@ -8,12 +8,6 @@ import (
 	"github.com/liamg/oriel/theme"
 )
 
-// TRepoFound is a found repo's chip (RepoFound).
-var TRepoFound = theme.Declare("repos.found", "amber")
-
-// RepoFound says whether discovery added r and no session has used it yet.
-func RepoFound(r core.Repo) bool { return r.Source == core.RepoDiscovered && r.Used.IsZero() }
-
 // RepoTones are repos' colours, each its own: a repo of the session in front keeps its project colour there (the
 // sidebar's), and the others take the palette's colours it doesn't use, in order.
 func RepoTones(th *theme.Resolved, st core.State, names []string) []render.Color {

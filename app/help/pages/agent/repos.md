@@ -17,7 +17,7 @@ the right. **+ Add repo** (`a`) adds one, **Scan for repos** looks for more; `es
 ## The list {#list}
 
 Every registered repo with its default branch and path. A dot and "to tidy" mean housekeeping found something to
-clean; **found** marks one Oriel found for you, until a session uses it. The filter narrows by name or path.
+clean. The filter narrows by name or path.
 
 ## Finding repos {#discovery}
 
