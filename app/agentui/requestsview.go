@@ -680,11 +680,7 @@ func (x *Requests) summary(c *ui.Ctx) {
 				}
 				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
 				if n := counts[kit.GroupResolved]; n > 0 {
-					font := widget.MonoFont(11, th.C(theme.FgFaint))
-					c.Row("res", ui.Style{Cross: ui.Center, Role: ui.RoleText, Label: fmt.Sprintf("%d resolved", n)}, func(c *ui.Ctx) {
-						widget.Rolling(c, "n", fmt.Sprint(n), font, 16)
-						c.Text("t", " resolved", font)
-					})
+					widget.Rolling(c, "res", fmt.Sprintf("%d resolved", n), widget.MonoFont(11, th.C(theme.FgFaint)), 16)
 				}
 			})
 			for i, t := range searched(se, "") {
