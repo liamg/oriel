@@ -106,34 +106,27 @@ clip 200,120 640x400 r 10
   rect 360,120 320x1 fill #ffd23f
   rect 200,120 640x32 fill #191916
   text "Chat" @210,140.14 #ece6d8 JetBrains Mono 11.5
-  clip 256.0125,136 573.9875x0 r 0
+  clip 256.0125,136 545.9875x0 r 0
   pop
+  text "✕" @816.7031,139.96 #7c7566 JetBrains Mono 11
   rect 200,152 640x1 fill #24221d
   clip 200,153 640x367 r 0
     clip 200,153 640x367 r 0
-      rect 200,153 640x30 fill #0c0c0b
-      clip 200,153 640x30 r 0
-        rect 200,153 73.515625x30 fill #121210
-        text "Chat" @214,171.36523 #ece6d8 Inter 12
-        text "✕" @254.21875,170.96 #7c7566 JetBrains Mono 11
-        rect 200,181 73.515625x2 fill #ffd23f
-      pop
-      rect 200,183 640x1 fill #24221d
-      clip 200,184 640x336 r 0
-        clip 210,194 620x316 r 0
-          text "bob" @222,217.22 #ffd23f JetBrains Mono 11
-          text "Has anyone looked at the" @222,235.11375 #ece6d8 Inter 13
-          text "pricing" @381.9375,235.11375 #ece6d8 Inter 13
-          text "rounding? Negative values round the wrong way, see" @429.32812,235.11375 #ece6d8 Inter 13
-          text "the issue" @760.40625,235.11375 #ffd23f Inter 13
-          text "." @222,253.84325 #ece6d8 Inter 13
-          text "priya" @222,278.19897 #ffd23f JetBrains Mono 11
-          text "On it." @222,296.0927 #ece6d8 Inter 13
-          text "I'll push a fix to" @222,315.87747 #ece6d8 Inter 13
-          rect 318.5625,302.22845 101.640625x17.839996 fill #161615 radius 3
-          text "roundHalfEven" @322.5625,315.46844 #ece6d8 JetBrains Mono 12
-          text "after lunch." @423.85938,315.87747 #ece6d8 Inter 13
-          text "A long note that wraps to the window's width rather than running past its edge, in the UI's face." @222,342.66223 #b3ab99 Inter 13
+      clip 200,153 640x367 r 0
+        clip 210,163 620x347 r 0
+          text "bob" @222,186.22 #ffd23f JetBrains Mono 11
+          text "Has anyone looked at the" @222,204.11375 #ece6d8 Inter 13
+          text "pricing" @381.9375,204.11375 #ece6d8 Inter 13
+          text "rounding? Negative values round the wrong way, see" @429.32812,204.11375 #ece6d8 Inter 13
+          text "the issue" @760.40625,204.11375 #ffd23f Inter 13
+          text "." @222,222.84325 #ece6d8 Inter 13
+          text "priya" @222,247.19899 #ffd23f JetBrains Mono 11
+          text "On it." @222,265.09274 #ece6d8 Inter 13
+          text "I'll push a fix to" @222,284.8775 #ece6d8 Inter 13
+          rect 318.5625,271.2285 101.640625x17.839996 fill #161615 radius 3
+          text "roundHalfEven" @322.5625,284.46848 #ece6d8 JetBrains Mono 12
+          text "after lunch." @423.85938,284.8775 #ece6d8 Inter 13
+          text "A long note that wraps to the window's width rather than running past its edge, in the UI's face." @222,311.66223 #b3ab99 Inter 13
         pop
       pop
     pop
@@ -142,9 +135,9 @@ pop
 rect 200,120 640x400 radius 10 stroke 1 #ffd23f59
 clip 200,153 640x367 r 0
   clip 200,153 640x367 r 0
-    clip 200,184 640x336 r 0
-      clip 210,194 620x316 r 0
-        rect 760.40625,237.46303 55.3125x1 fill #ffd23fb3
+    clip 200,153 640x367 r 0
+      clip 210,163 620x347 r 0
+        rect 760.40625,206.46303 55.3125x1 fill #ffd23fb3
       pop
     pop
   pop
