@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/apptest/rig"
@@ -217,5 +218,49 @@ func TestOmniboxOpensASymbol(t *testing.T) {
 				t.Errorf("notices: %q", n)
 			}
 		})
+	}
+}
+
+// The omnibox's results cascade in as it opens, each row a little after the one above, and all are there once it's
+// settled; with reduced motion they're all there at once.
+func TestOmniboxResultsCascade(t *testing.T) {
+	for _, reduced := range []bool{false, true} {
+		s := apptest.New(t, apptest.Options{WorkDir: t.TempDir(), Size: render.Point{X: 1600, Y: 1000}})
+		for i := range 6 {
+			s.Registry().Command(registry.Command{ID: fmt.Sprintf("cascade.run%d", i), Title: fmt.Sprintf("Cascade row %d", i),
+				Run: func(registry.Ctx, registry.Args) error { return nil }})
+		}
+		o := s.UI().Options()
+		o.ReducedMotion = reduced
+		s.UI().SetOptions(o)
+		sourcesLoaded(s)
+		s.Run("omnibox.open", registry.Args{"query": "cascade row"})
+		s.Quiet()
+		shown := func() (first, last bool) {
+			_, first = s.TextStart(".run0")
+			_, last = s.TextStart(".run3")
+			return
+		}
+		step := func(d time.Duration) {
+			for el := time.Duration(0); el < d; el += time.Second / 120 {
+				s.SetNow(s.Now().Add(time.Second / 120))
+				s.Frame()
+			}
+		}
+		step(30 * time.Millisecond)
+		first, last := shown()
+		if reduced {
+			if !first || !last {
+				t.Errorf("with reduced motion, the first row shown %v and the last %v, want both at once", first, last)
+			}
+			continue
+		}
+		if !first || last {
+			t.Errorf("30ms in, the first row shown %v and the fourth %v, want only the first", first, last)
+		}
+		step(400 * time.Millisecond)
+		if first, last = shown(); !first || !last {
+			t.Errorf("settled, the first row shown %v and the fourth %v, want both:\n%s", first, last, s.Text())
+		}
 	}
 }

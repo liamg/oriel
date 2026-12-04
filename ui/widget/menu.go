@@ -104,7 +104,8 @@ func Menu(c *ui.Ctx, key any, items []MenuItem, o MenuOpts) (chosen int, closed 
 				fg = col(c, tDisabledFg)
 			}
 			c.Row(i, ui.Style{W: ui.Flex(1), H: ui.Px(30), Pad: ui.PadXY(12, 0), Cross: ui.Center, Fill: fill, EaseFill: true, Interactive: true, NoHover: true,
-				Disabled: it.Disabled, Cursor: render.CursorPointer, Help: it.Help, Role: ui.RoleMenuItem, Label: it.Label, Selected: it.Checked, Gap: 8},
+				Disabled: it.Disabled, Cursor: render.CursorPointer, Help: it.Help, Role: ui.RoleMenuItem, Label: it.Label, Selected: it.Checked, Gap: 8,
+				Enter: CascadeIn(i)},
 				func(c *ui.Ctx) {
 					if it.Checkable {
 						box, tick := render.Color{}, col(c, tMenuBorder)

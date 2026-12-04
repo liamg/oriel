@@ -8,11 +8,21 @@ import (
 )
 
 // Transition is how a node comes in (Style.Enter) or goes (Style.Exit): it fades, and moves from or to Shift, on
-// the motion spring.
+// the motion spring. An enter waits Delay before it sets off: a list's rows cascade in with Cascade.
 type Transition struct {
 	Fade  bool
 	Shift render.Point
+	Delay time.Duration
 }
+
+// cascadeStep is how far apart a cascade's rows set off, and cascadeRows how many rows it staggers.
+const (
+	cascadeStep = 18 * time.Millisecond
+	cascadeRows = 8
+)
+
+// Cascade is the Delay of row i of a list coming in, so its rows follow each other in.
+func Cascade(i int) time.Duration { return time.Duration(min(max(i, 0), cascadeRows)) * cascadeStep }
 
 // The motion spring: critically damped at ω = 45 rad/s, so a move from 0 to 1 is within 2% by 130 ms and settled
 // (under 0.002 away, moving under 0.05 a second) by about 210 ms; Options.MotionSpeed scales it. Every motion
@@ -61,6 +71,12 @@ type exiting struct {
 // it is now. With reduced motion, or a theme's motion effect at 0, it jumps.
 func (c *Ctx) Motion(key any, target float32) float32 {
 	return c.u.motion(childID(c.e.id, animKey{key}), target, target)
+}
+
+// MotionFrom is Motion for a spring that, new this frame, sets off from from rather than starting at target: a
+// morph that plays once from the frame it's first asked for.
+func (c *Ctx) MotionFrom(key any, from, target float32) float32 {
+	return c.u.motion(childID(c.e.id, animKey{key}), from, target)
 }
 
 // ResetMotion puts the motion spring keyed by key back at x, to run again from there: a glide's new leg.
@@ -186,7 +202,7 @@ func (u *UI) animate(prev map[ID]*elem) {
 			if prev[id] == nil {
 				from = 0
 			}
-			p := u.motion(childID(id, motionKey{"enter"}), from, 1)
+			p := u.enter(childID(id, motionKey{"enter"}), from, s.Enter.Delay)
 			e.fx.apply(*s.Enter, p)
 		}
 		if s.Glide {
@@ -259,6 +275,25 @@ func (u *UI) animate(prev map[ID]*elem) {
 		x.e.fx.apply(x.tr, p)
 	}
 	u.spare.exitable, u.exitable = u.exitable, exitable
+}
+
+// enter runs a node's enter spring from from, holding it at 0 for delay after it's new.
+func (u *UI) enter(key ID, from float32, delay time.Duration) float32 {
+	sp, ok := u.springs[key]
+	if !ok && from == 0 && delay > 0 && !u.opts.ReducedMotion && u.opts.MotionSpeed > 0 {
+		sp = &spring{at: u.now(), wait: u.now().Add(time.Duration(float32(delay) / u.opts.MotionSpeed))}
+		u.springs[key] = sp
+		ok = true
+	}
+	if ok && !sp.wait.IsZero() {
+		if u.now().Before(sp.wait) {
+			sp.seen, sp.at = u.frame, u.now()
+			u.wakeAt(sp.wait)
+			return 0
+		}
+		sp.wait = time.Time{}
+	}
+	return u.motion(key, from, 1)
 }
 
 // detach is a copy of e and what's in it off the frame's arena, to draw for as long as it takes to leave.

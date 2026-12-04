@@ -360,3 +360,38 @@ func MotionFor(speed float32) time.Duration {
 	}
 	return 2 * time.Second
 }
+
+// An enter with a Delay holds its node out of sight until the delay has passed, asking for a frame then, and comes
+// in on the spring from there; one already there doesn't wait again.
+func TestEnterDelay(t *testing.T) {
+	in := &Transition{Fade: true, Delay: 50 * time.Millisecond}
+	show := false
+	build := func(c *Ctx) {
+		if show {
+			c.Box("late", Style{W: Px(40), H: Px(20), Fill: render.Color{R: 9, A: 255}, Enter: in}, nil)
+		}
+	}
+	m := newMotion(t, false, build)
+	show = true
+	m.frame()
+	if next := m.u.NextFrame(); next.IsZero() || next.After(m.clk.Now().Add(50*time.Millisecond)) {
+		t.Errorf("waiting out its delay, it asked for a frame at %v, want by the delay's end", next)
+	}
+	m.clk.Advance(40 * time.Millisecond)
+	if got := m.frame(); strings.Contains(got, "rect") {
+		t.Errorf("40ms into a 50ms delay, it's drawn:\n%s", got)
+	}
+	m.clk.Advance(30 * time.Millisecond)
+	m.frame()
+	m.clk.Advance(30 * time.Millisecond)
+	if got := m.frame(); !strings.Contains(got, "rect") {
+		t.Errorf("past its delay, it isn't drawn:\n%s", got)
+	}
+	for range 40 {
+		m.clk.Advance(time.Second / 120)
+		m.frame()
+	}
+	if next := m.u.NextFrame(); !next.IsZero() {
+		t.Errorf("settled, it asked for a frame at %v", next)
+	}
+}
