@@ -18,7 +18,8 @@ import (
 // The gateway's gh_* tools: GitHub calls the GitHub MCP server lacks, run with the host's gh in the project the call
 // names. Each returns a small JSON, trimmed with --jq.
 
-var repoName = regexp.MustCompile(`^[\w.-]+/[\w.-]+$`)
+// repoName is owner/name; neither part may be all dots, which would climb the API path.
+var repoName = regexp.MustCompile(`^[\w.-]*[\w-][\w.-]*/[\w.-]*[\w-][\w.-]*$`)
 
 // ghCaller runs gh api calls in one project against one repository.
 type ghCaller struct {

@@ -105,3 +105,32 @@ func TestGHJobLogOfARunningJobSaysWhereItIs(t *testing.T) {
 		t.Errorf("asked for the log of a running job, argv:\n%s", got)
 	}
 }
+
+func TestGHJobRerunPostsToTheJob(t *testing.T) {
+	log := fakeGHAPI(t, map[string]string{"repos/o/r/actions/jobs/9/rerun": ""})
+
+	out, isErr := callGH(t, "gh_job_rerun", map[string]any{"job": 9, "repo": "o/r"})
+	if isErr || out != "Rerunning job 9." {
+		t.Fatalf("got %q (error %v)", out, isErr)
+	}
+	if got := argv(t, log); !strings.Contains(got, "repos/o/r/actions/jobs/9/rerun\n--method\nPOST\n") {
+		t.Errorf("not a POST to the job's rerun, argv:\n%s", got)
+	}
+}
+
+func TestGHJobRerunRefuses(t *testing.T) {
+	log := fakeGHAPI(t, map[string]string{})
+
+	if out, isErr := callGH(t, "gh_job_rerun", map[string]any{}); !isErr {
+		t.Errorf("rerun with no job accepted: %s", out)
+	}
+	if out, isErr := callGH(t, "gh_job_rerun", map[string]any{"job": 9, "repo": "../x"}); !isErr {
+		t.Errorf("bad repo accepted: %s", out)
+	}
+	if got := argv(t, log); got != "" {
+		t.Errorf("ran gh for a refused rerun, argv:\n%s", got)
+	}
+	if out, isErr := callGH(t, "gh_job_rerun", map[string]any{"job": 10, "repo": "o/r"}); !isErr {
+		t.Errorf("a failed rerun reported success: %s", out)
+	}
+}

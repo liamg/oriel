@@ -29,7 +29,7 @@ var Tools = []string{
 var GatewayTools = []string{
 	"oriel__commit", "oriel__push", "oriel__pull", "oriel__fetch",
 	"oriel__pr_create", "oriel__ci", "oriel__repos", "oriel__add_project",
-	"oriel__gh_pr_view", "oriel__gh_pr_edit", "oriel__gh_pr_jobs", "oriel__gh_job_log",
+	"oriel__gh_pr_view", "oriel__gh_pr_edit", "oriel__gh_pr_jobs", "oriel__gh_job_log", "oriel__gh_job_rerun",
 }
 
 //go:embed text

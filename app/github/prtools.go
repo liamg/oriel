@@ -94,6 +94,12 @@ func ghPRTools() []registry.GatewayTool {
 				"tail": map[string]any{"type": "integer", "minimum": 1, "maximum": 5000},
 			}), "job"), true,
 			jobLogRun)
+
+		add("gh_job_rerun", "Rerun one finished CI job, e.g. a failed one, from gh_pr_jobs. Its new attempt shows in gh_pr_jobs under a new id.",
+			schema(ghProps(map[string]any{
+				"job": map[string]any{"type": "integer", "description": "The job's id, from gh_pr_jobs"},
+			}), "job"), false,
+			jobRerunRun)
 	})
 }
 
@@ -182,6 +188,28 @@ func jobLogRun(ctx context.Context, call registry.GatewayCall) (string, error) {
 		return "", err
 	}
 	return fmt.Sprintf("%s: %s\n%s", job.Name, job.Conclusion, tailLines(log, in.Tail)), nil
+}
+
+func jobRerunRun(ctx context.Context, call registry.GatewayCall) (string, error) {
+	var in struct {
+		ghArgs
+		Job int64 `json:"job"`
+	}
+	if err := decodeArgs(call.Args, &in); err != nil {
+		return "", err
+	}
+	if in.Job <= 0 {
+		return "", errors.New("job is required: an id from gh_pr_jobs")
+	}
+	c, err := newGHCaller(call, in.Repo)
+	if err != nil {
+		return "", err
+	}
+	id := strconv.FormatInt(in.Job, 10)
+	if _, err := gh.Run(ctx, call.Dir, call.Env, "api", "repos/"+c.repo+"/actions/jobs/"+id+"/rerun", "--method", "POST"); err != nil {
+		return "", err
+	}
+	return "Rerunning job " + id + ".", nil
 }
 
 // runningJob says how far a job that hasn't finished has got: GitHub serves a job's log only once it has.
