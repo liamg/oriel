@@ -73,7 +73,7 @@ Plugins put views across the diff's top (a review's brief), in its header (a rev
 right, such as a second opinion's findings; and they can order its files (`oriel.diff.order`), as a review lists them
 in reading order. **›** shrinks the column to a strip along the edge that reads its views' names, and a click on the
 strip opens it again; in a diff too narrow for it beside the change (Changes beside a conversation), it starts
-shrunk.
+shrunk. Drag its left edge to make it wider or narrower, up to half the diff; a double click puts it back.
 
 ## Changes {#changes}
 

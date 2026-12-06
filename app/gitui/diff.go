@@ -29,6 +29,7 @@ import (
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/text"
 	"github.com/liamg/oriel/ui"
+	"github.com/liamg/oriel/ui/widget"
 )
 
 // DiffView is the review diff: a repo's branch against its base, every changed file, hunk by hunk.
@@ -99,9 +100,10 @@ func instanceRoot(instance string) (root string, head bool) {
 // diffState is one diff view's place: the files open, the selection, and what to do next frame.
 type diffState struct {
 	root        string
-	head        bool    // against HEAD (Uncommitted's), not the base (Changed's)
-	width       float32 // the diff's, last frame
-	rightShrunk *bool   // its side column shrunk to a strip, or opened, by hand; nil leaves it to the diff's width
+	head        bool              // against HEAD (Uncommitted's), not the base (Changed's)
+	width       float32           // the diff's, last frame
+	rightShrunk *bool             // its side column shrunk to a strip, or opened, by hand; nil leaves it to the diff's width
+	right       widget.SplitState // its side column's width, as dragged
 	open        map[string]bool
 	expand      bool // diff.expanded: a file not yet shown or folded shows
 	sel         diffSel
@@ -311,6 +313,8 @@ func hunkArg(st *diffState, a registry.Args) diffSel {
 const (
 	diffSplitMin = 900
 	diffRightMin = 1000
+	diffRightW   = 360 // the side column's width until it's dragged
+	diffRightLo  = 240 // the narrowest it's dragged to
 )
 
 // layoutOf is how st's diff shows a change: as diff.layout says, auto being side by side in a diff diffSplitMin px wide

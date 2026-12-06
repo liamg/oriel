@@ -147,14 +147,18 @@ func (x *Diff) rightColumn(c *ui.Ctx, st *diffState, right []string) {
 		}
 		return
 	}
-	c.Column("right", ui.Style{W: ui.Px(360), H: ui.Flex(1), Fill: th.C(tDiffFiles)}, func(c *ui.Ctx) {
+	// At most half the diff, so the change keeps room beside it.
+	o := widget.SplitterOpts{Default: diffRightW, Min: diffRightLo, Max: st.width / 2, After: true, Label: "Resize the side column", Help: "files/diff#side"}
+	widget.Splitter(c, "right-edge", &st.right, o)
+	w := st.right.Width(o)
+	c.Column("right", ui.Style{W: ui.Px(w), H: ui.Flex(1), Fill: th.C(tDiffFiles)}, func(c *ui.Ctx) {
 		c.Row("fold", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(6, 2), Main: ui.End}, func(c *ui.Ctx) {
 			if widget.IconButton(c, "shrink", "›", widget.IconButtonOpts{Label: "Shrink the side column", Help: "files/diff#side", Size: 22}) {
 				on := true
 				st.rightShrunk = &on
 			}
 		})
-		x.slots(c, kit.DiffRight, st.root, 360)
+		x.slots(c, kit.DiffRight, st.root, w)
 	})
 }
 
