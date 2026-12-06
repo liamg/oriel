@@ -29,6 +29,9 @@ type SplitterOpts struct {
 	After    bool // it resizes the box after it, not before: a column at the right, which grows as it's dragged left
 }
 
+// Dragging says the splitter is held: its owner keeps the width once it's let go.
+func (st *SplitState) Dragging() bool { return st.start != 0 }
+
 // Width is the box's width now: its Size, or the Default, held between Min and Max.
 func (st *SplitState) Width(o SplitterOpts) float32 {
 	w := st.Size

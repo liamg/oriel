@@ -51,8 +51,12 @@ func (sh OutlineShares) of(key string) float32 {
 	return 1
 }
 
-// OutlineResult is the section whose heading was clicked or keyed this frame to fold or open it: its index, or -1.
-type OutlineResult struct{ Toggled int }
+// OutlineResult is the section whose heading was clicked or keyed this frame to fold or open it (its index, or -1),
+// and whether a rule between sections is held: its owner keeps the shares once it's let go.
+type OutlineResult struct {
+	Toggled  int
+	Resizing bool
+}
 
 type outlineState struct {
 	mark   int
@@ -133,6 +137,7 @@ func Outline(c *ui.Ctx, key any, sections []OutlineSection, o OutlineOpts) Outli
 	if res.Toggled >= 0 {
 		st.mark = res.Toggled
 	}
+	res.Resizing = st.resize != nil
 	return res
 }
 

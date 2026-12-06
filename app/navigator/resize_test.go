@@ -1,6 +1,9 @@
 package navigator_test
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/liamg/oriel/app/apptest"
@@ -88,5 +91,59 @@ func TestTheNavigatorsStripDoesntResize(t *testing.T) {
 	s.Frame()
 	if c := s.UI().Cursor(); c == render.CursorResizeCol {
 		t.Error("the folded strip's edge shows the resize cursor")
+	}
+}
+
+// kept is the navigator's state file in state, as written so far; "" for none.
+func kept(t *testing.T, s *apptest.Scene, state string) string {
+	t.Helper()
+	s.Quiet()
+	files, _ := filepath.Glob(filepath.Join(state, "navigator-*.json"))
+	if len(files) == 0 {
+		return ""
+	}
+	b, err := os.ReadFile(files[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// A drag of the navigator's edge or its sections' rule writes its state once, as it's let go: a write each frame
+// would come back from the file mid-drag as someone else's and move the edge.
+func TestADragKeepsTheNavigatorOnceLetGo(t *testing.T) {
+	ps, state := apptest.SidebarProjects(t), t.TempDir()
+	s := sessionOn(t, ps, state)
+	req := s.NodeRole(render.RoleRegion, "Requests").Bounds
+	nav := s.Node("Navigator").Bounds
+	for _, d := range []struct {
+		what     string
+		from, by render.Point
+		key      string
+	}{
+		{"the edge", render.Point{X: nav.Max.X - 2, Y: (nav.Min.Y + nav.Max.Y) / 2}, render.Point{X: 80}, `"width"`},
+		{"the rule", render.Point{X: (req.Min.X + req.Max.X) / 2, Y: req.Max.Y + 1}, render.Point{Y: 60}, `"shares"`},
+	} {
+		before := kept(t, s, state)
+		s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: d.from})
+		s.Frame()
+		s.UI().Pointer(render.PointerEvent{Kind: render.PointerPress, Pos: d.from, Buttons: render.ButtonPrimary})
+		s.Frame()
+		to := render.Point{X: d.from.X + d.by.X, Y: d.from.Y + d.by.Y}
+		for i := 1; i <= 4; i++ {
+			f := float32(i) / 4
+			s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Buttons: render.ButtonPrimary,
+				Pos: render.Point{X: d.from.X + d.by.X*f, Y: d.from.Y + d.by.Y*f}})
+			s.Frame()
+		}
+		if got := kept(t, s, state); got != before {
+			t.Errorf("dragging %s wrote the state while held: %s", d.what, got)
+		}
+		s.UI().Pointer(render.PointerEvent{Kind: render.PointerRelease, Pos: to, Buttons: render.ButtonPrimary})
+		s.Frame()
+		s.Frame()
+		if got := kept(t, s, state); !strings.Contains(got, d.key) {
+			t.Errorf("let go of %s, the state has no %s: %s", d.what, d.key, got)
+		}
 	}
 }

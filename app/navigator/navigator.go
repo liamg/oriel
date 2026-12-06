@@ -48,6 +48,7 @@ type Navigator struct {
 	width    float32              // the window, last frame
 	split    widget.SplitState    // its width as dragged
 	shares   widget.OutlineShares // the sections' shares of its height, as dragged
+	resizing bool                 // a rule between its sections is held, this frame
 	drawn    []drawnView          // the views it drew last frame, and where
 	kept     []byte               // its state as last written or read for the directory
 }
@@ -145,6 +146,10 @@ func (x *Navigator) snapshot() []byte {
 
 // keep writes the navigator's state for the directory when it's changed.
 func (x *Navigator) keep() {
+	// A write each frame of a drag can come back from the file as someone else's and reload it mid-drag.
+	if x.split.Dragging() || x.resizing {
+		return
+	}
 	if b := x.snapshot(); !bytes.Equal(b, x.kept) && !(x.kept == nil && string(b) == "{}") {
 		x.kept = b
 		x.state.Write(b)
