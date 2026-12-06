@@ -471,12 +471,13 @@ func TestPointerMovesOverNothingDrawNothing(t *testing.T) {
 		c.ConfigDir = dir
 		c.Plugins = append(c.Plugins, pointy{})
 	}})
-	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 300, Y: 300}})
+	// From x=310: the navigator's resize edge, which lights under the pointer, is at x=300.
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 310, Y: 300}})
 	s.Quiet()
 	s.Frame()
 	asked := 0
 	for i := range 100 {
-		if s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 300 + float32(i), Y: 300}}) {
+		if s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 310 + float32(i), Y: 300}}) {
 			asked++
 		}
 	}
