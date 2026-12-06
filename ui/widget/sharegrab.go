@@ -33,9 +33,6 @@ func (st *ShareState) Share(o ShareGrabOpts) float32 {
 	return max(s, o.Min)
 }
 
-// Dragging says a grab is held.
-func (st *ShareState) Dragging() bool { return st.holder != 0 }
-
 // ShareGrab floats over its parent at st's share of its width, where the line between two boxes sized Flex(st.Share)
 // and Flex(1-st.Share) falls in the rows under it. It's dragged sideways to share those rows, and lit while it's
 // under the pointer; a double click puts back even shares. Grabs that hold one ShareState move together. It sits on

@@ -57,3 +57,37 @@ func TestShareGrabSharesTheRows(t *testing.T) {
 		t.Errorf("double-clicked: share %v, want .5", got)
 	}
 }
+
+// A grab let go while it wasn't built (scrolled out of view mid-drag) starts its next drag from the share it left.
+func TestShareGrabsNextDragStartsFromItsShare(t *testing.T) {
+	st := &ShareState{}
+	o := ShareGrabOpts{Min: .2, Max: .8, Width: 800, Label: "Resize the sides"}
+	shown := true
+	h := newHarness(t, theme.Dark, render.Point{X: 800, Y: 300}, func(c *ui.Ctx) {
+		c.Row("head", ui.Style{W: ui.Flex(1), H: ui.Px(20)}, func(c *ui.Ctx) {
+			if shown {
+				ShareGrab(c, "grab", st, o)
+			}
+		})
+	})
+	h.frame()
+	h.pointer(render.PointerMove, 0, 400, 10)
+	h.frame()
+	h.pointer(render.PointerPress, render.ButtonPrimary, 400, 10)
+	h.frame()
+	h.pointer(render.PointerMove, render.ButtonPrimary, 480, 10)
+	h.frame()
+	shown = false
+	h.frame()
+	h.pointer(render.PointerRelease, render.ButtonPrimary, 480, 10)
+	h.frame()
+	shown = true
+	h.frame()
+	if got := st.Share(o); got < .599 || got > .601 {
+		t.Fatalf("dragged 80px of 800: share %v, want .6", got)
+	}
+	h.drag(render.Point{X: 480, Y: 10}, render.Point{X: 520, Y: 10})
+	if got := st.Share(o); got < .649 || got > .651 {
+		t.Errorf("dragged 40px more: share %v, want .65", got)
+	}
+}
