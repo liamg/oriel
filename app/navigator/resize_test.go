@@ -147,3 +147,29 @@ func TestADragKeepsTheNavigatorOnceLetGo(t *testing.T) {
 		}
 	}
 }
+
+// Folded, the navigator shown over the content as the pointer rests on its strip is resized by its edge too: the
+// drag keeps it shown, though the pointer runs past its edge before it has grown.
+func TestThePeeksEdgeResizesIt(t *testing.T) {
+	s := sessionOn(t, apptest.SidebarProjects(t), t.TempDir())
+	s.Click(apptest.Centre(s.Node("Fold the navigator to its icons").Bounds), 0)
+	s.Quiet()
+	s.Frame()
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: apptest.Centre(s.Node("Navigator").Bounds)})
+	s.Frame()
+	s.Frame()
+	edge := s.Find("Resize the navigator")
+	if edge == nil {
+		t.Fatal("resting on the strip didn't show the navigator with its edge")
+	}
+	at := apptest.Centre(edge.Bounds)
+	s.Drag(at, render.Point{X: at.X + 80, Y: at.Y})
+	s.Quiet()
+	after := s.Find("Resize the navigator")
+	if after == nil {
+		t.Fatal("dragging its edge put the navigator away")
+	}
+	if moved := apptest.Centre(after.Bounds).X - at.X; moved < 79 || moved > 81 {
+		t.Errorf("dragged 80px right: the edge moved %v", moved)
+	}
+}

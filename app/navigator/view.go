@@ -274,7 +274,8 @@ func (x *Navigator) strip(c *ui.Ctx, vc uireg.ViewCtx, se core.SessionState) {
 	})
 	over := c.PointerOver(id)
 	peekID := c.Next("peek")
-	if x.peek && !over && !c.PointerOver(peekID) {
+	// A drag of its edge runs past it before it has grown: it stays shown until the drag is let go.
+	if x.peek && !over && !c.PointerOver(peekID) && !x.split.Dragging() {
 		x.peek = false
 	}
 	if over {
