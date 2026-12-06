@@ -48,3 +48,31 @@ func TestTheNavigatorsEdgeResizesIt(t *testing.T) {
 		t.Errorf("the next window's navigator is %v wide, want %v", w, got)
 	}
 }
+
+// The rule between Requests and Repos is dragged to share the column's height between them; the shares are kept for
+// the directory, so the next window on it opens with them.
+func TestTheNavigatorsSectionsResize(t *testing.T) {
+	ps, state := apptest.SidebarProjects(t), t.TempDir()
+	s := sessionOn(t, ps, state)
+	req, repos := s.NodeRole(render.RoleRegion, "Requests").Bounds, s.NodeRole(render.RoleRegion, "Repos").Bounds
+	at := render.Point{X: (req.Min.X + req.Max.X) / 2, Y: req.Max.Y + 1}
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: at})
+	s.Frame()
+	if c := s.UI().Cursor(); c != render.CursorResizeRow {
+		t.Errorf("over the rule under Requests: cursor %v, want %v", c, render.CursorResizeRow)
+	}
+	s.Drag(at, render.Point{X: at.X, Y: at.Y + 60})
+	s.Frame()
+	got := s.NodeRole(render.RoleRegion, "Requests").Bounds.Dy()
+	if d := got - req.Dy(); d < 59 || d > 61 {
+		t.Fatalf("dragged 60px down: Requests grew %v", d)
+	}
+	if d := repos.Dy() - s.NodeRole(render.RoleRegion, "Repos").Bounds.Dy(); d < 59 || d > 61 {
+		t.Errorf("dragged 60px down: Repos shrank %v", d)
+	}
+	s.Quiet()
+	again := sessionOn(t, ps, state)
+	if h := again.NodeRole(render.RoleRegion, "Requests").Bounds.Dy(); h < got-1 || h > got+1 {
+		t.Errorf("the next window's Requests is %v high, want %v", h, got)
+	}
+}

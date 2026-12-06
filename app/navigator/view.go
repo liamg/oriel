@@ -208,7 +208,7 @@ func (x *Navigator) outline(c *ui.Ctx, vc uireg.ViewCtx, se core.SessionState) {
 		sections = append(sections, widget.OutlineSection{Key: s.Name, Title: s.Title, Count: n, Tone: kit.TokenColour(th, tone, render.Color{}),
 			Open: !x.folded[s.Name], Grow: s.Grow, Control: x.heading(s, vc), Body: func(c *ui.Ctx) { x.sectionBody(c, vc, s) }, Opened: x.asked[s.Name]})
 	}
-	if r := widget.Outline(c, "outline", sections, widget.OutlineOpts{Label: "Sections", Help: navHelp, KeyMode: KeyMode}); r.Toggled >= 0 {
+	if r := widget.Outline(c, "outline", sections, widget.OutlineOpts{Label: "Sections", Help: navHelp, KeyMode: KeyMode, Shares: x.shares}); r.Toggled >= 0 {
 		name := navs[r.Toggled].Name
 		x.folded[name] = !x.folded[name]
 	}

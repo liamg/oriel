@@ -37,12 +37,39 @@ type OutlineSection struct {
 type OutlineOpts struct {
 	Label, Help string
 	KeyMode     string // the keymap mode it takes keys in, for keys its owner maps; "outline" by default
+	// Shares is where the owner keeps the sections' shares of the height, as dragged; nil keeps them in the outline.
+	Shares OutlineShares
+}
+
+// OutlineShares are open growing sections' shares of the height, by section Key. A section not in it has 1.
+type OutlineShares map[string]float32
+
+func (sh OutlineShares) of(key string) float32 {
+	if w, ok := sh[key]; ok && w > 0 {
+		return w
+	}
+	return 1
 }
 
 // OutlineResult is the section whose heading was clicked or keyed this frame to fold or open it: its index, or -1.
 type OutlineResult struct{ Toggled int }
 
-type outlineState struct{ mark int }
+type outlineState struct {
+	mark   int
+	shares OutlineShares    // when the owner keeps none
+	ids    map[string]ui.ID // each section's box, last frame
+	resize *outlineResize   // the rule being dragged
+}
+
+// outlineResize is a drag of the rule after section i: the two sections' shares and heights as it began.
+type outlineResize struct {
+	i            int
+	from         float32
+	a, b, ha, hb float32
+}
+
+// outlineMinH is the least a section is dragged to: its heading and a few rows.
+const outlineMinH = 68
 
 // Outline is a column of sections, each a heading (⌄ or ›, its title, a control, its count) over its body while open;
 // open sections that grow share the height left, and a rule parts each from the next. A click on a heading folds or
@@ -52,6 +79,16 @@ func Outline(c *ui.Ctx, key any, sections []OutlineSection, o OutlineOpts) Outli
 	id := c.Next(key)
 	st := ui.State[outlineState](c, id)
 	st.mark = max(0, min(st.mark, len(sections)-1))
+	shares := o.Shares
+	if shares == nil {
+		if st.shares == nil {
+			st.shares = OutlineShares{}
+		}
+		shares = st.shares
+	}
+	grows := func(i int) bool { return i < len(sections) && sections[i].Open && sections[i].Grow }
+	last := st.ids
+	st.ids = map[string]ui.ID{}
 	res := OutlineResult{Toggled: -1}
 	in := c.Interaction(id)
 	for _, k := range in.Keys {
@@ -72,11 +109,11 @@ func Outline(c *ui.Ctx, key any, sections []OutlineSection, o OutlineOpts) Outli
 		Label: cmp.Or(o.Label, "Outline"), Help: o.Help}, func(c *ui.Ctx) {
 		for i, s := range sections {
 			sty := ui.Style{W: ui.Flex(1)}
-			if s.Open && s.Grow {
-				sty.H = ui.Flex(1)
+			if grows(i) {
+				sty.H = ui.Flex(shares.of(s.Key))
 			}
-			sty.Clip = s.Open && s.Grow
-			c.Column("s."+s.Key, sty, func(c *ui.Ctx) {
+			sty.Clip = grows(i)
+			st.ids[s.Key] = c.Column("s."+s.Key, sty, func(c *ui.Ctx) {
 				if outlineHeading(c, s, in.Focused && i == st.mark, o.Help) {
 					res.Toggled = i
 				}
@@ -86,6 +123,10 @@ func Outline(c *ui.Ctx, key any, sections []OutlineSection, o OutlineOpts) Outli
 						FocusOnOpen: s.Opened > 0, Reopened: s.Opened}, s.Body)
 				}
 			})
+			if grows(i) && grows(i+1) {
+				outlineRule(c, st, shares, sections, i, last)
+				continue
+			}
 			RuleTone(c, fmt.Sprint("r.", s.Key), tOutlineDivider)
 		}
 	})
@@ -119,4 +160,49 @@ func outlineHeading(c *ui.Ctx, s OutlineSection, marked bool, help string) bool 
 		}
 		Badge(c, "n", s.Count, BadgeOpts{Fill: tone})
 	}).Clicked
+}
+
+// outlineRule is the rule between open growing sections i and i+1, dragged up and down to share the height between
+// them; a double click gives them even shares.
+func outlineRule(c *ui.Ctx, st *outlineState, shares OutlineShares, sections []OutlineSection, i int, ids map[string]ui.ID) {
+	ka, kb := sections[i].Key, sections[i+1].Key
+	c.Box("r."+ka, ui.Style{W: ui.Flex(1), H: ui.Px(1), Fill: col(c, tOutlineDivider)}, func(c *ui.Ctx) {
+		in := c.Interaction(c.Next("grab"))
+		switch {
+		case in.DoubleClicked:
+			delete(shares, ka)
+			delete(shares, kb)
+			st.resize = nil
+		case in.Held:
+			if st.resize == nil || st.resize.i != i {
+				ra, oka := c.Rect(ids[ka])
+				rb, okb := c.Rect(ids[kb])
+				from, ok := in.PressedAt()
+				if !oka || !okb || !ok {
+					break
+				}
+				st.resize = &outlineResize{i: i, from: from.Y, a: shares.of(ka), b: shares.of(kb), ha: ra.Dy(), hb: rb.Dy()}
+			}
+			r := st.resize
+			total, dy := r.ha+r.hb, in.Pointer().Y-r.from
+			// A press that hasn't moved keeps the shares: it may be the first half of a double click.
+			if total < 2*outlineMinH || dy == 0 {
+				break
+			}
+			ha := max(outlineMinH, min(total-outlineMinH, r.ha+dy))
+			sum := r.a + r.b
+			shares[ka], shares[kb] = sum*ha/total, sum*(total-ha)/total
+		case st.resize != nil && st.resize.i == i:
+			st.resize = nil
+		}
+		line := render.Color{}
+		if in.Hovered || in.Held {
+			line = col(c, tSplitterHot)
+		}
+		c.Box("grab", ui.Style{W: ui.Flex(1), H: ui.Px(splitterGrab), Interactive: true, NoHover: true, Cursor: render.CursorResizeRow,
+			Role: ui.RoleSlider, Label: "Resize " + sections[i].Title, Z: ui.LayerContent + 1, Main: ui.Center,
+			Float: &ui.Float{At: render.Point{Y: .5}, Self: render.Point{Y: .5}, Fill: true}}, func(c *ui.Ctx) {
+			c.Box("line", ui.Style{W: ui.Flex(1), H: ui.Px(2), Fill: line}, nil)
+		})
+	})
 }
