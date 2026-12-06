@@ -268,7 +268,7 @@ func (x *Navigator) strip(c *ui.Ctx, vc uireg.ViewCtx, se core.SessionState) {
 				}
 			})
 		})
-		widget.Splitter(c, "edge", &x.split, x.splitOpts())
+		widget.VRule(c, "edge")
 	})
 	over := c.PointerOver(id)
 	peekID := c.Next("peek")

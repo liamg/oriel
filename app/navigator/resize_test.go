@@ -76,3 +76,17 @@ func TestTheNavigatorsSectionsResize(t *testing.T) {
 		t.Errorf("the next window's Requests is %v high, want %v", h, got)
 	}
 }
+
+// Folded to its icons, the navigator has no edge to drag: the strip keeps its size.
+func TestTheNavigatorsStripDoesntResize(t *testing.T) {
+	s := sessionOn(t, apptest.SidebarProjects(t), t.TempDir())
+	s.Click(apptest.Centre(s.Node("Fold the navigator to its icons").Bounds), 0)
+	s.Frame()
+	strip := s.Node("Navigator").Bounds
+	edge := render.Point{X: strip.Max.X - 1, Y: (strip.Min.Y + strip.Max.Y) / 2}
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: edge})
+	s.Frame()
+	if c := s.UI().Cursor(); c == render.CursorResizeCol {
+		t.Error("the folded strip's edge shows the resize cursor")
+	}
+}
