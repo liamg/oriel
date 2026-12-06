@@ -319,11 +319,6 @@ const (
 	diffRightLo  = 240 // the narrowest it's dragged to
 )
 
-// sidesOpts are the limits of the old and new sides' shares of a line, side by side: each keeps a fifth of it.
-func (st *diffState) sidesOpts() widget.ShareGrabOpts {
-	return widget.ShareGrabOpts{Min: .2, Max: .8, Width: cmp.Or(st.rowW, st.width), Label: "Resize the old and new sides", Help: "files/diff#layout"}
-}
-
 // layoutOf is how st's diff shows a change: as diff.layout says, auto being side by side in a diff diffSplitMin px wide
 // or more.
 func (x *Diff) layoutOf(st *diffState) string {

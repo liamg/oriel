@@ -48,3 +48,30 @@ func TestTheDiffsSidesResize(t *testing.T) {
 		t.Errorf("dragged 80px right: the new side's text moved %v", moved)
 	}
 }
+
+// In a narrow split diff, the grab dragged as far right as it goes stays clear of the header's "Mark reviewed" check.
+func TestTheDiffsSidesGrabLeavesTheReviewedCheck(t *testing.T) {
+	r := gittest.New(t)
+	r.Write(map[string]string{"notes.txt": "first\nsecond\nthird\n"})
+	r.Commit("Ada", "base")
+	r.Write(map[string]string{"notes.txt": "first\nchanged\nthird\n"})
+	s := apptest.New(t, apptest.Options{WorkDir: r.Dir, Size: render.Point{X: 600, Y: 700}})
+	if err := s.Registry().Options().Set("diff.layout", registry.LayerUser, registry.At{}, "split"); err != nil {
+		t.Fatal(err)
+	}
+	s.Run("diff.open", registry.Args{"root": r.Dir})
+	s.Until("the diff drawn", func() bool { return strings.Contains(s.Text(), "changed") })
+	s.Quiet()
+	at := apptest.Centre(s.Node("Resize the old and new sides").Bounds)
+	s.Drag(at, render.Point{X: 599, Y: at.Y})
+	s.Quiet()
+	grab, check := s.Node("Resize the old and new sides").Bounds, s.Node("Mark reviewed").Bounds
+	if grab.Max.X > check.Min.X {
+		t.Fatalf("the grab (%v) covers the check (%v)", grab, check)
+	}
+	s.ClickOn("Mark reviewed")
+	s.Quiet()
+	if s.Find("Reviewed") == nil {
+		t.Error("a click on Mark reviewed didn't mark the hunk reviewed")
+	}
+}
