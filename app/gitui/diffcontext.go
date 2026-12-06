@@ -197,14 +197,17 @@ func (x *Diff) contextRow(c *ui.Ctx, st *diffState, file string, l gitx.DiffLine
 				diffCode(c, code, render.Color{}, fit)
 				return
 			}
+			o := st.sidesOpts()
+			share := st.sides.Share(o)
 			for _, side := range []struct {
 				key string
 				n   int
-			}{{"old", l.Old}, {"new", l.New}} {
+				w   float32
+			}{{"old", l.Old, share}, {"new", l.New, 1 - share}} {
 				if side.key == "new" {
 					widget.VRule(c, "mid")
 				}
-				c.Row(side.key, ui.Style{W: ui.Flex(1), H: ui.Flex(1), Cross: cross, Clip: true}, func(c *ui.Ctx) {
+				c.Row(side.key, ui.Style{W: ui.Flex(side.w), H: ui.Flex(1), Cross: cross, Clip: true}, func(c *ui.Ctx) {
 					c.Box("edge", ui.Style{W: ui.Px(2), H: ui.Flex(1)}, nil)
 					lineNo(c, "n", side.n)
 					diffCode(c, code, render.Color{}, fit)

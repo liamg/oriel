@@ -613,6 +613,9 @@ func (x *Diff) hunkHead(c *ui.Ctx, st *diffState, file string, i int, h diffHunk
 				x.h.Log().Warn("diff", "err", err)
 			}
 		}
+		if x.layoutOf(st) == "split" {
+			widget.ShareGrab(c, "sides", &st.sides, st.sidesOpts())
+		}
 	})
 }
 
@@ -765,13 +768,22 @@ func (x *Diff) splitRow(c *ui.Ctx, st *diffState, at diffSel, r int, p [2]int, h
 	if p[0] >= 0 && p[0] != k {
 		st.ids[diffSel{file: at.file, hunk: at.hunk, line: p[0]}] = st.ids[me]
 	}
+	if r, ok := c.Rect(row); ok {
+		st.rowW = r.Dx()
+	}
+	o := st.sidesOpts()
+	share := st.sides.Share(o)
 	side := func(c *ui.Ctx, key string, i int, old bool) {
+		w := ui.Flex(1 - share)
+		if old {
+			w = ui.Flex(share)
+		}
 		if i < 0 {
 			fill := th.C(tDiffEmpty)
 			if sel {
 				fill = render.Color{}
 			}
-			c.Box(key, ui.Style{W: ui.Flex(1), H: ui.Flex(1), Fill: fill}, nil)
+			c.Box(key, ui.Style{W: w, H: ui.Flex(1), Fill: fill}, nil)
 			return
 		}
 		l := h.Lines[i]
@@ -784,7 +796,7 @@ func (x *Diff) splitRow(c *ui.Ctx, st *diffState, at diffSel, r int, p [2]int, h
 			fill = render.Color{} // the row's selection shows through
 		}
 		_, cross := x.rowFit()
-		c.Row(key, ui.Style{W: ui.Flex(1), H: ui.Flex(1), Cross: cross, Fill: fill, Clip: true}, func(c *ui.Ctx) {
+		c.Row(key, ui.Style{W: w, H: ui.Flex(1), Cross: cross, Fill: fill, Clip: true}, func(c *ui.Ctx) {
 			c.Box("edge", ui.Style{W: ui.Px(2), H: ui.Flex(1), Fill: edge}, nil)
 			n := l.New
 			if old {

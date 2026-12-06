@@ -65,7 +65,8 @@ lines scroll across together, the line numbers staying put: with a sideways whee
 
 **split** shows the old file at the left and the new at the right; **unified** shows one above the other. Until you
 pick one, a diff is split with room and unified in a narrow pane (Changes beside a conversation, say); the choice is
-remembered (`diff.layout`).
+remembered (`diff.layout`). In split, drag a hunk's header where the old and new sides meet to give one side more
+room; a double click there shares the line evenly again. The diff forgets the drag when it's rebuilt.
 
 ## The side column {#side}
 

@@ -317,3 +317,9 @@ clip 300,97 1300x877 r 0
     pop
   pop
 pop
+clip 300,97 1300x877 r 0
+  clip 300,128 1300x846 r 0
+    clip 300,304.11954 1300x669.8805 r 0
+    pop
+  pop
+pop
