@@ -19,6 +19,7 @@ import (
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/ui"
+	"github.com/liamg/oriel/ui/widget"
 )
 
 const (
@@ -36,16 +37,17 @@ type Navigator struct {
 	DirState func(string) string
 	h        plugin.Host
 	state    *statefile.StateFile
-	form     string          // the window's own: wide or narrow; "" follows the option
-	tool     string          // the tool taking the column; "" for the outline
-	project  string          // the project the tool was opened for
-	adhoc    adhocView       // the view docked on the left that's a tool of its own
-	folded   map[string]bool // sections folded, by name
-	peek     bool            // folded, the navigator shows over the content while the pointer rests on its strip
-	asked    map[string]int  // the times each section or tool was opened, so it takes focus each time
-	width    float32         // the window, last frame
-	drawn    []drawnView     // the views it drew last frame, and where
-	kept     []byte          // its state as last written or read for the directory
+	form     string            // the window's own: wide or narrow; "" follows the option
+	tool     string            // the tool taking the column; "" for the outline
+	project  string            // the project the tool was opened for
+	adhoc    adhocView         // the view docked on the left that's a tool of its own
+	folded   map[string]bool   // sections folded, by name
+	peek     bool              // folded, the navigator shows over the content while the pointer rests on its strip
+	asked    map[string]int    // the times each section or tool was opened, so it takes focus each time
+	width    float32           // the window, last frame
+	split    widget.SplitState // its width as dragged
+	drawn    []drawnView       // the views it drew last frame, and where
+	kept     []byte            // its state as last written or read for the directory
 }
 
 // drawnView is a view the navigator drew, and where, for a right-click's menu.
@@ -67,6 +69,7 @@ type navState struct {
 	Project string    `json:"project,omitempty"`
 	View    *savedTab `json:"view,omitempty"` // the view that's a tool of its own
 	Folded  []string  `json:"folded,omitempty"`
+	Width   float32   `json:"width,omitempty"` // as dragged; 0 for the default
 }
 
 type savedTab struct {
@@ -107,6 +110,7 @@ func (x *Navigator) load(b []byte) {
 		return
 	}
 	x.form, x.tool, x.project, x.adhoc, x.folded, x.peek, x.kept = st.Form, st.Tool, st.Project, adhocView{}, map[string]bool{}, false, b
+	x.split = widget.SplitState{Size: st.Width}
 	if v := st.View; v != nil && st.Tool == adhoc {
 		x.adhoc = adhocView{id: v.ID, project: v.Project, title: v.Title}
 	}
@@ -117,7 +121,7 @@ func (x *Navigator) load(b []byte) {
 
 // snapshot is the navigator's state to keep. A view with an instance doesn't outlive the window, so it isn't kept.
 func (x *Navigator) snapshot() []byte {
-	st := navState{Form: x.form, Tool: x.tool, Project: x.project}
+	st := navState{Form: x.form, Tool: x.tool, Project: x.project, Width: x.split.Size}
 	if x.tool == adhoc {
 		if x.adhoc.instance != "" {
 			st.Tool = ""

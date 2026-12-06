@@ -18,6 +18,7 @@ import (
 
 const (
 	navW      = 300  // wide: the Explorer's width as a panel
+	navMinW   = 200  // the narrowest it's dragged to
 	navStripW = 44   // folded to its icons: the old rail's size
 	navWideAt = 1400 // below, auto folds it
 )
@@ -40,7 +41,16 @@ func (x *Navigator) build(c *ui.Ctx, vc uireg.ViewCtx) {
 		x.strip(c, vc, se)
 		return
 	}
-	x.column(c, vc, se, navW)
+	x.column(c, vc, se, x.split.Width(x.splitOpts()))
+}
+
+// splitOpts are the limits of the navigator's width: at most half the window, so the content keeps room.
+func (x *Navigator) splitOpts() widget.SplitterOpts {
+	o := widget.SplitterOpts{Default: navW, Min: navMinW, Label: "Resize the navigator", Help: navHelp}
+	if x.width > 0 {
+		o.Max = x.width / 2
+	}
+	return o
 }
 
 // column is the navigator wide: its head of tools, then the tool taking it, or its outline of sections.
@@ -56,7 +66,7 @@ func (x *Navigator) column(c *ui.Ctx, vc uireg.ViewCtx, se core.SessionState, w 
 			}
 			x.outline(c, vc, se)
 		})
-		widget.VRule(c, "edge")
+		widget.Splitter(c, "edge", &x.split, x.splitOpts())
 	})
 }
 
@@ -258,7 +268,7 @@ func (x *Navigator) strip(c *ui.Ctx, vc uireg.ViewCtx, se core.SessionState) {
 				}
 			})
 		})
-		widget.VRule(c, "edge")
+		widget.Splitter(c, "edge", &x.split, x.splitOpts())
 	})
 	over := c.PointerOver(id)
 	peekID := c.Next("peek")
@@ -275,9 +285,9 @@ func (x *Navigator) strip(c *ui.Ctx, vc uireg.ViewCtx, se core.SessionState) {
 	if !ok {
 		return
 	}
-	at := render.Point{X: r.Max.X, Y: r.Min.Y}
-	c.Box("peek", ui.Style{W: ui.Px(navW), H: ui.Px(r.Dy()), Z: ui.LayerPane, Float: &ui.Float{Point: &at}, Interactive: true}, func(c *ui.Ctx) {
-		x.column(c, vc, se, navW)
+	at, w := render.Point{X: r.Max.X, Y: r.Min.Y}, x.split.Width(x.splitOpts())
+	c.Box("peek", ui.Style{W: ui.Px(w), H: ui.Px(r.Dy()), Z: ui.LayerPane, Float: &ui.Float{Point: &at}, Interactive: true}, func(c *ui.Ctx) {
+		x.column(c, vc, se, w)
 	})
 	_ = th
 }
