@@ -269,7 +269,7 @@ func (s ships) For(se core.SessionState) []services.ProjectShip {
 				ps.Load.Err = r.err
 			}
 		default:
-			ps.Load.Done = true
+			ps.Load.Done, ps.Load.Stale = true, r.loading
 		}
 	}
 	return out

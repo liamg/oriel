@@ -80,4 +80,5 @@ type Load struct {
 	Done  bool
 	Err   error
 	Since time.Time
+	Stale bool // done, and a newer read is running
 }

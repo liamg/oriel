@@ -10,6 +10,7 @@ import (
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/registry/services"
 	"github.com/liamg/oriel/render"
 )
 
@@ -255,5 +256,25 @@ func TestEndSessionListsWhatTheAgentIsStillRunning(t *testing.T) {
 	}
 	if strings.Contains(s.Text(), "Nothing unsaved is lost.") {
 		t.Error("the dialog says nothing is lost")
+	}
+}
+
+// A tab closed just after a file is written waits for the read the close asks for, not the read from before the
+// file: it shows the dialog, as the file would be lost.
+func TestClosingATabWaitsForAFreshRead(t *testing.T) {
+	s, se := endScene(t)
+	ships, ok := services.ShipsOf(s.Registry())
+	if !ok {
+		t.Fatal("no Ships")
+	}
+	ships.Refresh(se.ID, false)
+	s.Quiet()
+	if err := os.WriteFile(filepath.Join(se.Projects[0].Dir, "notes.txt"), []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	closeByTab(s, se)
+	s.WaitFor("1 file uncommitted, lost: notes.txt")
+	if _, ok := s.Store().State().Session(se.ID); !ok {
+		t.Fatal("it was deleted with the file in it")
 	}
 }
