@@ -274,7 +274,7 @@ func (x *Assistant) needsYou() bool {
 // lookTarget is where the head turns, in degrees, and which way a hand points: toward the session the latest
 // moment came from, by its tab, for a couple of seconds; else up and to the right, at rest.
 func (x *Assistant) lookTarget(c *ui.Ctx, now time.Time) (yaw, pitch float64, point int8, looking bool) {
-	if now.After(x.face.lookUntil) {
+	if now.After(x.face.lookUntil) || x.lookedPast() {
 		return 6, 4, 0, false
 	}
 	c.WakeAt(x.face.lookUntil)

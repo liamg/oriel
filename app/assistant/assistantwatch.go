@@ -73,6 +73,11 @@ func (x *Assistant) watch() {
 		x.catch.seen[se.ID] = x.h.Clock().Now()
 	}
 	x.catch.focus = x.h.State().Focus
+	for _, se := range x.h.State().Sessions {
+		if needsYou(se.Status) && !se.Archived {
+			x.react(moment{Kind: momentNeedsYou, Session: string(se.ID), Notable: true}) // the face turns to what already waits
+		}
+	}
 	x.Add(x.h.Subscribe(core.Filter{}, func(ev core.Event) { x.h.Do(func() { x.observe(ev) }) }))
 	x.Add(registry.On(x.h, registry.Hook{Kind: registry.Observe, Label: "tells Ori a pull request merged"},
 		func(_ registry.Ctx, ev *prui.PrMerged) (registry.Verdict, error) {
