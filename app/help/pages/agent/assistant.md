@@ -67,8 +67,11 @@ with its filters, such as `reviews.max_age`): what it changes,
 why, where to look first, and anything that looks off, with a link to review it (at most 5 a day; ask for more, "prep
 #4421"; `assistant.prep` turns it off). It says why the moment matters, such as which plan the merge
 finishes or what it unblocks, in a bubble beside the buddy. A bubble stays 12 seconds, or while the pointer is on
-it. More stack behind it, urgent ones first and then oldest first, with **Next ›** and **Clear all**. Click the buddy to bring them back, or click a bubble to
-open Ori.
+it. More stack behind it, urgent ones first and then oldest first, with **Next ›** and **Clear all**. Click the buddy to bring them back.
+
+Each bubble offers what you'd do next. A button for a session you're not in takes you there; for the session in front,
+it's that session's next step instead, such as **Start work** on a finished plan. **Discuss**, or clicking the text,
+opens the remark's thread in Ori's window, and **✕** dismisses the bubble.
 
 Something that needs you comes at once. Other moments wait for `assistant.remarks.gap` minutes since the last
 remark, and the ones that pile up become one remark. Nothing comes while Oriel's window is behind another app, while

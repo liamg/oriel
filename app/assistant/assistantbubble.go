@@ -1,6 +1,7 @@
 package assistant
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"time"
@@ -28,7 +29,7 @@ var (
 const (
 	bubbleFor   = 12 * time.Second
 	typingPause = 3 * time.Second // a new bubble waits this long after a key
-	bubbleWidth = 290
+	bubbleWidth = 314
 )
 
 type bubble struct {
@@ -137,31 +138,35 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 	c.WakeAt(b.until)
 	th := c.Theme()
 	c.Column("ori-bubble", x.bubbleStyle(c, "Ori says"), func(c *ui.Ctx) {
-		in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Label: top.text, Tooltip: "Open Ori"}, func(c *ui.Ctx) {
-			widget.Rich(c, top.seq, markdown.Spans(top.text), bubbleWidth-24, widget.UIFont(13, th.C(theme.Fg)), widget.RichOpts{})
-		})
-		if b.over = in.Hovered; in.Hovered {
-			b.until = now.Add(bubbleFor)
-		}
-		if in.Clicked {
-			x.clearBubbles()
-			x.openTopic(top.topic)
-			kit.RunOrNotify(x.h, "assistant", "assistant.open", nil)
-		}
-		if len(top.items) > 0 || len(top.gaps) > 0 {
-			c.Row("offers", ui.Style{W: ui.Flex(1), Gap: 6, Wrap: true}, func(c *ui.Ctx) {
-				for i, it := range top.items[:min(3, len(top.items))] {
-					if widget.Button(c, i, it.Title, widget.ButtonOpts{Help: assistantHelp + "#gaps"}) {
-						x.dropBubble()
-						x.report(x.pickItem(it))
-					}
-				}
-				if len(top.gaps) > 0 && widget.Button(c, "not-now", "Not now", widget.ButtonOpts{Ghost: true, Help: assistantHelp + "#gaps"}) {
-					x.dismissGap(top.gaps...)
-					x.dropBubble()
-				}
+		c.Row("head", ui.Style{W: ui.Flex(1), Gap: 6}, func(c *ui.Ctx) {
+			in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Label: top.text, Tooltip: "Discuss it with Ori"}, func(c *ui.Ctx) {
+				widget.Rich(c, top.seq, markdown.Spans(top.text), bubbleWidth-48, widget.UIFont(13, th.C(theme.Fg)), widget.RichOpts{})
 			})
-		}
+			if b.over = in.Hovered; in.Hovered {
+				b.until = now.Add(bubbleFor)
+			}
+			if in.Clicked {
+				x.discuss(top)
+			}
+			if widget.IconButton(c, "dismiss", "✕", widget.IconButtonOpts{Label: "Dismiss", Size: 18, Help: assistantHelp + "#remarks"}) {
+				x.dropBubble()
+			}
+		})
+		c.Row("offers", ui.Style{W: ui.Flex(1), Gap: 6, Wrap: true}, func(c *ui.Ctx) {
+			for i, o := range x.bubbleOffers(top) {
+				if widget.Button(c, i, o.label, widget.ButtonOpts{Primary: i == 0, Help: assistantHelp + "#remarks"}) {
+					x.dropBubble()
+					x.report(o.run())
+				}
+			}
+			if widget.Button(c, "discuss", "Discuss", widget.ButtonOpts{Ghost: true, Help: assistantHelp + "#remarks"}) {
+				x.discuss(top)
+			}
+			if len(top.gaps) > 0 && widget.Button(c, "not-now", "Not now", widget.ButtonOpts{Ghost: true, Help: assistantHelp + "#gaps"}) {
+				x.dismissGap(top.gaps...)
+				x.dropBubble()
+			}
+		})
 		if len(b.stack) > 1 {
 			c.Row("stack", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 				c.Text("n", fmt.Sprintf("1 of %d", len(b.stack)), widget.MonoFont(10.5, th.C(theme.FgFaint)))
@@ -175,6 +180,44 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 			})
 		}
 	})
+}
+
+// discuss opens Ori's window on what b is about.
+func (x *Assistant) discuss(b bubble) {
+	x.clearBubbles()
+	x.openTopic(b.topic)
+	kit.RunOrNotify(x.h, "assistant", "assistant.open", nil)
+}
+
+type bubbleOffer struct {
+	label string
+	run   func() error
+}
+
+// bubbleOffers are what b offers, three at most. A row that would only go to the session in front becomes that
+// session's next step, or goes.
+func (x *Assistant) bubbleOffers(b bubble) []bubbleOffer {
+	st := x.h.State()
+	var out []bubbleOffer
+	for _, it := range b.items {
+		if len(out) == 3 {
+			break
+		}
+		if it.Session == "" || core.SessionID(it.Session) != st.Focus {
+			out = append(out, bubbleOffer{it.Title, func() error { return x.pickItem(it) }})
+			continue
+		}
+		i := slices.IndexFunc(st.Sessions, func(se core.SessionState) bool { return se.ID == st.Focus })
+		if i < 0 {
+			continue
+		}
+		for _, a := range registry.Actions(x.h, st.Sessions[i]) {
+			if a.Primary && a.Off == "" && !slices.ContainsFunc(out, func(o bubbleOffer) bool { return o.label == a.Label }) {
+				out = append(out, bubbleOffer{a.Label, func() error { return x.h.Run(context.Background(), a.Command, a.Args) }})
+			}
+		}
+	}
+	return out
 }
 
 // bubbleStyle is a bubble's, beside the buddy on whichever side has room.
