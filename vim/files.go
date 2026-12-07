@@ -151,6 +151,27 @@ func (e *Engine) JumpTo(name string, p Pos) error {
 	return nil
 }
 
+// ShowAt goes to p in the file name in the current window, as a click does: not a jump.
+func (e *Engine) ShowAt(name string, p Pos) error {
+	if name != e.name {
+		b, err := e.openFile(name, true)
+		if err == nil {
+			err = e.showBuffer(b, false)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	v := e.view()
+	e.cur = p
+	e.clamp(v)
+	e.setWant(v)
+	e.openCursorFold()
+	e.updateTop(v)
+	e.sync()
+	return nil
+}
+
 // openFile finds the buffer named name, or reads its file into a new one. With reuse, a current buffer that's
 // empty, unnamed and unchanged takes the file instead, as vim's buflist_new reuses it.
 func (e *Engine) openFile(name string, reuse bool) (*buffer, error) {

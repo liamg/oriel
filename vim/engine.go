@@ -143,6 +143,7 @@ type window struct {
 	prevPcmark *Pos
 	jumps      []jump
 	jumpIdx    int
+	jumped     int     // jumps made: one more each time the jumplist is added to
 	alt        *buffer // the alternate buffer, for CTRL-^
 	fold       foldState
 	loc        *qfStack // the location list

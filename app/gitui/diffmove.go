@@ -95,6 +95,7 @@ func (x *Diff) moveThread(st *diffState, d int) {
 	st.open[t.path] = true
 	st.sel = diffSel{file: t.path, hunk: -1, line: -1}
 	st.goLine, st.goOld, st.reveal = t.line, t.onOld, true
+	st.jumped++
 }
 
 // moveHunk selects the next or previous hunk of the files open.

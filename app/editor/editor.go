@@ -238,10 +238,6 @@ func (x *Editor) commands(h plugin.Host) []registry.Command {
 		{ID: "editor.paste", Grant: string(plugin.CapClipboard), Title: "Paste the system clipboard: at the cursor, or over the selection", Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error {
 			return x.clip("paste")
 		}},
-		{ID: "editor.back", Grant: registry.Open, Title: "Back in the jumplist (CTRL-O), or to the session or page before once it has nothing older",
-			Args: registry.NoArgs, Run: func(ctx registry.Ctx, _ registry.Args) error { return x.jumpOr(ctx, -1) }},
-		{ID: "editor.forward", Grant: registry.Open, Title: "Forward in the jumplist (CTRL-I), or to the session or page after once it has nothing newer",
-			Args: registry.NoArgs, Run: func(ctx registry.Ctx, _ registry.Args) error { return x.jumpOr(ctx, 1) }},
 		{ID: "editor.reload", Grant: string(plugin.CapEditorWrite), Title: "Reload a buffer from its file", Args: []registry.Arg{registry.AnyArg("buffer")}, Run: func(_ registry.Ctx, a registry.Args) error {
 			n, _ := a["buffer"].(int)
 			if f, ok := a["buffer"].(float64); ok {
@@ -332,8 +328,6 @@ func (x *Editor) keymaps() []registry.Keymap {
 		{Mode: "i", Keys: "<D-v>", Command: "editor.paste", Desc: "Paste"},
 		{Mode: "i", Keys: "<C-S-v>", Command: "editor.paste", Desc: "Paste"},
 		{Mode: "c", Keys: "<D-v>", Command: "editor.paste", Desc: "Paste"},
-		{Mode: "n", Keys: "<X1Mouse>", Command: "editor.back", Desc: "Back"},
-		{Mode: "n", Keys: "<X2Mouse>", Command: "editor.forward", Desc: "Forward"},
 		{Mode: "n", Keys: "<C-n>", Command: "editor.multi.next", Desc: "Cursor at the next match"},
 		{Mode: "n", Keys: "<C-Down>", Command: "editor.multi.down", Desc: "Cursor below"},
 		{Mode: "n", Keys: "<C-Up>", Command: "editor.multi.up", Desc: "Cursor above"},
@@ -636,21 +630,4 @@ func (x *Editor) clip(op string) error {
 		x.e.TypeMapped(keys, true)
 	}
 	return nil
-}
-
-// jumpOr goes dir along the jumplist, as CTRL-O and CTRL-I do, or along the window's history once the jumplist has
-// nowhere to go.
-func (x *Editor) jumpOr(ctx registry.Ctx, dir int) error {
-	if isVim(x.inputFor(x.current())) && x.e.Mode() == "normal" && x.e.CanJump(dir) {
-		keys := "<C-o>"
-		if dir > 0 {
-			keys = "<C-i>"
-		}
-		x.e.TypeMapped([]string{keys}, true)
-		return nil
-	}
-	if dir < 0 {
-		return x.h.Run(ctx, "nav.back", nil)
-	}
-	return x.h.Run(ctx, "nav.forward", nil)
 }
