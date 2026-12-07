@@ -30,6 +30,7 @@ func (p Pane) Buffer() *text.Buffer { return p.w.buf.text }
 func (p Pane) Name() string         { return p.w.buf.name }
 func (p Pane) Modified() bool       { return p.w.buf.modified }
 func (p Pane) Top() int             { return p.w.top }
+func (p Pane) Jumped() int          { return p.w.jumped } // one more for each jump made in the window
 
 // ReadOnly says why the buffer can't be written, or "".
 func (p Pane) ReadOnly() string {

@@ -109,6 +109,7 @@ type diffState struct {
 	open        map[string]bool
 	expand      bool // diff.expanded: a file not yet shown or folded shows
 	sel         diffSel
+	jumped      int // jumps to a line made: a thread's, diff.open's
 	span        diffSpan
 	reveal      bool
 	tries       int  // frames reveal has waited for its target to be built and laid out
@@ -410,6 +411,7 @@ func (x *Diff) open(ctx registry.Ctx, root, file string, line int, old, head boo
 		st.open[file] = true
 		st.sel = diffSel{file: file, hunk: -1, line: -1}
 		st.reveal, st.goLine, st.goOld = true, line, old
+		st.jumped++
 	}
 	st.focus = true
 	kit.Git(x.h).Tree(root)

@@ -64,6 +64,21 @@ type Titled interface {
 	Title(instance string) string
 }
 
+// Spot is where in a view its instance is, for the window's history (nav.back, nav.forward). Mark changes when the
+// view jumps somewhere (a definition, another file, a thread): a stop of its own in the history. At is where it is
+// now, kept up to date while Mark stays, and what Return is given back.
+type Spot struct {
+	Mark string
+	At   string
+}
+
+// Located is a view the window's history goes back to a spot within, not just to the view: an editor's jumps, the
+// diff's files.
+type Located interface {
+	Spot(instance string) Spot
+	Return(instance, at string)
+}
+
 // Moded is a view with a mode of its own the status line's mode chip shows while it has focus: a terminal's
 // TERMINAL or TERM-NORMAL. Style is a theme token for the chip.
 type Moded interface {

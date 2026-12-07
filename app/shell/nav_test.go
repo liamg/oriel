@@ -114,6 +114,58 @@ func TestSideButtonsInTheEditorJumpFirst(t *testing.T) {
 	at(s, t, "back past the jumplist", "pricing", "")
 }
 
+// The side buttons go through the views put in front of the main area and the jumps made in them, in the order they
+// were made, as an IDE's do: each file's tab, and each jump in it (G here, go to definition alike). A view focused in a
+// dock isn't a stop.
+func TestSideButtonsGoBackThroughViewsAndJumps(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{"a.txt": "one\ntwo\nthree\nfour\n", "b.txt": "bee\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := navScene(t, dir)
+	if err := s.Store().Apply(core.SessionFocused{ID: "pricing"}); err != nil {
+		t.Fatal(err)
+	}
+	s.Run("editor.open", registry.Args{"path": "a.txt"})
+	s.Frame()
+	s.EditorKeys("G")
+	s.Run("editor.open", registry.Args{"path": "b.txt"})
+	s.Frame()
+	s.Run("view.toggle", registry.Args{"id": kit.ExplorerView, "place": "dock", "edge": "left", "title": "Explorer"})
+	s.Frame()
+
+	in := func(what, file string, line int) {
+		t.Helper()
+		s.Quiet()
+		w := s.EditorWindow()
+		if filepath.Base(w.Path) != file || w.Cursor.Line != line {
+			t.Errorf("%s: in %s at line %d, want %s at line %d", what, filepath.Base(w.Path), w.Cursor.Line, file, line)
+		}
+		if f := s.Host().Layout().Focus; f == nil || f.ID != kit.EditorView {
+			t.Errorf("%s: %v has focus, not the editor", what, f)
+		}
+	}
+	s.Press("<X1Mouse>")
+	in("back past the Explorer to a.txt, where G left it", "a.txt", 3)
+	s.Press("<X1Mouse>")
+	in("back before the jump", "a.txt", 0)
+	s.Press("<X2Mouse>")
+	in("forward to the jump", "a.txt", 3)
+	s.Press("<X2Mouse>")
+	in("forward to b.txt", "b.txt", 0)
+
+	// A jump after going back drops what was forward.
+	s.Press("<X1Mouse>")
+	s.Press("<X1Mouse>")
+	s.EditorKeys("2G")
+	s.Press("<X2Mouse>")
+	in("nothing forward after a jump", "a.txt", 1)
+	s.Press("<X1Mouse>")
+	in("back from the new jump", "a.txt", 0)
+}
+
 // Back to a session in another directory opens the window there again, every plugin starting over, and then Home's
 // section it showed.
 func TestSideButtonsBackToAnotherDirectory(t *testing.T) {
