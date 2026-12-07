@@ -108,10 +108,11 @@ Each thing Ori raises by itself opens a topic of its own, named for what it's ab
 Later moments about the same session, pull request or ticket that day join its topic, which takes the latest name
 and moves to the top. Click a bubble to open its topic; what you say there is about it, and Ori knows which.
 
-Drag Ori's window wider than 560 pixels and a rail shows **Chat**, everything you ask it, then **Today**'s topics, then
-**History**: a topic with no word for a day moves there, and goes after 30 days. In a narrower window, **≡** in the
-title bar lists them. A card waiting for your yes shows whichever topic is open. Topics are kept in
-`ori/topics.json` under Oriel's state directory.
+A question you ask outside a topic starts a thread of its own, named from it, so each conversation with Ori keeps to
+itself. Ori's window has a rail of them: **+ New chat** at the top for a fresh one, then **Today**'s threads and
+topics, then **History**: one with no word for a day moves there, and goes after 30 days. One with a bubble
+waiting shows bright. When the window is narrower than 440 pixels, **≡** in the title bar lists them. A card waiting for
+your yes shows whichever is open. They're kept in `ori/topics.json` under Oriel's state directory.
 
 ## Memory {#memory}
 

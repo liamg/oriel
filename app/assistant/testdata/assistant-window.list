@@ -287,161 +287,170 @@ text "Open at line" @1158,832.36523 #ffd23f Inter 12
 rect 1158,836.25977 68.515625x1 fill #ffd23fb3
 rect 1236.5156,816 84.875x26 fill #191815 radius 6 stroke 1 #332f27
 text "Show trace" @1246.5156,833.36523 #ece6d8 Inter 12
-rect 12,50 983x950 fill #121210f7 radius 10
-clip 12,50 983x950 r 10
-  effect glow 343.5,50 320x1 blur 8 #ffd23f73
-  rect 343.5,50 320x1 fill #ffd23f
-  rect 12,50 983x32 fill #191916
+rect 12,50 1163x950 fill #121210f7 radius 10
+clip 12,50 1163x950 r 10
+  effect glow 433.5,50 320x1 blur 8 #ffd23f73
+  rect 433.5,50 320x1 fill #ffd23f
+  rect 12,50 1163x32 fill #191916
   image 18x18 @22,57
   text "ORI" @48,70.14 #ece6d8 JetBrains Mono 11.5
-  clip 84.50937,53 872.4906x26 r 0
+  clip 84.50937,53 1052.4906x26 r 0
     rect 84.50937,57.73 27.14x16.539997 fill #ffd23f12 radius 10 stroke 1 #ffd23f59
     text "M1" @91.50937,69.42 #ffd23f JetBrains Mono 9.5
-    clip 119.64937,59.07 783.27246x13.860001 r 0
-      text "reads activity, conversations, git, code, help, jobs, links, pull requests, tickets, notifications, sessions, notes, …" @119.64937,69.78 #7c7566 JetBrains Mono 10.5
+    clip 119.64937,59.07 963.2725x13.860001 r 0
+      text "reads activity, conversations, git, code, help, jobs, links, pull requests, tickets, notifications, sessions, notes, repos, reviews, the window, …" @119.64937,69.78 #7c7566 JetBrains Mono 10.5
     pop
-    rect 910.9219,53 46.078125x26 radius 6 stroke 1 #332f27
-    text "New" @920.9219,70.365234 #ece6d8 Inter 12
+    rect 1090.9219,53 46.078125x26 radius 6 stroke 1 #332f27
+    text "New" @1100.9219,70.365234 #ece6d8 Inter 12
   pop
-  text "–" @971.7031,69.96 #7c7566 JetBrains Mono 11
-  rect 12,82 983x1 fill #24221d
-  clip 12,83 983x917 r 0
-    clip 24,93 630x839 r 0
-      rect 519.5469,97 126.453125x33.729492 fill #121111 radius 8 stroke 1 #332f27
-      text "what needs me?" @532.5469,118.59375 #ece6d8 Inter 13
-      image 22x22 @24,142.72949
-      clip 58,142.72949 79.7x16.539993 r 0
-        rect 58,142.72949 79.7x16.539993 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
-        text "✓ SESSIONS" @65,154.4195 #4fe0a0 JetBrains Mono 9.5
-      pop
-      text "One thing waits on you." @58,180.34761 #ece6d8 Inter 13.5
-      rect 58,191.60397 588x31.729492 fill #0d0d0d radius 6 stroke 1 #ffd23f8c
-      rect 70,203.96872 7x7 fill #b98aff radius 3.5
-      text "rounding" @89,212.19772 #ece6d8 Inter 13
-      text "wants to run make e2e" @157.57812,212.01584 #b3ab99 Inter 12.5
-      text "1m · this machine" @521.90625,211.24873 #4f4a40 JetBrains Mono 10.5
+  text "–" @1151.7031,69.96 #7c7566 JetBrains Mono 11
+  rect 12,82 1163x1 fill #24221d
+  clip 12,83 1163x917 r 0
+    clip 24,93 150x895 r 0
+      rect 32,101.759766 7x7 fill #ffd23f radius 4
+      text "+ New chat" @46,109.625 #b3ab99 Inter 12
+      text "TODAY" @24,139.20953 #7c7566 JetBrains Mono 9.5
+      rect 24,144.05954 150x24.519531 fill #0d0d0d radius 6
+      rect 32,152.8193 7x7 fill #ffd23f radius 4
+      text "what needs me" @46,160.68454 #ece6d8 Inter 12
     pop
-    rect 24,942 630x46 fill #060606 radius 8 stroke 1 #ffd23f73
-    rect 36,950 526.2656x30 fill #060606 radius 6
-    clip 36,950 526.2656x30 r 6
-      text "Ask, or tell it what to do" @46,969.5471 #7c7566 Inter 12.5
-      rect 46,957 1x16 fill #ffd23f
-    pop
-    rect 36,950 526.2656x30 radius 6 stroke 1 #ffd23f
-    rect 32,946 534.2656x38 radius 10 stroke 2 #ffd23f
-    rect 572.2656,952 69.734375x26 fill #191815 radius 6 stroke 1 #332f27
-    text "Send" @582.2656,969.36523 #4f4a40 Inter 12
-    rect 618,957.5 14x15 radius 3 stroke 1 #4f4a4066
-    text "⏎" @622,968.42 #4f4a40cc JetBrains Mono 9.5
-    rect 668,93 1x895 fill #24221d
-    clip 683,93 300x895 r 0
-      clip 683,93 300x872.14 r 0
-        text "MEMORY" @683,103.2 #7c7566 JetBrains Mono 10
-        text "no notes yet" @683,126.42 #4f4a40 JetBrains Mono 11
-        text "WHAT IT CAN DO" @683,163.92 #7c7566 JetBrains Mono 10
-        text "edit code, run commands, post anywh…" @683,187.14 #b3ab99 JetBrains Mono 11
-        text "never" @942.03125,187.14 #ff5f6d JetBrains Mono 11
-        text "comment session" @683,210.66 #b3ab99 JetBrains Mono 11
-        text "asks first" @909.0625,210.66 #ff9b45 JetBrains Mono 11
-        text "focus file" @683,234.18001 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,234.18001 #4fe0a0 JetBrains Mono 11
-        text "forget" @683,257.7 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,257.7 #4fe0a0 JetBrains Mono 11
-        text "new session" @683,281.22 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,281.22 #4fe0a0 JetBrains Mono 11
-        text "open help" @683,304.74002 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,304.74002 #4fe0a0 JetBrains Mono 11
-        text "open project" @683,328.26004 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,328.26004 #4fe0a0 JetBrains Mono 11
-        text "open session" @683,351.78003 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,351.78003 #4fe0a0 JetBrains Mono 11
-        text "quiet" @683,375.30002 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,375.30002 #4fe0a0 JetBrains Mono 11
-        text "remember" @683,398.82 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,398.82 #4fe0a0 JetBrains Mono 11
-        text "rename session" @683,422.34 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,422.34 #4fe0a0 JetBrains Mono 11
-        text "resume session" @683,445.86 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,445.86 #4fe0a0 JetBrains Mono 11
-        text "review pr" @683,469.37997 #b3ab99 JetBrains Mono 11
-        text "asks first" @909.0625,469.37997 #ff9b45 JetBrains Mono 11
-        text "run job" @683,492.89996 #b3ab99 JetBrains Mono 11
-        text "asks first" @909.0625,492.89996 #ff9b45 JetBrains Mono 11
-        text "settings" @683,516.4199 #b3ab99 JetBrains Mono 11
-        text "✓" @968.40625,516.4199 #4fe0a0 JetBrains Mono 11
-        text "start session" @683,539.93994 #b3ab99 JetBrains Mono 11
-        text "asks first" @909.0625,539.93994 #ff9b45 JetBrains Mono 11
-        text "stop session" @683,563.4599 #b3ab99 JetBrains Mono 11
-        text "asks first" @909.0625,563.4599 #ff9b45 JetBrains Mono 11
-        text "ticket move" @683,586.97986 #b3ab99 JetBrains Mono 11
-        text "asks first" @909.0625,586.97986 #ff9b45 JetBrains Mono 11
-        text "SOURCES" @683,624.4799 #7c7566 JetBrains Mono 10
-        rect 683,640.7399 6x6 fill #4fe0a0 radius 3
-        text "activity" @697,647.6999 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,647.6999 #b3ab99 JetBrains Mono 11
-        rect 683,664.25995 6x6 fill #4fe0a0 radius 3
-        text "conversations" @697,671.2199 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,671.2199 #b3ab99 JetBrains Mono 11
-        rect 683,687.77997 6x6 fill #4fe0a0 radius 3
-        text "git" @697,694.7399 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,694.7399 #b3ab99 JetBrains Mono 11
-        rect 683,711.3 6x6 fill #4fe0a0 radius 3
-        text "code" @697,718.25995 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,718.25995 #b3ab99 JetBrains Mono 11
-        rect 683,734.82 6x6 fill #4fe0a0 radius 3
-        text "help" @697,741.77997 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,741.77997 #b3ab99 JetBrains Mono 11
-        rect 683,758.34 6x6 fill #4fe0a0 radius 3
-        text "jobs" @697,765.3 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,765.3 #b3ab99 JetBrains Mono 11
-        rect 683,781.86005 6x6 fill #4fe0a0 radius 3
-        text "links" @697,788.82 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,788.82 #b3ab99 JetBrains Mono 11
-        rect 683,805.38007 6x6 fill #4fe0a0 radius 3
-        text "pull requests" @697,812.34 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,812.34 #b3ab99 JetBrains Mono 11
-        rect 683,828.9001 6x6 fill #4fe0a0 radius 3
-        text "tickets" @697,835.86005 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,835.86005 #b3ab99 JetBrains Mono 11
-        rect 683,852.4201 6x6 fill #4fe0a0 radius 3
-        text "notifications" @697,859.38007 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,859.38007 #b3ab99 JetBrains Mono 11
-        rect 683,875.9401 6x6 fill #4fe0a0 radius 3
-        text "sessions" @697,882.9001 #b3ab99 JetBrains Mono 11
-        text "now" @955.21875,882.9001 #b3ab99 JetBrains Mono 11
-        rect 683,899.46014 6x6 fill #4fe0a0 radius 3
-        text "notes" @697,906.4201 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,906.4201 #b3ab99 JetBrains Mono 11
-        rect 683,922.98016 6x6 fill #4fe0a0 radius 3
-        text "repos" @697,929.9401 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,929.9401 #b3ab99 JetBrains Mono 11
-        rect 683,946.5002 6x6 fill #4fe0a0 radius 3
-        text "reviews" @697,953.46014 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,953.46014 #b3ab99 JetBrains Mono 11
-        rect 683,970.0202 6x6 fill #4fe0a0 radius 3
-        text "the window" @697,976.98016 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,976.98016 #b3ab99 JetBrains Mono 11
-        rect 683,993.5402 6x6 fill #4fe0a0 radius 3
-        text "links seen" @697,1000.5002 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,1000.5002 #b3ab99 JetBrains Mono 11
-        rect 683,1017.06024 6x6 fill #4fe0a0 radius 3
-        text "comment threads" @697,1024.0203 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,1024.0203 #b3ab99 JetBrains Mono 11
-        rect 683,1040.5803 6x6 fill #4fe0a0 radius 3
-        text "usage" @697,1047.5403 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,1047.5403 #b3ab99 JetBrains Mono 11
-        rect 683,1064.1003 6x6 fill #4fe0a0 radius 3
-        text "editor" @697,1071.0603 #b3ab99 JetBrains Mono 11
-        text "—" @968.40625,1071.0603 #b3ab99 JetBrains Mono 11
-        rect 683,1087.6204 6x6 fill #4fe0a0 radius 3
-        text "web search" @697,1094.5803 #b3ab99 JetBrains Mono 11
-        text "on" @961.8125,1094.5803 #b3ab99 JetBrains Mono 11
-        text "RECENT ACTIONS" @683,1132.0803 #7c7566 JetBrains Mono 10
-        text "nothing yet" @683,1155.3003 #4f4a40 JetBrains Mono 11
+    rect 188,93 1x895 fill #24221d
+    clip 203,93 631x839 r 0
+      rect 699.5469,97 126.453125x33.729492 fill #121111 radius 8 stroke 1 #332f27
+      text "what needs me?" @712.5469,118.59375 #ece6d8 Inter 13
+      image 22x22 @203,142.72949
+      clip 237,142.72949 79.70001x16.539993 r 0
+        rect 237,142.72949 79.70001x16.539993 fill #4fe0a012 radius 10 stroke 1 #4fe0a059
+        text "✓ SESSIONS" @244,154.4195 #4fe0a0 JetBrains Mono 9.5
       pop
-      text "spoken replies on" @870.90625,984.85004 #7c7566 JetBrains Mono 10.5
+      text "One thing waits on you." @237,180.34761 #ece6d8 Inter 13.5
+      rect 237,191.60397 589x31.729492 fill #0d0d0d radius 6 stroke 1 #ffd23f8c
+      rect 249,203.96872 7x7 fill #b98aff radius 3.5
+      text "rounding" @268,212.19772 #ece6d8 Inter 13
+      text "wants to run make e2e" @336.57812,212.01584 #b3ab99 Inter 12.5
+      text "1m · this machine" @701.90625,211.24873 #4f4a40 JetBrains Mono 10.5
+    pop
+    rect 203,942 631x46 fill #060606 radius 8 stroke 1 #ffd23f73
+    rect 215,950 527.2656x30 fill #060606 radius 6
+    clip 215,950 527.2656x30 r 6
+      text "Ask, or tell it what to do" @225,969.5471 #7c7566 Inter 12.5
+      rect 225,957 1x16 fill #ffd23f
+    pop
+    rect 215,950 527.2656x30 radius 6 stroke 1 #ffd23f
+    rect 211,946 535.2656x38 radius 10 stroke 2 #ffd23f
+    rect 752.2656,952 69.734375x26 fill #191815 radius 6 stroke 1 #332f27
+    text "Send" @762.2656,969.36523 #4f4a40 Inter 12
+    rect 798,957.5 14x15 radius 3 stroke 1 #4f4a4066
+    text "⏎" @802,968.42 #4f4a40cc JetBrains Mono 9.5
+    rect 848,93 1x895 fill #24221d
+    clip 863,93 300x895 r 0
+      clip 863,93 300x872.14 r 0
+        text "MEMORY" @863,103.2 #7c7566 JetBrains Mono 10
+        text "no notes yet" @863,126.42 #4f4a40 JetBrains Mono 11
+        text "WHAT IT CAN DO" @863,163.92 #7c7566 JetBrains Mono 10
+        text "edit code, run commands, post anywh…" @863,187.14 #b3ab99 JetBrains Mono 11
+        text "never" @1122.0312,187.14 #ff5f6d JetBrains Mono 11
+        text "comment session" @863,210.66 #b3ab99 JetBrains Mono 11
+        text "asks first" @1089.0625,210.66 #ff9b45 JetBrains Mono 11
+        text "focus file" @863,234.18001 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,234.18001 #4fe0a0 JetBrains Mono 11
+        text "forget" @863,257.7 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,257.7 #4fe0a0 JetBrains Mono 11
+        text "new session" @863,281.22 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,281.22 #4fe0a0 JetBrains Mono 11
+        text "open help" @863,304.74002 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,304.74002 #4fe0a0 JetBrains Mono 11
+        text "open project" @863,328.26004 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,328.26004 #4fe0a0 JetBrains Mono 11
+        text "open session" @863,351.78003 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,351.78003 #4fe0a0 JetBrains Mono 11
+        text "quiet" @863,375.30002 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,375.30002 #4fe0a0 JetBrains Mono 11
+        text "remember" @863,398.82 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,398.82 #4fe0a0 JetBrains Mono 11
+        text "rename session" @863,422.34 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,422.34 #4fe0a0 JetBrains Mono 11
+        text "resume session" @863,445.86 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,445.86 #4fe0a0 JetBrains Mono 11
+        text "review pr" @863,469.37997 #b3ab99 JetBrains Mono 11
+        text "asks first" @1089.0625,469.37997 #ff9b45 JetBrains Mono 11
+        text "run job" @863,492.89996 #b3ab99 JetBrains Mono 11
+        text "asks first" @1089.0625,492.89996 #ff9b45 JetBrains Mono 11
+        text "settings" @863,516.4199 #b3ab99 JetBrains Mono 11
+        text "✓" @1148.4062,516.4199 #4fe0a0 JetBrains Mono 11
+        text "start session" @863,539.93994 #b3ab99 JetBrains Mono 11
+        text "asks first" @1089.0625,539.93994 #ff9b45 JetBrains Mono 11
+        text "stop session" @863,563.4599 #b3ab99 JetBrains Mono 11
+        text "asks first" @1089.0625,563.4599 #ff9b45 JetBrains Mono 11
+        text "ticket move" @863,586.97986 #b3ab99 JetBrains Mono 11
+        text "asks first" @1089.0625,586.97986 #ff9b45 JetBrains Mono 11
+        text "SOURCES" @863,624.4799 #7c7566 JetBrains Mono 10
+        rect 863,640.7399 6x6 fill #4fe0a0 radius 3
+        text "activity" @877,647.6999 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,647.6999 #b3ab99 JetBrains Mono 11
+        rect 863,664.25995 6x6 fill #4fe0a0 radius 3
+        text "conversations" @877,671.2199 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,671.2199 #b3ab99 JetBrains Mono 11
+        rect 863,687.77997 6x6 fill #4fe0a0 radius 3
+        text "git" @877,694.7399 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,694.7399 #b3ab99 JetBrains Mono 11
+        rect 863,711.3 6x6 fill #4fe0a0 radius 3
+        text "code" @877,718.25995 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,718.25995 #b3ab99 JetBrains Mono 11
+        rect 863,734.82 6x6 fill #4fe0a0 radius 3
+        text "help" @877,741.77997 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,741.77997 #b3ab99 JetBrains Mono 11
+        rect 863,758.34 6x6 fill #4fe0a0 radius 3
+        text "jobs" @877,765.3 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,765.3 #b3ab99 JetBrains Mono 11
+        rect 863,781.86005 6x6 fill #4fe0a0 radius 3
+        text "links" @877,788.82 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,788.82 #b3ab99 JetBrains Mono 11
+        rect 863,805.38007 6x6 fill #4fe0a0 radius 3
+        text "pull requests" @877,812.34 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,812.34 #b3ab99 JetBrains Mono 11
+        rect 863,828.9001 6x6 fill #4fe0a0 radius 3
+        text "tickets" @877,835.86005 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,835.86005 #b3ab99 JetBrains Mono 11
+        rect 863,852.4201 6x6 fill #4fe0a0 radius 3
+        text "notifications" @877,859.38007 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,859.38007 #b3ab99 JetBrains Mono 11
+        rect 863,875.9401 6x6 fill #4fe0a0 radius 3
+        text "sessions" @877,882.9001 #b3ab99 JetBrains Mono 11
+        text "now" @1135.2188,882.9001 #b3ab99 JetBrains Mono 11
+        rect 863,899.46014 6x6 fill #4fe0a0 radius 3
+        text "notes" @877,906.4201 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,906.4201 #b3ab99 JetBrains Mono 11
+        rect 863,922.98016 6x6 fill #4fe0a0 radius 3
+        text "repos" @877,929.9401 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,929.9401 #b3ab99 JetBrains Mono 11
+        rect 863,946.5002 6x6 fill #4fe0a0 radius 3
+        text "reviews" @877,953.46014 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,953.46014 #b3ab99 JetBrains Mono 11
+        rect 863,970.0202 6x6 fill #4fe0a0 radius 3
+        text "the window" @877,976.98016 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,976.98016 #b3ab99 JetBrains Mono 11
+        rect 863,993.5402 6x6 fill #4fe0a0 radius 3
+        text "links seen" @877,1000.5002 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,1000.5002 #b3ab99 JetBrains Mono 11
+        rect 863,1017.06024 6x6 fill #4fe0a0 radius 3
+        text "comment threads" @877,1024.0203 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,1024.0203 #b3ab99 JetBrains Mono 11
+        rect 863,1040.5803 6x6 fill #4fe0a0 radius 3
+        text "usage" @877,1047.5403 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,1047.5403 #b3ab99 JetBrains Mono 11
+        rect 863,1064.1003 6x6 fill #4fe0a0 radius 3
+        text "editor" @877,1071.0603 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,1071.0603 #b3ab99 JetBrains Mono 11
+        rect 863,1087.6204 6x6 fill #4fe0a0 radius 3
+        text "web search" @877,1094.5803 #b3ab99 JetBrains Mono 11
+        text "on" @1141.8125,1094.5803 #b3ab99 JetBrains Mono 11
+        text "RECENT ACTIONS" @863,1132.0803 #7c7566 JetBrains Mono 10
+        text "nothing yet" @863,1155.3003 #4f4a40 JetBrains Mono 11
+      pop
+      text "spoken replies on" @1050.9062,984.85004 #7c7566 JetBrains Mono 10.5
     pop
   pop
 pop
-rect 12,50 983x950 radius 10 stroke 1 #ffd23f59
+rect 12,50 1163x950 radius 10 stroke 1 #ffd23f59
 path 4 segments stroke 1 #ffd23f8c

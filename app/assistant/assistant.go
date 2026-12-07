@@ -218,6 +218,7 @@ func (x *Assistant) commands() []registry.Command {
 		}},
 		{ID: "assistant.new", Grant: registry.Open, Title: "Start a new conversation with the assistant", Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error {
 			x.conv.Clear()
+			x.openTopic("")
 			return nil
 		}},
 		{ID: "assistant.stop", Grant: string(plugin.CapSessionControl), Title: "Stop the assistant's turn", Available: func(registry.Args) bool { return x.conv.Busy() },
@@ -283,9 +284,14 @@ func (x *Assistant) send() {
 
 // sayIn says text in a topic ("" is Chat), the agent told which.
 func (x *Assistant) sayIn(id, text string, voice bool) {
+	fresh := id == ""
+	if fresh {
+		id = x.chatTopic(text)
+		x.openTopic(id)
+	}
 	x.topics.sayIn = id
 	var notes []string
-	if tp := x.topic(id); tp != nil {
+	if tp := x.topic(id); tp != nil && !fresh {
 		notes = append(notes, fmt.Sprintf("about the topic %q", tp.Name))
 	}
 	if x.asideAllowed(text, voice) {

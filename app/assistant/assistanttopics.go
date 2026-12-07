@@ -27,8 +27,8 @@ const (
 	topicToday = 24 * time.Hour
 	topicKeep  = 30 * 24 * time.Hour
 	topicLines = 40 // the lines a topic keeps
-	railWidth  = 170
-	railFrom   = 560 // the least window width the rail shows at
+	railWidth  = 150
+	railFrom   = 440 // the least window width the rail shows at
 )
 
 var prNumber = regexp.MustCompile(`/pull/(\d+)`)
@@ -335,7 +335,7 @@ func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
 		}
 	}
 	c.Column("rail", ui.Style{W: ui.Px(railWidth), H: ui.Flex(1), Gap: 2, Clip: true, Role: ui.RoleList, Label: "Topics"}, func(c *ui.Ctx) {
-		row(c, "chat", "", "Chat", "chat", "Everything you ask Ori", false)
+		row(c, "chat", "", "+ New chat", "chat", "Ask Ori something new: it gets a thread of its own", false)
 		today, history := x.sections(now)
 		for _, part := range []struct {
 			title string
@@ -347,10 +347,25 @@ func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
 			c.Box(part.title+"-gap", ui.Style{H: ui.Px(8)}, nil)
 			c.Text(part.title, part.title, widget.KickerFont(th.C(theme.FgFaint)))
 			for _, tp := range part.list {
-				row(c, tp.ID, tp.ID, tp.Name, tp.Kind, tp.Name+" · opened "+tp.Opened.Format("Mon 15:04"), false)
+				row(c, tp.ID, tp.ID, tp.Name, tp.Kind, tp.Name+" · opened "+tp.Opened.Format("Mon 15:04"), x.waitingIn(tp.ID))
 			}
 		}
 	})
+}
+
+// chatTopic opens a thread for a question asked outside one, named from it.
+func (x *Assistant) chatTopic(text string) string {
+	now := x.h.Clock().Now()
+	x.topics.n++
+	tp := &topic{ID: fmt.Sprintf("t%d-%d", now.Unix(), x.topics.n), Name: clipMiddle(firstSentence(text), topicName), Kind: "chat", Opened: now, Last: now}
+	x.topics.List = append([]*topic{tp}, x.topics.List...)
+	x.saveTopics()
+	return tp.ID
+}
+
+// waitingIn says a bubble from topic id waits unread.
+func (x *Assistant) waitingIn(id string) bool {
+	return slices.ContainsFunc(x.bubbles.stack, func(b bubble) bool { return b.topic == id })
 }
 
 // latestTopic is where the latest conversation is: the topic of Ori's last message, or the latest topic while Chat

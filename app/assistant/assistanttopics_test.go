@@ -58,11 +58,22 @@ func TestRemarksOpenTopics(t *testing.T) {
 	s.Until("the answer in the topic", func() bool { s.Frame(); return s.Has("what's next for it?", "Shipping the api session.") })
 
 	widenAssistant(t, s)
-	s.WantFrame("Chat", "TODAY", "#4410 · merged")
-	s.ClickNode("Chat")
-	s.Until("Chat", func() bool { s.Frame(); return !s.Has("Shipping the api session.") })
+	s.WantFrame("+ New chat", "TODAY", "#4410 · merged")
+	s.ClickNode("+ New chat")
+	s.Until("a new chat", func() bool { s.Frame(); return !s.Has("Shipping the api session.") })
 	if s.Has("the rate-limit plan is done.") {
-		t.Error("the topic's remark shows in Chat")
+		t.Error("the topic's remark shows in a new chat")
+	}
+
+	// A question asked outside a thread starts one of its own, named from it.
+	s.TypeInto("Ask the assistant", "Which sessions are idle? And why.")
+	s.Run("assistant.send", nil)
+	if in := ua.WaitSent(t); !strings.HasSuffix(in.Text, "] Which sessions are idle? And why.") {
+		t.Fatalf("the new chat's first turn: %q", in.Text)
+	}
+	s.Until("its thread on the rail", func() bool { s.Frame(); return assistantOf(s).Topics() != "" })
+	if !strings.Contains(assistantOf(s).Topics(), "Which sessions are idle") {
+		t.Errorf("the threads: %s", assistantOf(s).Topics())
 	}
 	s.ClickNode("#4410 · merged")
 	s.Until("the topic again", func() bool { s.Frame(); return s.Has("the rate-limit plan is done.", "Shipping the api session.") })

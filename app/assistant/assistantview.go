@@ -43,7 +43,7 @@ func (x *Assistant) window(c *ui.Ctx) {
 		return
 	}
 	main := widget.AreaOr(c, widget.AreaMain)
-	w, h := min(460, main.Dx()-24), min(620, main.Dy()-24)
+	w, h := min(640, main.Dx()-24), min(620, main.Dy()-24)
 	def := render.Rect{Min: render.Point{X: main.Min.X + 12, Y: main.Max.Y - 12 - h}}
 	def.Max = render.Point{X: def.Min.X + w, Y: def.Min.Y + h}
 	log, busy := x.conv.Log()
@@ -61,7 +61,7 @@ func (x *Assistant) window(c *ui.Ctx) {
 				side = min(300, width*.32)
 			}
 			rail := float32(0)
-			if width >= railFrom && x.hasTopics() {
+			if width >= railFrom {
 				rail = railWidth + 14
 			}
 			c.Row("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Insets{L: 12, T: 10, R: 12, B: 12}, Gap: 14}, func(c *ui.Ctx) {
