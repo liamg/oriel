@@ -100,3 +100,27 @@ func TestDiffOpenLandsOnAnOldLine(t *testing.T) {
 	app.Run("diff.open", registry.Args{"root": r.Dir, "file": "f04.go", "line": 210, "side": "old"})
 	app.Latest("the removed line 210 selected in the middle of the view", func(headless.Frame) bool { return centred(app, "// f04 line 210") })
 }
+
+// The mouse's side buttons go back and forward through the diff's jumps, landing on each line again.
+func TestSideButtonsGoBackThroughTheDiffsJumps(t *testing.T) {
+	r := jumpRepo(t, 12)
+	app := apptest.NewWindow(t, apptest.WindowOpts{State: t.TempDir(), WorkDir: r.Dir})
+	lands := func(what, text string) {
+		t.Helper()
+		app.Latest(what+": "+text+" selected in the middle of the view", func(_ headless.Frame) bool { return centred(app, text) })
+	}
+	for _, j := range []struct {
+		file string
+		line int
+		text string
+	}{{"f00.go", 30, "// f00 line 30 changed"}, {"f09.go", 240, "// f09 line 240 changed"}, {"f03.go", 150, "// f03 line 150 changed"}} {
+		app.Run("diff.open", registry.Args{"root": r.Dir, "file": j.file, "line": j.line})
+		lands("jumped", j.text)
+	}
+	app.TypeKeys("<X1Mouse>")
+	lands("back once", "// f09 line 240 changed")
+	app.TypeKeys("<X1Mouse>")
+	lands("back twice", "// f00 line 30 changed")
+	app.TypeKeys("<X2Mouse>")
+	lands("forward", "// f09 line 240 changed")
+}

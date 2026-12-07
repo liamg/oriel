@@ -23,6 +23,7 @@ func (e *Engine) setPcmark() {
 	e.pcmark = &p
 	e.jumps = append(e.jumps, jump{p, e.buffer})
 	e.jumpIdx = len(e.jumps)
+	e.jumped++
 }
 
 // resetPcmark starts the previous context mark at the first line, as editing another buffer does.

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/liamg/oriel/agent/agenttest"
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/app/jobs"
@@ -58,6 +59,17 @@ func runShown(s *apptest.Scene, status string, names ...string) bool {
 	return true
 }
 
+// promptGiven waits until the run's prompt has reached the agent and the host has marked its thread the agent's, so
+// the agent's answer can't land before the host does that and be marked busy again.
+func promptGiven(s *apptest.Scene, a *agenttest.FakeSession, id core.SessionID) {
+	s.T.Helper()
+	a.WaitSent(s.T)
+	s.UntilState("the prompt given to the agent", func(st core.State) bool {
+		se, ok := st.Session(id)
+		return ok && len(se.Threads()) > 0 && se.Threads()[0].Busy
+	})
+}
+
 // A job saved from the page … runs as a job session against a fake provider; its row shows status,
 // repos, summary … and duration; Open, Resume and Delete work; a blocked run shows in Requests.
 func TestJobsRunAsJobSessions(t *testing.T) {
@@ -94,7 +106,7 @@ func TestJobsRunAsJobSessions(t *testing.T) {
 		t.Fatalf("the jobs: %+v", js)
 	}
 	a := lw.Fake.WaitStarted(t)
-	a.WaitSent(t) // the prompt reaches the agent before it can answer it
+	promptGiven(s, a, se.ID)
 	s.Until("the running row", func() bool { return runShown(s, hostapi.RunRunning) })
 
 	ctx := context.Background()
@@ -127,7 +139,7 @@ func TestJobsRunAsJobSessions(t *testing.T) {
 	s.Until("the second run", func() bool { _, ok := jobRun(s.Store().State(), "sweep-stale-deps"); return ok })
 	se, _ = jobRun(s.Store().State(), "sweep-stale-deps")
 	a = lw.Fake.WaitStarted(t)
-	a.WaitSent(t) // the prompt reaches the agent before it can answer it
+	promptGiven(s, a, se.ID)
 	question := "pricing's tests fail before any bump: is main broken?"
 	a.Call(t, "reply", map[string]any{"thread": string(se.Threads[0].ID), "body": "**Blocked:** " + question})
 	s.Until("the blocked row", func() bool { return runShown(s, hostapi.RunBlocked, "Open") })
@@ -153,6 +165,10 @@ func TestJobsRunAsJobSessions(t *testing.T) {
 	s.Until("the third run", func() bool { r, _ := jobRun(s.Store().State(), "sweep-stale-deps"); return r.ID != se.ID })
 	third, _ := jobRun(s.Store().State(), "sweep-stale-deps")
 	lw.Fake.WaitStarted(t)
+	s.UntilState("the third run's agent running", func(st core.State) bool {
+		r, ok := st.Session(third.ID)
+		return ok && r.Snapshot().Agent.Running
+	})
 	s.Run("session.stop", registry.Args{"id": string(third.ID)})
 	s.Until("the stopped row", func() bool { return runShown(s, hostapi.RunStopped, "Resume") })
 	s.Click(apptest.Centre(s.Within("stopped run", "Resume").Bounds), 0)

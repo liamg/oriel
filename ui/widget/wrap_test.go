@@ -80,7 +80,7 @@ func TestCodeLinesKeepSpacesAndBreakAfterOne(t *testing.T) {
 	sh := headless.Shaper{} // 10px a rune
 	f := typeset.FontSpec{Size: 10 / 0.6}
 	got := codeLines(sh, "  ab cd ef\n\n\tabcdefgh", 60, f)
-	want := []wrapLine{{"  ab ", false}, {"cd ef", true}, {"", false}, {"    ab", false}, {"cdefgh", true}}
+	want := []wrapLine{{"  ab ", false, 0}, {"cd ef", true, 5}, {"", false, 11}, {"    ab", false, 12}, {"cdefgh", true, 18}}
 	if len(got) != len(want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
@@ -113,6 +113,41 @@ func TestWrapCodeCopiesAsWritten(t *testing.T) {
 	h.frame()
 	if got := h.u.SelectedText(); got != src {
 		t.Errorf("copied %q, want %q", got, src)
+	}
+}
+
+// Coloured code wraps and copies as WrapCode's does, a run that crosses a wrap kept whole.
+func TestWrapCodeRunsCopiesAsWritten(t *testing.T) {
+	src := `cd ~/Library/Logs/Oriel && grep -hE "agent stopped|didn't start|sandbox restart" oriel.log` + "\n" + "  ls"
+	red := render.Color{R: 255, A: 255}
+	runs := []CodeRun{{Start: 0, End: 2, Color: red}, {Start: 30, End: 80, Color: red}, {Start: len(src) - 2, End: len(src), Color: red}}
+	clip := &testClip{}
+	lines := 0
+	h := newHarness(t, theme.Dark, small, func(c *ui.Ctx) {
+		c.Column("page", ui.Style{W: ui.Px(200), Selectable: true}, func(c *ui.Ctx) {
+			lines = WrapCodeRuns(c, "code", src, runs, 200, 0, ui.TextStyle{Font: typeset.FontSpec{Family: typeset.Mono, Size: 12}})
+		})
+	})
+	h.u.SetClipboard(clip)
+	if lines < 4 {
+		t.Fatalf("%d lines: the long line didn't wrap", lines)
+	}
+	h.pointer(render.PointerPress, render.ButtonPrimary, 1, 5)
+	h.frame()
+	h.pointer(render.PointerMove, render.ButtonPrimary, 199, 399)
+	h.frame()
+	h.pointer(render.PointerRelease, 0, 199, 399)
+	h.frame()
+	if got := h.u.SelectedText(); got != src {
+		t.Errorf("copied %q, want %q", got, src)
+	}
+}
+
+// Tabs drawn as four spaces move the runs after them along.
+func TestExpandRunsFollowTabs(t *testing.T) {
+	s, runs := expandRuns("\tx\ty", []CodeRun{{Start: 1, End: 2}, {Start: 3, End: 4}})
+	if s != "    x    y" || runs[0] != (CodeRun{Start: 4, End: 5}) || runs[1] != (CodeRun{Start: 9, End: 10}) {
+		t.Errorf("got %q %+v", s, runs)
 	}
 }
 

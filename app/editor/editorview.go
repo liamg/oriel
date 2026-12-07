@@ -130,3 +130,43 @@ func (v editorView) Title(instance string) string {
 	}
 	return name
 }
+
+// editorSpot is where a window is, for the window's history: its file and cursor.
+type editorSpot struct {
+	Name string `json:"name"`
+	Line int    `json:"line"`
+	Col  int    `json:"col"`
+}
+
+// Spot marks each jump in the window (CTRL-O's jumplist) as a stop of its own in the window's history.
+func (v editorView) Spot(instance string) uireg.Spot {
+	n, err := strconv.Atoi(instance)
+	if err != nil {
+		return uireg.Spot{}
+	}
+	p, ok := v.x.e.Pane(vim.WindowID(n))
+	if !ok {
+		return uireg.Spot{}
+	}
+	c := p.Cursor()
+	at, _ := json.Marshal(editorSpot{Name: p.Name(), Line: c.Line, Col: c.Col})
+	return uireg.Spot{Mark: strconv.Itoa(p.Jumped()), At: string(at)}
+}
+
+// Return puts the window back on the file and cursor at, without a jump of its own.
+func (v editorView) Return(instance, at string) {
+	n, err := strconv.Atoi(instance)
+	var s editorSpot
+	if err != nil || json.Unmarshal([]byte(at), &s) != nil {
+		return
+	}
+	if _, ok := v.x.e.Pane(vim.WindowID(n)); !ok {
+		return
+	}
+	v.x.e.EnterWindow(vim.WindowID(n))
+	if err := v.x.e.ShowAt(s.Name, vim.Pos{Line: s.Line, Col: s.Col}); err != nil {
+		v.x.h.Log().Warn("going back in the editor", "err", err)
+		return
+	}
+	v.x.conv.refresh()
+}

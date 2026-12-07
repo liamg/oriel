@@ -48,10 +48,80 @@ func WrapCode(c *ui.Ctx, key any, s string, width, gap float32, ts ui.TextStyle)
 	return len(lines)
 }
 
+// CodeRun colours the bytes of code from Start to End.
+type CodeRun struct {
+	Start, End int
+	Color      render.Color
+}
+
+// WrapCodeRuns is WrapCode with runs, in order and apart, drawn in their colours.
+func WrapCodeRuns(c *ui.Ctx, key any, s string, runs []CodeRun, width, gap float32, ts ui.TextStyle) int {
+	s, runs = expandRuns(s, runs)
+	lines := wrapped(c, s, width, ts, true)
+	c.Column(key, ui.Style{Gap: gap}, func(c *ui.Ctx) {
+		for i, ln := range lines {
+			c.Row(i, ui.Style{}, func(c *ui.Ctx) {
+				n := 0
+				add := func(text string, col render.Color) {
+					st := ts
+					if col.A > 0 {
+						st.Color = col
+					}
+					if n == 0 && ln.soft {
+						c.WrappedText(n, text, st, "")
+					} else {
+						c.Text(n, text, st)
+					}
+					n++
+				}
+				pos, end := ln.at, ln.at+len(ln.text)
+				for _, r := range runs {
+					a, b := max(r.Start, pos), min(r.End, end)
+					if b <= a {
+						continue
+					}
+					if a > pos {
+						add(s[pos:a], render.Color{})
+					}
+					add(s[a:b], r.Color)
+					pos = b
+				}
+				if pos < end || n == 0 {
+					add(s[pos:end], render.Color{})
+				}
+			})
+		}
+	})
+	return len(lines)
+}
+
+// expandRuns is s with its tabs as four spaces, and runs moved to match.
+func expandRuns(s string, runs []CodeRun) (string, []CodeRun) {
+	if !strings.Contains(s, "\t") {
+		return s, runs
+	}
+	shift := make([]int, len(s)+1)
+	n := 0
+	for i := range len(s) {
+		shift[i] = n
+		if s[i] == '\t' {
+			n += 3
+		}
+	}
+	shift[len(s)] = n
+	out := make([]CodeRun, len(runs))
+	for i, r := range runs {
+		r.Start, r.End = r.Start+shift[min(r.Start, len(s))], r.End+shift[min(r.End, len(s))]
+		out[i] = r
+	}
+	return strings.ReplaceAll(s, "\t", "    "), out
+}
+
 // wrapLine is a line of wrapped text; soft when it wraps on from the line before.
 type wrapLine struct {
 	text string
 	soft bool
+	at   int // code's: the byte offset of text in the code with its tabs as four spaces
 }
 
 // wrapped is s wrapped to width, as prose or as code, kept for the UI.
@@ -88,7 +158,7 @@ func proseLines(sh typeset.Shaper, s string, width float32, f typeset.FontSpec) 
 	var out []wrapLine
 	for _, para := range strings.Split(s, "\n") {
 		for i, ln := range wrapPara(nil, sh, strings.Join(strings.Fields(para), " "), width, f) {
-			out = append(out, wrapLine{ln, i > 0})
+			out = append(out, wrapLine{text: ln, soft: i > 0})
 		}
 	}
 	return out
@@ -97,10 +167,14 @@ func proseLines(sh typeset.Shaper, s string, width float32, f typeset.FontSpec) 
 // codeLines breaks each line of code to fit width, tabs as four spaces.
 func codeLines(sh typeset.Shaper, s string, width float32, f typeset.FontSpec) []wrapLine {
 	var out []wrapLine
+	at := 0
 	for _, line := range strings.Split(s, "\n") {
-		rs := []rune(strings.ReplaceAll(line, "\t", "    "))
+		line = strings.ReplaceAll(line, "\t", "    ")
+		start := at
+		at += len(line) + 1
+		rs := []rune(line)
 		if len(rs) == 0 {
-			out = append(out, wrapLine{})
+			out = append(out, wrapLine{at: start})
 			continue
 		}
 		xs := typeset.PenXs(sh.Shape(string(rs), f), len(rs))
@@ -122,7 +196,7 @@ func codeLines(sh typeset.Shaper, s string, width float32, f typeset.FontSpec) [
 					}
 				}
 			}
-			out = append(out, wrapLine{string(rs[a:b]), a > 0})
+			out = append(out, wrapLine{text: string(rs[a:b]), soft: a > 0, at: start + len(string(rs[:a]))})
 			a = b
 		}
 	}

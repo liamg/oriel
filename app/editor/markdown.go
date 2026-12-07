@@ -302,7 +302,7 @@ func mdTextBlock(c *ui.Ctx, k int, b mdBlock, width float32, body, head, code ui
 		indent := mdCodeIndent(b, 14)
 		c.Row(fmt.Sprint("code", k), ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: indent}}, func(c *ui.Ctx) {
 			c.Column("box", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(8, 6), Radius: 4, Fill: th.C(theme.BgBase)}, func(c *ui.Ctx) {
-				widget.WrapCode(c, "lines", strings.Join(b.Code, "\n"), width-indent-16, 0, code)
+				mdCodeLines(c, "lines", b, width-indent-16, 0, code)
 			})
 		})
 	case mdRule:
@@ -322,6 +322,17 @@ func mdTextBlock(c *ui.Ctx, k int, b mdBlock, width float32, body, head, code ui
 	default:
 		mdAligned(c, fmt.Sprint("p", k), b.Align, width, func(c *ui.Ctx, key any) { widget.Rich(c, key, markdown.Spans(b.Text), width, body, prose) })
 	}
+}
+
+// mdCodeLines draws a fence's code wrapped to width, highlighted as the language its info string names.
+func mdCodeLines(c *ui.Ctx, key any, b mdBlock, width, gap float32, ts ui.TextStyle) {
+	src := strings.Join(b.Code, "\n")
+	th := c.Theme()
+	var runs []widget.CodeRun
+	for _, h := range kit.ReadsIn(c).Code(b.Lang, src) {
+		runs = append(runs, widget.CodeRun{Start: h.Range.Start, End: h.Range.End, Color: th.Syntax("@" + h.Capture).FG})
+	}
+	widget.WrapCodeRuns(c, key, src, runs, width, gap, ts)
 }
 
 // mdCodeIndent is how far a fence sits in, under its list item's text when it's in one: step a level of list.
