@@ -53,7 +53,7 @@ type bubbles struct {
 func (x *Assistant) bubbleUp(log []conversation.Entry) {
 	now := x.h.Clock().Now()
 	for _, e := range log {
-		if e.Seq <= x.bubbles.seen || !unprompted(e) || e.Text == "" {
+		if e.Seq <= x.bubbles.seen || !(x.talkReply(e) || unprompted(e)) || e.Text == "" {
 			continue
 		}
 		x.bubbles.seen = e.Seq
@@ -86,6 +86,10 @@ func (x *Assistant) speaksRemarks(log []conversation.Entry) bool {
 
 // bubbleView is the top of the stack, beside the buddy on whichever side has room.
 func (x *Assistant) bubbleView(c *ui.Ctx) {
+	if x.talk.on {
+		x.listening(c)
+		return
+	}
 	b := &x.bubbles
 	if !b.shown || len(b.stack) == 0 || !x.bool("assistant.buddy") || x.open {
 		return
@@ -97,7 +101,7 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 	}
 	top := b.stack[0]
 	if top.seq != b.drawn {
-		if k := c.LastKey(); !k.IsZero() && now.Sub(k) < typingPause {
+		if k := c.LastKey(); k.After(x.talk.ended) && now.Sub(k) < typingPause {
 			b.until = k.Add(typingPause + bubbleFor)
 			c.WakeAt(k.Add(typingPause))
 			return
@@ -106,15 +110,7 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 	}
 	c.WakeAt(b.until)
 	th := c.Theme()
-	r := render.Rect{Min: x.buddy.place.At, Max: render.Point{X: x.buddy.place.At.X + buddySize.X, Y: x.buddy.place.At.Y + buddySize.Y}}
-	at := render.Point{X: r.Min.X - 6, Y: r.Max.Y - 14}
-	self := render.Point{X: 1, Y: 1}
-	if r.Min.X < bubbleWidth+12 {
-		at.X, self.X = r.Max.X+6, 0
-	}
-	c.Column("ori-bubble", ui.Style{W: ui.Px(bubbleWidth), Z: ui.LayerDesk, Float: &ui.Float{Point: &at, Self: self}, Fill: th.C(tBubbleBg),
-		Stroke: th.C(tBubbleEdge), Border: 1, Radius: 12, Pad: ui.PadXY(12, 10), Gap: 8, Role: ui.RoleGroup, Label: "Ori says",
-		Enter: &ui.Transition{Fade: true, Shift: render.Point{Y: 8}}, Exit: &ui.Transition{Fade: true}}, func(c *ui.Ctx) {
+	c.Column("ori-bubble", x.bubbleStyle(c, "Ori says"), func(c *ui.Ctx) {
 		in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Label: top.text, Tooltip: "Open Ori"}, func(c *ui.Ctx) {
 			widget.Rich(c, top.seq, markdown.Spans(top.text), bubbleWidth-24, widget.UIFont(13, th.C(theme.Fg)), widget.RichOpts{})
 		})
@@ -152,6 +148,20 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 			})
 		}
 	})
+}
+
+// bubbleStyle is a bubble's, beside the buddy on whichever side has room.
+func (x *Assistant) bubbleStyle(c *ui.Ctx, label string) ui.Style {
+	th := c.Theme()
+	r := render.Rect{Min: x.buddy.place.At, Max: render.Point{X: x.buddy.place.At.X + buddySize.X, Y: x.buddy.place.At.Y + buddySize.Y}}
+	at := render.Point{X: r.Min.X - 6, Y: r.Max.Y - 14}
+	self := render.Point{X: 1, Y: 1}
+	if r.Min.X < bubbleWidth+12 {
+		at.X, self.X = r.Max.X+6, 0
+	}
+	return ui.Style{W: ui.Px(bubbleWidth), Z: ui.LayerDesk, Float: &ui.Float{Point: &at, Self: self}, Fill: th.C(tBubbleBg),
+		Stroke: th.C(tBubbleEdge), Border: 1, Radius: 12, Pad: ui.PadXY(12, 10), Gap: 8, Role: ui.RoleGroup, Label: label,
+		Enter: &ui.Transition{Fade: true, Shift: render.Point{Y: 8}}, Exit: &ui.Transition{Fade: true}}
 }
 
 // showBubbles brings the stack back up, saying whether there was one.

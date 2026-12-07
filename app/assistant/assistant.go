@@ -55,6 +55,7 @@ type Assistant struct {
 	ConfigDir, StateDir string
 	Tools               *search.Tools // the machine's search tools, for code_search
 	h                   plugin.Host
+	talk                talk
 	shooting            bool // a screenshot is being painted: Ori's own window and face stay out of it
 	conv                *conversation.Conversation
 
@@ -160,9 +161,13 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	tell := x.tellTool()
 	tell.Source = "builtin:assistant"
 	x.Add(h.Contribute(tell))
-	for _, c := range x.commands() {
+	for _, c := range slices.Concat(x.commands(), x.talkCommands()) {
 		x.Add(h.Command(c))
 	}
+	for _, k := range x.talkKeys() {
+		x.Add(h.Keymap(k))
+	}
+	x.Add(h.Contribute(registry.KeyLayer{Name: "assistant.talking", Mode: TalkKeyMode, Active: func() bool { return x.talk.on }}))
 	x.Add(h.Keymap(registry.Keymap{Mode: "global", Keys: "<D-/>", Command: "assistant.toggle", Desc: "Ori"}))
 	x.Add(h.Keymap(registry.Keymap{Mode: AssistantKeyMode, Keys: "<Esc>", Command: "assistant.close", Desc: "Minimise"}))
 	x.Add(h.Keymap(registry.Keymap{Mode: AssistantKeyMode, Keys: "<D-.>", Command: "assistant.stop", Desc: "Stop its turn"}))
@@ -173,6 +178,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.View(BuddyView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "ori-buddy", Fn: func(c *ui.Ctx) {
 			if !x.shooting {
+				x.talkFrame(c)
 				x.trackFocus(c)
 				x.buddyView(c)
 				x.bubbleView(c)
@@ -277,6 +283,7 @@ func (x *Assistant) send() {
 	}
 	x.conv.Say(x.draft, false)
 	x.draft = ""
+	x.talk.after, x.talk.sent = 0, false
 	x.scroll.Follow = true
 }
 

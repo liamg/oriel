@@ -54,7 +54,7 @@ func assistantSceneWith(t *testing.T, hub *ghtest.Server, mic *voicetest.Mic, tr
 		if hub != nil {
 			cfg.GitHubClient = func(string, []string) gh.Client { return hub.Client() }
 		}
-		cfg.Voice = apptest.VoiceConfig{Mic: mic, Transcriber: tr, Speaker: sp}
+		cfg.Voice = apptest.VoiceConfig{Mic: mic, Transcriber: tr, Speaker: sp, Whisper: cfg.Voice.Whisper}
 		if more != nil {
 			more(cfg)
 		}

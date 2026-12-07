@@ -25,12 +25,13 @@ type FaceNow struct {
 	Count        int
 	Yaw, Pitch   float64 // where its head is turned
 	Laughing     bool
+	Listening    bool
 }
 
 func (x *Assistant) Face() FaceNow {
 	now := x.h.Clock().Now()
 	f := FaceNow{Alert: x.needsYou(), Happy: now.Before(x.face.happy), Count: x.unread() + x.newMoments(),
-		Yaw: x.buddy.yaw, Pitch: x.buddy.pitch, Laughing: now.Before(x.buddy.laugh.until)}
+		Yaw: x.buddy.yaw, Pitch: x.buddy.pitch, Laughing: now.Before(x.buddy.laugh.until), Listening: x.talk.on}
 	if now.Before(x.face.lookUntil) {
 		f.Look = x.face.look
 	}

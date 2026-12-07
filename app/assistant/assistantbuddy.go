@@ -208,6 +208,9 @@ func (x *Assistant) buddyPose(c *ui.Ctx) (orbPose, render.Point) {
 		x.laughPose(&p, now)
 		c.WakeAt(now.Add(ui.DecorInterval * 2))
 	}
+	if x.talk.on {
+		x.listenPose(&p)
+	}
 	// The dot sits at the head's top right, which follows its bounce.
 	return p, render.Point{X: .66, Y: .17 - float32(p.Bounce)/100*.34}
 }

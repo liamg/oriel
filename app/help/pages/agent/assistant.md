@@ -1,6 +1,6 @@
 ---
 id: agent/assistant
-covers: [assistant.toggle, assistant.open, assistant.close, assistant.say, assistant.send, assistant.new, assistant.stop, assistant.answer, assistant.pick, assistant.undo, assistant.result.open, app.overlay.assistant]
+covers: [assistant.toggle, assistant.open, assistant.close, assistant.say, assistant.send, assistant.new, assistant.stop, assistant.answer, assistant.pick, assistant.undo, assistant.result.open, assistant.talk.toggle, assistant.talk.cancel, app.overlay.assistant]
 related: [agent/voice, agent/launcher, agent/jobs, agent/prompts]
 ---
 
@@ -36,6 +36,13 @@ Its face says what's going on. When something happens in a session it turns towa
 it; its eyes go amber while a session needs you; it smiles `^ ^` and cheers when a pull request merges or a plan
 finishes; and its count climbs with what came in since you last opened it. Right-click it and choose **Hide Ori**
 to put it away (`assistant.buddy`); `⌘/` still opens its window.
+
+## Push-to-talk {#talk}
+
+Press `⌥Space` anywhere and Ori listens without opening its window: a bubble beside the buddy shows what it has
+heard, and its face looks up at you, its head lifting as you speak. Pause, or press `⌥Space` again, and it's sent as a
+spoken turn; `esc` drops it. The answer comes as a bubble, spoken when speech is on. It uses the same dictation as
+the mic in text fields (`voice.dictation`).
 
 ## Remarks {#remarks}
 
