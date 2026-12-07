@@ -38,8 +38,19 @@ func (r Repo) Rev(ctx context.Context, ref string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
-// Verify says ref names a commit.
+// Verify says ref names a commit. A branch or remote branch, and HEAD, are read from their files when they can be:
+// git only points those at commits.
 func (r Repo) Verify(ctx context.Context, ref string) bool {
+	if ref == "HEAD" {
+		if b, ok := r.headFile(); ok && b != "HEAD" {
+			ref = "refs/heads/" + b
+		}
+	}
+	if strings.HasPrefix(ref, "refs/heads/") || strings.HasPrefix(ref, "refs/remotes/") {
+		if exists, ok := r.refExists(ref); ok {
+			return exists
+		}
+	}
 	_, err := r.Rev(ctx, ref)
 	return err == nil
 }

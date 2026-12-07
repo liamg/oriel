@@ -38,12 +38,12 @@ func (a Refs) Same(b Refs) bool {
 func (r Repo) ReadRefs(ctx context.Context) (Refs, error) {
 	var rf Refs
 	rf.Branch, _ = r.Branch(ctx)
-	head, err := r.git(ctx, "rev-parse", "--verify", "-q", "HEAD")
-	if err != nil {
+	head, err := r.Head(ctx)
+	if err != nil || head == "" {
 		rf.Rev = emptyTree
 		return rf, nil
 	}
-	rf.Head = strings.TrimSpace(string(head))
+	rf.Head = head
 	var wg sync.WaitGroup
 	wg.Go(func() {
 		if t, err := r.AheadBehind(ctx); err == nil {
