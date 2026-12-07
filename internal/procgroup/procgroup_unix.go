@@ -3,6 +3,8 @@
 package procgroup
 
 import (
+	"errors"
+	"os"
 	"os/exec"
 	"syscall"
 )
@@ -25,11 +27,15 @@ func Terminate(cmd *exec.Cmd) error {
 	return cmd.Process.Signal(syscall.SIGTERM)
 }
 
-// Kill kills cmd's process group, then cmd itself in case it left the group.
+// Kill kills cmd's process group, then cmd itself in case it left the group. One already gone, perhaps reaped
+// once the group's kill ended it, is no error.
 func Kill(cmd *exec.Cmd) error {
 	if cmd.Process == nil {
 		return nil
 	}
 	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-	return cmd.Process.Kill()
+	if err := cmd.Process.Kill(); !errors.Is(err, os.ErrProcessDone) {
+		return err
+	}
+	return nil
 }
