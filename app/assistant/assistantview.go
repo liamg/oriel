@@ -461,6 +461,10 @@ func (x *Assistant) side(c *ui.Ctx, width float32) {
 func (x *Assistant) sideList(c *ui.Ctx, now time.Time, log []conversation.Entry, heading func(c *ui.Ctx, key any, s string),
 	row func(c *ui.Ctx, key any, label, value string, at time.Time, tone render.Color, lead func(c *ui.Ctx))) {
 	th := c.Theme()
+	heading(c, "memory", "MEMORY")
+	x.memoryList(c)
+
+	c.Box("gapm", ui.Style{H: ui.Px(6)}, nil)
 	heading(c, "can", "WHAT IT CAN DO")
 	row(c, "never", "edit code, run commands, post anywhere", "never", time.Time{}, th.C(tAsstNever), nil)
 	for _, t := range registry.AgentToolsFor(x.h, kit.AssistantAgent, true) {

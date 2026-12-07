@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"context"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -39,7 +40,7 @@ import (
 // can be undone for a few seconds.
 const (
 	AssistantView     = kit.OverlayPrefix + "assistant"
-	BuddyView         = kit.OverlayPrefix + "assistant.buddy"
+	BuddyView         = kit.OverlayPrefix + "assistant-buddy"
 	AssistantKeyMode  = "assistant"
 	assistantHelp     = "agent/assistant"
 	assistantPromptID = "assistant.system"
@@ -73,6 +74,8 @@ type Assistant struct {
 	buddy   buddy   // the desk buddy, on the loop
 	remarks remarks // moments waiting for a remark, on the loop
 	bubbles bubbles // what Ori said by itself, beside the buddy
+	links   linkMap // what belongs together, on the loop
+	memo    []note  // the notes, as the Memory section shows them
 
 	work   work.Work   // the agents' pumps
 	places work.Writer // the window's place, saved
@@ -124,11 +127,15 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		}))
 	}
 	x.Add(registry.DisposeFunc(func() {
+		if x.links.timer != nil {
+			x.links.timer.Stop()
+		}
 		if x.remarks.timer != nil {
 			x.remarks.timer.Stop()
 		}
 	}))
 	x.conv = conversation.New(x.startAgent)
+	x.conv.Preamble = func() string { return noteIndex(x.notes()) }
 	x.conv.Progress = assistantProgress
 	x.conv.Changed = func() { h.Do(x.changed) }
 	x.setIdle()
@@ -139,7 +146,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(registry.Busy{Name: "assistant", Busy: x.places.Busy}))
 	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted}))
 	x.Add(h.Contribute(uireg.NeedsSource{Name: kit.AssistantAgent, Items: x.needsItems}))
-	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools(), x.remarkTools()) {
+	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools(), x.remarkTools(), x.linkTools(), x.noteTools()) {
 		t.For, t.Source = []string{kit.AssistantAgent}, "builtin:assistant"
 		x.Add(h.Contribute(t))
 	}
@@ -158,6 +165,9 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	})))
 	x.loadBuddy()
 	x.watch()
+	x.loadLinks()
+	x.pollElsewhere()
+	x.reloadNotes()
 	x.win.Rect = x.loadPlace()
 	x.placed = x.win.Rect
 	x.Add(h.View(AssistantView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "assistant", Fn: x.window} })))
@@ -428,12 +438,18 @@ func (x *Assistant) pick(n int) error {
 	if n < 1 || n > len(items) {
 		return fmt.Errorf("there's no row %d", n)
 	}
-	it := items[n-1]
+	return x.pickItem(items[n-1])
+}
+
+// pickItem does what a row offers: opens its session, link or file, calls its tool, else asks about it.
+func (x *Assistant) pickItem(it conversation.Item) error {
 	switch {
 	case it.Session != "":
 		return x.h.Run(context.Background(), "session.open", registry.Args{"id": it.Session})
 	case it.URL != "":
 		return kit.OpenURL(x.h, it.URL)
+	case it.Tool != "":
+		return x.runItem(it)
 	case it.File != "":
 		args := map[string]any{"path": it.File, "line": float64(it.Line), "project": it.Project}
 		plugin.Go(x.h, "the assistant's row's file", func() {
@@ -537,4 +553,30 @@ func (x *Assistant) needsItems() []uireg.NeedsItem {
 				{Label: "No", Key: "n", Run: func() { x.report(x.answer(id, false)) }}}})
 	}
 	return out
+}
+
+// runItem calls the tool a row offers, as Ori would: an act asks first.
+func (x *Assistant) runItem(it conversation.Item) error {
+	var t registry.AgentTool
+	for _, o := range registry.AgentToolsFor(x.h, kit.AssistantAgent, true) {
+		if o.Name == it.Tool {
+			t = o
+		}
+	}
+	if t.Name == "" {
+		return fmt.Errorf("there's no tool %s", it.Tool)
+	}
+	args := map[string]any{}
+	if it.Args != "" {
+		if err := json.Unmarshal([]byte(it.Args), &args); err != nil {
+			return fmt.Errorf("%s's arguments: %w", it.Tool, err)
+		}
+	}
+	plugin.Go(x.h, "the assistant's row's "+it.Tool, func() {
+		ctx := registry.WithAgent(context.Background(), kit.AssistantAgent)
+		if _, err := registry.CallAgentTool(ctx, x.h, t, args); err != nil && !errors.Is(err, registry.ErrNotConfirmed) {
+			x.h.Do(func() { x.report(err) })
+		}
+	})
+	return nil
 }

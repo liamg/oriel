@@ -30,9 +30,11 @@ const (
 )
 
 type bubble struct {
-	seq  int
-	text string
-	at   time.Time
+	seq   int
+	text  string
+	at    time.Time
+	items []conversation.Item // what it offers
+	gaps  []string            // the gaps it's about: Not now dismisses them
 }
 
 // bubbles is the stack, on the loop: shown is whether it's up, until is when it goes unless hovered.
@@ -58,7 +60,8 @@ func (x *Assistant) bubbleUp(log []conversation.Entry) {
 				Actions: []core.Action{{Title: "Open Ori", Command: "assistant.open"}}})
 			continue
 		}
-		x.bubbles.stack = append(x.bubbles.stack, bubble{seq: e.Seq, text: e.Text, at: e.At})
+		x.bubbles.stack = append(x.bubbles.stack, bubble{seq: e.Seq, text: e.Text, at: e.At, items: e.Items, gaps: x.remarks.gaps})
+		x.remarks.gaps = nil
 		x.bubbles.shown, x.bubbles.until = true, now.Add(bubbleFor)
 		if x.speaksRemarks(log) && x.h.Available("voice.speak", nil) {
 			kit.RunOrNotify(x.h, "assistant", "voice.speak", registry.Args{"text": e.Text})
@@ -112,6 +115,20 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 			x.clearBubbles()
 			kit.RunOrNotify(x.h, "assistant", "assistant.open", nil)
 		}
+		if len(top.items) > 0 || len(top.gaps) > 0 {
+			c.Row("offers", ui.Style{W: ui.Flex(1), Gap: 6, Wrap: true}, func(c *ui.Ctx) {
+				for i, it := range top.items[:min(3, len(top.items))] {
+					if widget.Button(c, i, it.Title, widget.ButtonOpts{Help: assistantHelp + "#gaps"}) {
+						x.dropBubble()
+						x.report(x.pickItem(it))
+					}
+				}
+				if len(top.gaps) > 0 && widget.Button(c, "not-now", "Not now", widget.ButtonOpts{Ghost: true, Help: assistantHelp + "#gaps"}) {
+					x.dismissGap(top.gaps...)
+					x.dropBubble()
+				}
+			})
+		}
 		if len(b.stack) > 1 {
 			c.Row("stack", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
 				c.Text("n", fmt.Sprintf("1 of %d", len(b.stack)), widget.MonoFont(10.5, th.C(theme.FgFaint)))
@@ -134,6 +151,14 @@ func (x *Assistant) showBubbles() bool {
 	}
 	x.bubbles.shown, x.bubbles.until = true, x.h.Clock().Now().Add(bubbleFor)
 	return true
+}
+
+// dropBubble takes the top bubble away, showing the next if there is one.
+func (x *Assistant) dropBubble() {
+	if b := &x.bubbles; len(b.stack) > 0 {
+		b.stack, b.until = b.stack[1:], x.h.Clock().Now().Add(bubbleFor)
+		b.shown = len(b.stack) > 0
+	}
 }
 
 func (x *Assistant) clearBubbles() {

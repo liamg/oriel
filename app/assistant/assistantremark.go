@@ -1,6 +1,7 @@
 package assistant
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -27,6 +28,7 @@ type remarks struct {
 	timer clock.Timer // wakes the queue when the gap has passed
 	due   time.Time   // when timer fires
 	quiet time.Time   // do not disturb until
+	gaps  []string    // the gaps the remark running now is about
 }
 
 func (x *Assistant) remarkOptions() []registry.OptionSpec {
@@ -88,6 +90,12 @@ func (x *Assistant) remarkSoon() {
 	}
 	ms := r.queue
 	r.queue, r.last = nil, now
+	r.gaps = nil
+	for _, m := range ms {
+		if m.Kind == momentGap {
+			r.gaps = append(r.gaps, m.Key)
+		}
+	}
 	x.conv.Prompt(remarkPrompt(ms), remarkHow)
 }
 
@@ -107,6 +115,10 @@ func remarkPrompt(ms []moment) string {
 			b.WriteString(" (" + strings.Join(refs, ", ") + ")")
 		}
 		b.WriteByte('\n')
+		if len(m.Offers) > 0 {
+			o, _ := json.Marshal(m.Offers)
+			fmt.Fprintf(&b, "  Offer these as items in your reply: %s\n", o)
+		}
 	}
 	b.WriteString("Read what you need first (sessions, conversation, threads, my_prs, the PR's session and its siblings on the same ticket or repo). " +
 		"Then reply in one or two sentences: what happened, then what it means for the wider work (the plan or ticket it moves on, what it unblocks, what's left). " +

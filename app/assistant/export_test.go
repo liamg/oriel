@@ -41,3 +41,5 @@ func (x *Assistant) Bubble() string {
 	}
 	return x.bubbles.stack[0].text
 }
+
+func (x *Assistant) NotesDir() string { return x.notesDir() }

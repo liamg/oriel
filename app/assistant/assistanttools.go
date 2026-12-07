@@ -43,7 +43,9 @@ var replySchema = json.RawMessage(`{"type":"object","properties":{` +
 	`"url":{"type":"string","description":"a link: picking it opens it"},` +
 	`"file":{"type":"string","description":"a file, as changed_files gives it: picking it opens it, as focus_file does"},` +
 	`"line":{"type":"number","description":"the file's line to open at"},` +
-	`"project":{"type":"string","description":"the file's project"}},"required":["title"]}}},"required":[]}`)
+	`"project":{"type":"string","description":"the file's project"},` +
+	`"tool":{"type":"string","description":"one of your tools: picking it calls it with args, asking first as it always does"},` +
+	`"args":{"type":"string","description":"the tool's arguments, as a JSON object"}},"required":["title"]}}},"required":[]}`)
 
 func (x *Assistant) tools() []registry.AgentTool {
 	id := map[string]string{"id": "string"}

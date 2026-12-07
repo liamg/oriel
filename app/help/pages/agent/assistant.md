@@ -54,6 +54,31 @@ says nothing by itself until then. A small moon sits on the buddy, and it turns 
 waiting. `assistant.remarks` turns remarks off, and `assistant.personality` turns off everything Ori does by itself.
 Its face still reacts either way.
 
+## Memory {#memory}
+
+Ori keeps track of what belongs together: which sessions, pull requests, tickets, repos and branches go with each
+other. Oriel builds this from what it already knows, such as a session's ticket and projects, the ticket keys in a
+branch or PR title, and your trackers' tickets, and keeps it in `ori/links.json` under Oriel's state directory.
+Ori reads it with its `links` tool, so it can say what a merge means for the rest of the work.
+
+Ori also keeps notes: short things worth remembering across conversations, such as a goal you told it or a decision.
+Each is a markdown file in `ori/notes`, at most 200 of them. Every conversation starts with a line per note. The
+**Memory** section, at the top of Ori's wide window's side, lists them, with ↗ to open one in the editor and ✕ to delete it. Notes never
+leave this machine except in Ori's own prompts.
+
+## Gaps {#gaps}
+
+Ori points out what looks forgotten, as a remark with something it can do about it:
+
+- a pull request merged while its ticket is still open: **Move it to Done**, after you say yes;
+- a ticket in progress and yours, with no session or PR for two days: **Start on it**;
+- a session with its work pushed but no pull request: open it;
+- two sessions changing the same files in one repo: open either;
+- a review asked of you, waiting more than a day: **Review it**;
+- a pull request naming no ticket, while other open PRs in its repo do.
+
+The same gap doesn't come up again for a day. **Not now** on its bubble stops it coming up again at all.
+
 ## What it sees {#aware}
 
 Ori sees what's going on across your sessions: each session's conversation (your prompts and its agent's replies),

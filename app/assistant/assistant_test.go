@@ -38,6 +38,12 @@ func assistantOf(s *apptest.Scene) *assistant.Assistant {
 // a scripted microphone and a speaker that keeps what it's given.
 func assistantScene(t *testing.T, hub *ghtest.Server, mic *voicetest.Mic, tr *voicetest.Transcriber) (*apptest.Scene, *rig.Host, *voicetest.Speaker) {
 	t.Helper()
+	return assistantSceneWith(t, hub, mic, tr, nil)
+}
+
+// assistantSceneWith is assistantScene with more config.
+func assistantSceneWith(t *testing.T, hub *ghtest.Server, mic *voicetest.Mic, tr *voicetest.Transcriber, more func(*apptest.Config)) (*apptest.Scene, *rig.Host, *voicetest.Speaker) {
+	t.Helper()
 	lw := rig.NewHostWith(t, host.Options{})
 	sp := &voicetest.Speaker{}
 	if mic == nil {
@@ -49,6 +55,9 @@ func assistantScene(t *testing.T, hub *ghtest.Server, mic *voicetest.Mic, tr *vo
 			cfg.GitHubClient = func(string, []string) gh.Client { return hub.Client() }
 		}
 		cfg.Voice = apptest.VoiceConfig{Mic: mic, Transcriber: tr, Speaker: sp}
+		if more != nil {
+			more(cfg)
+		}
 	}})
 	s.SetNow(asstNow)
 	assistantOf(s).SetClock(s.NowClock())

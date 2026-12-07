@@ -109,6 +109,8 @@ type Item struct {
 	Line    int    `json:"line,omitempty"`
 	Project string `json:"project,omitempty"`
 	Status  string `json:"status,omitempty"` // a session's status, for its dot
+	Tool    string `json:"tool,omitempty"`   // picking it runs this tool of the agent's, with Args (JSON)
+	Args    string `json:"args,omitempty"`
 }
 
 const keepEntries = 200
@@ -128,6 +130,8 @@ type Conversation struct {
 	Clock clock.Clock
 	// Changed is told whenever the log changes, from any goroutine.
 	Changed func()
+	// Preamble, when set, goes before the first turn a new agent reads.
+	Preamble func() string
 
 	mu      sync.Mutex
 	agent   Agent
@@ -475,6 +479,11 @@ func (c *Conversation) nextLocked() {
 	c.busy = true
 	text := c.stamp(t)
 	if c.agent == nil {
+		if c.Preamble != nil {
+			if p := strings.TrimSpace(c.Preamble()); p != "" {
+				text = p + "\n\n" + text
+			}
+		}
 		c.gen++
 		go c.launch(c.gen, text)
 		return

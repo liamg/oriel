@@ -9,6 +9,7 @@ import (
 
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/prui"
+	"github.com/liamg/oriel/conversation"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 )
@@ -35,17 +36,18 @@ const maxMoments = 200
 
 // moment is something that happened, as the face and the remarks see it.
 type moment struct {
-	Seq     int        `json:"-"`
-	Kind    momentKind `json:"kind"`
-	Session string     `json:"session,omitempty"`
-	Name    string     `json:"name,omitempty"` // the session's
-	Text    string     `json:"text"`
-	URL     string     `json:"url,omitempty"`
-	Ticket  string     `json:"ticket,omitempty"`
-	At      time.Time  `json:"at"`
-	Notable bool       `json:"notable,omitempty"`
-	Urgent  bool       `json:"-"`
-	Key     string     `json:"-"` // what it's about, for joining a topic: a session, PR or ticket
+	Seq     int                 `json:"-"`
+	Kind    momentKind          `json:"kind"`
+	Session string              `json:"session,omitempty"`
+	Name    string              `json:"name,omitempty"` // the session's
+	Text    string              `json:"text"`
+	URL     string              `json:"url,omitempty"`
+	Ticket  string              `json:"ticket,omitempty"`
+	At      time.Time           `json:"at"`
+	Notable bool                `json:"notable,omitempty"`
+	Urgent  bool                `json:"-"`
+	Key     string              `json:"-"`                // what it's about, for joining a topic: a session, PR or ticket
+	Offers  []conversation.Item `json:"offers,omitempty"` // a gap's: what Ori can do about it
 }
 
 // watcher is the assistant's view of what's going on, kept on the loop; moments is read off it under Assistant.mu.
@@ -67,6 +69,10 @@ func (x *Assistant) watch() {
 	x.Add(x.h.Subscribe(core.Filter{}, func(ev core.Event) { x.h.Do(func() { x.observe(ev) }) }))
 	x.Add(registry.On(x.h, registry.Hook{Kind: registry.Observe, Label: "tells Ori a pull request merged"},
 		func(_ registry.Ctx, ev *prui.PrMerged) (registry.Verdict, error) {
+			x.loadLinks()
+			id := x.linkPR(ev.Project, registry.PR{Number: ev.Number, Title: ev.Title, URL: ev.URL, State: core.PRClosed, Merged: true})
+			x.link(ev.Session, id, nodeSession)
+			x.linkTicket(id, ev.Ticket, nodePR)
 			x.add(moment{Kind: momentMerged, Session: ev.Session, Text: prText(ev.Project, ev.Number, ev.Title) + " merged",
 				URL: ev.URL, Ticket: ev.Ticket, Notable: true, Key: ev.URL})
 			return registry.Verdict{}, nil
@@ -110,6 +116,9 @@ func (x *Assistant) observe(ev core.Event) {
 		if s.Status != x.watcher.status[s.ID] || s.ID == ev.Scope() {
 			x.statusMoment(s, kit.Label(s))
 		}
+	}
+	if gapsOn(ev) {
+		defer x.checkGaps()
 	}
 	switch e := ev.(type) {
 	case core.SessionSynced:
@@ -231,4 +240,13 @@ func (x *Assistant) seeMoments() {
 	x.mu.Lock()
 	x.watcher.seen = x.watcher.seq
 	x.mu.Unlock()
+}
+
+// gapsOn says an event may open or close a gap: a session's status or sync.
+func gapsOn(ev core.Event) bool {
+	switch ev.(type) {
+	case core.SessionStatusChanged, core.SessionSynced:
+		return true
+	}
+	return false
 }
