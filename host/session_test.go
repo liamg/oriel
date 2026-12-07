@@ -27,6 +27,13 @@ func (r *rig) workSession(prompt string) (core.SessionID, *agenttest.FakeSession
 	return id, r.agent()
 }
 
+// firstBatchGiven waits for the agent's start to return, which marks its first batch delivered.
+func (r *rig) firstBatchGiven(id core.SessionID, a *agenttest.FakeSession) {
+	r.t.Helper()
+	a.WaitSent(r.t)
+	r.eventually(id, "the agent started", func(se core.SessionState) bool { return se.Agent.Running })
+}
+
 // idleWithAComment is a work session whose first turn has ended, and the comment to send it.
 func idleWithAComment(t *testing.T) (*rig, core.SessionID, *agenttest.FakeSession, hostapi.CommentReq) {
 	r := newRig(t)
@@ -1041,7 +1048,7 @@ func TestOrielToolCallsSayWhatTheyDid(t *testing.T) {
 func TestReplyRefusesUnseenComments(t *testing.T) {
 	r := newRig(t)
 	id, a := r.workSession("Fix the rounding")
-	a.WaitSent(t)
+	r.firstBatchGiven(id, a)
 	tid := r.session(id).Threads[0].ID
 	if _, err := r.w.run.Comment(context.Background(), hostapi.CommentReq{Session: id, Thread: tid, Body: "and the zero case"}); err != nil {
 		t.Fatal(err)
@@ -1067,7 +1074,7 @@ func TestReplyRefusesUnseenComments(t *testing.T) {
 func TestAskRefusesUnseenComments(t *testing.T) {
 	r := newRig(t)
 	id, a := r.workSession("The DLQ page is broken")
-	a.WaitSent(t)
+	r.firstBatchGiven(id, a)
 	tid := r.session(id).Threads[0].ID
 	if _, err := r.w.run.Comment(context.Background(), hostapi.CommentReq{Session: id, Thread: tid, Body: "it says NonExistentQueue"}); err != nil {
 		t.Fatal(err)
