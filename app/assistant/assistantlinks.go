@@ -329,6 +329,7 @@ func (x *Assistant) takeElsewhere(e linkElsewhere) {
 		}
 	}
 	x.checkGaps()
+	x.prepReviews(e.asked)
 }
 
 // pollElsewhere reads the trackers and code hosts now and every linkTickets after, while remarks are on: what it

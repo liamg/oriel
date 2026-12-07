@@ -24,6 +24,10 @@ type brief struct {
 	Away  time.Time `json:"away"`
 	Day   string    `json:"day"`
 	Retro string    `json:"retro,omitempty"` // the week of the last Friday retro
+	// Review prep: the requests seen, and how many were prepped on PrepDay.
+	Prepped []string `json:"prepped,omitempty"`
+	PrepDay string   `json:"prepDay,omitempty"`
+	Preps   int      `json:"preps,omitempty"`
 }
 
 func (x *Assistant) briefFile() string {

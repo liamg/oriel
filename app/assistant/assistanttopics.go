@@ -145,7 +145,7 @@ func topicNaming(m moment) (string, string) {
 		subject = m.Ticket
 	}
 	what := map[momentKind]string{momentNeedsYou: "needs your yes", momentMerged: "merged", momentCIFailed: "CI red",
-		momentPlanDone: "plan done", momentAgentTold: "told Ori", momentGap: "gap", momentNotified: "notice", momentUsage: "usage high", momentStuck: "stuck", momentClash: "plans clash"}[m.Kind]
+		momentPlanDone: "plan done", momentAgentTold: "told Ori", momentGap: "gap", momentNotified: "notice", momentUsage: "usage high", momentStuck: "stuck", momentClash: "plans clash", momentPrep: "review prep"}[m.Kind]
 	if what == "" {
 		what = string(m.Kind)
 	}
