@@ -528,7 +528,11 @@ func (r Repo) Discard(ctx context.Context, paths ...string) error {
 
 // SetBase names the branch this worktree's Changed compares with ("" to go back to the default): a pull request's
 // target, say. It's kept in the worktree's own git dir.
-func (r Repo) SetBase(ctx context.Context, ref string) error {
+func (r Repo) SetBase(ctx context.Context, ref string) error { return r.SetBaseAt(ctx, ref, "") }
+
+// SetBaseAt is SetBase with Changed pinned to diff against commit, however ref moves: a pull request's fork point,
+// which a merge would otherwise put in its base.
+func (r Repo) SetBaseAt(ctx context.Context, ref, commit string) error {
 	p, err := r.basePath(ctx)
 	if err != nil {
 		return err
@@ -539,16 +543,23 @@ func (r Repo) SetBase(ctx context.Context, ref string) error {
 		}
 		return nil
 	}
-	return os.WriteFile(p, []byte(ref+"\n"), 0o644)
+	return os.WriteFile(p, []byte(strings.TrimSpace(ref+" "+commit)+"\n"), 0o644)
 }
 
 func (r Repo) setBase(ctx context.Context) string {
+	ref, _ := r.BaseSet(ctx)
+	return ref
+}
+
+// BaseSet is the base SetBaseAt set and the commit it's pinned at, "" for none.
+func (r Repo) BaseSet(ctx context.Context) (string, string) {
 	p, err := r.basePath(ctx)
 	if err != nil {
-		return ""
+		return "", ""
 	}
 	b, _ := os.ReadFile(p)
-	return strings.TrimSpace(string(b))
+	ref, commit, _ := strings.Cut(strings.TrimSpace(string(b)), " ")
+	return ref, commit
 }
 
 func (r Repo) basePath(ctx context.Context) (string, error) {
