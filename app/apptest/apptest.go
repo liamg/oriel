@@ -65,6 +65,13 @@ L.on("Permission", function(ev)
 end)
 `
 
+// RemarksOption lets Ori speak up by itself, starting its agent unasked: a scene starts with it off, as that agent
+// would take the fake provider's next start from the test; a test of remarks turns it on.
+const RemarksOption = "assistant.remarks"
+
+// ReadsOption lets Ori look for articles by itself while nothing's happening: off in a scene for the same reason.
+const ReadsOption = "assistant.reads"
+
 // Backends are the sandbox backends a scene's machine offers, whatever this one has.
 func Backends() []string { return []string{"docker", "seatbelt"} }
 
@@ -160,6 +167,12 @@ func New(t testing.TB, o Options) *Scene {
 		t.Fatal(err)
 	}
 	s.Headless = h
+	if err := h.Registry().Options().Set(RemarksOption, registry.LayerUser, registry.At{}, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Registry().Options().Set(ReadsOption, registry.LayerUser, registry.At{}, false); err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
 		if err := h.Close(); err != nil {
 			t.Errorf("closing the scene: %v", err)

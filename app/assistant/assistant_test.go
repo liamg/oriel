@@ -61,10 +61,6 @@ func assistantSceneWith(t *testing.T, hub *ghtest.Server, mic *voicetest.Mic, tr
 	}})
 	s.SetNow(asstNow)
 	assistantOf(s).SetClock(s.NowClock())
-	// Ori's remarks start its agent by themselves: the tests that want them turn them on.
-	if err := s.Registry().Options().Set("assistant.remarks", registry.LayerUser, registry.At{}, false); err != nil {
-		t.Fatal(err)
-	}
 	s.UntilState("the machine", func(st core.State) bool { return !st.Machine.Sampled.IsZero() })
 	s.Frame()
 	return s, lw, sp

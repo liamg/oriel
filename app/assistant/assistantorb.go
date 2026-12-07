@@ -52,7 +52,7 @@ type orbCache struct {
 	imgs []*image.RGBA
 }
 
-const orbCacheSize = 8
+const orbCacheSize = 32
 
 func (oc *orbCache) get(p orbPose) *image.RGBA {
 	oc.mu.Lock()

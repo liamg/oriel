@@ -365,16 +365,16 @@ clip 760,50 640x835.48 r 0
 pop
 text "" @12,896.69995 #b3ab99 JetBrains Mono 11
 text "CTX" @36,896.52 #7c7566 JetBrains Mono 10.5
-image 96x72 @1294,807.48
-rect 1350.6569,812.97 13.40625x13.5 fill #ff8a1f radius 6.75
-text "2" @1354.6569,822.77997 #141006 JetBrains Mono 8.5
-rect 944,703.0459 440x96.43408 fill #121210 radius 8 stroke 1 #ff5f6d8c
-rect 958,718.2007 7x7 fill #ff5f6d radius 3.5
-text "ERROR" @973,725.12067 #ff5f6d JetBrains Mono 9.5
-text "init.lua:63" @1017.65,725.12067 #7c7566 JetBrains Mono 9.5
-text "✕" @1361.4062,725.70215 #7c7566 Inter 11
-text "init.lua:64: oriel.http.get isn't available until network approvals" @958,749.46484 #ece6d8 Inter 12.5
-text "Open at line" @958,777.8452 #ffd23f Inter 12
-rect 958,781.73975 68.515625x1 fill #ffd23fb3
-rect 1036.5156,761.48 84.875x26 fill #191815 radius 6 stroke 1 #332f27
-text "Show trace" @1046.5156,778.8452 #ece6d8 Inter 12
+image 96x72 @1294,773.48
+rect 1350.6569,778.97 13.40625x13.5 fill #ff8a1f radius 6.75
+text "1" @1354.6569,788.77997 #141006 JetBrains Mono 8.5
+rect 944,669.0459 440x96.43408 fill #121210 radius 8 stroke 1 #ff5f6d8c
+rect 958,684.2007 7x7 fill #ff5f6d radius 3.5
+text "ERROR" @973,691.12067 #ff5f6d JetBrains Mono 9.5
+text "init.lua:63" @1017.65,691.12067 #7c7566 JetBrains Mono 9.5
+text "✕" @1361.4062,691.70215 #7c7566 Inter 11
+text "init.lua:64: oriel.http.get isn't available until network approvals" @958,715.46484 #ece6d8 Inter 12.5
+text "Open at line" @958,743.8452 #ffd23f Inter 12
+rect 958,747.73975 68.515625x1 fill #ffd23fb3
+rect 1036.5156,727.48 84.875x26 fill #191815 radius 6 stroke 1 #332f27
+text "Show trace" @1046.5156,744.8452 #ece6d8 Inter 12

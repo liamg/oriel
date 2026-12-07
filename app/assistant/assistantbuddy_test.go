@@ -3,6 +3,7 @@ package assistant_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/render"
@@ -72,4 +73,41 @@ func buddyNode(s *apptest.Scene) *render.AccessNode {
 		return nil
 	}
 	return find(s.Access())
+}
+
+// With the pointer over it, the buddy looks at it, wherever it goes; rubbed (the pointer going back and forth), it
+// laughs, and rubbed again it laughs longer; once the pointer's gone it settles.
+func TestTheBuddyFollowsThePointerAndLaughsWhenRubbed(t *testing.T) {
+	s := apptest.New(t, apptest.Options{})
+	s.Until("the buddy", func() bool { s.Frame(); return buddyNode(s) != nil })
+	r := buddyNode(s).Bounds
+	move := func(x, y float32) {
+		s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: x, Y: y}})
+		s.Frame() // it feels the pointer
+		s.Frame() // and turns to it
+	}
+	move(r.Min.X+4, r.Min.Y+4)
+	if f := assistantOf(s).Face(); f.Yaw >= 0 || f.Pitch <= 0 {
+		t.Errorf("with the pointer at its top left, it looks %v, %v", f.Yaw, f.Pitch)
+	}
+	move(r.Max.X-4, r.Max.Y-4)
+	if f := assistantOf(s).Face(); f.Yaw <= 0 || f.Pitch >= 0 {
+		t.Errorf("with the pointer at its bottom right, it looks %v, %v", f.Yaw, f.Pitch)
+	}
+	if assistantOf(s).Face().Laughing {
+		t.Fatal("it laughed at a pointer just passing")
+	}
+	cx, cy := (r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2
+	for i := range 6 {
+		move(cx+float32(12*(i%2*2-1)), cy)
+	}
+	if !assistantOf(s).Face().Laughing {
+		t.Fatal("rubbed, it didn't laugh")
+	}
+	s.PointerLeaves()
+	s.Advance(5 * time.Second)
+	s.Frame()
+	if assistantOf(s).Face().Laughing {
+		t.Error("it's still laughing long after")
+	}
 }

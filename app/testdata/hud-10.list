@@ -211,7 +211,7 @@ text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
 rect 181.59375,102 15.40625x15 fill #ff5f6d radius 7.5
 text "3" @186.59375,112.74 #141006 JetBrains Mono 9
-image 96x72 @1494,896
+image 96x72 @1494,862
 rect 0,97 1600x220.79999 fill #060606f7
 path 150 segments stroke 1 #0d0d0d
 rect 0,316.8 1600x1 fill #ffd23f59

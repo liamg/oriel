@@ -314,7 +314,7 @@ text "✕" @0,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @11.59375,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @32.1875,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @43.78125,990.95996 #b3ab99 JetBrains Mono 11
-image 96x72 @1494,896
+image 96x72 @1494,862
 rect 301,201.13374 298.9375x154.79213 fill #191815 radius 4 stroke 1 #332f27
 text "acme/api#790" @311,219.84375 #b3ab99 JetBrains Mono 10.5
 text "Rate-limit the search endpoint per API key" @311,242.07187 #ece6d8 Inter 13.5

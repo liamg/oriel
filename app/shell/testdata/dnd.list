@@ -75,7 +75,7 @@ text "✕" @16,890.95996 #b3ab99 JetBrains Mono 11
 text "0" @27.59375,890.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @48.1875,890.95996 #b3ab99 JetBrains Mono 11
 text "0" @59.78125,890.95996 #b3ab99 JetBrains Mono 11
-image 96x72 @1294,796
+image 96x72 @1294,762
 rect 1021,124.520004 358x20.520004 fill #ffd23f24 radius 6 stroke 2 #ffd23f
 rect 1092.0469,145.13 51.609375x21.91455 fill #191815 radius 4 stroke 1 #ffd23f
 text "ENG-1" @1100.0469,160.27063 #ece6d8 Inter 11.5

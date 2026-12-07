@@ -88,7 +88,7 @@ text "✕" @16,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
-image 96x72 @1494,896
+image 96x72 @1494,862
 rect 0,0 1600x1000 fill #03050899
 rect 360,118 880x800 fill #0c0c0b radius 10
 clip 360,118 880x800 r 10

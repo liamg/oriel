@@ -355,4 +355,4 @@ text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
 text "PR 1 approved" @98.375,990.78 #b98aff JetBrains Mono 10.5
 rect 181.59375,102 15.40625x15 fill #ff9b45 radius 7.5
 text "1" @186.59375,112.74 #141006 JetBrains Mono 9
-image 96x72 @1494,896
+image 96x72 @1494,862

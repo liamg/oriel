@@ -146,6 +146,7 @@ rect 233,103 240x841 fill #0c0c0b
 clip 233,103 240x841 r 0
   text "SECTIONS" @241,124.69 #7c7566 JetBrains Mono 9.5
   text "assistant" @251,156.269 #b3ab99 Inter 13
+  text "● 2" @437,155.13998 #ffd23f JetBrains Mono 10
   text "debug" @251,186.26901 #b3ab99 Inter 13
   text "editor" @251,216.26901 #b3ab99 Inter 13
   text "files" @251,246.26901 #b3ab99 Inter 13
@@ -199,7 +200,7 @@ text "✕" @0,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @11.59375,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @32.1875,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @43.78125,990.95996 #b3ab99 JetBrains Mono 11
-image 96x72 @1494,896
+image 96x72 @1494,862
 rect 0,0 1600x1000 fill #030508b8
 rect 480,364.5752 640x270.8496 fill #0c0c0b radius 10
 clip 480,364.5752 640x270.8496 r 10

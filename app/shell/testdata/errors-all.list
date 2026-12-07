@@ -349,27 +349,27 @@ text "✕" @16,990.95996 #ff5f6d JetBrains Mono 11
 text "1" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @48.1875,990.95996 #ff9b45 JetBrains Mono 11
 text "1" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
-image 96x72 @1494,896
-rect 1547.9537,901.49 18.8125x13.5 fill #ff8a1f radius 6.75
-text "9+" @1551.9537,911.3 #141006 JetBrains Mono 8.5
-rect 1144,704.0073 440x114.55859 fill #121210 radius 8 stroke 1 #ff5f6d8c
-rect 1158,719.1621 7x7 fill #ff5f6d radius 3.5
-text "CONFIG ERROR" @1173,726.0821 #ff5f6d JetBrains Mono 9.5
-text "init.lua" @1268.96,726.0821 #7c7566 JetBrains Mono 9.5
-text "✕" @1561.4062,726.6636 #7c7566 Inter 11
-text "init.lua:7: attempt to index a nil value (field 'args') · Permission" @1158,750.4263 #ece6d8 Inter 12.5
-text "hook turned off after 3 errors" @1158,768.5508 #ece6d8 Inter 12.5
-text "Open at line" @1158,796.93115 #ffd23f Inter 12
-rect 1158,800.8257 68.515625x1 fill #ffd23fb3
-rect 1236.5156,780.5659 127.265625x26 fill #191815 radius 6 stroke 1 #332f27
-text "Turn hook back on" @1246.5156,797.93115 #ece6d8 Inter 12
-rect 1373.7812,780.5659 84.875x26 fill #191815 radius 6 stroke 1 #332f27
-text "Show trace" @1383.7812,797.93115 #ece6d8 Inter 12
-text "×3" @1558,796.9859 #7c7566 JetBrains Mono 9.5
-rect 1144,826.5659 440x61.434082 fill #121210 radius 8 stroke 1 #ff9b458c
-rect 1158,841.7207 7x7 fill #ff9b45 radius 3.5
-text "GOPLS RESTARTED" @1173,848.6407 #ff9b45 JetBrains Mono 9.5
-text "lsp · pricing-rounding" @1290.95,848.6407 #7c7566 JetBrains Mono 9.5
-text "1s" @1539.4062,848.6407 #7c7566 JetBrains Mono 9.5
-text "✕" @1561.4062,849.22217 #7c7566 Inter 11
-text "exited (signal: killed) · restarted in 0.4s" @1158,872.98486 #ece6d8 Inter 12.5
+image 96x72 @1494,862
+rect 1547.9537,867.49 18.8125x13.5 fill #ff8a1f radius 6.75
+text "9+" @1551.9537,877.3 #141006 JetBrains Mono 8.5
+rect 1144,670.0073 440x114.55859 fill #121210 radius 8 stroke 1 #ff5f6d8c
+rect 1158,685.1621 7x7 fill #ff5f6d radius 3.5
+text "CONFIG ERROR" @1173,692.0821 #ff5f6d JetBrains Mono 9.5
+text "init.lua" @1268.96,692.0821 #7c7566 JetBrains Mono 9.5
+text "✕" @1561.4062,692.6636 #7c7566 Inter 11
+text "init.lua:7: attempt to index a nil value (field 'args') · Permission" @1158,716.4263 #ece6d8 Inter 12.5
+text "hook turned off after 3 errors" @1158,734.5508 #ece6d8 Inter 12.5
+text "Open at line" @1158,762.93115 #ffd23f Inter 12
+rect 1158,766.8257 68.515625x1 fill #ffd23fb3
+rect 1236.5156,746.5659 127.265625x26 fill #191815 radius 6 stroke 1 #332f27
+text "Turn hook back on" @1246.5156,763.93115 #ece6d8 Inter 12
+rect 1373.7812,746.5659 84.875x26 fill #191815 radius 6 stroke 1 #332f27
+text "Show trace" @1383.7812,763.93115 #ece6d8 Inter 12
+text "×3" @1558,762.9859 #7c7566 JetBrains Mono 9.5
+rect 1144,792.5659 440x61.434082 fill #121210 radius 8 stroke 1 #ff9b458c
+rect 1158,807.7207 7x7 fill #ff9b45 radius 3.5
+text "GOPLS RESTARTED" @1173,814.6407 #ff9b45 JetBrains Mono 9.5
+text "lsp · pricing-rounding" @1290.95,814.6407 #7c7566 JetBrains Mono 9.5
+text "1s" @1539.4062,814.6407 #7c7566 JetBrains Mono 9.5
+text "✕" @1561.4062,815.22217 #7c7566 Inter 11
+text "exited (signal: killed) · restarted in 0.4s" @1158,838.98486 #ece6d8 Inter 12.5

@@ -28,8 +28,9 @@ The only thing it waits for is your yes on a confirmation card, and only for two
 ## The desk buddy {#buddy}
 
 Ori sits in the bottom right of the window, just above the status line. Drag it anywhere: it stays where you put it,
-and comes back inside when the window shrinks. It fades while the pointer is over it, so it never hides what's
-under it, and never takes the keyboard.
+and comes back inside when the window shrinks. It fades a little while the pointer is over it, so it never hides
+what's under it, and never takes the keyboard. Its eyes follow the pointer over it, and rubbing it, moving the
+pointer back and forth across it, makes it laugh; rub on and it laughs harder.
 
 Its face says what's going on. When something happens in a session it turns toward that session's tab and points at
 it; its eyes go amber while a session needs you; it smiles `^ ^` and cheers when a pull request merges or a plan
@@ -78,6 +79,17 @@ Ori points out what looks forgotten, as a remark with something it can do about 
 - a pull request naming no ticket, while other open PRs in its repo do.
 
 The same gap doesn't come up again for a day. **Not now** on its bubble stops it coming up again at all.
+
+## Reads {#reads}
+
+When nothing has happened for a while, at most every `assistant.reads.every` hours, Ori looks for something recent
+you may want to know: news about the orgs your repos belong to, the company your git email is at, its competitors,
+and whatever you've told it you care about. It raises at most one, with why it matters to your work, or nothing.
+Reads need `assistant.web` and remarks on; `assistant.reads` turns them off.
+
+Every link that comes up between you and Ori, in a conversation or a remark, is kept in `ori/seen.json` under
+Oriel's state directory with a few words of where it came up. Ori checks a link there before raising it, so it never
+raises one twice, and it can tell you whether you've talked about one before and what was said.
 
 ## What it sees {#aware}
 

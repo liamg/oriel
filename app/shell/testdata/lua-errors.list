@@ -484,20 +484,20 @@ clip 300,50 1100x464 r 0
     pop
   pop
 pop
-image 96x72 @1294,796
-rect 1350.6569,801.49 13.40625x13.5 fill #ff8a1f radius 6.75
-text "5" @1354.6569,811.3 #141006 JetBrains Mono 8.5
-rect 944,673.4414 440x114.55859 fill #121210 radius 8 stroke 1 #ff5f6d8c
-rect 958,688.5962 7x7 fill #ff5f6d radius 3.5
-text "HOOK ERROR" @973,695.5162 #ff5f6d JetBrains Mono 9.5
-text "init.lua:6" @1054.3,695.5162 #7c7566 JetBrains Mono 9.5
-text "✕" @1361.4062,696.09766 #7c7566 Inter 11
-text "init.lua:7: attempt to index a non-table object(nil) with key 'match' ·" @958,719.86035 #ece6d8 Inter 12.5
-text "Permission hook turned off after 3 errors" @958,737.98486 #ece6d8 Inter 12.5
-text "Open at line" @958,766.36523 #ffd23f Inter 12
-rect 958,770.25977 68.515625x1 fill #ffd23fb3
-rect 1036.5156,750 95.640625x26 fill #191815 radius 6 stroke 1 #332f27
-text "Turn back on" @1046.5156,767.36523 #ece6d8 Inter 12
-rect 1142.1562,750 84.875x26 fill #191815 radius 6 stroke 1 #332f27
-text "Show trace" @1152.1562,767.36523 #ece6d8 Inter 12
-text "×3" @1358,766.42 #7c7566 JetBrains Mono 9.5
+image 96x72 @1294,762
+rect 1350.6569,767.49 13.40625x13.5 fill #ff8a1f radius 6.75
+text "3" @1354.6569,777.3 #141006 JetBrains Mono 8.5
+rect 944,639.4414 440x114.55859 fill #121210 radius 8 stroke 1 #ff5f6d8c
+rect 958,654.5962 7x7 fill #ff5f6d radius 3.5
+text "HOOK ERROR" @973,661.5162 #ff5f6d JetBrains Mono 9.5
+text "init.lua:6" @1054.3,661.5162 #7c7566 JetBrains Mono 9.5
+text "✕" @1361.4062,662.09766 #7c7566 Inter 11
+text "init.lua:7: attempt to index a non-table object(nil) with key 'match' ·" @958,685.86035 #ece6d8 Inter 12.5
+text "Permission hook turned off after 3 errors" @958,703.98486 #ece6d8 Inter 12.5
+text "Open at line" @958,732.36523 #ffd23f Inter 12
+rect 958,736.25977 68.515625x1 fill #ffd23fb3
+rect 1036.5156,716 95.640625x26 fill #191815 radius 6 stroke 1 #332f27
+text "Turn back on" @1046.5156,733.36523 #ece6d8 Inter 12
+rect 1142.1562,716 84.875x26 fill #191815 radius 6 stroke 1 #332f27
+text "Show trace" @1152.1562,733.36523 #ece6d8 Inter 12
+text "×3" @1358,732.42 #7c7566 JetBrains Mono 9.5

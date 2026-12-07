@@ -486,7 +486,7 @@ clip 0,0 856x709 r 0
     pop
   pop
 pop
-image 96x72 @750,631
+image 96x72 @750,597
 rect 70,90 3x10 radius 3 stroke 1 #ff7ad6
 rect 304,52 248x23.199997 fill #060606 radius 12 stroke 1 #ff7ad6
 text "PICK MODE · CLICK ANYTHING · ESC" @316,67.2 #ff7ad6 JetBrains Mono 10

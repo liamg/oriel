@@ -298,7 +298,7 @@ clip 300,97 1300x877 r 0
     pop
   pop
 pop
-image 96x72 @1494,896
+image 96x72 @1494,862
 rect 0,0 1600x1000 fill #05070aeb
 clip 0,0 1600x1000 r 0
   rect 501.45312,104.76172 597.09375x786.47656 fill #0c0c0b radius 10

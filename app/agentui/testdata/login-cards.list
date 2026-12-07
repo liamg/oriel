@@ -170,29 +170,29 @@ text "✕" @16,990.95996 #ff5f6d JetBrains Mono 11
 text "2" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
-image 96x72 @1494,896
-rect 1550.6569,901.49 13.40625x13.5 fill #ff8a1f radius 6.75
-text "8" @1554.6569,911.3 #141006 JetBrains Mono 8.5
-rect 1144,660.3633 440x114.55859 fill #121210 radius 8 stroke 1 #ff5f6d8c
-rect 1158,675.51807 7x7 fill #ff5f6d radius 3.5
-text "SIGNED OUT" @1173,682.43805 #ff5f6d JetBrains Mono 9.5
-text "login:claude" @1254.3,682.43805 #7c7566 JetBrains Mono 9.5
-text "✕" @1561.4062,683.01953 #7c7566 Inter 11
-text "Claude needs you to log in: OAuth token revoked · Please run" @1158,706.7822 #ece6d8 Inter 12.5
-text "/login. Log in opens its terminal with /login typed." @1158,724.90674 #ece6d8 Inter 12.5
-text "Log in" @1158,753.2871 #ffd23f Inter 12
-rect 1158,757.18164 34.921875x1 fill #ffd23fb3
-rect 1202.9219,736.9219 59.125x26 fill #191815 radius 6 stroke 1 #332f27
-text "Details" @1212.9219,754.2871 #ece6d8 Inter 12
-rect 1144,782.9219 440x105.078125 fill #121210 radius 8 stroke 1 #ff5f6d8c
-rect 1158,798.07666 7x7 fill #ff5f6d radius 3.5
-text "SIGNED OUT" @1173,804.99664 #ff5f6d JetBrains Mono 9.5
-text "login:codex" @1254.3,804.99664 #7c7566 JetBrains Mono 9.5
-text "✕" @1561.4062,805.5781 #7c7566 Inter 11
-text "Codex needs you to log in: Your access token could not be" @1158,829.3408 #ece6d8 Inter 12.5
-text "refreshed. Run codex login in a terminal." @1158,847.46533 #ece6d8 Inter 12.5
-text "Details" @1158,871.10547 #ffd23f Inter 12
-rect 1158,875 39.125x1 fill #ffd23fb3
+image 96x72 @1494,862
+rect 1550.6569,867.49 13.40625x13.5 fill #ff8a1f radius 6.75
+text "5" @1554.6569,877.3 #141006 JetBrains Mono 8.5
+rect 1144,626.3633 440x114.55859 fill #121210 radius 8 stroke 1 #ff5f6d8c
+rect 1158,641.51807 7x7 fill #ff5f6d radius 3.5
+text "SIGNED OUT" @1173,648.43805 #ff5f6d JetBrains Mono 9.5
+text "login:claude" @1254.3,648.43805 #7c7566 JetBrains Mono 9.5
+text "✕" @1561.4062,649.01953 #7c7566 Inter 11
+text "Claude needs you to log in: OAuth token revoked · Please run" @1158,672.7822 #ece6d8 Inter 12.5
+text "/login. Log in opens its terminal with /login typed." @1158,690.90674 #ece6d8 Inter 12.5
+text "Log in" @1158,719.2871 #ffd23f Inter 12
+rect 1158,723.18164 34.921875x1 fill #ffd23fb3
+rect 1202.9219,702.9219 59.125x26 fill #191815 radius 6 stroke 1 #332f27
+text "Details" @1212.9219,720.2871 #ece6d8 Inter 12
+rect 1144,748.9219 440x105.078125 fill #121210 radius 8 stroke 1 #ff5f6d8c
+rect 1158,764.07666 7x7 fill #ff5f6d radius 3.5
+text "SIGNED OUT" @1173,770.99664 #ff5f6d JetBrains Mono 9.5
+text "login:codex" @1254.3,770.99664 #7c7566 JetBrains Mono 9.5
+text "✕" @1561.4062,771.5781 #7c7566 Inter 11
+text "Codex needs you to log in: Your access token could not be" @1158,795.3408 #ece6d8 Inter 12.5
+text "refreshed. Run codex login in a terminal." @1158,813.46533 #ece6d8 Inter 12.5
+text "Details" @1158,837.10547 #ffd23f Inter 12
+rect 1158,841 39.125x1 fill #ffd23fb3
 rect 580,145 440x138.20453 fill #0c0c0b radius 8 stroke 1 #ff5f6d8c
 text "PRICING-ROUNDING · LOGIN" @594,169.42 #ff5f6d JetBrains Mono 9.5
 text "✕" @994,169.56401 #7c7566 JetBrains Mono 9.900001

@@ -69,13 +69,14 @@ type Assistant struct {
 	win        widget.WindowState
 	placed     render.Rect // where the window was last saved
 
-	watcher watcher // on the loop, but for its moments, under mu
-	face    face    // where the face looks, and its mood
-	buddy   buddy   // the desk buddy, on the loop
-	remarks remarks // moments waiting for a remark, on the loop
-	bubbles bubbles // what Ori said by itself, beside the buddy
-	links   linkMap // what belongs together, on the loop
-	memo    []note  // the notes, as the Memory section shows them
+	watcher   watcher   // on the loop, but for its moments, under mu
+	face      face      // where the face looks, and its mood
+	buddy     buddy     // the desk buddy, on the loop
+	remarks   remarks   // moments waiting for a remark, on the loop
+	bubbles   bubbles   // what Ori said by itself, beside the buddy
+	links     linkMap   // what belongs together, on the loop
+	memo      []note    // the notes, as the Memory section shows them
+	linksSeen seenLinks // the links raised, and the reads' timer
 
 	work   work.Work   // the agents' pumps
 	places work.Writer // the window's place, saved
@@ -112,13 +113,15 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		o.Scopes = registry.ScopeUser
 		x.Add(h.Option(o))
 	}
-	for _, o := range x.remarkOptions() {
+	for _, o := range slices.Concat(x.remarkOptions(), x.readOptions()) {
 		o.Scopes = registry.ScopeUser
 		x.Add(h.Option(o))
 	}
-	for _, name := range []string{"assistant.personality", "assistant.remarks"} {
+	for _, name := range []string{"assistant.personality", "assistant.remarks", "assistant.reads", "assistant.reads.every", "assistant.web"} {
 		x.Add(h.Options().Watch(name, func() {
 			h.Do(func() {
+				x.readSoon()
+				x.pollElsewhere()
 				if !x.remarking() {
 					x.remarks.queue = nil
 					x.clearBubbles()
@@ -127,6 +130,9 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		}))
 	}
 	x.Add(registry.DisposeFunc(func() {
+		if x.linksSeen.timer != nil {
+			x.linksSeen.timer.Stop()
+		}
 		if x.links.timer != nil {
 			x.links.timer.Stop()
 		}
@@ -146,10 +152,13 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(registry.Busy{Name: "assistant", Busy: x.places.Busy}))
 	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted}))
 	x.Add(h.Contribute(uireg.NeedsSource{Name: kit.AssistantAgent, Items: x.needsItems}))
-	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools(), x.remarkTools(), x.linkTools(), x.noteTools()) {
+	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools(), x.remarkTools(), x.linkTools(), x.noteTools(), x.agentTools(), x.readTools()) {
 		t.For, t.Source = []string{kit.AssistantAgent}, "builtin:assistant"
 		x.Add(h.Contribute(t))
 	}
+	tell := x.tellTool()
+	tell.Source = "builtin:assistant"
+	x.Add(h.Contribute(tell))
 	for _, c := range x.commands() {
 		x.Add(h.Command(c))
 	}
@@ -168,6 +177,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.loadLinks()
 	x.pollElsewhere()
 	x.reloadNotes()
+	x.readSoon()
 	x.win.Rect = x.loadPlace()
 	x.placed = x.win.Rect
 	x.Add(h.View(AssistantView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "assistant", Fn: x.window} })))
@@ -273,6 +283,7 @@ func (x *Assistant) setIdle() {
 func (x *Assistant) changed() {
 	log, _ := x.conv.Log()
 	x.bubbleUp(log)
+	x.noteLinks(log)
 	x.remarkSoon()
 	for _, e := range log {
 		if e.Seq <= x.spoken || e.Kind != conversation.KindReply || e.How != "" {
@@ -546,7 +557,7 @@ func (x *Assistant) needsItems() []uireg.NeedsItem {
 		id := e.ID
 		out = append(out, uireg.NeedsItem{ID: id, Type: "assistant-confirm", Group: uireg.GroupAgents, Mine: true, Icon: "◇",
 			Tone: "assistant.asks", Title: cmp.Or(cf.Title, "Confirm"), Sub: "assistant · " + e.Text, Created: e.At, Expires: e.Until,
-			Kicker: "Assistant · " + e.Tool, Detail: cf.Lead, Note: cf.Note, Prompt: !x.open,
+			Kicker: "Assistant · " + e.Tool, Detail: cf.Lead, Note: cf.Note, Prompt: !x.open, Code: confirmText(cf),
 			Body: func(c *ui.Ctx) { confirmBody(c, x, cf) },
 			Go:   func() { kit.RunOrNotify(x.h, "assistant", "assistant.open", nil) },
 			Actions: []uireg.NeedsAction{{Label: "Yes", Key: "y", Primary: true, Run: func() { x.report(x.answer(id, true)) }},
@@ -579,4 +590,24 @@ func (x *Assistant) runItem(it conversation.Item) error {
 		}
 	})
 	return nil
+}
+
+// confirmText is a confirmation's facts and block as lines: what a prompt shows of it.
+func confirmText(cf registry.Confirmation) string {
+	var ls []string
+	for _, r := range cf.Rows {
+		if r.Value != "" {
+			ls = append(ls, r.Key+": "+r.Value)
+		}
+	}
+	if b := cf.Block; b != nil {
+		ls = append(ls, b.Label+":")
+		if b.Text != "" {
+			ls = append(ls, strings.Split(b.Text, "\n")...)
+		}
+		for _, it := range b.Items {
+			ls = append(ls, "- "+it)
+		}
+	}
+	return strings.Join(ls, "\n")
 }

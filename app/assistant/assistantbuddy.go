@@ -25,23 +25,27 @@ var buddySize = render.Point{X: 96, Y: 72}
 const (
 	buddyEase    = 160 * time.Millisecond // how quickly the head turns toward where it looks
 	waveFor      = 1200 * time.Millisecond
-	buddyFadeOn  = .65 // faded this much while the pointer is over it
+	buddyFadeOn  = .3 // faded this much while the pointer is over it, still enough to see its eyes follow
 	maxYaw       = 34
 	maxPitch     = 22
 	buddyGesture = 900 * time.Millisecond // one cycle of a gesture's 16 phases
 	buddyDrift   = 250 * time.Millisecond // how often the head's slow drift at rest is drawn
+	buddyFoot    = 40                     // its default spot's height above the main area's foot
 )
 
 // buddy is the buddy's own state, on the loop.
 type buddy struct {
 	place      widget.FloaterState
 	saved      render.Point
-	yaw, pitch float64   // where the head is turned now, eased toward the target
-	eased      time.Time // when they were last eased
-	focused    bool      // the window had focus last frame
-	tracked    bool      // focused has been read
-	wave       time.Time // until when it waves
-	pet        time.Time // until when it's squished and ^ ^
+	yaw, pitch float64       // where the head is turned now, eased toward the target
+	eased      time.Time     // when they were last eased
+	focused    bool          // the window had focus last frame
+	tracked    bool          // focused has been read
+	wave       time.Time     // until when it waves
+	pet        time.Time     // until when it's squished and ^ ^
+	hover      *render.Point // the pointer over it last frame
+	rub        rub
+	laugh      laugh
 }
 
 func (x *Assistant) buddyFile() string {
@@ -84,7 +88,8 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 	if !ok && !x.buddy.place.Set {
 		return // its default spot comes from the main area, laid out from the next frame
 	}
-	def := render.Point{X: main.Max.X - buddySize.X - 10, Y: main.Max.Y - buddySize.Y - 6}
+	// Its default spot sits above the strip at the main area's foot, where a drawer's ticker shrinks to.
+	def := render.Point{X: main.Max.X - buddySize.X - 10, Y: main.Max.Y - buddySize.Y - buddyFoot}
 	pose, dot := x.buddyPose(c)
 	unread := x.unread() + x.newMoments()
 	img := orbs(c).get(pose)
@@ -112,6 +117,7 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 	if res.Clicked && (x.open || !x.showBubbles()) {
 		kit.RunOrNotify(x.h, "assistant", "assistant.toggle", nil)
 	}
+	x.feelPointer(res, c.Now())
 	if res.Held && x.bool("assistant.personality") {
 		x.buddy.pet = c.Now().Add(happyFor)
 	}
@@ -151,6 +157,9 @@ func (x *Assistant) buddyPose(c *ui.Ctx) (orbPose, render.Point) {
 	alert := x.needsYou()
 	happy := now.Before(x.face.happy) || now.Before(x.buddy.pet)
 	yaw, pitch, point, looking := x.lookTarget(c, now)
+	if y, p, ok := x.followPointer(); ok {
+		yaw, pitch, looking = y, p, false
+	}
 	if !looking && moving {
 		t := float64(now.UnixMilli()%8000) / 8000 * 2 * math.Pi
 		yaw += 5 * math.Sin(t)
@@ -174,7 +183,9 @@ func (x *Assistant) buddyPose(c *ui.Ctx) (orbPose, render.Point) {
 		c.WakeAt(next)
 	}
 	phase := uint8(now.UnixMilli() % buddyGesture.Milliseconds() * 16 / buddyGesture.Milliseconds())
+	laughing := now.Before(x.buddy.laugh.until)
 	switch {
+	case laughing:
 	case happy && personality || now.Before(x.face.happy):
 		p.Gesture, p.Phase = handsCheer, phase
 		p.Bounce = int8(8 * math.Abs(math.Sin(float64(phase)/16*2*math.Pi)))
@@ -192,6 +203,10 @@ func (x *Assistant) buddyPose(c *ui.Ctx) (orbPose, render.Point) {
 	default:
 		p.Phase = 0
 		c.WakeAt(now.Add(buddyDrift))
+	}
+	if laughing {
+		x.laughPose(&p, now)
+		c.WakeAt(now.Add(ui.DecorInterval * 2))
 	}
 	// The dot sits at the head's top right, which follows its bounce.
 	return p, render.Point{X: .66, Y: .17 - float32(p.Bounce)/100*.34}

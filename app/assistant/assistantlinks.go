@@ -331,23 +331,21 @@ func (x *Assistant) takeElsewhere(e linkElsewhere) {
 	x.checkGaps()
 }
 
-// pollElsewhere reads the trackers and code hosts every linkTickets, and once now.
+// pollElsewhere reads the trackers and code hosts now and every linkTickets after, while remarks are on: what it
+// finds only matters for the gaps they raise. Called again as they're turned on or off.
 func (x *Assistant) pollElsewhere() {
-	read := func() {
-		x.work.Go(func(ctx context.Context) {
-			e := x.readElsewhere(ctx)
-			x.h.Do(func() { x.takeElsewhere(e) })
-		})
+	if x.links.timer != nil {
+		x.links.timer.Stop()
+		x.links.timer = nil
 	}
-	var tick func()
-	tick = func() {
-		if x.work.Ctx().Err() != nil {
-			return
-		}
-		read()
-		x.links.timer = x.h.Clock().AfterFunc(linkTickets, func() { x.h.Do(tick) })
+	if !x.remarking() || x.work.Ctx().Err() != nil {
+		return
 	}
-	tick()
+	x.work.Go(func(ctx context.Context) {
+		e := x.readElsewhere(ctx)
+		x.h.Do(func() { x.takeElsewhere(e) })
+	})
+	x.links.timer = x.h.Clock().AfterFunc(linkTickets, func() { x.h.Do(x.pollElsewhere) })
 }
 
 // resolveLink is the node an id the agent gave names: a session, owner/name#N or a PR's URL, a ticket, a repo.
