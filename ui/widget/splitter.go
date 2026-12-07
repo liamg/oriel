@@ -26,7 +26,11 @@ type SplitterOpts struct {
 	Min, Max float32 // the narrowest and widest it's dragged to; a Max under the Min gives the Min
 	Label    string  // its name to assistive technology: "Resize the list"
 	Help     string
+	After    bool // it resizes the box after it, not before: a column at the right, which grows as it's dragged left
 }
+
+// Dragging says the splitter is held: its owner keeps the width once it's let go.
+func (st *SplitState) Dragging() bool { return st.start != 0 }
 
 // Width is the box's width now: its Size, or the Default, held between Min and Max.
 func (st *SplitState) Width(o SplitterOpts) float32 {
@@ -40,8 +44,9 @@ func (st *SplitState) Width(o SplitterOpts) float32 {
 	return max(w, o.Min)
 }
 
-// Splitter is the line after a box in a row, dragged sideways to resize the box (st, sized with st.Width), lit while
-// it's under the pointer; a double click puts it back to its Default. It reports whether the width changed.
+// Splitter is the line after a box in a row (before it, with After), dragged sideways to resize the box (st, sized
+// with st.Width), lit while it's under the pointer; a double click puts it back to its Default. It reports whether
+// the width changed.
 func Splitter(c *ui.Ctx, key any, st *SplitState, o SplitterOpts) bool {
 	th := c.Theme()
 	was := st.Width(o)
@@ -55,7 +60,11 @@ func Splitter(c *ui.Ctx, key any, st *SplitState, o SplitterOpts) bool {
 				if st.start == 0 {
 					st.start = was
 				}
-				st.Size = st.start + in.Pointer().X - from.X
+				dx := in.Pointer().X - from.X
+				if o.After {
+					dx = -dx
+				}
+				st.Size = st.start + dx
 				st.Size = st.Width(o)
 			}
 		default:

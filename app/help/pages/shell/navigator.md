@@ -25,10 +25,14 @@ The session's tools, as icons:
 
 A tool takes the column over; **‹** goes back to the outline. Workspace is the exception: it opens its tab. A kind
 shows only the tools it can use: a review has Outline, Search and Workspace. **«** folds the navigator to its icons.
+Drag its right edge to make it wider or narrower, up to half the window; a double click puts it back. The width is
+kept for the directory.
 
 ## Its sections {#sections}
 
-Each is a heading with its count; a click folds it or opens it. Open ones that list or tree share the column's height.
+Each is a heading with its count; a click folds it or opens it. Open ones that list or tree share the column's height:
+drag the rule between two of them to give one more, or double-click it for even shares. The shares are kept for the
+directory.
 With the focus on the headings, `j` and `k` move between them, and `⏎`, `Space`, `l` and `h` open and fold them. `/`
 goes to any request, file or symbol by name.
 

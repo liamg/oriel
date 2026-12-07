@@ -12,6 +12,7 @@ import (
 	"github.com/liamg/oriel/app/kit/work"
 
 	"github.com/liamg/oriel/plugin"
+	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/watch"
 )
 
@@ -39,7 +40,8 @@ type StateFile struct {
 	done  func() // closes m, when it's its own
 	moved func()
 	w     work.Writer
-	subs  sync.WaitGroup // subscribing off the loop, after a move
+	busy  registry.Disposable // its writes, as a registry.Busy: a wait sees them land
+	subs  sync.WaitGroup      // subscribing off the loop, after a move
 
 	mu      sync.Mutex
 	path    string // the file followed now
@@ -60,6 +62,7 @@ const firstReadLongest = time.Second
 func NewStateFile(h plugin.Host, o StateFileOpts) *StateFile {
 	f := &StateFile{h: h, o: o, known: map[string][]byte{}}
 	f.m, f.done = FileManager(h, "state", 0)
+	f.busy = h.Contribute(registry.Busy{Name: "state file " + o.Name, Busy: f.w.Busy})
 	gen := f.follow()
 	f.subscribe(gen)
 	f.mu.Lock()
@@ -120,6 +123,7 @@ func (f *StateFile) Close() {
 		release()
 	}
 	f.w.Wait()
+	f.busy.Dispose()
 	f.done()
 }
 

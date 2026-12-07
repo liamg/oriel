@@ -1,6 +1,8 @@
 package gitui
 
 import (
+	"cmp"
+
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/vimreg"
 	"github.com/liamg/oriel/registry"
@@ -194,4 +196,17 @@ func markAt(marks [][2]int, at int) (bool, int) {
 		}
 	}
 	return false, 1 << 30
+}
+
+// diffSidesClear is the room a hunk header's "Mark reviewed" check and padding take at its right.
+const diffSidesClear = 140
+
+// sidesOpts are the limits of the old and new sides' shares of a line, side by side: each keeps a fifth of it, and
+// the grab on a hunk's header stays left of its "Mark reviewed" check.
+func (st *diffState) sidesOpts() widget.ShareGrabOpts {
+	w, most := cmp.Or(st.rowW, st.width), float32(.8)
+	if w > 0 {
+		most = max(.5, min(most, 1-diffSidesClear/w))
+	}
+	return widget.ShareGrabOpts{Min: .2, Max: most, Width: w, Label: "Resize the old and new sides", Help: "files/diff#layout"}
 }

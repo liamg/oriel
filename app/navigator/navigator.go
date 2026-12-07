@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/liamg/oriel/app/kit"
@@ -19,6 +20,7 @@ import (
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/ui"
+	"github.com/liamg/oriel/ui/widget"
 )
 
 const (
@@ -36,16 +38,19 @@ type Navigator struct {
 	DirState func(string) string
 	h        plugin.Host
 	state    *statefile.StateFile
-	form     string          // the window's own: wide or narrow; "" follows the option
-	tool     string          // the tool taking the column; "" for the outline
-	project  string          // the project the tool was opened for
-	adhoc    adhocView       // the view docked on the left that's a tool of its own
-	folded   map[string]bool // sections folded, by name
-	peek     bool            // folded, the navigator shows over the content while the pointer rests on its strip
-	asked    map[string]int  // the times each section or tool was opened, so it takes focus each time
-	width    float32         // the window, last frame
-	drawn    []drawnView     // the views it drew last frame, and where
-	kept     []byte          // its state as last written or read for the directory
+	form     string               // the window's own: wide or narrow; "" follows the option
+	tool     string               // the tool taking the column; "" for the outline
+	project  string               // the project the tool was opened for
+	adhoc    adhocView            // the view docked on the left that's a tool of its own
+	folded   map[string]bool      // sections folded, by name
+	peek     bool                 // folded, the navigator shows over the content while the pointer rests on its strip
+	asked    map[string]int       // the times each section or tool was opened, so it takes focus each time
+	width    float32              // the window, last frame
+	split    widget.SplitState    // its width as dragged
+	shares   widget.OutlineShares // the sections' shares of its height, as dragged
+	resizing bool                 // a rule between its sections is held, this frame
+	drawn    []drawnView          // the views it drew last frame, and where
+	kept     []byte               // its state as last written or read for the directory
 }
 
 // drawnView is a view the navigator drew, and where, for a right-click's menu.
@@ -62,11 +67,13 @@ const adhoc = "view"
 
 // navState is what the navigator keeps for a directory: its form, the tool taking it, and the sections folded.
 type navState struct {
-	Form    string    `json:"form,omitempty"`
-	Tool    string    `json:"tool,omitempty"`
-	Project string    `json:"project,omitempty"`
-	View    *savedTab `json:"view,omitempty"` // the view that's a tool of its own
-	Folded  []string  `json:"folded,omitempty"`
+	Form    string             `json:"form,omitempty"`
+	Tool    string             `json:"tool,omitempty"`
+	Project string             `json:"project,omitempty"`
+	View    *savedTab          `json:"view,omitempty"` // the view that's a tool of its own
+	Folded  []string           `json:"folded,omitempty"`
+	Width   float32            `json:"width,omitempty"`  // as dragged; 0 for the default
+	Shares  map[string]float32 `json:"shares,omitempty"` // the sections' shares of the height, as dragged
 }
 
 type savedTab struct {
@@ -78,7 +85,7 @@ type savedTab struct {
 func (x *Navigator) Manifest() plugin.Manifest { return plugin.Manifest{ID: "navigator"} }
 
 func (x *Navigator) Activate(_ context.Context, h plugin.Host) error {
-	x.h, x.folded, x.asked = h, map[string]bool{}, map[string]int{}
+	x.h, x.folded, x.asked, x.shares = h, map[string]bool{}, map[string]int{}, widget.OutlineShares{}
 	// Its form, tool and folds are the directory's: the state file hands them over as the window moves.
 	x.state = statefile.NewStateFile(h, statefile.StateFileOpts{Name: "navigator", Path: func() string { return x.DirState("navigator") }, Load: x.load,
 		Leave: x.snapshot})
@@ -107,6 +114,8 @@ func (x *Navigator) load(b []byte) {
 		return
 	}
 	x.form, x.tool, x.project, x.adhoc, x.folded, x.peek, x.kept = st.Form, st.Tool, st.Project, adhocView{}, map[string]bool{}, false, b
+	x.split, x.shares = widget.SplitState{Size: st.Width}, widget.OutlineShares{}
+	maps.Copy(x.shares, st.Shares)
 	if v := st.View; v != nil && st.Tool == adhoc {
 		x.adhoc = adhocView{id: v.ID, project: v.Project, title: v.Title}
 	}
@@ -117,7 +126,7 @@ func (x *Navigator) load(b []byte) {
 
 // snapshot is the navigator's state to keep. A view with an instance doesn't outlive the window, so it isn't kept.
 func (x *Navigator) snapshot() []byte {
-	st := navState{Form: x.form, Tool: x.tool, Project: x.project}
+	st := navState{Form: x.form, Tool: x.tool, Project: x.project, Width: x.split.Size, Shares: x.shares}
 	if x.tool == adhoc {
 		if x.adhoc.instance != "" {
 			st.Tool = ""
@@ -137,6 +146,10 @@ func (x *Navigator) snapshot() []byte {
 
 // keep writes the navigator's state for the directory when it's changed.
 func (x *Navigator) keep() {
+	// A write each frame of a drag can come back from the file as someone else's and reload it mid-drag.
+	if x.split.Dragging() || x.resizing {
+		return
+	}
 	if b := x.snapshot(); !bytes.Equal(b, x.kept) && !(x.kept == nil && string(b) == "{}") {
 		x.kept = b
 		x.state.Write(b)

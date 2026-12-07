@@ -65,7 +65,8 @@ lines scroll across together, the line numbers staying put: with a sideways whee
 
 **split** shows the old file at the left and the new at the right; **unified** shows one above the other. Until you
 pick one, a diff is split with room and unified in a narrow pane (Changes beside a conversation, say); the choice is
-remembered (`diff.layout`).
+remembered (`diff.layout`). In split, drag a hunk's header where the old and new sides meet to give one side more
+room; a double click there shares the line evenly again. The diff forgets the drag when it's rebuilt.
 
 ## The side column {#side}
 
@@ -73,7 +74,7 @@ Plugins put views across the diff's top (a review's brief), in its header (a rev
 right, such as a second opinion's findings; and they can order its files (`oriel.diff.order`), as a review lists them
 in reading order. **›** shrinks the column to a strip along the edge that reads its views' names, and a click on the
 strip opens it again; in a diff too narrow for it beside the change (Changes beside a conversation), it starts
-shrunk.
+shrunk. Drag its left edge to make it wider or narrower, up to half the diff; a double click puts it back.
 
 ## Changes {#changes}
 

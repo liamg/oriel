@@ -526,7 +526,26 @@ func span(c *ui.Ctx, box ui.ID, n *layout.Node) float32 {
 // splitter is the 1px line between two kids, with a grab area either side of it, dragged to move the split.
 func splitter(c *ui.Ctx, st *viewState, n *layout.Node, box ui.ID, i int, s ui.Style) bool {
 	key := struct{ i int }{i}
-	id := c.Next(key)
+	vertical := n.Split == layout.Vertical
+	grab := ui.Style{W: ui.Px(splitGrab), H: ui.Flex(1), Float: &ui.Float{At: render.Point{X: .5}, Self: render.Point{X: .5}, Fill: true}}
+	if vertical {
+		grab = ui.Style{W: ui.Flex(1), H: ui.Px(splitGrab), Float: &ui.Float{At: render.Point{Y: .5}, Self: render.Point{Y: .5}, Fill: true}}
+	}
+	grab.Interactive, grab.NoHover, grab.Cursor, grab.Help, grab.Z = true, true, s.Cursor, HelpSplitter, ui.LayerContent+1
+	s.Fill = c.Theme().C(tDivider)
+	changed := false
+	c.Box(key, s, func(c *ui.Ctx) {
+		changed = splitterGrab(c, st, n, box, i, grab)
+	})
+	return changed
+}
+
+// splitGrab is how wide the area that takes the pointer is around a split's 1px line, in all.
+const splitGrab = 7
+
+// splitterGrab is the area around a split's line that takes the pointer, and moves the split while it's dragged.
+func splitterGrab(c *ui.Ctx, st *viewState, n *layout.Node, box ui.ID, i int, grab ui.Style) bool {
+	id := c.Next("grab")
 	in := c.Interaction(id)
 	changed := false
 	if in.Held {
@@ -553,9 +572,7 @@ func splitter(c *ui.Ctx, st *viewState, n *layout.Node, box ui.ID, i int, s ui.S
 	} else if st.resize != nil && st.resize.box == box && st.resize.i == i {
 		st.resize = nil
 	}
-	s.Fill = c.Theme().C(tDivider)
-	s.Interactive, s.Help = true, HelpSplitter
-	c.Box(key, s, nil)
+	c.Box("grab", grab, nil)
 	return changed
 }
 
