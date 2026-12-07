@@ -975,6 +975,9 @@ func (u *UI) InputShown() bool { return !u.read && !u.in.pending() }
 // Frames is how many frames have been built.
 func (u *UI) Frames() int { return u.frame }
 
+// PointerAt is where the pointer is in the window; ok is false while it's outside.
+func (u *UI) PointerAt() (render.Point, bool) { return u.in.pos, u.in.inside }
+
 // Now is the time on the UI's clock: the frame's, a test's fixed one.
 func (u *UI) Now() time.Time { return u.now() }
 
