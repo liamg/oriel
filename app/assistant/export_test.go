@@ -1,6 +1,7 @@
 package assistant
 
 import (
+	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/render"
 	"strings"
@@ -60,4 +61,9 @@ func (x *Assistant) Topics() string {
 		out = append(out, tp.Name)
 	}
 	return strings.Join(out, "\n")
+}
+
+// SeesWorking says Ori has seen session id start working.
+func (x *Assistant) SeesWorking(id core.SessionID) bool {
+	return x.watcher.status[id] == core.StatusWorking
 }

@@ -60,6 +60,7 @@ type Assistant struct {
 	asides              asides
 	brief               brief
 	retroTimer          clock.Timer
+	stuck               stuck
 	shooting            bool // a screenshot is being painted: Ori's own window and face stay out of it
 	conv                *conversation.Conversation
 
@@ -126,33 +127,8 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		o.Scopes = registry.ScopeUser
 		x.Add(h.Option(o))
 	}
-	for _, name := range []string{"assistant.personality", "assistant.remarks", "assistant.reads", "assistant.reads.every", "assistant.web", "assistant.retro"} {
-		x.Add(h.Options().Watch(name, func() {
-			h.Do(func() {
-				x.readSoon()
-				x.retroSoon()
-				x.pollElsewhere()
-				if !x.remarking() {
-					x.remarks.queue = nil
-					x.clearBubbles()
-				}
-			})
-		}))
-	}
-	x.Add(registry.DisposeFunc(func() {
-		if x.linksSeen.timer != nil {
-			x.linksSeen.timer.Stop()
-		}
-		if x.links.timer != nil {
-			x.links.timer.Stop()
-		}
-		if x.remarks.timer != nil {
-			x.remarks.timer.Stop()
-		}
-		if x.retroTimer != nil {
-			x.retroTimer.Stop()
-		}
-	}))
+	x.watchOptions()
+	x.Add(registry.DisposeFunc(x.stopTimers))
 	x.conv = conversation.New(x.startAgent)
 	x.conv.Preamble = func() string { return noteIndex(x.notes()) }
 	x.conv.Progress = assistantProgress
@@ -312,6 +288,43 @@ func (x *Assistant) sayIn(id, text string, voice bool) {
 		notes = append(notes, asideNote)
 	}
 	x.conv.SayNoted(text, voice, strings.Join(notes, ", "))
+}
+
+// watchOptions has the timed work follow the options that turn it on and off.
+func (x *Assistant) watchOptions() {
+	for _, name := range []string{"assistant.personality", "assistant.remarks", "assistant.reads", "assistant.reads.every", "assistant.web", "assistant.retro"} {
+		x.Add(x.h.Options().Watch(name, func() {
+			x.h.Do(func() {
+				x.readSoon()
+				x.retroSoon()
+				x.stuckSoon()
+				x.pollElsewhere()
+				if !x.remarking() {
+					x.remarks.queue = nil
+					x.clearBubbles()
+				}
+			})
+		}))
+	}
+}
+
+// stopTimers stops the timed work.
+func (x *Assistant) stopTimers() {
+	if x.linksSeen.timer != nil {
+		x.linksSeen.timer.Stop()
+	}
+	if x.links.timer != nil {
+		x.links.timer.Stop()
+	}
+	if x.remarks.timer != nil {
+		x.remarks.timer.Stop()
+	}
+	if x.retroTimer != nil {
+		x.retroTimer.Stop()
+	}
+	if x.stuck.timer != nil {
+		x.stuck.timer.Stop()
+	}
 }
 
 // setIdle has the conversation's quiet end it after assistant.idle, re-arming one waiting now.

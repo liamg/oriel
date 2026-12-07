@@ -55,7 +55,9 @@ the mic in text fields (`voice.dictation`).
 
 Now and then Ori speaks up by itself, when something notable happens: a session needs you, one of your pull requests
 merges or its checks fail, a plan's work finishes, or a plan window passes 80% of its usage (95% comes at once, with an
-offer to stop the least urgent session). It says why the moment matters, such as which plan the merge
+offer to stop the least urgent session). When a session looks stuck, working 20 minutes without changing a file or
+finishing a task, or failing the same test three times running, Ori asks it what's blocking it and tells you what it
+said, at most once an hour per session. It says why the moment matters, such as which plan the merge
 finishes or what it unblocks, in a bubble beside the buddy. A bubble stays 12 seconds, or while the pointer is on
 it. More stack behind it, with **Next ›** and **Clear all**. Click the buddy to bring them back, or click a bubble to
 open Ori.
