@@ -55,6 +55,7 @@ type Assistant struct {
 	ConfigDir, StateDir string
 	Tools               *search.Tools // the machine's search tools, for code_search
 	h                   plugin.Host
+	shooting            bool // a screenshot is being painted: Ori's own window and face stay out of it
 	conv                *conversation.Conversation
 
 	// On the loop.
@@ -152,7 +153,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(registry.Busy{Name: "assistant", Busy: x.places.Busy}))
 	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted}))
 	x.Add(h.Contribute(uireg.NeedsSource{Name: kit.AssistantAgent, Items: x.needsItems}))
-	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools(), x.remarkTools(), x.linkTools(), x.noteTools(), x.agentTools(), x.readTools()) {
+	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools(), x.remarkTools(), x.linkTools(), x.noteTools(), x.agentTools(), x.readTools(), []registry.AgentTool{x.shotTool()}) {
 		t.For, t.Source = []string{kit.AssistantAgent}, "builtin:assistant"
 		x.Add(h.Contribute(t))
 	}
@@ -170,7 +171,13 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 			Args: registry.Args{"n": n}, Desc: fmt.Sprintf("Pick row %d", n)}))
 	}
 	x.Add(h.View(BuddyView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
-		return &ui.Func{Key: "ori-buddy", Fn: func(c *ui.Ctx) { x.trackFocus(c); x.buddyView(c); x.bubbleView(c) }}
+		return &ui.Func{Key: "ori-buddy", Fn: func(c *ui.Ctx) {
+			if !x.shooting {
+				x.trackFocus(c)
+				x.buddyView(c)
+				x.bubbleView(c)
+			}
+		}}
 	})))
 	x.loadBuddy()
 	x.watch()

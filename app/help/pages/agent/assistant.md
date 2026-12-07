@@ -100,6 +100,13 @@ registered repo as it is on disk, or a session's worktree with its agent's work 
 ignores or what looks like a secret (`.env`, keys). When you ask for a change, it offers to start a session that makes
 it.
 
+## Screenshots {#screenshot}
+
+Ask "what does this mean?" with a diagram on screen and Ori takes a screenshot to see what you mean. It paints
+Oriel's window again itself, so it sees only Oriel and needs no screen-recording permission. Its own window and the
+buddy are left out, and a ring marks where your pointer is. With the picture comes a map of the panes and the file the
+editor is on. Shots are never saved: they go to Ori's agent with the turn and nowhere else.
+
 ## Steering the window {#steering}
 
 It can bring a session or a project to the front, and show a file at a line in the editor. Ask for "that test I was

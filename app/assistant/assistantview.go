@@ -39,7 +39,7 @@ var (
 // it can do, what it reads and how fresh that is, and what it did lately. It floats over the IDE until it's
 // minimised to its face on the rail.
 func (x *Assistant) window(c *ui.Ctx) {
-	if !x.open {
+	if !x.open || x.shooting {
 		return
 	}
 	main := widget.AreaOr(c, widget.AreaMain)

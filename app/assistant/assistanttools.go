@@ -622,11 +622,14 @@ type projectLine struct {
 }
 
 func (x *Assistant) toolWhere(ctx registry.Ctx, _ registry.Args) (any, error) {
-	var at registry.At
-	var w kit.WindowProjects
-	if err := kit.OnLoop(ctx, x.h, func() { at, w = x.h.Here(), kit.ProjectsHere(x.h) }); err != nil {
-		return nil, err
-	}
+	var out whereLine
+	err := kit.OnLoop(ctx, x.h, func() { out = x.whereNow() })
+	return out, err
+}
+
+// whereNow is what's in front of the user. Call it on the loop.
+func (x *Assistant) whereNow() whereLine {
+	at, w := x.h.Here(), kit.ProjectsHere(x.h)
 	out := whereLine{Project: w.Open, File: at.File, Line: at.Line}
 	if w.Session != nil {
 		out.Session, out.Name = string(w.Session.ID), w.Session.Name
@@ -640,7 +643,7 @@ func (x *Assistant) toolWhere(ctx registry.Ctx, _ registry.Args) (any, error) {
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 // sessionOr is the session ref names, else the one in front.

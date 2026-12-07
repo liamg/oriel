@@ -419,22 +419,25 @@ clip 12,50 983x950 r 10
         text "reviews" @697,953.46014 #b3ab99 JetBrains Mono 11
         text "—" @968.40625,953.46014 #b3ab99 JetBrains Mono 11
         rect 683,970.0202 6x6 fill #4fe0a0 radius 3
-        text "links seen" @697,976.98016 #b3ab99 JetBrains Mono 11
+        text "the window" @697,976.98016 #b3ab99 JetBrains Mono 11
         text "—" @968.40625,976.98016 #b3ab99 JetBrains Mono 11
         rect 683,993.5402 6x6 fill #4fe0a0 radius 3
-        text "comment threads" @697,1000.5002 #b3ab99 JetBrains Mono 11
+        text "links seen" @697,1000.5002 #b3ab99 JetBrains Mono 11
         text "—" @968.40625,1000.5002 #b3ab99 JetBrains Mono 11
         rect 683,1017.06024 6x6 fill #4fe0a0 radius 3
-        text "usage" @697,1024.0203 #b3ab99 JetBrains Mono 11
+        text "comment threads" @697,1024.0203 #b3ab99 JetBrains Mono 11
         text "—" @968.40625,1024.0203 #b3ab99 JetBrains Mono 11
         rect 683,1040.5803 6x6 fill #4fe0a0 radius 3
-        text "editor" @697,1047.5403 #b3ab99 JetBrains Mono 11
+        text "usage" @697,1047.5403 #b3ab99 JetBrains Mono 11
         text "—" @968.40625,1047.5403 #b3ab99 JetBrains Mono 11
         rect 683,1064.1003 6x6 fill #4fe0a0 radius 3
-        text "web search" @697,1071.0603 #b3ab99 JetBrains Mono 11
-        text "on" @961.8125,1071.0603 #b3ab99 JetBrains Mono 11
-        text "RECENT ACTIONS" @683,1108.5603 #7c7566 JetBrains Mono 10
-        text "nothing yet" @683,1131.7803 #4f4a40 JetBrains Mono 11
+        text "editor" @697,1071.0603 #b3ab99 JetBrains Mono 11
+        text "—" @968.40625,1071.0603 #b3ab99 JetBrains Mono 11
+        rect 683,1087.6204 6x6 fill #4fe0a0 radius 3
+        text "web search" @697,1094.5803 #b3ab99 JetBrains Mono 11
+        text "on" @961.8125,1094.5803 #b3ab99 JetBrains Mono 11
+        text "RECENT ACTIONS" @683,1132.0803 #7c7566 JetBrains Mono 10
+        text "nothing yet" @683,1155.3003 #4f4a40 JetBrains Mono 11
       pop
       text "spoken replies on" @870.90625,984.85004 #7c7566 JetBrains Mono 10.5
     pop
