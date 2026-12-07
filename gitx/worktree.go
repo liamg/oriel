@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 )
@@ -38,17 +37,17 @@ func (r Repo) HasBranch(ctx context.Context, name string) bool {
 	if strings.TrimSpace(name) == "" {
 		return false
 	}
+	if exists, ok := r.refExists("refs/heads/" + name); ok {
+		return exists
+	}
 	_, err := r.git(ctx, "rev-parse", "--verify", "--quiet", "refs/heads/"+name)
 	return err == nil
 }
 
 // DefaultBranch guesses the repo's default branch: origin's HEAD, else the usual names.
 func (r Repo) DefaultBranch(ctx context.Context) string {
-	if out, err := r.git(ctx, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"); err == nil {
-		ref := strings.TrimSpace(string(out))
-		if p := strings.TrimPrefix(ref, "refs/remotes/"); p != ref && p != "" {
-			return p
-		}
+	if ref, ok := r.originHead(ctx); ok {
+		return ref
 	}
 	for _, c := range []string{"origin/main", "origin/master", "main", "master", "develop", "trunk"} {
 		if _, err := r.git(ctx, "rev-parse", "--verify", "--quiet", c+"^{commit}"); err == nil {
@@ -56,6 +55,18 @@ func (r Repo) DefaultBranch(ctx context.Context) string {
 		}
 	}
 	return "HEAD"
+}
+
+// originHead is the branch origin's HEAD names, "origin/main", when it names one.
+func (r Repo) originHead(ctx context.Context) (string, bool) {
+	ref := ""
+	if val, _, ok := r.refFile("refs/remotes/origin/HEAD"); ok {
+		ref, _ = strings.CutPrefix(val, "ref: ")
+	} else if out, err := r.git(ctx, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"); err == nil {
+		ref = strings.TrimSpace(string(out))
+	}
+	p := strings.TrimPrefix(ref, "refs/remotes/")
+	return p, p != ref && p != ""
 }
 
 // SyncedBase is the default branch, fetched and fast-forwarded first where git allows: where new work is cut from.
@@ -112,8 +123,8 @@ func (r Repo) fetch(ctx context.Context, refspec string) bool {
 
 // HasRemote reports whether the repo has a remote of this name.
 func (r Repo) HasRemote(ctx context.Context, name string) bool {
-	names, err := r.Remotes(ctx)
-	return err == nil && slices.Contains(names, name)
+	c, _ := r.ReadRemotes(ctx)
+	return c.Has(name)
 }
 
 // Remotes are the repo's remotes' names.
@@ -248,7 +259,10 @@ func (r Repo) RemoveWorktree(ctx context.Context, dir string, force bool) error 
 
 // Head is the commit checked out.
 func (r Repo) Head(ctx context.Context) (string, error) {
-	out, err := r.git(ctx, "rev-parse", "HEAD")
+	if hash, exists, ok := r.headHash(); ok && exists {
+		return hash, nil
+	}
+	out, err := r.git(ctx, "rev-parse", "--verify", "-q", "HEAD")
 	return strings.TrimSpace(string(out)), err
 }
 

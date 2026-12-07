@@ -181,8 +181,8 @@ func (r Repo) BaseRef(ctx context.Context, branch string) string {
 	if ref := r.setBase(ctx); ref != "" {
 		return ref
 	}
-	if out, err := r.git(ctx, "rev-parse", "--abbrev-ref", "origin/HEAD"); err == nil {
-		if ref := strings.TrimSpace(string(out)); ref != "" && ref != "origin/HEAD" {
+	if ref, ok := r.originHead(ctx); ok {
+		if exists, known := r.refExists("refs/remotes/" + ref); exists || !known && r.Verify(ctx, "refs/remotes/"+ref) {
 			return ref
 		}
 	}
@@ -190,7 +190,7 @@ func (r Repo) BaseRef(ctx context.Context, branch string) string {
 		if b == branch {
 			continue
 		}
-		if _, err := r.git(ctx, "rev-parse", "--verify", "-q", "refs/heads/"+b); err == nil {
+		if r.HasBranch(ctx, b) {
 			return b
 		}
 	}
@@ -499,8 +499,8 @@ func (r Repo) Stage(ctx context.Context, paths ...string) error {
 
 // Unstage puts paths' index entries back to HEAD's, leaving the work tree (git restore --staged).
 func (r Repo) Unstage(ctx context.Context, paths ...string) error {
-	if _, err := r.git(ctx, "rev-parse", "--verify", "-q", "HEAD"); err != nil {
-		_, err = r.git(ctx, append([]string{"rm", "-q", "--cached", "--"}, paths...)...)
+	if !r.Verify(ctx, "HEAD") {
+		_, err := r.git(ctx, append([]string{"rm", "-q", "--cached", "--"}, paths...)...)
 		return err
 	}
 	_, err := r.git(ctx, append([]string{"restore", "--staged", "--"}, paths...)...)
@@ -552,6 +552,9 @@ func (r Repo) setBase(ctx context.Context) string {
 }
 
 func (r Repo) basePath(ctx context.Context) (string, error) {
+	if dir, ok := r.gitDir(); ok {
+		return filepath.Join(dir, "oriel-base"), nil
+	}
 	out, err := r.git(ctx, "rev-parse", "--path-format=absolute", "--git-path", "oriel-base")
 	if err != nil {
 		return "", err

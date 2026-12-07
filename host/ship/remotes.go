@@ -58,17 +58,18 @@ func (x *Ships) remoteURL(ctx context.Context, repo gitx.Repo, fresh bool) strin
 
 // shipRemotes fills in where s's branch is pushed and has its PR raised, and the remotes it can pick from.
 func (x *Ships) shipRemotes(ctx context.Context, repo gitx.Repo, s *hostapi.Ship) {
-	s.PushURL = repo.PushURL(ctx, s.Branch)
-	s.PushRemote, s.PRRemote = repo.PushRemote(ctx, s.Branch), repo.PRRemote(ctx, s.Branch)
+	remotes, _ := repo.ReadRemotes(ctx)
+	s.PushURL = remotes.PushURL(s.Branch)
+	s.PushRemote, s.PRRemote = remotes.PushRemote(s.Branch), remotes.PRRemote(s.Branch)
 	if s.PRRemote != "origin" {
-		s.PRURL = repo.RemoteURL(ctx, s.PRRemote)
+		s.PRURL = remotes.URL(s.PRRemote)
 	}
-	names, _ := repo.Remotes(ctx)
+	names := remotes.Names()
 	if len(names) < 2 {
 		return
 	}
 	for _, name := range names {
-		s.Targets = append(s.Targets, hostapi.ShipRemote{Name: name, URL: repo.RemoteURL(ctx, name)})
+		s.Targets = append(s.Targets, hostapi.ShipRemote{Name: name, URL: remotes.URL(name)})
 	}
 }
 

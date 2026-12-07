@@ -1,4 +1,4 @@
 source: https://github.com/git/git
 commit: v2.47.0
-path: Documentation/config/remote.txt, Documentation/config/branch.txt, COPYING
+path: Documentation/config/remote.txt, Documentation/config/branch.txt, Documentation/gitrepository-layout.txt, COPYING
 license: GPL-2.0 (see COPYING)
