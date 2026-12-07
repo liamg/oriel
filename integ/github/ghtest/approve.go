@@ -70,6 +70,13 @@ func (s *Server) prDetails(w http.ResponseWriter, r *http.Request) {
 	out["user"] = user(z.Author)
 	out["head"] = map[string]string{"ref": p.Head, "sha": z.HeadSHA}
 	out["additions"], out["deletions"], out["changed_files"] = z.Additions, z.Deletions, len(z.Files)
+	if h := s.holdPRRead; h != nil {
+		s.holdPRRead = nil
+		close(h.asked)
+		s.mu.Unlock()
+		<-h.release
+		s.mu.Lock()
+	}
 	reply(w, 200, out)
 }
 

@@ -37,6 +37,7 @@ type Server struct {
 	holdReviews   chan struct{}           // while set, submitting a review waits for it to close
 	holdPRReads   chan struct{}           // while set, reading a pull request waits for it to close
 	holdList      *heldList               // while set, the next listing of PRs answers as of when it was asked, once released
+	holdPRRead    *heldList               // while set, the next read of a PR answers as of when it was asked, once released
 	heldReads     chan chan struct{}      // while set, a read of reactions, once answered, is handed here and waits
 	allowance     map[string]gh.Allowance // what each rate limit's headers say is left, by resource
 	reactionReads int                     // reads of comments' reactions
@@ -353,6 +354,18 @@ func (s *Server) HoldNextList(t interface{ Cleanup(func()) }) (asked <-chan stru
 	defer s.mu.Unlock()
 	h := &heldList{asked: make(chan struct{}), release: make(chan struct{})}
 	s.holdList = h
+	release = sync.OnceFunc(func() { close(h.release) })
+	t.Cleanup(release)
+	return h.asked, release
+}
+
+// HoldNextPRRead makes the next read of a pull request answer, as of when it was asked, only once release is called (a
+// test's cleanup calls it too): a read still on its way while the PR changes. asked closes once it's asked.
+func (s *Server) HoldNextPRRead(t interface{ Cleanup(func()) }) (asked <-chan struct{}, release func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	h := &heldList{asked: make(chan struct{}), release: make(chan struct{})}
+	s.holdPRRead = h
 	release = sync.OnceFunc(func() { close(h.release) })
 	t.Cleanup(release)
 	return h.asked, release
