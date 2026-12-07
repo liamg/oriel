@@ -154,6 +154,7 @@ type turn struct {
 	text  string
 	voice bool
 	how   string // a turn the user didn't start: what it is
+	about string // what the user is replying about, for the agent's stamp
 }
 
 // New is a conversation that starts its agent with start; one left idle ends.
@@ -214,7 +215,11 @@ func (c *Conversation) setLocked(seq int, fn func(*Entry)) {
 }
 
 // Say queues a turn: typed, or spoken.
-func (c *Conversation) Say(text string, voice bool) {
+func (c *Conversation) Say(text string, voice bool) { c.SayAbout(text, voice, "") }
+
+// SayAbout is Say for a turn about something said before (a topic's name): the agent's stamp says what, the log
+// doesn't.
+func (c *Conversation) SayAbout(text string, voice bool, about string) {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return
@@ -222,7 +227,7 @@ func (c *Conversation) Say(text string, voice bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.emitLocked(Entry{Kind: KindUser, Text: text, Voice: voice})
-	c.queue = append(c.queue, turn{text: text, voice: voice})
+	c.queue = append(c.queue, turn{text: text, voice: voice, about: about})
 	c.nextLocked()
 }
 
@@ -459,6 +464,9 @@ func (c *Conversation) stamp(t turn) string {
 		how = t.how
 	case t.voice:
 		how = "spoken"
+	}
+	if t.about != "" {
+		how += ", about " + t.about
 	}
 	return fmt.Sprintf("[%s, %s] %s", c.now().Format("Mon 2 Jan 15:04"), how, t.text)
 }
