@@ -72,6 +72,8 @@ type CommentReq struct {
 	// Outgoing opens a comment for a pull request's author, in the review the user will submit: the agent isn't
 	// asked to answer it.
 	Outgoing bool `json:"outgoing,omitempty"`
+	// By is who wrote it for the user, shown as its author's name: "Ori".
+	By string `json:"by,omitempty"`
 }
 
 // ThreadReq changes a thread's status: resolve, reopen, defer, dismiss.

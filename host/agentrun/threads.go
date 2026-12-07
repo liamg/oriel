@@ -26,7 +26,7 @@ func (x *Runner) Comment(ctx context.Context, r hostapi.CommentReq) (_ core.Thre
 		return "", err
 	}
 	now := x.env.Now().UTC()
-	c := core.Comment{ID: hostcore.NewID(6), Author: core.AuthorYou, Name: hostcore.WhoAmI(ctx), Body: r.Body, Time: now, Images: r.Images, Btw: r.Btw}
+	c := core.Comment{ID: hostcore.NewID(6), Author: core.AuthorYou, Name: cmp.Or(r.By, hostcore.WhoAmI(ctx)), Body: r.Body, Time: now, Images: r.Images, Btw: r.Btw}
 	var f core.Finding
 	if r.Finding != "" {
 		var ok bool
