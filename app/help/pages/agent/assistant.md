@@ -34,7 +34,10 @@ pointer back and forth across it, makes it laugh; rub on and it laughs harder.
 
 Its face says what's going on. When something happens in a session it turns toward that session's tab and points at
 it; its eyes go amber while a session needs you; it smiles `^ ^` and cheers when a pull request merges or a plan
-finishes; and its count climbs with what came in since you last opened it. Right-click it and choose **Hide Ori**
+finishes. Its badge counts Ori's messages you haven't read: the bubbles waiting, and answers that came while its
+window was shut. Clicking it brings the waiting bubbles back; with none, it opens the window on the latest
+conversation. Next, Clear all, clicking a bubble or opening the window reads them, and the badge drops to match.
+Right-click it and choose **Hide Ori**
 to put it away (`assistant.buddy`); `⌘/` still opens its window.
 
 Its resting face says how things stand: a broader smile while nothing waits on you, narrower eyes and a flatter
