@@ -2,6 +2,7 @@ package assistant
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/liamg/oriel/app/kit"
@@ -31,12 +32,13 @@ const (
 )
 
 type bubble struct {
-	seq   int
-	text  string
-	at    time.Time
-	items []conversation.Item // what it offers
-	gaps  []string            // the gaps it's about: Not now dismisses them
-	topic string
+	seq    int
+	text   string
+	at     time.Time
+	items  []conversation.Item // what it offers
+	gaps   []string            // the gaps it's about: Not now dismisses them
+	topic  string
+	urgent bool
 }
 
 // bubbles is the stack, on the loop: shown is whether it's up, until is when it goes unless hovered.
@@ -64,13 +66,27 @@ func (x *Assistant) bubbleUp(log []conversation.Entry) {
 				Actions: []core.Action{{Title: "Open Ori", Command: "assistant.open"}}})
 			continue
 		}
-		x.bubbles.stack = append(x.bubbles.stack, bubble{seq: e.Seq, text: e.Text, at: e.At, items: e.Items, gaps: x.remarks.gaps, topic: x.topics.of[e.Seq]})
-		x.remarks.gaps = nil
+		x.stackBubble(bubble{seq: e.Seq, text: e.Text, at: e.At, items: e.Items, gaps: x.remarks.gaps, topic: x.topics.of[e.Seq],
+			urgent: x.remarks.urgent && e.How == remarkHow})
+		x.remarks.gaps, x.remarks.urgent = nil, false
 		x.bubbles.shown, x.bubbles.until = true, now.Add(bubbleFor)
 		if x.speaksRemarks(log) && x.h.Available("voice.speak", nil) {
 			kit.RunOrNotify(x.h, "assistant", "voice.speak", registry.Args{"text": e.Text})
 		}
 	}
+}
+
+// stackBubble puts b on the stack: urgent ones first, then oldest first.
+func (x *Assistant) stackBubble(b bubble) {
+	s := x.bubbles.stack
+	i := len(s)
+	if b.urgent {
+		i = slices.IndexFunc(s, func(o bubble) bool { return !o.urgent })
+		if i < 0 {
+			i = len(s)
+		}
+	}
+	x.bubbles.stack = slices.Insert(s, i, b)
 }
 
 // speaksRemarks says whether remarks are spoken: speech is on, and the user's last turn with Ori was spoken.

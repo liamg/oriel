@@ -63,7 +63,7 @@ truly contradict, offering to open each. When a review is newly asked of you, Or
 why, where to look first, and anything that looks off, with a link to review it (at most 5 a day; ask for more, "prep
 #4421"; `assistant.prep` turns it off). It says why the moment matters, such as which plan the merge
 finishes or what it unblocks, in a bubble beside the buddy. A bubble stays 12 seconds, or while the pointer is on
-it. More stack behind it, with **Next ›** and **Clear all**. Click the buddy to bring them back, or click a bubble to
+it. More stack behind it, urgent ones first and then oldest first, with **Next ›** and **Clear all**. Click the buddy to bring them back, or click a bubble to
 open Ori.
 
 Something that needs you comes at once. Other moments wait for `assistant.remarks.gap` minutes since the last

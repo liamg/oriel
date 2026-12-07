@@ -23,12 +23,13 @@ const remarkHow = "remark"
 
 // remarks is the queue of moments waiting for a remark, on the loop.
 type remarks struct {
-	queue []moment
-	last  time.Time   // when the last remark turn started
-	timer clock.Timer // wakes the queue when the gap has passed
-	due   time.Time   // when timer fires
-	quiet time.Time   // do not disturb until
-	gaps  []string    // the gaps the remark running now is about
+	queue  []moment
+	last   time.Time   // when the last remark turn started
+	timer  clock.Timer // wakes the queue when the gap has passed
+	due    time.Time   // when timer fires
+	quiet  time.Time   // do not disturb until
+	gaps   []string    // the gaps the remark running now is about
+	urgent bool        // the remark running now is about an urgent moment
 }
 
 func (x *Assistant) remarkOptions() []registry.OptionSpec {
@@ -90,7 +91,7 @@ func (x *Assistant) remarkSoon() {
 	}
 	ms := r.queue
 	r.queue, r.last = nil, now
-	r.gaps = nil
+	r.gaps, r.urgent = nil, urgent
 	for _, m := range ms {
 		if m.Kind == momentGap {
 			r.gaps = append(r.gaps, m.Key)

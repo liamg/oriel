@@ -70,3 +70,56 @@ func TestOriWatchesUsage(t *testing.T) {
 	default:
 	}
 }
+
+// The bubble stack is urgent first, then oldest first: the 95% remark goes on top of the 80% one already showing.
+func TestUrgentRemarksTopTheStack(t *testing.T) {
+	s, lw, _ := assistantScene(t, nil, nil, nil)
+	if err := s.Registry().Options().Set("assistant.remarks", registry.LayerUser, registry.At{}, true); err != nil {
+		t.Fatal(err)
+	}
+	resets := s.Now().Add(2 * time.Hour)
+	sample := func(used float64) {
+		s.Apply(core.UsageSampled{Usage: core.ProviderUsage{Provider: "claude", Account: "acme", Sampled: s.Now(),
+			Windows: []core.UsageWindow{{Name: "5h", Used: used, Resets: resets, Length: 5 * time.Hour}}}})
+		s.Frame()
+	}
+	var ua *agenttest.FakeSession
+	sent := func(what string) {
+		s.Until(what, func() bool {
+			s.Frame()
+			if ua == nil {
+				select {
+				case ua = <-lw.Fake.Started:
+				default:
+					return false
+				}
+			}
+			select {
+			case <-ua.Sent:
+				return true
+			default:
+				return false
+			}
+		})
+	}
+	reply := func(text string) {
+		ua.Emit(agent.TurnStart{})
+		if _, err := settleCall(t, s, asstCall(ua, "reply", map[string]any{"text": text})); err != nil {
+			t.Fatal(err)
+		}
+		ua.Emit(agent.TurnEnd{})
+	}
+	sample(.82)
+	sent("the 80% remark")
+	reply("Eighty percent used.")
+	s.Until("its bubble", func() bool { s.Frame(); return s.Has("Eighty percent used.") })
+	sample(.96)
+	sent("the 95% remark")
+	reply("Ninety-six percent used.")
+	s.Until("the urgent bubble on top", func() bool { s.Frame(); return s.Has("Ninety-six percent used.") && s.Has("1 of 2") })
+	if s.Has("Eighty percent used.") {
+		t.Error("the older bubble still shows over the urgent one")
+	}
+	s.ClickText("Next ›")
+	s.Until("the older bubble next", func() bool { s.Frame(); return s.Has("Eighty percent used.") })
+}
