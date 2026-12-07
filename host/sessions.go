@@ -38,6 +38,7 @@ func (w *Host) Start(ctx context.Context, spec core.SessionSpec) (_ core.Session
 	if err != nil {
 		return "", err
 	}
+	spec.Prompt = se.Prompt
 	se.Status = core.DeriveStatus(se)
 	if err := w.emit(core.SessionSynced{Session: se}); err != nil {
 		return "", err

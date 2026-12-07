@@ -19,7 +19,7 @@ type convoBlock struct {
 
 // commentFacts is what a comment's body links to, read from it once.
 type commentFacts struct {
-	files  []localFile
+	files  []core.LocalFile
 	images []string
 }
 
@@ -62,7 +62,7 @@ func (l *convoBlocks) of(t core.Thread, starting bool) *convoBlocks {
 		if l.key.thread == t.ID && i < len(l.facts) && l.bodies[i] == cm.Body {
 			facts[i] = l.facts[i]
 		} else {
-			facts[i] = commentFacts{files: localFiles(cm.Body), images: localImages(cm.Body)}
+			facts[i] = commentFacts{files: core.LocalFiles(cm.Body), images: core.LocalImages(cm.Body)}
 		}
 	}
 	if k.busy {

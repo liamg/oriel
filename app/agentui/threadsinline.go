@@ -14,6 +14,7 @@ import (
 	"github.com/liamg/oriel/app/kit/edits"
 	"github.com/liamg/oriel/app/kit/icons"
 	"github.com/liamg/oriel/app/kit/prui"
+	"github.com/liamg/oriel/app/kit/sessionkit"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
@@ -499,7 +500,7 @@ func inlineThreadCard(c *ui.Ctx, h plugin.Host, se core.SessionState, t core.Thr
 				c.RequestFocus(c.Next("reply"))
 			}
 			if widget.Prose(c, "reply", reply, widget.ProseOpts{Label: "Reply to the thread", Placeholder: "Reply…", Lines: commentLines, EnterSubmits: true,
-				Help: "agent/requests#inline", Files: pastedFiles(h, se.ID)}).Submitted {
+				Help: "agent/requests#inline", Files: sessionkit.PastedFiles(h, se.ID)}).Submitted {
 				send()
 			}
 		})
@@ -561,7 +562,7 @@ func (x *Requests) inlineComposer(c *ui.Ctx, st *requestsState, n *inlineNew, li
 			}
 			var files func(widget.Pasted) string
 			if se, ok := x.front(); ok && !n.toAuthor {
-				files = pastedFiles(x.h, se.ID)
+				files = sessionkit.PastedFiles(x.h, se.ID)
 			}
 			r = widget.Prose(c, "input", &n.draft, widget.ProseOpts{Label: label, Placeholder: hint,
 				Lines: commentLines, EnterSubmits: true, Help: "agent/requests#inline", Files: files, KeyMode: ThreadComposerKeyMode, Append: n.append})

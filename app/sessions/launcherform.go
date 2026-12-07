@@ -3,6 +3,7 @@ package sessions
 import (
 	"cmp"
 
+	"github.com/liamg/oriel/app/kit/sessionkit"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/host/hostapi"
 	"github.com/liamg/oriel/render"
@@ -16,7 +17,8 @@ type fieldOpts struct {
 	Placeholder string
 	Focus       bool // take the focus when the form asks for it (focusField)
 	W           ui.Size
-	Lines       int // above 1, a Prose of that many lines
+	Lines       int                        // above 1, a Prose of that many lines
+	Files       func(widget.Pasted) string // pasted and dropped files and pictures (widget.InputOpts.Files)
 }
 
 // field is a text field of the launcher's: Tab moves on, Escape closes, ⌘↵ starts.
@@ -38,7 +40,7 @@ func (x *Launcher) field(c *ui.Ctx, key any, text *string, label string, o field
 		c.RequestFocus(c.Next(key))
 	}
 	if widget.Prose(c, key, text, widget.ProseOpts{Label: label, Placeholder: o.Placeholder, Help: "agent/launcher", TabMoves: true,
-		KeyMode: LauncherKeyMode, Width: o.W, Lines: o.Lines, MinLines: 2}).Cancelled {
+		KeyMode: LauncherKeyMode, Width: o.W, Lines: o.Lines, MinLines: 2, Files: o.Files}).Cancelled {
 		x.close()
 	}
 }
@@ -77,7 +79,8 @@ func (x *Launcher) promptSection(c *ui.Ctx, f core.From) {
 			x.field(c, "dir", &x.dir, "Directory", fieldOpts{Placeholder: dirPlaceholder, Focus: true})
 		}
 		before := x.prompt
-		x.field(c, "text", &x.prompt, "Prompt", fieldOpts{Placeholder: PromptPlaceholder, Focus: f == core.FromPrompt, Lines: 8})
+		x.field(c, "text", &x.prompt, "Prompt", fieldOpts{Placeholder: PromptPlaceholder, Focus: f == core.FromPrompt, Lines: 8,
+			Files: sessionkit.PastedFiles(x.h, "")})
 		if f != core.FromPrompt {
 			return
 		}

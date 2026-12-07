@@ -14,7 +14,6 @@ import (
 	"github.com/liamg/oriel/app/kit/sessionkit"
 	"github.com/liamg/oriel/app/kit/work"
 	"github.com/liamg/oriel/core"
-	"github.com/liamg/oriel/host/hostapi"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
@@ -68,7 +67,7 @@ func (f *hostFiles) attach(path string) error {
 	if !ok {
 		return errors.New("no session is in front")
 	}
-	md, err := attachPath(f.x.h, se.ID, se.Projects, path)
+	md, err := sessionkit.AttachPath(f.x.h, se.ID, se.Projects, path)
 	if err != nil {
 		return err
 	}
@@ -193,24 +192,6 @@ func pathItem(p string) uireg.PickerItem {
 		it.Icon, it.Label = "▤", it.Label+"/"
 	}
 	return it
-}
-
-// attachPath is markdown for a file given to session id's agent: a link to it where it is, in one of projects, else
-// to a copy kept where the agent can read it (hostapi.Attach).
-func attachPath(h plugin.Host, id core.SessionID, projects []core.Project, path string) (string, error) {
-	name := filepath.Base(path)
-	if !inProjects(projects, path) {
-		w, err := sessionkit.SessionCalls(h)
-		if err != nil {
-			return "", err
-		}
-		kept, err := w.Attach(hostapi.AttachReq{Session: id, Path: path})
-		if err != nil {
-			return "", fmt.Errorf("%s: %w", name, err)
-		}
-		path = kept
-	}
-	return mdFile(name, path), nil
 }
 
 // attachedName is what an attachment kept at path is called: name if given, else its kept name without the id

@@ -169,6 +169,77 @@ func TestLauncherPastedPRPicksReview(t *testing.T) {
 	})
 }
 
+// A picture pasted into the launcher's prompt, and a file dropped on it, wait for the session; once it starts, its first
+// request shows copies in the session's agent folder, and the agent is handed the picture.
+func TestLauncherPromptTakesPastedPictures(t *testing.T) {
+	lw := rig.NewHost(t)
+	r := apptest.NewWindow(t, apptest.WindowOpts{State: t.TempDir(), Config: apptest.Connect(lw.W)})
+	r.UntilState("the machine", func(st core.State) bool { return !st.Machine.Sampled.IsZero() })
+	r.WaitFrame("New Session available", func(s string) bool { return strings.Contains(s, "New Session") && !strings.Contains(s, "SOON") })
+	if err := r.Do(func() error {
+		return r.Host.Options().Set("sandbox.default", registry.LayerUser, registry.At{}, "host")
+	}); err != nil {
+		t.Fatal(err)
+	}
+	r.TypeKeys("<D-n>")
+	r.Latest("the launcher on Work", func(f headless.Frame) bool { return strings.Contains(f.Text(), "Start Work") })
+	r.ClickTop(sessions.PromptPlaceholder)
+	r.TypeText("this looks off ")
+	paste := "<C-v>"
+	if runtime.GOOS == "darwin" {
+		paste = "<D-v>"
+	}
+	r.Win.CopyImage(rig.PNG(t, rig.Photo(40, 30)))
+	r.TypeKeys(paste)
+	r.WaitFrame("the picture in the prompt", func(s string) bool { return strings.Contains(strings.ReplaceAll(s, "\n", ""), "![image](") })
+	notes := filepath.Join(t.TempDir(), "notes.txt")
+	if err := os.WriteFile(notes, []byte("hi"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r.DropFiles("this looks off ", notes)
+	r.WaitFrame("the file in the prompt", func(s string) bool { return strings.Contains(strings.ReplaceAll(s, "\n", ""), "[notes.txt](") })
+	r.ClickTop("Start Work")
+	r.WaitGone("NEW SESSION")
+	a := lw.Fake.WaitStarted(t)
+	in := a.WaitSent(t)
+
+	var se core.SessionState
+	var cm core.Comment
+	r.UntilState("the first request", func(st core.State) bool {
+		for _, x := range st.Sessions {
+			if ths := x.Threads; len(ths) > 0 && len(ths[0].Comments) > 0 {
+				se, cm = x, ths[0].Comments[0]
+				return true
+			}
+		}
+		return false
+	})
+	att := filepath.Join(string(se.ID), "agent", "attachments")
+	images := core.LocalImages(cm.Body)
+	if len(images) != 1 || !strings.Contains(images[0], att) {
+		t.Fatalf("images %q, want one in %s; body %q", images, att, cm.Body)
+	}
+	if b, err := os.ReadFile(images[0]); err != nil || len(b) == 0 {
+		t.Errorf("the picture wasn't copied for the session: %v", err)
+	}
+	if !strings.Contains(in.Text, images[0]) {
+		t.Errorf("the agent wasn't handed the picture:\n%s", in.Text)
+	}
+	if se.Prompt != cm.Body {
+		t.Errorf("the session's prompt %q isn't its first request %q", se.Prompt, cm.Body)
+	}
+	files := core.LocalFiles(cm.Body)
+	if len(files) != 1 || files[0].Name != "notes.txt" || !strings.Contains(files[0].Path, att) {
+		t.Fatalf("files %+v, want notes.txt in %s", files, att)
+	}
+	if b, _ := os.ReadFile(files[0].Path); string(b) != "hi" {
+		t.Errorf("the file's copy holds %q", b)
+	}
+	if name := filepath.Base(images[0]); strings.Count(name, "-") != 2 {
+		t.Errorf("the picture is kept as %q, want one id before its name", name)
+	}
+}
+
 // launcherModes are the titles of the launcher's Mode tabs, in the accessibility tree n.
 func launcherModes(n *render.AccessNode) []string {
 	var out []string

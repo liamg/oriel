@@ -1,12 +1,19 @@
 package core
 
 import (
+	"cmp"
+	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+
+	"github.com/liamg/oriel/internal/imagex"
 )
 
 var (
 	mdImage   = regexp.MustCompile(`!\[[^\]]*\]\([^)]*\)`)
+	mdImgDest = regexp.MustCompile(`!\[[^\]]*\]\(\s*(<[^>]+>|[^)\s]+)`)
+	mdLink    = regexp.MustCompile(`(^|[^!])\[([^\]]*)\]\(\s*(<[^>]+>|[^)\s]+)`)
 	mdComment = regexp.MustCompile(`(?s)<!--.*?(-->|$)`)
 	mdTag     = regexp.MustCompile(`</?[A-Za-z][A-Za-z0-9-]*(\s[^<>]*)?/?>`)
 	mdInline  = strings.NewReplacer("`", "", "**", "", "__", "", "~~", "")
@@ -46,4 +53,32 @@ func Summary(s string) string {
 		}
 	}
 	return ""
+}
+
+// LocalImages are the pictures on this machine markdown shows: its images with absolute paths.
+func LocalImages(md string) []string {
+	var out []string
+	for _, m := range mdImgDest.FindAllStringSubmatch(md, -1) {
+		p := strings.TrimPrefix(strings.Trim(m[1], "<>"), "file://")
+		if filepath.IsAbs(p) && !slices.Contains(out, p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// LocalFile is a file on this machine markdown links to, other than a picture: an attachment.
+type LocalFile struct{ Name, Path string }
+
+// LocalFiles are the files on this machine markdown links to, pictures aside: its links with absolute paths.
+func LocalFiles(md string) []LocalFile {
+	var out []LocalFile
+	for _, m := range mdLink.FindAllStringSubmatch(md, -1) {
+		p := strings.TrimPrefix(strings.Trim(m[3], "<>"), "file://")
+		if !filepath.IsAbs(p) || imagex.IsImage(p) || slices.ContainsFunc(out, func(f LocalFile) bool { return f.Path == p }) {
+			continue
+		}
+		out = append(out, LocalFile{Name: cmp.Or(m[2], filepath.Base(p)), Path: p})
+	}
+	return out
 }

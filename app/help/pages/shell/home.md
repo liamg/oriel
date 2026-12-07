@@ -32,7 +32,8 @@ Plugins add panels of their own to Now, as to the HUD: an indicator in the `home
 Type what the agent should do, pick **Work**, **Plan** or **Review PR**, tick the repos, and **Start** (`⏎`, `⌘⏎`): the
 session starts on the launcher's defaults (its agent, the sandbox). When the launcher still needs something (a repo,
 an agent) it opens on that. **Options…** (`⌥⏎`) opens the launcher with what you typed. A pull request's link starts
-a review; a ticket's key starts from its ticket.
+a review; a ticket's key starts from its ticket. A pasted screenshot or file goes to the agent with the prompt, as in
+the [launcher](agent/launcher#prompt).
 
 ### Your sessions {#sessions}
 

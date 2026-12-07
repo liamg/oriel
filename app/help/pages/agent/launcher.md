@@ -21,6 +21,10 @@ repos and say what to do once it's open.
 What the agent should do. A **ticket** names the branch and goes to the agent too. **Review PR** asks for a pull
 request's URL instead; a pull request's link pasted into the prompt picks Review PR with the link filled in.
 
+Paste a screenshot (`⌘V`) into the prompt, paste copied files or drop them on it, as in a
+[request's box](agent/requests#composer). They wait for the session, which copies them into its agent folder as it
+starts, so the agent, sandboxed or not, gets them with its first request.
+
 ## Ticket
 
 A ticket's ID in the ticket field (`ENG-2231`) expands into a card once a tracker's plugin knows it (Linear's does):
