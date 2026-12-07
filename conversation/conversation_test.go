@@ -334,3 +334,33 @@ func TestShorterIdleRearmsTheReaper(t *testing.T) {
 	r.c.SetIdle(100 * time.Millisecond)
 	r.wantEndedAfter(100*time.Millisecond, a)
 }
+
+// A prompted turn, one the assistant starts itself, shows no entry of the user's, is stamped with what it is, and its
+// reply says so; a skip shows nothing, not even the agent's last words.
+func TestPromptedTurns(t *testing.T) {
+	r := newRig(t)
+	r.c.Prompt("#4410 merged", "remark")
+	first, a := r.started()
+	if first != "[Thu 15 Oct 14:05, remark] #4410 merged" {
+		t.Errorf("first turn %q", first)
+	}
+	if r.c.How() != "remark" {
+		t.Errorf("how %q", r.c.How())
+	}
+	r.c.Reply("That was the last piece of the rate-limit plan.", false, nil)
+	a.sig <- Signal{Kind: TurnEnded}
+	log := r.until("the reply", func(l []Entry, busy bool) bool { return !busy && strings.Contains(kinds(l), "reply") })
+	if got := kinds(log); got != "reply" || log[0].How != "remark" {
+		t.Fatalf("log: %s %+v", got, log)
+	}
+
+	r.c.Prompt("CI failed", "remark")
+	waitfor.Recv(t, "the second turn", a.sent)
+	r.c.Skip()
+	a.sig <- Signal{Kind: Said, Text: "nothing to add"}
+	a.sig <- Signal{Kind: TurnEnded}
+	r.until("the turn's end", func(_ []Entry, busy bool) bool { return !busy })
+	if log, _ := r.c.Log(); kinds(log) != "reply" {
+		t.Errorf("after a skip: %s", kinds(log))
+	}
+}
