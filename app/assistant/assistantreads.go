@@ -62,6 +62,8 @@ func (x *Assistant) readOptions() []registry.OptionSpec {
 			Help: "The least hours between two of Ori's reads."},
 		{Name: "assistant.brief", Type: registry.Bool, Default: true,
 			Help: "Let Ori give a morning brief the first time you're back after 05:00, away six hours or more: how things stand and what came in. Needs assistant.remarks."},
+		{Name: "assistant.retro", Type: registry.Bool, Default: true,
+			Help: "Let Ori look back on your week on Fridays from 12:00: what shipped, what kept blocking you, what took longest, kept as a note. Needs assistant.remarks."},
 		{Name: "assistant.asides", Type: registry.Bool, Default: true,
 			Help: "Let Ori tuck a grim, true fact about the world into an ordinary reply, about one turn in fifteen. Only while assistant.personality is on."},
 	}

@@ -253,6 +253,7 @@ Every option Oriel registers. A test checks this table against the registry.
 | `assistant.reads` | true: while nothing's happening, Ori looks for recent news about the orgs and company you work for, and raises one worth your time | app | |
 | `assistant.reads.every` | 4: the least hours between two of Ori's reads | app | |
 | `assistant.brief` | true: the first time you're back after 05:00, away six hours or more, Ori says how things stand and lists what came in | app | |
+| `assistant.retro` | true: Fridays from 12:00, Ori looks back on your week and keeps it as a note | app | |
 | `assistant.asides` | true: about one turn in fifteen, Ori tucks a grim, true fact about the world into a reply | app | |
 | `debug.agent.read` | allow: agents may read the paused stack, frames and variables (allow, ask or off) | app | |
 | `debug.agent.eval` | allow: agents may evaluate expressions in a paused frame | app | |

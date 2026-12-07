@@ -78,6 +78,12 @@ a line on how things stand, then up to five rows (what merged, what waits on you
 due), each opening its session or pull request. It comes once a day, as a bubble and a **Morning brief** topic, and
 takes in whatever was held for remarks while you were away. `assistant.brief` turns it off.
 
+## The Friday retro {#retro}
+
+On Fridays from 12:00, the first time the window has focus, Ori looks back on your week: how much shipped and what
+stood out, what kept blocking you, and which sessions took longest. It comes as a bubble and a **Friday retro** topic,
+and is kept as a note (`retro-2026-w50`) so later conversations can refer to it. `assistant.retro` turns it off.
+
 ## Topics {#topics}
 
 Each thing Ori raises by itself opens a topic of its own, named for what it's about and what happened:

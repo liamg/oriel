@@ -59,6 +59,7 @@ type Assistant struct {
 	topics              topics
 	asides              asides
 	brief               brief
+	retroTimer          clock.Timer
 	shooting            bool // a screenshot is being painted: Ori's own window and face stay out of it
 	conv                *conversation.Conversation
 
@@ -125,10 +126,11 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		o.Scopes = registry.ScopeUser
 		x.Add(h.Option(o))
 	}
-	for _, name := range []string{"assistant.personality", "assistant.remarks", "assistant.reads", "assistant.reads.every", "assistant.web"} {
+	for _, name := range []string{"assistant.personality", "assistant.remarks", "assistant.reads", "assistant.reads.every", "assistant.web", "assistant.retro"} {
 		x.Add(h.Options().Watch(name, func() {
 			h.Do(func() {
 				x.readSoon()
+				x.retroSoon()
 				x.pollElsewhere()
 				if !x.remarking() {
 					x.remarks.queue = nil
@@ -146,6 +148,9 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		}
 		if x.remarks.timer != nil {
 			x.remarks.timer.Stop()
+		}
+		if x.retroTimer != nil {
+			x.retroTimer.Stop()
 		}
 	}))
 	x.conv = conversation.New(x.startAgent)
@@ -196,6 +201,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.loadLinks()
 	x.loadTopics()
 	x.loadBrief()
+	x.retroSoon()
 	x.pollElsewhere()
 	x.reloadNotes()
 	x.readSoon()

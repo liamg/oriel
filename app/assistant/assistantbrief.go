@@ -21,8 +21,9 @@ const (
 
 // brief is kept in StateDir/ori/brief.json: when the user last left the window, and the day of the last brief.
 type brief struct {
-	Away time.Time `json:"away"`
-	Day  string    `json:"day"`
+	Away  time.Time `json:"away"`
+	Day   string    `json:"day"`
+	Retro string    `json:"retro,omitempty"` // the week of the last Friday retro
 }
 
 func (x *Assistant) briefFile() string {

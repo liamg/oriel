@@ -14,8 +14,10 @@ import (
 // was gone, its answer a bubble with rows, in a topic of its own. Once a day.
 func TestTheMorningBrief(t *testing.T) {
 	s, lw, _ := assistantScene(t, nil, nil, nil)
-	if err := s.Registry().Options().Set("assistant.remarks", registry.LayerUser, registry.At{}, true); err != nil {
-		t.Fatal(err)
+	for o, v := range map[string]bool{"assistant.remarks": true, "assistant.retro": false} {
+		if err := s.Registry().Options().Set(o, registry.LayerUser, registry.At{}, v); err != nil {
+			t.Fatal(err)
+		}
 	}
 	s.UI().SetWindow(false, true)
 	s.Frame()

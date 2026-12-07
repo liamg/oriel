@@ -80,6 +80,7 @@ func (x *Assistant) trackFocus(c *ui.Ctx) {
 	if f {
 		x.h.Do(func() {
 			x.briefSoon()
+			x.retroSoon()
 			x.remarkSoon()
 		})
 	}
