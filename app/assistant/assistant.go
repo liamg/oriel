@@ -58,6 +58,7 @@ type Assistant struct {
 	talk                talk
 	topics              topics
 	asides              asides
+	brief               brief
 	shooting            bool // a screenshot is being painted: Ori's own window and face stay out of it
 	conv                *conversation.Conversation
 
@@ -194,6 +195,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.watch()
 	x.loadLinks()
 	x.loadTopics()
+	x.loadBrief()
 	x.pollElsewhere()
 	x.reloadNotes()
 	x.readSoon()

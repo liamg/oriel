@@ -73,9 +73,15 @@ func (x *Assistant) trackFocus(c *ui.Ctx) {
 	if f && x.buddy.tracked && x.bool("assistant.personality") {
 		x.buddy.wave = c.Now().Add(waveFor)
 	}
+	if !f && x.buddy.tracked {
+		x.left(c.Now())
+	}
 	x.buddy.focused, x.buddy.tracked = f, true
 	if f {
-		x.h.Do(x.remarkSoon)
+		x.h.Do(func() {
+			x.briefSoon()
+			x.remarkSoon()
+		})
 	}
 }
 

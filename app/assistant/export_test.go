@@ -3,6 +3,7 @@ package assistant
 import (
 	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/render"
+	"strings"
 )
 
 // What the package's outside tests read and set of its plugin.
@@ -51,3 +52,12 @@ func (x *Assistant) NotesDir() string { return x.notesDir() }
 
 // SetAsideRoll sets the roll for asides: roll(n) is below n.
 func (x *Assistant) SetAsideRoll(roll func(n int) int) { x.asides.roll = roll }
+
+// Topics are the topics' names, newest first.
+func (x *Assistant) Topics() string {
+	var out []string
+	for _, tp := range x.topics.List {
+		out = append(out, tp.Name)
+	}
+	return strings.Join(out, "\n")
+}

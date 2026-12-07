@@ -70,6 +70,13 @@ says nothing by itself until then. A small moon sits on the buddy, and it turns 
 waiting. `assistant.remarks` turns remarks off, and `assistant.personality` turns off everything Ori does by itself.
 Its face still reacts either way.
 
+## The morning brief {#brief}
+
+The first time you're back at the window after 05:00, having been away six hours or more, Ori gives the morning brief:
+a line on how things stand, then up to five rows (what merged, what waits on you, CI that broke, gaps, notes that came
+due), each opening its session or pull request. It comes once a day, as a bubble and a **Morning brief** topic, and
+takes in whatever was held for remarks while you were away. `assistant.brief` turns it off.
+
 ## Topics {#topics}
 
 Each thing Ori raises by itself opens a topic of its own, named for what it's about and what happened:
