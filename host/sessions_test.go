@@ -905,7 +905,7 @@ func TestAutoNameNamesTheSessionAndItsRequest(t *testing.T) {
 	if namer.Spec.Model != "small" || namer.Spec.Pack.Skill != "namer" {
 		t.Errorf("the namer started with %+v", namer.Spec)
 	}
-	if in := namer.WaitSent(t); in.Text != prompt {
+	if in := namer.WaitSent(t); in.Text != "<request>\n"+prompt+"\n</request>" {
 		t.Errorf("the namer was asked %q", in.Text)
 	}
 	namer.Emit(agent.TurnStart{})
@@ -917,6 +917,19 @@ func TestAutoNameNamesTheSessionAndItsRequest(t *testing.T) {
 	if se.ID != id {
 		t.Errorf("the id changed: %s", se.ID)
 	}
+}
+
+// An answer too long to be a name is dropped, and the session is named from the request's own words.
+func TestAutoNameFallsBackToTheRequestsWords(t *testing.T) {
+	r := newRig(t)
+	id := r.start(core.SessionSpec{Kind: core.KindWork, Prompt: "wtf", AutoName: true, Repos: []core.RepoID{core.RepoID(r.repo.Dir)}})
+	namer := r.fake.WaitStarted(t)
+	namer.WaitSent(t)
+	namer.Emit(agent.Message{Text: "I need more context to name this session from the request"})
+	namer.Emit(agent.TurnEnd{})
+	r.eventually(id, "the name", func(se core.SessionState) bool {
+		return se.Name == "Wtf" && len(se.Threads) == 1 && se.Threads[0].Title == "Wtf"
+	})
 }
 
 // A name the user gave meanwhile stays.
