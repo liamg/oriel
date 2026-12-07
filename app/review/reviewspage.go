@@ -65,7 +65,9 @@ type reviewDetail struct {
 	again      bool                 // asked again while a read was under way: it's read once more after
 	stale      bool                 // to be asked again when next shown
 	asked      time.Time            // when the page last asked, by its clock
-	mine       registry.ReviewState // a review you posted, until the source next answers
+	mine       registry.ReviewState // a review you posted, until a read begun after it answers
+	started    int                  // reads begun
+	mineFrom   int                  // the first read begun after mine was posted
 }
 
 func (x *Reviews) openPage(source, url string) error {

@@ -365,8 +365,11 @@ func (x *PRReview) refresh(url string) {
 	if d != nil && busy {
 		d.again = true
 	}
+	var n int
 	if !busy {
 		d.refreshing = true
+		n = d.started
+		d.started++
 	}
 	x.mu.Unlock()
 	src, ok := kit.Sites(x.h).URL(url)
@@ -380,8 +383,11 @@ func (x *PRReview) refresh(url string) {
 		x.mu.Lock()
 		d.refreshing = false
 		if err == nil {
-			d.d, d.err, d.read, d.mine = got, "", x.h.Clock().Now(), ""
+			d.d, d.err, d.read = got, "", x.h.Clock().Now()
 			d.reads++
+			if n >= d.mineFrom {
+				d.mine = ""
+			}
 		}
 		again := d.again
 		d.again = false
@@ -408,12 +414,13 @@ func (x *PRReview) forget(url string) {
 }
 
 // postedReview keeps the review you posted on the pull request at url as where you stand, as the page shows it, until
-// its host says, and asks it again.
+// a read begun after it answers, and asks the host again. A read already under way may have begun before the post.
 func (x *PRReview) postedReview(url, verdict string) {
 	x.mu.Lock()
 	if d := x.details[url]; d != nil {
 		d.mine = map[string]registry.ReviewState{registry.VerdictApprove: registry.ReviewApproved, registry.VerdictChanges: registry.ReviewChanges,
 			registry.VerdictComment: registry.ReviewCommented}[verdict]
+		d.mineFrom = d.started
 	}
 	x.mu.Unlock()
 	x.refresh(url)
