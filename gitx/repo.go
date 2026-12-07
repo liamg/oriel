@@ -140,6 +140,9 @@ func (r Repo) Files(ctx context.Context) ([]string, error) {
 // Branch is the branch checked out, or "HEAD" when it's detached. A branch with no commits yet (a repo just
 // made) is named too: HEAD points at it, though there's nothing for HEAD to resolve to.
 func (r Repo) Branch(ctx context.Context) (string, error) {
+	if b, ok := r.headFile(); ok {
+		return b, nil
+	}
 	if out, err := r.git(ctx, "symbolic-ref", "--short", "-q", "HEAD"); err == nil {
 		return strings.TrimSpace(string(out)), nil
 	}

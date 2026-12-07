@@ -552,6 +552,9 @@ func (r Repo) setBase(ctx context.Context) string {
 }
 
 func (r Repo) basePath(ctx context.Context) (string, error) {
+	if dir, ok := r.gitDir(); ok {
+		return filepath.Join(dir, "oriel-base"), nil
+	}
 	out, err := r.git(ctx, "rev-parse", "--path-format=absolute", "--git-path", "oriel-base")
 	if err != nil {
 		return "", err
