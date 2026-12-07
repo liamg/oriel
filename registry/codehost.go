@@ -192,6 +192,16 @@ func (h CodeHost) PRNumber(path string) (int, bool) {
 	return n, err == nil
 }
 
+// PRAt is the part of path (a URL's) that names its pull request, "/acme/api/pull/812" of
+// "/acme/api/pull/812/files", lower-cased.
+func (h CodeHost) PRAt(path string) (string, bool) {
+	if h.Takes == nil {
+		return "", false
+	}
+	m := strings.TrimRight(h.Takes.FindString(path), "/")
+	return strings.ToLower(m), m != ""
+}
+
 // RepoAt is the repo a remote's path names on the host.
 func (h CodeHost) RepoAt(path string) (string, bool) {
 	if h.Path == nil {
