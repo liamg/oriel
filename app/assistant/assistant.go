@@ -61,6 +61,7 @@ type Assistant struct {
 	brief               brief
 	retroTimer          clock.Timer
 	stuck               stuck
+	catch               catchup
 	clashSeen           map[string]bool // plan pairs checked, by their docs' versions
 	shooting            bool            // a screenshot is being painted: Ori's own window and face stay out of it
 	conv                *conversation.Conversation
@@ -140,6 +141,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(&x.work)
 	x.Add(registry.DisposeFunc(x.places.Wait))
 	x.Add(h.Contribute(registry.Busy{Name: "assistant", Busy: x.places.Busy}))
+	x.Add(h.Contribute(x.catchPart()))
 	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted}))
 	x.Add(h.Contribute(uireg.NeedsSource{Name: kit.AssistantAgent, Items: x.needsItems}))
 	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools(), x.remarkTools(), x.linkTools(), x.noteTools(), x.agentTools(), x.readTools(), []registry.AgentTool{x.shotTool()}) {
@@ -325,6 +327,9 @@ func (x *Assistant) stopTimers() {
 	}
 	if x.stuck.timer != nil {
 		x.stuck.timer.Stop()
+	}
+	if x.catch.timer != nil {
+		x.catch.timer.Stop()
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/liamg/oriel/app/kit"
@@ -122,7 +123,7 @@ func (x *Strip) build(c *ui.Ctx, vc uireg.ViewCtx) {
 		items = append(items, menu[i].item)
 	}
 	res := widget.ActionBar(c, "strip", widget.ActionBarOpts{Badge: registry.Label(x.h, se), BadgeTone: tone, Title: kit.Label(se), Facts: facts,
-		Trail: func(c *ui.Ctx) { x.steps(c, se); x.nextNeed(c, se) }, Actions: bar, Menu: items, Help: stripHelp, Label: "Session"})
+		Trail: func(c *ui.Ctx) { x.steps(c, se); x.parts(c, se); x.nextNeed(c, se) }, Actions: bar, Menu: items, Help: stripHelp, Label: "Session"})
 	switch {
 	case res.Renamed:
 		kit.RunOrNotify(x.h, "strip", "session.tab.rename", registry.Args{"id": string(se.ID)})
@@ -132,6 +133,15 @@ func (x *Strip) build(c *ui.Ctx, vc uireg.ViewCtx) {
 		kit.RunOrNotify(x.h, "strip", acts[res.Action].Command, acts[res.Action].Args)
 	case res.Menu >= 0:
 		kit.RunOrNotify(x.h, "strip", menu[res.Menu].command, menu[res.Menu].args)
+	}
+}
+
+// parts are what plugins add to the strip (uireg.StripPart), by Order.
+func (x *Strip) parts(c *ui.Ctx, se core.SessionState) {
+	parts := registry.ContributionsOf[uireg.StripPart](x.h)
+	slices.SortStableFunc(parts, func(a, b uireg.StripPart) int { return cmp.Compare(a.Order, b.Order) })
+	for _, p := range parts {
+		p.Draw(c, se.ID)
 	}
 }
 

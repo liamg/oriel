@@ -67,3 +67,6 @@ func (x *Assistant) Topics() string {
 func (x *Assistant) SeesWorking(id core.SessionID) bool {
 	return x.watcher.status[id] == core.StatusWorking
 }
+
+// SeesFocus says Ori has seen session id come in front.
+func (x *Assistant) SeesFocus(id core.SessionID) bool { return x.catch.focus == id }

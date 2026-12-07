@@ -64,13 +64,16 @@ type watcher struct {
 }
 
 func (x *Assistant) watch() {
+	x.catch.seen = map[core.SessionID]time.Time{}
 	x.watcher = watcher{status: map[core.SessionID]core.Status{}, said: map[string]bool{}, planned: map[core.SessionID]bool{},
 		started: map[core.SessionID]bool{}}
 	for _, se := range x.h.State().Sessions {
 		x.watcher.status[se.ID] = se.Status
 		x.watcher.started[se.ID] = se.Started && se.StartWork
 		x.markSaid(se)
+		x.catch.seen[se.ID] = x.h.Clock().Now()
 	}
+	x.catch.focus = x.h.State().Focus
 	x.Add(x.h.Subscribe(core.Filter{}, func(ev core.Event) { x.h.Do(func() { x.observe(ev) }) }))
 	x.Add(registry.On(x.h, registry.Hook{Kind: registry.Observe, Label: "tells Ori a pull request merged"},
 		func(_ registry.Ctx, ev *prui.PrMerged) (registry.Verdict, error) {
@@ -116,6 +119,7 @@ func (x *Assistant) observe(ev core.Event) {
 	}
 	x.watchStuck(ev)
 	st := x.h.State()
+	x.watchFocus(st)
 	se, _ := st.Session(ev.Scope())
 	name := ""
 	if se != nil {

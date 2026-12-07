@@ -84,6 +84,13 @@ a line on how things stand, then up to five rows (what merged, what waits on you
 due), each opening its session or pull request. It comes once a day, as a bubble and a **Morning brief** topic, and
 takes in whatever was held for remarks while you were away. `assistant.brief` turns it off.
 
+## Catch-up {#catch-up}
+
+When you come back to a session you last had in front 30 minutes ago or more, and it has 3 or more new turns since,
+its strip offers **Catch up · 14 turns since 09:12** for a minute. Click it and Ori recaps what the agent did and
+decided and what it waits on, in a topic of its own where you can ask more. Nothing is generated until you click.
+`assistant.catchup` turns it off.
+
 ## The Friday retro {#retro}
 
 On Fridays from 12:00, the first time the window has focus, Ori looks back on your week: how much shipped and what
