@@ -219,6 +219,85 @@ func TestReviewComparesWithThePRBase(t *testing.T) {
 	}
 }
 
+// changedIn is a worktree's Changed files, and the base it names.
+func changedIn(t *testing.T, dir string) (string, string) {
+	t.Helper()
+	st, err := gitx.Repo{Dir: dir}.Status(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, f := range st.Files(gitx.Changed) {
+		got = append(got, f.Path)
+	}
+	return strings.Join(got, " "), st.Base
+}
+
+// A review's Changed stays the PR's files when its base moves under it: merged, and fetched by the user's checkout,
+// which shares the review's refs.
+// ref: oracle git
+func TestReviewKeepsThePRsFilesOnceMerged(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	origin := r.repo
+	origin.Git("checkout", "-q", "-b", "feature")
+	origin.Write(map[string]string{"round.go": "package pricing\n\nfunc Round() { /* pr */ }\n"})
+	origin.Commit("Bob", "the PR")
+	origin.Git("update-ref", "refs/pull/7/head", strings.TrimSpace(origin.Git("rev-parse", "HEAD")))
+	origin.Git("checkout", "-q", "main")
+	clone := &gittest.Repo{T: t, Dir: t.TempDir(), When: origin.When}
+	clone.Git("clone", "-q", origin.Dir, ".")
+	if _, err := r.w.addRepo(ctx, clone.Dir, core.RepoAdded); err != nil {
+		t.Fatal(err)
+	}
+	id := r.start(core.SessionSpec{Kind: core.KindReview, PR: "https://github.com/acme/pricing/pull/7", PRRef: "pull/7/head", PRBase: "main",
+		Repos: []core.RepoID{core.RepoID(clone.Dir)}})
+	dir := r.session(id).Projects[0].Dir
+	origin.Git("merge", "-q", "--no-ff", "-m", "merge the PR", "feature")
+	clone.Git("fetch", "-q", "origin")
+	clone.Git("merge", "-q", "--ff-only", "origin/main")
+	if got, base := changedIn(t, dir); got != "round.go" || base != "origin/main" {
+		t.Errorf("merged, Changed is [%s] against %q, want [round.go] against origin/main", got, base)
+	}
+	if _, err := r.w.UpdatePR(ctx, hostapi.UpdatePRReq{Session: id}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := changedIn(t, dir); got != "round.go" {
+		t.Errorf("updated after the merge, Changed is [%s], want [round.go]", got)
+	}
+}
+
+// A PR rebased onto a later base moves its review's fork point with it: Changed is still only the PR's files.
+// ref: oracle git
+func TestReviewFollowsARebasedPR(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	origin := r.repo
+	origin.Git("checkout", "-q", "-b", "feature")
+	origin.Write(map[string]string{"round.go": "package pricing\n\nfunc Round() { /* pr */ }\n"})
+	origin.Commit("Bob", "the PR")
+	origin.Git("update-ref", "refs/pull/7/head", strings.TrimSpace(origin.Git("rev-parse", "HEAD")))
+	clone := &gittest.Repo{T: t, Dir: t.TempDir(), When: origin.When}
+	clone.Git("clone", "-q", origin.Dir, ".")
+	if _, err := r.w.addRepo(ctx, clone.Dir, core.RepoAdded); err != nil {
+		t.Fatal(err)
+	}
+	id := r.start(core.SessionSpec{Kind: core.KindReview, PR: "https://github.com/acme/pricing/pull/7", PRRef: "pull/7/head", PRBase: "main",
+		Repos: []core.RepoID{core.RepoID(clone.Dir)}})
+	origin.Git("checkout", "-q", "main")
+	origin.Write(map[string]string{"other.go": "package pricing\n"})
+	origin.Commit("Ada", "someone else's work")
+	origin.Git("checkout", "-q", "feature")
+	origin.Git("rebase", "-q", "main")
+	origin.Git("update-ref", "refs/pull/7/head", strings.TrimSpace(origin.Git("rev-parse", "HEAD")))
+	if moved, err := r.w.UpdatePR(ctx, hostapi.UpdatePRReq{Session: id}); err != nil || len(moved) != 1 {
+		t.Fatalf("moved %v, %v; want the rebased head", moved, err)
+	}
+	if got, _ := changedIn(t, r.session(id).Projects[0].Dir); got != "round.go" {
+		t.Errorf("rebased, Changed is [%s], want [round.go]", got)
+	}
+}
+
 // GitHub takes a review comment only on a line of the PR's diff ("pull_request_review_thread.line must be part of
 // the diff"): a review's agent is refused a comment anywhere else, and told which lines it can use.
 // ref: oracle git

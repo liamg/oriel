@@ -51,7 +51,12 @@ func (r Repo) ReadRefs(ctx context.Context) (Refs, error) {
 		}
 	})
 	rf.Rev = "HEAD"
-	if rf.Base = r.BaseRef(ctx, rf.Branch); rf.Base != "" {
+	if ref, pin := r.BaseSet(ctx); pin != "" && r.Verify(ctx, pin) {
+		rf.Base, rf.Rev = ref, pin
+		if out, err := r.git(ctx, "rev-parse", "--short", pin); err == nil {
+			rf.BaseHash = strings.TrimSpace(string(out))
+		}
+	} else if rf.Base = r.BaseRef(ctx, rf.Branch); rf.Base != "" {
 		if mb, ok := r.mergeBase(ctx, rf.Head, rf.Base, rf.Branch); ok {
 			rf.Base, rf.Rev, rf.BaseHash = mb.ref, mb.full, mb.short
 		} else {

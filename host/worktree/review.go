@@ -33,7 +33,33 @@ func addPRProject(ctx context.Context, root string, m *hostapi.Manifest, r core.
 	if err := (gitx.Repo{Dir: r.Path}).FetchRef(ctx, "refs/heads/"+base, "refs/remotes/origin/"+base); err != nil {
 		return p, nil // Changed compares with the default branch
 	}
-	return p, gitx.Repo{Dir: filepath.Join(root, p.Dir)}.SetBase(ctx, "origin/"+base)
+	return p, pinBase(ctx, gitx.Repo{Dir: filepath.Join(root, p.Dir)}, "origin/"+base)
+}
+
+// pinBase sets a review's base to ref, with Changed pinned at the PR's fork point from it, so a merge or a fetch
+// moving ref doesn't empty Changed. A head already in ref (merged) keeps the fork point it had.
+func pinBase(ctx context.Context, g gitx.Repo, ref string) error {
+	fork, err := g.MergeBaseOf(ctx, "HEAD", ref)
+	if err != nil {
+		return g.SetBase(ctx, ref)
+	}
+	if head, _ := g.Head(ctx); fork == head {
+		if had, pin := g.BaseSet(ctx); had == ref && pin != "" {
+			return nil
+		}
+	}
+	return g.SetBaseAt(ctx, ref, fork)
+}
+
+// repin fetches a review's base again and pins it at the moved head's fork point.
+func repin(ctx context.Context, repo string, g gitx.Repo) {
+	ref, _ := g.BaseSet(ctx)
+	branch, ok := strings.CutPrefix(ref, "origin/")
+	if !ok {
+		return
+	}
+	_ = gitx.Repo{Dir: repo}.FetchRef(ctx, "refs/heads/"+branch, "refs/remotes/"+ref)
+	_ = pinBase(ctx, g, ref)
 }
 
 // prRefs are where a review's PR is fetched from, as its code host said, and the ref it's kept at.
@@ -92,6 +118,7 @@ func (x *Worktrees) UpdatePR(ctx context.Context, r hostapi.UpdatePRReq) (_ map[
 		if err := g.Detach(ctx, head); err != nil {
 			return nil, fmt.Errorf("%s: %w", p.Name, err)
 		}
+		repin(ctx, p.Repo, g)
 		projects[i].Commit, moved[p.Name] = head, hostapi.PRMove{From: p.Commit, To: head, Commits: n}
 	}
 	if len(moved) == 0 {
