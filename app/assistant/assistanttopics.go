@@ -1,0 +1,354 @@
+package assistant
+
+import (
+	"cmp"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/liamg/oriel/conversation"
+	"github.com/liamg/oriel/render"
+	"github.com/liamg/oriel/theme"
+	"github.com/liamg/oriel/ui"
+	"github.com/liamg/oriel/ui/widget"
+)
+
+// Topics: what Ori says by itself opens a topic of its own, named by code from the moment ("#4410 · merged"), so the
+// rail says where each thing went. Later moments about the same subject that day join it. Replying in a topic is a
+// turn about it; Chat is everything else. A topic with no word for a day goes to History, kept topicKeep.
+
+const (
+	topicName  = 32 // the longest a topic's name is, clipped in the middle
+	topicToday = 24 * time.Hour
+	topicKeep  = 30 * 24 * time.Hour
+	topicLines = 40 // the lines a topic keeps
+	railWidth  = 170
+	railFrom   = 560 // the least window width the rail shows at
+)
+
+var prNumber = regexp.MustCompile(`/pull/(\d+)`)
+
+type topic struct {
+	ID     string      `json:"id"`
+	Name   string      `json:"name"`
+	Kind   string      `json:"kind"`
+	Key    string      `json:"key,omitempty"` // its subject: a session, PR or ticket
+	Opened time.Time   `json:"opened"`
+	Last   time.Time   `json:"last"`
+	Lines  []topicLine `json:"lines"`
+}
+
+// topicLine is a line of a topic's transcript as kept: Seq is its live entry's, 0 once read back from disk.
+type topicLine struct {
+	At   time.Time `json:"at"`
+	Mine bool      `json:"mine,omitempty"`
+	Text string    `json:"text"`
+	Seq  int       `json:"-"`
+}
+
+// topics are on the loop.
+type topics struct {
+	List     []*topic `json:"topics"` // newest first
+	open     string   // what the window shows: "" is Chat
+	prompted string   // what the prompted turn running now is about
+	turn     string   // what the user's turn running now is about
+	sayIn    string   // where the user's next turn goes
+	of       map[int]string
+	upTo     int
+	n        int
+}
+
+func (x *Assistant) topicsFile() string {
+	if x.StateDir == "" {
+		return ""
+	}
+	return filepath.Join(x.StateDir, "ori", "topics.json")
+}
+
+// loadTopics reads the topics kept, at activation.
+func (x *Assistant) loadTopics() {
+	t := &x.topics
+	t.of = map[int]string{}
+	if f := x.topicsFile(); f != "" {
+		if b, err := os.ReadFile(f); err == nil {
+			_ = json.Unmarshal(b, t)
+		}
+	}
+	now := x.h.Clock().Now()
+	t.List = slices.DeleteFunc(t.List, func(tp *topic) bool { return now.Sub(tp.Last) > topicKeep })
+}
+
+func (x *Assistant) saveTopics() {
+	if f := x.topicsFile(); f != "" {
+		if b, err := json.Marshal(&x.topics); err == nil {
+			x.places.Write(f, b)
+		}
+	}
+}
+
+func (x *Assistant) topic(id string) *topic {
+	i := slices.IndexFunc(x.topics.List, func(t *topic) bool { return t.ID == id })
+	if i < 0 {
+		return nil
+	}
+	return x.topics.List[i]
+}
+
+// topicFor is the topic a remark on ms goes to: today's on the same subject, renamed for the latest, else a new one.
+func (x *Assistant) topicFor(ms []moment) string {
+	m := ms[0]
+	for _, o := range ms {
+		if o.Urgent && !m.Urgent {
+			m = o
+		}
+	}
+	now := x.h.Clock().Now()
+	name, kind := topicNaming(m)
+	key := cmp.Or(m.URL, m.Ticket, m.Key, m.Session)
+	t := &x.topics
+	var tp *topic
+	if key != "" {
+		if i := slices.IndexFunc(t.List, func(o *topic) bool { return o.Key == key && now.Sub(o.Last) < topicToday }); i >= 0 {
+			tp = t.List[i]
+			t.List = slices.Delete(t.List, i, i+1)
+		}
+	}
+	if tp == nil {
+		t.n++
+		tp = &topic{ID: fmt.Sprintf("t%d-%d", now.Unix(), t.n), Key: key, Opened: now}
+	}
+	tp.Name, tp.Kind, tp.Last = name, kind, now
+	t.List = append([]*topic{tp}, t.List...)
+	return tp.ID
+}
+
+// readTopic is a read's topic, named once its reply says what it found.
+func (x *Assistant) readTopic() string {
+	now := x.h.Clock().Now()
+	x.topics.n++
+	tp := &topic{ID: fmt.Sprintf("t%d-%d", now.Unix(), x.topics.n), Name: "Read · " + now.Format("Mon 2 Jan"), Kind: "story", Opened: now, Last: now}
+	x.topics.List = append([]*topic{tp}, x.topics.List...)
+	return tp.ID
+}
+
+// topicNaming is a moment's topic's name, subject first, and its kind.
+func topicNaming(m moment) (string, string) {
+	subject := m.Name
+	if n := prNumber.FindStringSubmatch(m.URL); n != nil {
+		subject = "#" + n[1]
+	} else if m.Ticket != "" && m.Kind == momentGap {
+		subject = m.Ticket
+	}
+	what := map[momentKind]string{momentNeedsYou: "needs your yes", momentMerged: "merged", momentCIFailed: "CI red",
+		momentPlanDone: "plan done", momentAgentTold: "told Ori", momentGap: "gap", momentNotified: "notice"}[m.Kind]
+	if what == "" {
+		what = string(m.Kind)
+	}
+	if m.Kind == momentGap {
+		subject, what = "", clipLine(m.Text, topicName)
+	}
+	if subject == "" {
+		return clipMiddle(what, topicName), string(m.Kind)
+	}
+	return clipMiddle(subject+" · "+what, topicName), string(m.Kind)
+}
+
+// clipMiddle cuts s to n runes, keeping both ends.
+func clipMiddle(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	head := (n - 1) / 2
+	return string(r[:head]) + "…" + string(r[len(r)-(n-1-head):])
+}
+
+// fileEntries puts each new entry in its topic: the user's where they said it, a prompted turn's in its topic, the
+// rest with the turn they answer.
+func (x *Assistant) fileEntries(log []conversation.Entry) {
+	t := &x.topics
+	changed := false
+	for _, e := range log {
+		if e.Seq <= t.upTo {
+			continue
+		}
+		t.upTo = e.Seq
+		id := t.turn
+		switch {
+		case e.Kind == conversation.KindUser:
+			id, t.turn = t.sayIn, t.sayIn
+		case e.How != "" || x.conv.How() != "":
+			id = t.prompted
+		}
+		if id == "" {
+			continue
+		}
+		t.of[e.Seq] = id
+		tp := x.topic(id)
+		if tp == nil || (e.Kind != conversation.KindUser && e.Kind != conversation.KindReply) || e.Text == "" {
+			continue
+		}
+		if e.How == readHow && strings.HasPrefix(tp.Name, "Read · ") {
+			tp.Name = clipMiddle("Read · "+firstSentence(e.Text), topicName)
+		}
+		tp.Lines = append(tp.Lines, topicLine{At: e.At, Mine: e.Kind == conversation.KindUser, Text: e.Text, Seq: e.Seq})
+		if len(tp.Lines) > topicLines {
+			tp.Lines = tp.Lines[len(tp.Lines)-topicLines:]
+		}
+		tp.Last = e.At
+		changed = true
+	}
+	if changed {
+		x.saveTopics()
+	}
+}
+
+func firstSentence(s string) string {
+	s = strings.NewReplacer("**", "", "*", "", "`", "").Replace(strings.Join(strings.Fields(s), " "))
+	if i := strings.IndexAny(s, ".:!?"); i > 0 {
+		s = s[:i]
+	}
+	return s
+}
+
+// topicLog is what the window shows of the open topic: its lines kept from before, then its live entries. A card
+// waiting for a yes shows whichever topic is open.
+func (x *Assistant) topicLog() ([]conversation.Entry, bool) {
+	log, busy := x.conv.Log()
+	t := &x.topics
+	var out []conversation.Entry
+	if tp := x.topic(t.open); tp != nil {
+		for i, l := range tp.Lines {
+			if l.Seq == 0 {
+				kind := conversation.KindReply
+				if l.Mine {
+					kind = conversation.KindUser
+				}
+				out = append(out, conversation.Entry{Seq: -1 - i, At: l.At, Kind: kind, Text: l.Text})
+			}
+		}
+	}
+	for _, e := range log {
+		if t.of[e.Seq] == t.open || e.Kind == conversation.KindConfirm && e.Answer == "" {
+			out = append(out, e)
+		}
+	}
+	running := t.turn
+	if x.conv.How() != "" {
+		running = t.prompted
+	}
+	return out, busy && running == t.open
+}
+
+// openTopic shows a topic in the window; "" is Chat.
+func (x *Assistant) openTopic(id string) {
+	x.topics.open = id
+	x.scroll.Follow = true
+}
+
+// topicDot is a topic kind's dot.
+func topicDot(th *theme.Resolved, kind string) render.Color {
+	switch momentKind(kind) {
+	case momentNeedsYou, momentAgentTold:
+		return th.C(theme.Warn)
+	case momentMerged, momentPlanDone:
+		return th.C(theme.OK)
+	case momentCIFailed:
+		return th.C(theme.Error)
+	}
+	if kind == "story" {
+		return th.C(theme.FgMuted)
+	}
+	return th.C(theme.Accent)
+}
+
+// hasTopics says there's a topic besides Chat.
+func (x *Assistant) hasTopics() bool {
+	return len(x.topics.List) > 0
+}
+
+// sections are today's topics and History's.
+func (x *Assistant) sections(now time.Time) (today, history []*topic) {
+	for _, tp := range x.topics.List {
+		if now.Sub(tp.Last) < topicToday {
+			today = append(today, tp)
+		} else {
+			history = append(history, tp)
+		}
+	}
+	return today, history
+}
+
+// topicPicker is the narrow window's rail: a menu of the topics, and the open one's name.
+func (x *Assistant) topicPicker(c *ui.Ctx) {
+	th := c.Theme()
+	today, history := x.sections(c.Now())
+	items := []widget.MenuItem{{Label: "Chat", Icon: "●", IconTone: topicDot(th, "chat")}}
+	ids := []string{""}
+	for _, part := range []struct {
+		title string
+		list  []*topic
+	}{{"Today", today}, {"History", history}} {
+		if len(part.list) == 0 {
+			continue
+		}
+		items = append(items, widget.MenuItem{Label: part.title, Heading: true})
+		ids = append(ids, "")
+		for _, tp := range part.list {
+			items = append(items, widget.MenuItem{Label: tp.Name, Icon: "●", IconTone: topicDot(th, tp.Kind)})
+			ids = append(ids, tp.ID)
+		}
+	}
+	if i := widget.MenuButton(c, "topics", items, widget.MenuButtonOpts{Label: "Topics", Glyph: "≡", Width: 260, Help: assistantHelp + "#topics"}); i >= 0 {
+		x.openTopic(ids[i])
+	}
+	if tp := x.topic(x.topics.open); tp != nil {
+		c.Text("topic", tp.Name, widget.UIFont(12, th.C(theme.Fg)))
+	}
+}
+
+// rail is Chat, today's topics, then History.
+func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
+	th := c.Theme()
+	row := func(c *ui.Ctx, key any, id, name, kind, tip string, unread bool) {
+		on := x.topics.open == id
+		fill := render.Color{}
+		if on {
+			fill = th.C(tAsstRow)
+		}
+		in := widget.Clickable(c, key, ui.Style{W: ui.Flex(1), Pad: ui.PadXY(8, 5), Gap: 7, Cross: ui.Center, Radius: 6, Fill: fill,
+			Label: name, Tooltip: tip, Help: assistantHelp + "#topics"}, func(c *ui.Ctx) {
+			c.Box("dot", ui.Style{W: ui.Px(7), H: ui.Px(7), Radius: 4, Fill: topicDot(th, kind)}, nil)
+			col := th.C(theme.FgMuted)
+			if on || unread {
+				col = th.C(theme.Fg)
+			}
+			c.Text("n", name, widget.UIFont(12, col))
+		})
+		if in.Clicked {
+			x.openTopic(id)
+		}
+	}
+	c.Column("rail", ui.Style{W: ui.Px(railWidth), H: ui.Flex(1), Gap: 2, Clip: true, Role: ui.RoleList, Label: "Topics"}, func(c *ui.Ctx) {
+		row(c, "chat", "", "Chat", "chat", "Everything you ask Ori", false)
+		today, history := x.sections(now)
+		for _, part := range []struct {
+			title string
+			list  []*topic
+		}{{"TODAY", today}, {"HISTORY", history}} {
+			if len(part.list) == 0 {
+				continue
+			}
+			c.Box(part.title+"-gap", ui.Style{H: ui.Px(8)}, nil)
+			c.Text(part.title, part.title, widget.KickerFont(th.C(theme.FgFaint)))
+			for _, tp := range part.list {
+				row(c, tp.ID, tp.ID, tp.Name, tp.Kind, tp.Name+" · opened "+tp.Opened.Format("Mon 15:04"), false)
+			}
+		}
+	})
+}

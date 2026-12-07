@@ -60,9 +60,17 @@ func (x *Assistant) window(c *ui.Ctx) {
 			if width >= 760 {
 				side = min(300, width*.32)
 			}
+			rail := float32(0)
+			if width >= railFrom && x.hasTopics() {
+				rail = railWidth + 14
+			}
 			c.Row("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Insets{L: 12, T: 10, R: 12, B: 12}, Gap: 14}, func(c *ui.Ctx) {
+				if rail > 0 {
+					x.rail(c, c.Now())
+					widget.VRule(c, "rail-rule")
+				}
 				c.Column("main", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Gap: 10}, func(c *ui.Ctx) {
-					x.chat(c, width-side-48)
+					x.chat(c, width-side-rail-48)
 					x.composer(c)
 				})
 				if side > 0 {
@@ -111,6 +119,9 @@ func (x *Assistant) savePlace(r render.Rect) {
 func (x *Assistant) header(c *ui.Ctx) {
 	th := c.Theme()
 	widget.Chip(c, "model", x.runsOn(), th.C(tAsstModel), assistantHelp+"#model")
+	if x.win.Rect.Dx() < railFrom && x.hasTopics() {
+		x.topicPicker(c)
+	}
 	c.Row("about", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
 		c.Text("t", x.about(), widget.MonoFont(10.5, th.C(theme.FgFaint)))
 	})
@@ -147,7 +158,7 @@ type asstBlock struct {
 // the rows it offers, and its confirmations and actions.
 func (x *Assistant) chat(c *ui.Ctx, width float32) {
 	th := c.Theme()
-	log, busy := x.conv.Log()
+	log, busy := x.topicLog()
 	now := c.Now()
 	latestItems := -1
 	for i, e := range slices.Backward(log) {

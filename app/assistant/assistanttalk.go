@@ -109,7 +109,11 @@ func (x *Assistant) endTalk(send bool) {
 		return
 	}
 	t.sent = true
-	x.conv.Say(text, true)
+	in := ""
+	if b := &x.bubbles; b.shown && len(b.stack) > 0 {
+		in = b.stack[0].topic
+	}
+	x.sayIn(in, text, true)
 }
 
 // talkReply says entry e is a reply to a push-to-talk, so it's a bubble.

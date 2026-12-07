@@ -277,6 +277,7 @@ func (x *Assistant) readSoon() {
 	plugin.Go(x.h, "Ori's read", func() {
 		in := x.interestsOf(x.work.Ctx())
 		x.h.Do(func() {
+			x.topics.prompted = x.readTopic()
 			x.conv.Prompt(readPrompt(in), readHow)
 			x.readSoon()
 		})

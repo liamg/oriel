@@ -63,6 +63,18 @@ says nothing by itself until then. A small moon sits on the buddy, and it turns 
 waiting. `assistant.remarks` turns remarks off, and `assistant.personality` turns off everything Ori does by itself.
 Its face still reacts either way.
 
+## Topics {#topics}
+
+Each thing Ori raises by itself opens a topic of its own, named for what it's about and what happened:
+`rounding · needs your yes`, `#4410 · merged`, `#4415 · CI red`, a gap's own words, or `Read · ` and what a read found.
+Later moments about the same session, pull request or ticket that day join its topic, which takes the latest name
+and moves to the top. Click a bubble to open its topic; what you say there is about it, and Ori knows which.
+
+Drag Ori's window wider than 560 pixels and a rail shows **Chat**, everything you ask it, then **Today**'s topics, then
+**History**: a topic with no word for a day moves there, and goes after 30 days. In a narrower window, **≡** in the
+title bar lists them. A card waiting for your yes shows whichever topic is open. Topics are kept in
+`ori/topics.json` under Oriel's state directory.
+
 ## Memory {#memory}
 
 Ori keeps track of what belongs together: which sessions, pull requests, tickets, repos and branches go with each

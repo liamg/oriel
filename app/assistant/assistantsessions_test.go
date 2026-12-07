@@ -138,7 +138,7 @@ func TestAssistantReadsReposJobsAndUsage(t *testing.T) {
 	ua.fails("run_job", map[string]any{"name": "nope"}, "no job called nope")
 	done := asstCall(ua.a, "run_job", map[string]any{"name": "sweep stale deps"})
 	s.Until("the card", func() bool { return strings.Contains(s.Text(), "Run a job") })
-	s.WantFrame("The assistant wants to run this saved job now, in a fresh workspace:", "Sweep stale deps", "never run")
+	s.WantFrame("The assistant wants to run this saved job now", "Sweep stale deps", "never run")
 	s.Type("y")
 	out, err := settleCall(t, s, done)
 	if err != nil || !strings.Contains(out, `"session"`) {

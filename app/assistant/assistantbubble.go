@@ -36,6 +36,7 @@ type bubble struct {
 	at    time.Time
 	items []conversation.Item // what it offers
 	gaps  []string            // the gaps it's about: Not now dismisses them
+	topic string
 }
 
 // bubbles is the stack, on the loop: shown is whether it's up, until is when it goes unless hovered.
@@ -43,7 +44,8 @@ type bubbles struct {
 	stack  []bubble
 	seen   int // the last entry put on the stack
 	shown  bool
-	drawn  int // the seq of the last bubble drawn
+	drawn  int  // the seq of the last bubble drawn
+	over   bool // the pointer was on it last frame: it stays
 	until  time.Time
 	spoken int
 }
@@ -62,7 +64,7 @@ func (x *Assistant) bubbleUp(log []conversation.Entry) {
 				Actions: []core.Action{{Title: "Open Ori", Command: "assistant.open"}}})
 			continue
 		}
-		x.bubbles.stack = append(x.bubbles.stack, bubble{seq: e.Seq, text: e.Text, at: e.At, items: e.Items, gaps: x.remarks.gaps})
+		x.bubbles.stack = append(x.bubbles.stack, bubble{seq: e.Seq, text: e.Text, at: e.At, items: e.Items, gaps: x.remarks.gaps, topic: x.topics.of[e.Seq]})
 		x.remarks.gaps = nil
 		x.bubbles.shown, x.bubbles.until = true, now.Add(bubbleFor)
 		if x.speaksRemarks(log) && x.h.Available("voice.speak", nil) {
@@ -95,7 +97,7 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 		return
 	}
 	now := c.Now()
-	if !now.Before(b.until) {
+	if !now.Before(b.until) && !b.over {
 		b.shown = false
 		return
 	}
@@ -114,11 +116,12 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 		in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Label: top.text, Tooltip: "Open Ori"}, func(c *ui.Ctx) {
 			widget.Rich(c, top.seq, markdown.Spans(top.text), bubbleWidth-24, widget.UIFont(13, th.C(theme.Fg)), widget.RichOpts{})
 		})
-		if in.Hovered {
+		if b.over = in.Hovered; in.Hovered {
 			b.until = now.Add(bubbleFor)
 		}
 		if in.Clicked {
 			x.clearBubbles()
+			x.openTopic(top.topic)
 			kit.RunOrNotify(x.h, "assistant", "assistant.open", nil)
 		}
 		if len(top.items) > 0 || len(top.gaps) > 0 {

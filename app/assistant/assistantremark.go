@@ -96,6 +96,7 @@ func (x *Assistant) remarkSoon() {
 			r.gaps = append(r.gaps, m.Key)
 		}
 	}
+	x.topics.prompted = x.topicFor(ms)
 	x.conv.Prompt(remarkPrompt(ms), remarkHow)
 }
 

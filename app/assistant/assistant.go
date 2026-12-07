@@ -56,6 +56,7 @@ type Assistant struct {
 	Tools               *search.Tools // the machine's search tools, for code_search
 	h                   plugin.Host
 	talk                talk
+	topics              topics
 	shooting            bool // a screenshot is being painted: Ori's own window and face stay out of it
 	conv                *conversation.Conversation
 
@@ -188,6 +189,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.loadBuddy()
 	x.watch()
 	x.loadLinks()
+	x.loadTopics()
 	x.pollElsewhere()
 	x.reloadNotes()
 	x.readSoon()
@@ -216,7 +218,7 @@ func (x *Assistant) commands() []registry.Command {
 				if strings.TrimSpace(a.String("text")) == "" {
 					return errors.New("nothing to say")
 				}
-				x.conv.Say(a.String("text"), a.Bool("voice"))
+				x.sayIn("", a.String("text"), a.Bool("voice"))
 				return nil
 			}},
 		{ID: "assistant.send", Grant: string(plugin.CapAgentPrompt), Title: "Send what's in the assistant's composer", Available: isOpen, Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error {
@@ -281,10 +283,20 @@ func (x *Assistant) send() {
 	if strings.TrimSpace(x.draft) == "" {
 		return
 	}
-	x.conv.Say(x.draft, false)
+	x.sayIn(x.topics.open, x.draft, false)
 	x.draft = ""
 	x.talk.after, x.talk.sent = 0, false
 	x.scroll.Follow = true
+}
+
+// sayIn says text in a topic ("" is Chat), the agent told which.
+func (x *Assistant) sayIn(id, text string, voice bool) {
+	x.topics.sayIn = id
+	about := ""
+	if tp := x.topic(id); tp != nil {
+		about = fmt.Sprintf("the topic %q", tp.Name)
+	}
+	x.conv.SayAbout(text, voice, about)
 }
 
 // setIdle has the conversation's quiet end it after assistant.idle, re-arming one waiting now.
@@ -296,6 +308,7 @@ func (x *Assistant) setIdle() {
 // a remark held by the turn may go.
 func (x *Assistant) changed() {
 	log, _ := x.conv.Log()
+	x.fileEntries(log)
 	x.bubbleUp(log)
 	x.noteLinks(log)
 	x.remarkSoon()
