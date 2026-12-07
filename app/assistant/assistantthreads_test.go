@@ -35,13 +35,16 @@ func TestThreadsSwitchAtAnyWidth(t *testing.T) {
 	})
 
 	s.ClickNode("Hide the threads")
-	s.Until("the rail gone, the dropdown there", func() bool { s.Frame(); return !s.Has("+ New chat") && s.Has("Merged today ▾") })
+	s.Until("the rail gone, the dropdown there", func() bool {
+		s.Frame()
+		return !s.Has("+ New chat") && s.Has("Merged today ▾") && s.Find("Show the threads") != nil
+	})
 	s.ClickText("Merged today ▾")
 	s.ClickText("Idle sessions")
 	s.Until("the first thread", func() bool { s.Frame(); return s.Has("Two are idle.") && !s.Has("Nothing yet.") })
 
 	s.ClickNode("Show the threads")
-	s.Until("the rail back", func() bool { s.Frame(); return s.Has("+ New chat") })
+	s.Until("the rail back", func() bool { s.Frame(); return s.Has("+ New chat") && s.Find("Show the threads") == nil })
 	r := assistantOf(s).WindowRect()
 	s.Drag(render.Point{X: r.Max.X - 3, Y: r.Max.Y - 3}, render.Point{X: r.Min.X + 360, Y: r.Max.Y - 3}) // narrow
 	s.Until("narrow: the dropdown, no rail", func() bool { s.Frame(); return !s.Has("+ New chat") && s.Has("Idle sessions ▾") })

@@ -114,7 +114,7 @@ and moves to the top. Click a bubble to open its topic; what you say there is ab
 A question you ask outside a topic starts a thread of its own, named from it, so each conversation with Ori keeps to
 itself. Ori's window has a rail of them: **+ New chat** at the top for a fresh one, then **Today**'s threads and
 topics, then **History**: one with no word for a day moves there, and goes after 30 days. One with a bubble
-waiting shows bright. **◧** in the title bar hides the rail, for a smaller chat; then, or when the window is narrower than
+waiting shows bright. **«** at the top of the rail hides it, for a smaller chat, and **»** in the title bar brings it back; then, or when the window is narrower than
 440 pixels, a dropdown in the title bar named for the open thread switches between them, with a filter for long lists. A card waiting for
 your yes shows whichever is open. They're kept in `ori/topics.json` under Oriel's state directory.
 

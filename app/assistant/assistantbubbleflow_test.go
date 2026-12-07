@@ -58,7 +58,7 @@ func TestABubbleOffersWhatYoudDoNext(t *testing.T) {
 	if s.Has("Go to rate-limit") {
 		t.Error("the bubble offers to go to the session you're in")
 	}
-	if !s.Has("Go to docs") || !s.Has("Discuss") || s.Node("Dismiss") == nil {
+	if !s.Has("Go to docs") || !s.Has("Discuss") || s.Find("Dismiss") == nil {
 		t.Error("the bubble lacks Go to docs, Discuss or ✕")
 	}
 	if !s.Has(next) {

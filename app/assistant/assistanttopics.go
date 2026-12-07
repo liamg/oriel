@@ -308,6 +308,12 @@ func (x *Assistant) railShown() bool {
 	return x.win.Rect.Dx() >= railFrom && !x.topics.HideRail
 }
 
+// hideRail hides the rail, or shows it, for good.
+func (x *Assistant) hideRail(hide bool) {
+	x.topics.HideRail = hide
+	x.saveTopics()
+}
+
 // rail is Chat, today's topics, then History.
 func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
 	th := c.Theme()
@@ -331,7 +337,12 @@ func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
 		}
 	}
 	c.Column("rail", ui.Style{W: ui.Px(railWidth), H: ui.Flex(1), Gap: 2, Clip: true, Role: ui.RoleList, Label: "Topics"}, func(c *ui.Ctx) {
-		row(c, "chat", "", "+ New chat", "chat", "Ask Ori something new: it gets a thread of its own", false)
+		c.Row("top", ui.Style{W: ui.Flex(1), Gap: 2, Cross: ui.Center}, func(c *ui.Ctx) {
+			row(c, "chat", "", "+ New chat", "chat", "Ask Ori something new: it gets a thread of its own", false)
+			if widget.IconButton(c, "hide", "«", widget.IconButtonOpts{Label: "Hide the threads", Help: assistantHelp + "#topics"}) {
+				x.hideRail(true)
+			}
+		})
 		today, history := x.sections(now)
 		for _, part := range []struct {
 			title string
