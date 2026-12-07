@@ -185,7 +185,8 @@ takes the file). The file stays open and editable, and
 the presentation follows its text, so two windows on one file can show it both ways at once. The file's threads sit
 in the margin beside the blocks they're about. `j`/`k` move between blocks, `c` or `⏎` (or a click) opens a thread on a
 block's lines, and `o` goes to its source. A table's rows are blocks of their own here: a thread on a row's line
-sits beside that row. A `mermaid` fence (a flowchart or a sequence diagram) is drawn as its diagram, scaled
+sits beside that row. A fence's code is highlighted in the language it names (`go`, `sh`, `py`…), as it is
+in threads. A `mermaid` fence (a flowchart or a sequence diagram) is drawn as its diagram, scaled
 to the column; click it to zoom it, with the document's images. **Edit** (or `␣cp` again) shows the text again, where you were.
 
 ## Threads in a file {#threads}

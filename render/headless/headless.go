@@ -4,6 +4,7 @@ package headless
 import (
 	"context"
 	"image"
+	"math"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -70,6 +71,31 @@ func (f Frame) Text() string {
 		if op.Kind == render.OpGlyphs {
 			lines = append(lines, op.Run.Text)
 		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// Lines is the frame's Lines.
+func (f Frame) Lines() string { return Lines(&f.List) }
+
+// Lines is l's runs of text, one a line, with each run that carries on from the one before it, on its baseline where
+// it ended, joined to it: a line of highlighted code as one.
+func Lines(l *render.List) string {
+	if l == nil {
+		return ""
+	}
+	var lines []string
+	var end render.Point
+	for _, op := range l.Ops {
+		if op.Kind != render.OpGlyphs {
+			continue
+		}
+		if n := len(lines); n > 0 && op.At.Y == end.Y && math.Abs(float64(op.At.X-end.X)) < 0.5 {
+			lines[n-1] += op.Run.Text
+		} else {
+			lines = append(lines, op.Run.Text)
+		}
+		end = render.Point{X: op.At.X + op.Run.Advance, Y: op.At.Y}
 	}
 	return strings.Join(lines, "\n")
 }

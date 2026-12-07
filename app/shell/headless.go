@@ -20,6 +20,7 @@ import (
 	"github.com/liamg/oriel/registry/services"
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
+	"github.com/liamg/oriel/render/headless"
 	"github.com/liamg/oriel/render/typeset"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
@@ -230,6 +231,9 @@ func (h *Headless) Text() string {
 	}
 	return strings.Join(lines, "\n")
 }
+
+// Lines is the last frame's text as headless.Lines reads it: runs that carry on from one another joined.
+func (h *Headless) Lines() string { return headless.Lines(h.list) }
 
 // TextAt is the middle of the run of text reading text painted last, on top of any other.
 func (h *Headless) TextAt(text string) (render.Point, bool) {
