@@ -196,6 +196,9 @@ func argSeq(a registry.Args) (uint64, bool) {
 
 // toasts shows the notices still due, at the bottom right: no errors from a session that isn't in front, and no
 // question that confirms, which the queue draws as a dialog.
+// toastSpan is about how wide a toast is.
+const toastSpan = 440
+
 func (n *notices) toasts(c *ui.Ctx) {
 	st := n.h.State()
 	now := c.Now()
@@ -229,6 +232,9 @@ func (n *notices) toasts(c *ui.Ctx) {
 	}
 	// Bottom right, over the status line: clear of the title bar, which nothing covers, and the strip's primary action.
 	corner := render.Point{X: c.Size().X - 16, Y: c.Size().Y - kit.StatusH - 12}
+	if d, ok := widget.AreaRect(c, widget.AreaDesk); ok && d.Max.X > corner.X-toastSpan && d.Min.Y < corner.Y && d.Max.Y > corner.Y-toastSpan/4 {
+		corner.Y = d.Min.Y - 8 // above what's kept on the desk
+	}
 	c.Column("toasts", ui.Style{Gap: 8, Z: ui.LayerToast, Float: &ui.Float{Point: &corner, Self: render.Point{X: 1, Y: 1}}, Role: ui.RoleGroup, Label: "Notifications"}, func(c *ui.Ctx) {
 		for _, row := range due {
 			n.toast(c, row, now)
