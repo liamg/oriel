@@ -28,7 +28,9 @@ type session struct {
 	sess         agent.Session
 	box          hostapi.Sandbox
 	starting     bool
-	working      bool // a turn is running, or one was just asked for
+	startCtx     context.Context // the start under way's: a stop cancels it
+	started      chan struct{}   // closed when the start under way ends
+	working      bool            // a turn is running, or one was just asked for
 	interrupting bool
 	relogin      bool       // a turn stopped for a lost login: told to carry on once it's back
 	restartWhy   string     // why the agent is restarted once its turn ends, before it's handed more
@@ -64,6 +66,12 @@ func (h *session) running() bool {
 // start starts the agent if it isn't running: resuming its conversation when it has had one.
 func (h *session) start() error {
 	h.mu.Lock()
+	for h.starting && h.startCtx.Err() != nil { // a start a stop cut short ends before this one begins
+		done := h.started
+		h.mu.Unlock()
+		<-done
+		h.mu.Lock()
+	}
 	if h.sess != nil || h.starting {
 		h.mu.Unlock()
 		return nil
@@ -81,7 +89,7 @@ func (h *session) start() error {
 			}
 		})
 	}))
-	h.cancel = cancel
+	h.cancel, h.startCtx, h.started = cancel, ctx, make(chan struct{})
 	h.mu.Unlock()
 	h.setAgent(func(a *core.AgentState) { a.Starting = &core.AgentStart{Step: "Starting the agent", Since: since} })
 	resumed := h.snapshot().Agent.Session != ""
@@ -94,7 +102,8 @@ func (h *session) start() error {
 	h.mu.Unlock()
 	sess, box, err := h.launch(ctx, cancel, first.text)
 	h.mu.Lock()
-	h.starting, h.handing = false, nil                          // given below, with h.mu held, when it started
+	h.starting, h.handing = false, nil // given below, with h.mu held, when it started
+	close(h.started)
 	if err == nil && (ctx.Err() != nil || h.r.env.IsClosed()) { // stopped while it started
 		h.mu.Unlock()
 		_ = sess.Close()

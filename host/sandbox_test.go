@@ -996,3 +996,36 @@ func TestAToolTheGatewayCoversIsntOfferedInASandbox(t *testing.T) {
 		t.Errorf("offered pr_create %v, lsp_definition %v; want only lsp_definition", has("pr_create"), has("lsp_definition"))
 	}
 }
+
+// An agent stopped while its sandbox readies, then started again (a restart), starts: the start under way, which the
+// stop cut short, doesn't stand in for the new one.
+func TestStartAfterAStopMidStart(t *testing.T) {
+	s := newSandboxRig(t)
+	s.fake.Launch = true
+	s.hold = make(chan struct{})
+	release := sync.OnceFunc(func() { close(s.hold) })
+	t.Cleanup(release)
+	started := make(chan core.SessionID, 1)
+	go func() {
+		id, err := s.w.Start(context.Background(), core.SessionSpec{Kind: core.KindWork, Prompt: "Work", Provider: "fake",
+			Repos: []core.RepoID{core.RepoID(s.repo.Dir)}, Sandbox: core.SandboxPolicy{Container: true, Network: "ask"}})
+		if err != nil {
+			t.Error(err)
+		}
+		started <- id
+	}()
+	id := waitfor.Recv(t, "Start, not waiting for the sandbox", started)
+	s.eventually(id, "the sandbox's step", func(se core.SessionState) bool {
+		return se.Agent.Starting != nil && se.Agent.Starting.Step == "Building the sandbox image"
+	})
+	if err := s.w.Stop(context.Background(), id); err != nil {
+		t.Fatal(err)
+	}
+	resumed := make(chan error, 1)
+	go func() { resumed <- s.w.Resume(context.Background(), id) }()
+	release()
+	if err := waitfor.Recv(t, "Resume", resumed); err != nil {
+		t.Fatal(err)
+	}
+	s.eventually(id, "the agent up", func(se core.SessionState) bool { return se.Agent.Running && se.Agent.Starting == nil })
+}
