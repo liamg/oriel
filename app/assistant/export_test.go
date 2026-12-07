@@ -17,3 +17,27 @@ type (
 func (x *Assistant) SetClock(c clock.Clock)  { x.conv.Clock = c }
 func (x *Assistant) Open() bool              { return x.open }
 func (x *Assistant) WindowRect() render.Rect { return x.win.Rect }
+
+// FaceNow is what the face shows now: the session it's turned to, amber, ^ ^, and its count.
+type FaceNow struct {
+	Look         string
+	Alert, Happy bool
+	Count        int
+}
+
+func (x *Assistant) Face() FaceNow {
+	now := x.h.Clock().Now()
+	f := FaceNow{Alert: x.needsYou(), Happy: now.Before(x.face.happy), Count: x.unread() + x.newMoments()}
+	if now.Before(x.face.lookUntil) {
+		f.Look = x.face.look
+	}
+	return f
+}
+
+// Bubble is the text of the bubble showing, "" for none.
+func (x *Assistant) Bubble() string {
+	if !x.bubbles.shown || len(x.bubbles.stack) == 0 {
+		return ""
+	}
+	return x.bubbles.stack[0].text
+}

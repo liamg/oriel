@@ -8,15 +8,8 @@ text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
 path 3 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
-clip 145.9375,0 983.60315x50 r 0
+clip 145.9375,0 1025.6031x50 r 0
 pop
-path 6 segments fill #060606
-path 6 segments stroke 1.4 #ffd23f
-effect glow 1154.9407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
-path 5 segments fill #ff8a1f
-effect glow 1158.8407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
-path 5 segments fill #ff8a1f
-path 2 segments stroke 0.8 #ffd23f
 rect 1199.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
 text "nothing needs you" @1208.5406,29.365234 #7c7566 Inter 12
 rect 1339.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
@@ -491,17 +484,20 @@ clip 300,50 1100x464 r 0
     pop
   pop
 pop
-rect 944,747.4414 440x114.55859 fill #121210 radius 8 stroke 1 #ff5f6d8c
-rect 958,762.5962 7x7 fill #ff5f6d radius 3.5
-text "HOOK ERROR" @973,769.5162 #ff5f6d JetBrains Mono 9.5
-text "init.lua:6" @1054.3,769.5162 #7c7566 JetBrains Mono 9.5
-text "✕" @1361.4062,770.09766 #7c7566 Inter 11
-text "init.lua:7: attempt to index a non-table object(nil) with key 'match' ·" @958,793.86035 #ece6d8 Inter 12.5
-text "Permission hook turned off after 3 errors" @958,811.98486 #ece6d8 Inter 12.5
-text "Open at line" @958,840.36523 #ffd23f Inter 12
-rect 958,844.25977 68.515625x1 fill #ffd23fb3
-rect 1036.5156,824 95.640625x26 fill #191815 radius 6 stroke 1 #332f27
-text "Turn back on" @1046.5156,841.36523 #ece6d8 Inter 12
-rect 1142.1562,824 84.875x26 fill #191815 radius 6 stroke 1 #332f27
-text "Show trace" @1152.1562,841.36523 #ece6d8 Inter 12
-text "×3" @1358,840.42 #7c7566 JetBrains Mono 9.5
+image 96x72 @1294,796
+rect 1350.6569,801.49 13.40625x13.5 fill #ff8a1f radius 6.75
+text "5" @1354.6569,811.3 #141006 JetBrains Mono 8.5
+rect 944,673.4414 440x114.55859 fill #121210 radius 8 stroke 1 #ff5f6d8c
+rect 958,688.5962 7x7 fill #ff5f6d radius 3.5
+text "HOOK ERROR" @973,695.5162 #ff5f6d JetBrains Mono 9.5
+text "init.lua:6" @1054.3,695.5162 #7c7566 JetBrains Mono 9.5
+text "✕" @1361.4062,696.09766 #7c7566 Inter 11
+text "init.lua:7: attempt to index a non-table object(nil) with key 'match' ·" @958,719.86035 #ece6d8 Inter 12.5
+text "Permission hook turned off after 3 errors" @958,737.98486 #ece6d8 Inter 12.5
+text "Open at line" @958,766.36523 #ffd23f Inter 12
+rect 958,770.25977 68.515625x1 fill #ffd23fb3
+rect 1036.5156,750 95.640625x26 fill #191815 radius 6 stroke 1 #332f27
+text "Turn back on" @1046.5156,767.36523 #ece6d8 Inter 12
+rect 1142.1562,750 84.875x26 fill #191815 radius 6 stroke 1 #332f27
+text "Show trace" @1152.1562,767.36523 #ece6d8 Inter 12
+text "×3" @1358,766.42 #7c7566 JetBrains Mono 9.5

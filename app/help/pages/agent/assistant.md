@@ -6,10 +6,10 @@ related: [agent/voice, agent/launcher, agent/jobs, agent/prompts]
 
 # Ori, the assistant
 
-Ori is Oriel's assistant: the logo's O come to life, with two caret eyes, in the title bar, over whichever place is in front. Click it, or press `⌘/`, and its
-window floats over whatever you're doing; it stays on top until you minimise it with **–** or `esc`, and the
-conversation waits for you. A number on Ori's face counts what it said while its window was away, and a dot lights
-beside it. Drag the window by its title bar, resize it by its edges or bottom corners; it opens where you left it. It
+Ori is Oriel's assistant: the logo's O come to life as a little matte orb, with two caret eyes and two floating
+hands, sitting in a corner of the window. Click it, or press `⌘/`, and its window floats over whatever you're doing;
+it stays on top until you minimise it with **–** or `esc`, and the conversation waits for you. A number on Ori's dot
+counts what came in while its window was away. Drag the window by its title bar, resize it by its edges or bottom corners; it opens where you left it. It
 doesn't take the keyboard: click the editor under it and type there.
 
 Ask it "what needs me?", "review github.com/acme/api/pull/4410", "stop the rounding session", "run the deps sweep",
@@ -24,6 +24,35 @@ refused as they come). It may use its Oriel tools and, with `assistant.web` on, 
 anything else it tries (a shell command, an edit, an MCP server's tool) is refused at once with a reason, and so is a question it would put
 to you, so it carries on and says in its answer what you should do. A dialog its agent's terminal opens is cancelled.
 The only thing it waits for is your yes on a confirmation card, and only for two minutes.
+
+## The desk buddy {#buddy}
+
+Ori sits in the bottom right of the window, just above the status line. Drag it anywhere: it stays where you put it,
+and comes back inside when the window shrinks. It fades while the pointer is over it, so it never hides what's
+under it, and never takes the keyboard.
+
+Its face says what's going on. When something happens in a session it turns toward that session's tab and points at
+it; its eyes go amber while a session needs you; it smiles `^ ^` and cheers when a pull request merges or a plan
+finishes; and its count climbs with what came in since you last opened it. Right-click it and choose **Hide Ori**
+to put it away (`assistant.buddy`); `⌘/` still opens its window.
+
+## Remarks {#remarks}
+
+Now and then Ori speaks up by itself, when something notable happens: a session needs you, one of your pull requests
+merges or its checks fail, or a plan's work finishes. It says why the moment matters, such as which plan the merge
+finishes or what it unblocks, in a bubble beside the buddy. A bubble stays 12 seconds, or while the pointer is on
+it. More stack behind it, with **Next ›** and **Clear all**. Click the buddy to bring them back, or click a bubble to
+open Ori.
+
+Something that needs you comes at once. Other moments wait for `assistant.remarks.gap` minutes since the last
+remark, and the ones that pile up become one remark. Nothing comes while Oriel's window is behind another app, while
+Ori is answering you or waiting on a card. It all waits until you're back. A remark is spoken only when speech is on
+and you last talked to Ori by voice.
+
+Say "quiet till 3" or "quiet for an hour", or choose **Quiet for an hour** on the buddy's right-click menu, and Ori
+says nothing by itself until then. A small moon sits on the buddy, and it turns amber when something urgent is
+waiting. `assistant.remarks` turns remarks off, and `assistant.personality` turns off everything Ori does by itself.
+Its face still reacts either way.
 
 ## What it sees {#aware}
 

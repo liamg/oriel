@@ -17,7 +17,6 @@ import (
 	"github.com/liamg/oriel/conversation"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/gitx"
-	"github.com/liamg/oriel/host/hostapi"
 	gh "github.com/liamg/oriel/integ/github"
 	"github.com/liamg/oriel/internal/pathx"
 	"github.com/liamg/oriel/plugin"
@@ -35,6 +34,7 @@ import (
 var replySchema = json.RawMessage(`{"type":"object","properties":{` +
 	`"text":{"type":"string","description":"your answer, in markdown"},` +
 	`"expects_reply":{"type":"boolean","description":"true only when you asked them a direct question"},` +
+	`"skip":{"type":"boolean","description":"a turn you were prompted with (a remark), when you have nothing to add: nothing is shown"},` +
 	`"items":{"type":"array","description":"things they can act on, in order: they pick one with a number key","items":{"type":"object","properties":{` +
 	`"title":{"type":"string","description":"a few words: the session's name, review #4410"},` +
 	`"text":{"type":"string","description":"what it's about, in a line"},` +
@@ -43,7 +43,7 @@ var replySchema = json.RawMessage(`{"type":"object","properties":{` +
 	`"url":{"type":"string","description":"a link: picking it opens it"},` +
 	`"file":{"type":"string","description":"a file, as changed_files gives it: picking it opens it, as focus_file does"},` +
 	`"line":{"type":"number","description":"the file's line to open at"},` +
-	`"project":{"type":"string","description":"the file's project"}},"required":["title"]}}},"required":["text"]}`)
+	`"project":{"type":"string","description":"the file's project"}},"required":["title"]}}},"required":[]}`)
 
 func (x *Assistant) tools() []registry.AgentTool {
 	id := map[string]string{"id": "string"}
@@ -101,6 +101,10 @@ func (x *Assistant) run(ctx context.Context, id string, args registry.Args) erro
 
 func (x *Assistant) toolReply(_ registry.Ctx, p registry.Args) (any, error) {
 	text := p.Trimmed("text")
+	if skip, _ := p["skip"].(bool); skip && x.conv.How() != "" {
+		x.conv.Skip()
+		return "nothing shown", nil
+	}
 	if text == "" {
 		return nil, errors.New("the reply is empty")
 	}
@@ -514,108 +518,6 @@ func (x *Assistant) toolReview(ctx registry.Ctx, p registry.Args) (any, error) {
 		return nil, err
 	}
 	return x.started(id, "started a review of "+key, "review · the agent reviewing"), nil
-}
-
-// jobLine is a saved job as the assistant reads it.
-type jobLine struct {
-	Name     string `json:"name"`
-	Title    string `json:"title,omitempty"`
-	Schedule string `json:"schedule,omitempty"`
-	Running  bool   `json:"running,omitempty"`
-	LastRun  string `json:"lastRun,omitempty"` // done, blocked, stopped
-	Summary  string `json:"summary,omitempty"`
-	LastAt   string `json:"lastAt,omitempty"`
-
-	at time.Time
-}
-
-func (x *Assistant) jobs(context.Context) []jobLine {
-	w, err := sessionkit.JobCalls(x.h)
-	if err != nil {
-		return nil
-	}
-	st := x.h.State()
-	var out []jobLine
-	for _, j := range w.Jobs() {
-		l := jobLine{Name: j.Name, Title: j.Title}
-		if j.Schedule.Every != "" {
-			l.Schedule = j.Schedule.String()
-		}
-		for _, s := range st.Sessions {
-			if hostapi.JobOf(s) != j.Name || s.Created.Before(l.at) {
-				continue
-			}
-			r := hostapi.RunOf(s)
-			l.at, l.LastRun, l.Summary, l.Running = s.Created, r.Status, clipLine(r.Summary, 300), r.Status == hostapi.RunRunning
-			l.LastAt = s.Created.Format(time.RFC3339)
-		}
-		out = append(out, l)
-	}
-	slices.SortFunc(out, func(a, b jobLine) int { return strings.Compare(a.Name, b.Name) })
-	return out
-}
-
-func (x *Assistant) toolJobs(ctx registry.Ctx, _ registry.Args) (any, error) {
-	out := x.jobs(ctx)
-	if out == nil {
-		out = []jobLine{}
-	}
-	return out, nil
-}
-
-func (x *Assistant) job(ctx context.Context, p registry.Args) (jobLine, error) {
-	name := p.Trimmed("name")
-	var hits []jobLine
-	for _, j := range x.jobs(ctx) {
-		if j.Name == name || strings.EqualFold(j.Title, name) {
-			hits = append(hits, j)
-		}
-	}
-	switch len(hits) {
-	case 0:
-		return jobLine{}, fmt.Errorf("no job called %s: read jobs", name)
-	case 1:
-		return hits[0], nil
-	}
-	return jobLine{}, fmt.Errorf("more than one job is called %s: ask which", name)
-}
-
-func (x *Assistant) confirmRunJob(ctx registry.Ctx, p registry.Args) (registry.Confirmation, error) {
-	j, err := x.job(ctx, p)
-	if err != nil {
-		return registry.Confirmation{}, err
-	}
-	title := cmp.Or(j.Title, j.Name)
-	last := "never run"
-	if j.LastRun != "" {
-		last = j.LastRun + ", " + widget.AgoLabel(x.h.Clock().Now(), j.at) + " ago"
-	}
-	c := registry.Confirmation{Title: "Run a job", Lead: "The assistant wants to run this saved job now, in a fresh workspace:",
-		Rows: []registry.ConfirmRow{{Key: "job", Value: title}, {Key: "last run", Value: last}},
-		Line: "run " + title}
-	if j.Summary != "" {
-		c.Block = &registry.ConfirmBlock{Label: "What the last run said", Text: j.Summary}
-	}
-	if j.Running {
-		c.Note = "A run of this job is still going."
-	}
-	return c, nil
-}
-
-func (x *Assistant) toolRunJob(ctx registry.Ctx, p registry.Args) (any, error) {
-	j, err := x.job(ctx, p)
-	if err != nil {
-		return nil, err
-	}
-	c, err := sessionkit.JobCalls(x.h)
-	if err != nil {
-		return nil, err
-	}
-	id, err := c.RunJob(ctx, j.Name)
-	if err != nil {
-		return nil, err
-	}
-	return x.started(id, "running "+cmp.Or(j.Title, j.Name), "job"), nil
 }
 
 // prLine is a pull request as the assistant reads it.

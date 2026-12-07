@@ -8,15 +8,8 @@ text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
 path 3 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
-clip 145.9375,0 1117.4469x50 r 0
+clip 145.9375,0 1159.4469x50 r 0
 pop
-path 6 segments fill #060606
-path 6 segments stroke 1.4 #ffd23f
-effect glow 1288.7844,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
-path 5 segments fill #ff8a1f
-effect glow 1292.6844,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
-path 5 segments fill #ff8a1f
-path 2 segments stroke 0.8 #ffd23f
 text "DEPLOY" @1319.3844,28.779999 #7c7566 JetBrains Mono 10.5
 text "3" @1364.9469,28.779999 #ff9b45 JetBrains Mono 10.5
 rect 1399.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
@@ -1072,3 +1065,6 @@ clip 300,50 439.5x924 r 0
     pop
   pop
 pop
+image 96x72 @1494,896
+rect 1550.6569,901.49 13.40625x13.5 fill #ff8a1f radius 6.75
+text "1" @1554.6569,911.3 #141006 JetBrains Mono 8.5

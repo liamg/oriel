@@ -39,6 +39,7 @@ import (
 // can be undone for a few seconds.
 const (
 	AssistantView     = kit.OverlayPrefix + "assistant"
+	BuddyView         = kit.OverlayPrefix + "assistant.buddy"
 	AssistantKeyMode  = "assistant"
 	assistantHelp     = "agent/assistant"
 	assistantPromptID = "assistant.system"
@@ -69,6 +70,9 @@ type Assistant struct {
 
 	watcher watcher // on the loop, but for its moments, under mu
 	face    face    // where the face looks, and its mood
+	buddy   buddy   // the desk buddy, on the loop
+	remarks remarks // moments waiting for a remark, on the loop
+	bubbles bubbles // what Ori said by itself, beside the buddy
 
 	work   work.Work   // the agents' pumps
 	places work.Writer // the window's place, saved
@@ -95,12 +99,35 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 			Help: "The assistant's model: default, the provider's default model; small, its small one (Claude's Haiku); or a model's name."},
 		{Name: "assistant.web", Type: registry.Bool, Default: true,
 			Help: "Let the assistant search the web, for news and anything happening in the world."},
+		{Name: "assistant.buddy", Type: registry.Bool, Default: true,
+			Help: "Show Ori as a desk buddy in a corner of the window; click it to open Ori, drag it anywhere."},
+		{Name: "assistant.personality", Type: registry.Bool, Default: true,
+			Help: "Let Ori speak up by itself and be playful: remarks, briefs, stories and its little moments. Off, it answers when asked and its face still reacts."},
 		{Name: "assistant.idle", Type: registry.Int, Default: 15, Min: 1, Max: 24 * 60, Step: 5,
 			Help: "Minutes of quiet after which a conversation ends; the next starts afresh."},
 	} {
 		o.Scopes = registry.ScopeUser
 		x.Add(h.Option(o))
 	}
+	for _, o := range x.remarkOptions() {
+		o.Scopes = registry.ScopeUser
+		x.Add(h.Option(o))
+	}
+	for _, name := range []string{"assistant.personality", "assistant.remarks"} {
+		x.Add(h.Options().Watch(name, func() {
+			h.Do(func() {
+				if !x.remarking() {
+					x.remarks.queue = nil
+					x.clearBubbles()
+				}
+			})
+		}))
+	}
+	x.Add(registry.DisposeFunc(func() {
+		if x.remarks.timer != nil {
+			x.remarks.timer.Stop()
+		}
+	}))
 	x.conv = conversation.New(x.startAgent)
 	x.conv.Progress = assistantProgress
 	x.conv.Changed = func() { h.Do(x.changed) }
@@ -112,7 +139,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(registry.Busy{Name: "assistant", Busy: x.places.Busy}))
 	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted}))
 	x.Add(h.Contribute(uireg.NeedsSource{Name: kit.AssistantAgent, Items: x.needsItems}))
-	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools()) {
+	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools(), x.remarkTools()) {
 		t.For, t.Source = []string{kit.AssistantAgent}, "builtin:assistant"
 		x.Add(h.Contribute(t))
 	}
@@ -126,10 +153,10 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.Keymap(registry.Keymap{Mode: AssistantKeyMode, Keys: fmt.Sprintf("<D-%d>", n), Command: "assistant.pick",
 			Args: registry.Args{"n": n}, Desc: fmt.Sprintf("Pick row %d", n)}))
 	}
-	// Ori is a button in the title bar, over whichever place is in front.
-	x.Add(h.View(kit.TitleRight+"05-ori", uireg.GlobalView{View: uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
-		return &ui.Func{Key: "ori", Fn: x.titleButton}
-	})}))
+	x.Add(h.View(BuddyView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
+		return &ui.Func{Key: "ori-buddy", Fn: func(c *ui.Ctx) { x.trackFocus(c); x.buddyView(c); x.bubbleView(c) }}
+	})))
+	x.loadBuddy()
 	x.watch()
 	x.win.Rect = x.loadPlace()
 	x.placed = x.win.Rect
@@ -231,11 +258,14 @@ func (x *Assistant) setIdle() {
 	x.conv.SetIdle(time.Duration(max(1, x.optInt("assistant.idle"))) * time.Minute)
 }
 
-// changed is the log changing: it's redrawn, and a spoken turn's answer is said.
+// changed is the log changing: it's redrawn, a spoken turn's answer is said, what Ori said by itself bubbles up, and
+// a remark held by the turn may go.
 func (x *Assistant) changed() {
 	log, _ := x.conv.Log()
+	x.bubbleUp(log)
+	x.remarkSoon()
 	for _, e := range log {
-		if e.Seq <= x.spoken || e.Kind != conversation.KindReply {
+		if e.Seq <= x.spoken || e.Kind != conversation.KindReply || e.How != "" {
 			continue
 		}
 		x.spoken = e.Seq
@@ -507,19 +537,4 @@ func (x *Assistant) needsItems() []uireg.NeedsItem {
 				{Label: "No", Key: "n", Run: func() { x.report(x.answer(id, false)) }}}})
 	}
 	return out
-}
-
-// titleButton is Ori in the title bar: its face, lit while its window's open, with what's unread; a click opens or
-// closes its window.
-func (x *Assistant) titleButton(c *ui.Ctx) {
-	tip := "Ori"
-	if k := kit.BoundKey(x.h, "assistant.toggle", nil); k != "" {
-		tip += "  " + k
-	}
-	if widget.BarButton(c, "ori", widget.BarButtonOpts{Label: "Ori", Tooltip: tip, Help: assistantHelp, On: x.open, Badge: x.unread(),
-		Icon: func(c *ui.Ctx, _ render.Color) {
-			ori(c, "face", 16, oriMood{busy: x.conv.Busy(), unread: x.unread() > 0})
-		}}) {
-		kit.RunOrNotify(x.h, "assistant", "assistant.toggle", nil)
-	}
 }

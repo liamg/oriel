@@ -52,6 +52,10 @@ func assistantScene(t *testing.T, hub *ghtest.Server, mic *voicetest.Mic, tr *vo
 	}})
 	s.SetNow(asstNow)
 	assistantOf(s).SetClock(s.NowClock())
+	// Ori's remarks start its agent by themselves: the tests that want them turn them on.
+	if err := s.Registry().Options().Set("assistant.remarks", registry.LayerUser, registry.At{}, false); err != nil {
+		t.Fatal(err)
+	}
 	s.UntilState("the machine", func(st core.State) bool { return !st.Machine.Sampled.IsZero() })
 	s.Frame()
 	return s, lw, sp
@@ -222,6 +226,7 @@ func TestAssistantWhatNeedsMe(t *testing.T) {
 	ua.Emit(agent.TurnEnd{})
 	oriBadge := func() *render.AccessNode { return accessFind(accessFind(s.Access(), "Ori"), "1") }
 	s.Until("the unread count", func() bool { s.Frame(); return oriBadge() != nil })
+	dismissToasts(s) // the buddy sits where they show
 	s.ClickNode("Ori")
 	if !assistantOf(s).Open() {
 		t.Fatal("clicking Ori didn't open the window")
@@ -567,4 +572,14 @@ func TestOrisRepliesSelect(t *testing.T) {
 	if got := s.SelectAcross("The flaky"); !strings.Contains(got, "TestRetryBackoff") {
 		t.Errorf("a drag across Ori's reply selected %q", got)
 	}
+}
+
+// dismissToasts dismisses every notice's toast.
+func dismissToasts(s *apptest.Scene) {
+	for _, n := range s.Store().State().Notifications {
+		if !n.Dismissed {
+			s.Run("notice.dismiss", registry.Args{"seq": float64(n.Seq)})
+		}
+	}
+	s.Frame()
 }

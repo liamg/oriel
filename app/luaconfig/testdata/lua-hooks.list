@@ -8,16 +8,9 @@ text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
 path 3 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
-clip 145.9375,0 501.60315x50 r 0
+clip 145.9375,0 543.60315x50 r 0
 pop
-text "✕ deploys: init.lua:64: oriel.http.get isn't available until network approvals" @661.54065,28.599998 #ff5f6d JetBrains Mono 10
-path 6 segments fill #060606
-path 6 segments stroke 1.4 #ffd23f
-effect glow 1154.9407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
-path 5 segments fill #ff8a1f
-effect glow 1158.8407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
-path 5 segments fill #ff8a1f
-path 2 segments stroke 0.8 #ffd23f
+text "✕ deploys: init.lua:64: oriel.http.get isn't available until network approvals" @703.54065,28.599998 #ff5f6d JetBrains Mono 10
 rect 1199.5406,13 125.609375x24 fill #7c756614 radius 12 stroke 1 #7c756673
 text "nothing needs you" @1208.5406,29.365234 #7c7566 Inter 12
 rect 1339.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #332f27
@@ -136,7 +129,7 @@ clip 760,50 640x835.48 r 0
   clip 760,81 640x804.48 r 0
     clip 770,91 620x784.48 r 0
       text ":HOOKS" @784,111.2 #ffd23f JetBrains Mono 10
-      text "26 hooks · 13 events" @830,111.71 #7c7566 JetBrains Mono 10.5
+      text "28 hooks · 14 events" @830,111.71 #7c7566 JetBrains Mono 10.5
       text "EVENT" @784,130.55 #7c7566 JetBrains Mono 9.5
       text "HOOK" @932,130.55 #7c7566 JetBrains Mono 9.5
       text "KIND" @1110,130.55 #7c7566 JetBrains Mono 9.5
@@ -304,67 +297,67 @@ clip 760,50 640x835.48 r 0
         text "init.lua:34" @1198,665.36 #ffd23f JetBrains Mono 11
       pop
       text "<1ms" @1406,665.36 #b3ab99 JetBrains Mono 11
-      text "PrMerged" @784,695.54 #ece6d8 JetBrains Mono 11.5
+      text "PrChecksFailed" @784,695.54 #ece6d8 JetBrains Mono 11.5
       clip 932,683.81 170x15.179993 r 0
-        text "asks to move the ticke…" @932,695.54 #b3ab99 JetBrains Mono 11.5
+        text "tells Ori a pull reque…" @932,695.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,694.82 #b98aff JetBrains Mono 9.5
       clip 1198,684.14 200x14.52002 r 0
-        text "builtin:tickets" @1198,695.36 #ffd23f JetBrains Mono 11
+        text "builtin:assistant" @1198,695.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,695.36 #4f4a40 JetBrains Mono 11
       text "PrMerged" @784,725.54 #ece6d8 JetBrains Mono 11.5
       clip 932,713.81 170x15.179993 r 0
-        text "archive the session on…" @932,725.54 #b3ab99 JetBrains Mono 11.5
+        text "tells Ori a pull reque…" @932,725.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,724.82 #b98aff JetBrains Mono 9.5
       clip 1198,714.14 200x14.52002 r 0
-        text "builtin:session-end" @1198,725.36 #ffd23f JetBrains Mono 11
+        text "builtin:assistant" @1198,725.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,725.36 #4f4a40 JetBrains Mono 11
-      text "PrPushed" @784,755.54 #ece6d8 JetBrains Mono 11.5
+      text "PrMerged" @784,755.54 #ece6d8 JetBrains Mono 11.5
       clip 932,743.81 170x15.179993 r 0
-        text "fetch a reviewed PR it…" @932,755.54 #b3ab99 JetBrains Mono 11.5
+        text "asks to move the ticke…" @932,755.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,754.82 #b98aff JetBrains Mono 9.5
       clip 1198,744.14 200x14.52002 r 0
-        text "builtin:pr-review" @1198,755.36 #ffd23f JetBrains Mono 11
+        text "builtin:tickets" @1198,755.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,755.36 #4f4a40 JetBrains Mono 11
-      text "PrSeen" @784,785.54 #ece6d8 JetBrains Mono 11.5
+      text "PrMerged" @784,785.54 #ece6d8 JetBrains Mono 11.5
       clip 932,773.81 170x15.179993 r 0
-        text "the ticket's tracker l…" @932,785.54 #b3ab99 JetBrains Mono 11.5
+        text "archive the session on…" @932,785.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,784.82 #b98aff JetBrains Mono 9.5
       clip 1198,774.14 200x14.52002 r 0
-        text "builtin:tickets" @1198,785.36 #ffd23f JetBrains Mono 11
+        text "builtin:session-end" @1198,785.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,785.36 #4f4a40 JetBrains Mono 11
-      text "SessionStart" @784,815.54 #ece6d8 JetBrains Mono 11.5
+      text "PrPushed" @784,815.54 #ece6d8 JetBrains Mono 11.5
       clip 932,803.81 170x15.179993 r 0
-        text "the ticket's tracker m…" @932,815.54 #b3ab99 JetBrains Mono 11.5
+        text "fetch a reviewed PR it…" @932,815.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,814.82 #b98aff JetBrains Mono 9.5
       clip 1198,804.14 200x14.52002 r 0
-        text "builtin:tickets" @1198,815.36 #ffd23f JetBrains Mono 11
+        text "builtin:pr-review" @1198,815.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,815.36 #4f4a40 JetBrains Mono 11
-      text "SessionStart" @784,845.54 #ece6d8 JetBrains Mono 11.5
+      text "PrSeen" @784,845.54 #ece6d8 JetBrains Mono 11.5
       clip 932,833.81 170x15.179993 r 0
-        text "react to a PR as its r…" @932,845.54 #b3ab99 JetBrains Mono 11.5
+        text "the ticket's tracker l…" @932,845.54 #b3ab99 JetBrains Mono 11.5
       pop
       text "OBSERVE" @1110,844.82 #b98aff JetBrains Mono 9.5
       clip 1198,834.14 200x14.52002 r 0
-        text "builtin:pr-review" @1198,845.36 #ffd23f JetBrains Mono 11
+        text "builtin:tickets" @1198,845.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,845.36 #4f4a40 JetBrains Mono 11
-      text "ShipRaise" @784,875.54 #ece6d8 JetBrains Mono 11.5
+      text "SessionStart" @784,875.54 #ece6d8 JetBrains Mono 11.5
       clip 932,863.81 170x15.179993 r 0
-        text "verify notes" @932,875.54 #b3ab99 JetBrains Mono 11.5
+        text "the ticket's tracker m…" @932,875.54 #b3ab99 JetBrains Mono 11.5
       pop
-      text "REWRITE" @1110,874.82 #b98aff JetBrains Mono 9.5
+      text "OBSERVE" @1110,874.82 #b98aff JetBrains Mono 9.5
       clip 1198,864.14 200x14.52002 r 0
-        text "builtin:verify" @1198,875.36 #ffd23f JetBrains Mono 11
+        text "builtin:tickets" @1198,875.36 #ffd23f JetBrains Mono 11
       pop
       text "—" @1406,875.36 #4f4a40 JetBrains Mono 11
     pop
@@ -372,13 +365,16 @@ clip 760,50 640x835.48 r 0
 pop
 text "" @12,896.69995 #b3ab99 JetBrains Mono 11
 text "CTX" @36,896.52 #7c7566 JetBrains Mono 10.5
-rect 944,765.5659 440x96.43408 fill #121210 radius 8 stroke 1 #ff5f6d8c
-rect 958,780.7207 7x7 fill #ff5f6d radius 3.5
-text "ERROR" @973,787.6407 #ff5f6d JetBrains Mono 9.5
-text "init.lua:63" @1017.65,787.6407 #7c7566 JetBrains Mono 9.5
-text "✕" @1361.4062,788.22217 #7c7566 Inter 11
-text "init.lua:64: oriel.http.get isn't available until network approvals" @958,811.98486 #ece6d8 Inter 12.5
-text "Open at line" @958,840.36523 #ffd23f Inter 12
-rect 958,844.25977 68.515625x1 fill #ffd23fb3
-rect 1036.5156,824 84.875x26 fill #191815 radius 6 stroke 1 #332f27
-text "Show trace" @1046.5156,841.36523 #ece6d8 Inter 12
+image 96x72 @1294,807.48
+rect 1350.6569,812.97 13.40625x13.5 fill #ff8a1f radius 6.75
+text "2" @1354.6569,822.77997 #141006 JetBrains Mono 8.5
+rect 944,703.0459 440x96.43408 fill #121210 radius 8 stroke 1 #ff5f6d8c
+rect 958,718.2007 7x7 fill #ff5f6d radius 3.5
+text "ERROR" @973,725.12067 #ff5f6d JetBrains Mono 9.5
+text "init.lua:63" @1017.65,725.12067 #7c7566 JetBrains Mono 9.5
+text "✕" @1361.4062,725.70215 #7c7566 Inter 11
+text "init.lua:64: oriel.http.get isn't available until network approvals" @958,749.46484 #ece6d8 Inter 12.5
+text "Open at line" @958,777.8452 #ffd23f Inter 12
+rect 958,781.73975 68.515625x1 fill #ffd23fb3
+rect 1036.5156,761.48 84.875x26 fill #191815 radius 6 stroke 1 #332f27
+text "Show trace" @1046.5156,778.8452 #ece6d8 Inter 12
