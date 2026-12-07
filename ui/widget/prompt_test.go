@@ -327,3 +327,29 @@ func TestPromptCardAnswersScrollInside(t *testing.T) {
 		t.Errorf("↓ to the last answer left it at %v, out of the list's %v", r, view)
 	}
 }
+
+// A note too long for its row is cut, never the label: each answer stays one row high with its label whole.
+func TestPromptCardLongNoteKeepsTheLabel(t *testing.T) {
+	rule := "Bash(cd /Users/someone/.oriel/workspaces/abc/repos/parser/pkg/bicep/syntax:*)"
+	var id ui.ID
+	h := newHarness(t, theme.Dark, render.Point{X: 1200, Y: 900}, func(c *ui.Ctx) {
+		id = c.Next("prompt")
+		PromptCard(c, "prompt", PromptCardOpts{Title: "Claude wants to run a command", Tone: col(c, tCardFg), Help: "test/prompt",
+			Options: []PromptOption{{Key: "y", Label: "Allow once"}, {Key: "a", Label: "Allow for this session", Note: rule},
+				{Key: "A", Label: "Allow for all sessions", Note: rule + " · every session"}, {Key: "n", Label: "Deny", Danger: true}}})
+	})
+	h.frame()
+	for i := range 4 {
+		if o := h.rect(ui.Child(ui.Child(ui.Child(id, "options"), "list"), i)); o.Dy() > promptOptionH+1 {
+			t.Errorf("answer %d is %v high, want one row (%v)", i, o.Dy(), promptOptionH)
+		}
+	}
+	if all := strings.Join(h.texts(), "\n"); !strings.Contains(all, "Bash(cd /Users/someone/.oriel/wor") || !strings.Contains(all, "…") {
+		t.Errorf("the long notes aren't cut with …: %q", h.texts())
+	}
+	for _, s := range []string{"Allow for this session", "Allow for all sessions"} {
+		if !h.drew(s) {
+			t.Errorf("didn't draw %q whole: %q", s, h.texts())
+		}
+	}
+}

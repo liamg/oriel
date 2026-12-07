@@ -393,9 +393,12 @@ func promptOptions(c *ui.Ctx, o PromptCardOpts, st *promptState, inner, most flo
 						name += ", " + a.Note
 					}
 					label, note := uiText(c, 13, typeset.Medium, fg), monoText(11, typeset.Medium, col(c, tPromptMuted), 0)
-					width := inner - 2 - 24 - 26 - 12
+					avail := inner - 2 - 24 - 26 - 12
+					width := avail
 					if a.Note != "" {
-						width -= 12 + c.Shaper().Shape(a.Note, note.Font).Advance
+						// The note gives way to the label, up to half the row; past that it's cut with "…".
+						keep := min(c.Shaper().Shape(a.Label, label.Font).Advance, avail/2)
+						width = max(avail-12-c.Shaper().Shape(a.Note, note.Font).Advance, keep)
 					}
 					row := ui.Style{Dir: ui.Row, W: ui.Flex(1), H: ui.Px(promptOptionH), Pad: ui.PadXY(12, 0), Gap: 12, Cross: ui.Center, Fill: fill,
 						EaseFill: true, Role: ui.RoleListItem, Label: name, Selected: on, Help: o.Help}
