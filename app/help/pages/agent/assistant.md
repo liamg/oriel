@@ -57,7 +57,9 @@ Now and then Ori speaks up by itself, when something notable happens: a session 
 merges or its checks fail, a plan's work finishes, or a plan window passes 80% of its usage (95% comes at once, with an
 offer to stop the least urgent session). When a session looks stuck, working 20 minutes without changing a file or
 finishing a task, or failing the same test three times running, Ori asks it what's blocking it and tells you what it
-said, at most once an hour per session. It says why the moment matters, such as which plan the merge
+said, at most once an hour per session. When a session's plan docs change, or its Start work is pressed, and another live
+session on the same repo has a plan naming the same files or packages, Ori reads both and speaks up only if they
+truly contradict, offering to open each. It says why the moment matters, such as which plan the merge
 finishes or what it unblocks, in a bubble beside the buddy. A bubble stays 12 seconds, or while the pointer is on
 it. More stack behind it, with **Next ›** and **Clear all**. Click the buddy to bring them back, or click a bubble to
 open Ori.

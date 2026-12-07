@@ -61,10 +61,15 @@ func (x *Assistant) watchStuck(ev core.Event) {
 	}
 	switch e := ev.(type) {
 	case core.TranscriptAppended:
+		plan := false
 		for _, it := range e.Items {
 			if it.Diff != nil {
 				x.stuckOf(e.Session).progress = now
+				plan = plan || x.planDocChanged(e.Session, it.Diff.Path)
 			}
+		}
+		if plan {
+			x.clashSoon(e.Session)
 		}
 	case core.TaskChanged:
 		if e.Task.Status == core.TaskCompleted {

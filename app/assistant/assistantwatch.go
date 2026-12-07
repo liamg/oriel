@@ -58,14 +58,17 @@ type watcher struct {
 	status  map[core.SessionID]core.Status
 	said    map[string]bool // transcript items and comments seen
 	planned map[core.SessionID]bool
-	usage   map[string]float64 // the highest mark raised in each plan window, by usageKey
-	seen    int                // the last moment shown in the window
+	started map[core.SessionID]bool // plans whose Start work was seen
+	usage   map[string]float64      // the highest mark raised in each plan window, by usageKey
+	seen    int                     // the last moment shown in the window
 }
 
 func (x *Assistant) watch() {
-	x.watcher = watcher{status: map[core.SessionID]core.Status{}, said: map[string]bool{}, planned: map[core.SessionID]bool{}}
+	x.watcher = watcher{status: map[core.SessionID]core.Status{}, said: map[string]bool{}, planned: map[core.SessionID]bool{},
+		started: map[core.SessionID]bool{}}
 	for _, se := range x.h.State().Sessions {
 		x.watcher.status[se.ID] = se.Status
+		x.watcher.started[se.ID] = se.Started && se.StartWork
 		x.markSaid(se)
 	}
 	x.Add(x.h.Subscribe(core.Filter{}, func(ev core.Event) { x.h.Do(func() { x.observe(ev) }) }))
@@ -119,6 +122,10 @@ func (x *Assistant) observe(ev core.Event) {
 		name = kit.Label(se.Snapshot())
 	}
 	for _, s := range st.Sessions {
+		if s.Started && s.StartWork && !x.watcher.started[s.ID] {
+			x.watcher.started[s.ID] = true
+			x.clashSoon(s.ID)
+		}
 		if s.Status != x.watcher.status[s.ID] || s.ID == ev.Scope() {
 			x.statusMoment(s, kit.Label(s))
 		}

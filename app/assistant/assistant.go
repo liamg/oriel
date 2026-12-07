@@ -61,7 +61,8 @@ type Assistant struct {
 	brief               brief
 	retroTimer          clock.Timer
 	stuck               stuck
-	shooting            bool // a screenshot is being painted: Ori's own window and face stay out of it
+	clashSeen           map[string]bool // plan pairs checked, by their docs' versions
+	shooting            bool            // a screenshot is being painted: Ori's own window and face stay out of it
 	conv                *conversation.Conversation
 
 	// On the loop.
