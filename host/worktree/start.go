@@ -56,11 +56,15 @@ func (x *Worktrees) New(ctx context.Context, spec core.SessionSpec, k core.KindS
 			Sandboxed: spec.Sandbox.Container, Network: spec.Sandbox.Network, Backend: spec.Sandbox.Backend,
 			CustomImage: spec.Sandbox.CustomImage}}
 	se.SetData(spec.Data())
+	prompt, err := x.env.AttachPrompt(se.ID, spec.Prompt)
+	if err != nil {
+		return se, err
+	}
+	spec.Prompt, se.Prompt = prompt, prompt
 	branch := spec.Branch
 	if branch == "" {
 		branch = BranchName(hostcore.WhoAmI(ctx), spec.Ticket, se.ID)
 	}
-	var err error
 	switch k.Worktrees {
 	case core.WorktreesNone:
 		err = inPlace(ctx, &se, spec)

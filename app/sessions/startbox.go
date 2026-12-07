@@ -82,6 +82,7 @@ func (x *StartBox) build(c *ui.Ctx) {
 	x.kind = min(x.kind, max(len(kinds)-1, 0))
 	c.Column("box", ui.Style{W: ui.Flex(1), Gap: 12, Pad: ui.Insets{T: 4}}, func(c *ui.Ctx) {
 		r := widget.Input(c, "prompt", &x.prompt, widget.InputOpts{Label: "What should the agent do?", KeyMode: StartBoxKeyMode, Help: startBoxHelp,
+			Files:       sessionkit.PastedFiles(x.h, ""),
 			Placeholder: "What should the agent do? Describe a change, paste a ticket key like ENG-2240, or a PR link to review…"})
 		if r.Submitted {
 			kit.RunOrNotify(x.h, "start-box", "home.start.run", nil)

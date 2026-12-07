@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/liamg/oriel/core"
 )
 
 // mdImage is an image in markdown: ![alt](src) or <img>, with the size its attributes ask for.
@@ -251,37 +253,53 @@ var (
 	htmlImgRe   = regexp.MustCompile(`(?is)<img\b[^>]*>`)
 )
 
-// mdTakeImages takes the images out of a paragraph's inline markdown: ![alt](src), one inside a link, and <img>. It
-// returns the text without them.
+// mdUnlinkImages is s with each image inside a link left alone, outside code spans; and its code masked
+// (core.MaskCode).
+func mdUnlinkImages(s string) (string, string) {
+	m := core.MaskCode(s)
+	ms := mdLinkedImg.FindAllStringSubmatchIndex(m, -1)
+	for i := len(ms) - 1; i >= 0; i-- {
+		x := ms[i]
+		s = s[:x[0]] + s[x[2]:x[3]] + s[x[1]:]
+	}
+	if len(ms) > 0 {
+		m = core.MaskCode(s)
+	}
+	return s, m
+}
+
+// mdImagesAt are where a paragraph's images are, markdown's and HTML's, in order; m is its code masked.
+func mdImagesAt(m string) [][]int {
+	at := append(mdImageRe.FindAllStringIndex(m, -1), htmlImgRe.FindAllStringIndex(m, -1)...)
+	slices.SortFunc(at, func(a, b []int) int { return a[0] - b[0] })
+	return at
+}
+
+// mdTakeImages takes the images out of a paragraph's inline markdown: ![alt](src), one inside a link, and <img>, but
+// none inside a code span. It returns the text without them.
 func mdTakeImages(s string) (string, []mdImage) {
 	if !strings.Contains(s, "![") && !strings.Contains(strings.ToLower(s), "<img") {
 		return s, nil
 	}
-	type found struct {
-		at int
-		im mdImage
-	}
-	var all []found
-	s = mdLinkedImg.ReplaceAllString(s, "$1")
-	for _, m := range mdImageRe.FindAllStringSubmatchIndex(s, -1) {
-		all = append(all, found{m[0], mdImage{Alt: s[m[2]:m[3]], Src: s[m[4]:m[5]]}})
-	}
-	for _, m := range htmlImgRe.FindAllStringIndex(s, -1) {
-		if t, n := htmlTag(s[m[0]:m[1]]); n > 0 {
-			all = append(all, found{m[0], imgAttrs(t.attrs)})
+	s, m := mdUnlinkImages(s)
+	var out []mdImage
+	var text strings.Builder
+	from := 0
+	for _, x := range mdImagesAt(m) {
+		if x[0] < from {
+			continue
 		}
-	}
-	for i := 1; i < len(all); i++ {
-		for j := i; j > 0 && all[j].at < all[j-1].at; j-- {
-			all[j], all[j-1] = all[j-1], all[j]
+		img := s[x[0]:x[1]]
+		if sm := mdImageRe.FindStringSubmatch(img); sm != nil && strings.HasPrefix(img, "![") {
+			out = append(out, mdImage{Alt: sm[1], Src: sm[2]})
+		} else if t, n := htmlTag(img); n > 0 {
+			out = append(out, imgAttrs(t.attrs))
 		}
+		text.WriteString(s[from:x[0]])
+		from = x[1]
 	}
-	out := make([]mdImage, len(all))
-	for i, f := range all {
-		out[i] = f.im
-	}
-	s = htmlImgRe.ReplaceAllString(mdImageRe.ReplaceAllString(s, ""), "")
-	return strings.TrimSpace(s), out
+	text.WriteString(s[from:])
+	return strings.TrimSpace(text.String()), out
 }
 
 // mdImageLine says a line is only images, markdown's or HTML's.
@@ -302,11 +320,11 @@ func mdSplitImages(s string) []mdPart {
 	if !strings.Contains(s, "![") && !strings.Contains(strings.ToLower(s), "<img") {
 		return []mdPart{{text: s}}
 	}
-	s = mdLinkedImg.ReplaceAllString(s, "$1")
-	var at [][]int
-	at = append(at, mdImageRe.FindAllStringIndex(s, -1)...)
-	at = append(at, htmlImgRe.FindAllStringIndex(s, -1)...)
-	slices.SortFunc(at, func(a, b []int) int { return a[0] - b[0] })
+	s, m := mdUnlinkImages(s)
+	at := mdImagesAt(m)
+	if len(at) == 0 {
+		return []mdPart{{text: s}}
+	}
 	var out []mdPart
 	from := 0
 	for _, m := range at {

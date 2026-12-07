@@ -360,7 +360,8 @@ func TestMarkdownParsedOnce(t *testing.T) {
 
 // An image is drawn where it's written in its paragraph, not above the paragraph's text. Images are inlines, and
 // spec/gfm/spec.md, "Inlines": "Inlines are parsed sequentially from the beginning of the character stream to the end
-// (left to right, in left-to-right languages)." A line that's only images is a block of its own, on its line.
+// (left to right, in left-to-right languages)." A line that's only images is a block of its own, on its line. And
+// "Code span backticks have higher precedence than any other inline constructs": an image in a code span is code.
 func TestMarkdownImagesStayWhereTheyreWritten(t *testing.T) {
 	type got struct {
 		Text      string
@@ -378,6 +379,9 @@ func TestMarkdownImagesStayWhereTheyreWritten(t *testing.T) {
 			{Images: []string{"b.png", "c.png"}, Line: 1, End: 1}, {Text: "done", Line: 1, End: 1}}},
 		{"at the end", "Look at this\n![x](x.png)", []got{{Text: "Look at this", Line: 1, End: 1}, {Images: []string{"x.png"}, Line: 2, End: 2}}},
 		{"only text", "no images\nhere", []got{{Text: "no images\nhere", Line: 1, End: 2}}},
+		{"in a code span", "write `![image](…)` and ![x](x.png)", []got{
+			{Text: "write `![image](…)` and", Line: 1, End: 1}, {Images: []string{"x.png"}, Line: 1, End: 1}}},
+		{"a code span alone", "`![image](a.png)`", []got{{Text: "`![image](a.png)`", Line: 1, End: 1}}},
 	} {
 		var bs []got
 		for _, b := range mdParse(c.src) {
