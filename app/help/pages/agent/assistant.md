@@ -62,7 +62,8 @@ offer to stop the least urgent session). When a session looks stuck, working 20 
 finishing a task, or failing the same test three times running, Ori asks it what's blocking it and tells you what it
 said, at most once an hour per session. When a session's plan docs change, or its Start work is pressed, and another live
 session on the same repo has a plan naming the same files or packages, Ori reads both and speaks up only if they
-truly contradict, offering to open each. When a review is newly asked of you, Ori prepares a read of it: what it changes,
+truly contradict, offering to open each. When a review is newly asked of you, Ori prepares a read of it (Ori sees the reviews the Reviews page lists,
+with its filters, such as `reviews.max_age`): what it changes,
 why, where to look first, and anything that looks off, with a link to review it (at most 5 a day; ask for more, "prep
 #4421"; `assistant.prep` turns it off). It says why the moment matters, such as which plan the merge
 finishes or what it unblocks, in a bubble beside the buddy. A bubble stays 12 seconds, or while the pointer is on

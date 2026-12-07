@@ -281,15 +281,7 @@ func (x *Assistant) readElsewhere(ctx context.Context) linkElsewhere {
 			out.tickets, out.read = append(out.tickets, ts...), true
 		}
 	}
-	sites := kit.Sites(x.h)
-	for _, s := range sites.Sources(func(h registry.CodeHost) bool { return h.Requested != nil }) {
-		if !sites.Keyed(s) {
-			continue
-		}
-		if rs, err := registry.RequestedReviews(ctx, s); err == nil {
-			out.asked = append(out.asked, rs...)
-		}
-	}
+	out.asked, _ = services.WaitingReviews(ctx, x.h)
 	return out
 }
 

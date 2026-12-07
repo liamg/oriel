@@ -1,6 +1,8 @@
 package services
 
 import (
+	"context"
+
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 )
@@ -50,4 +52,22 @@ func ReviewVerdicts(r registry.Contributions, id core.SessionID, url string) map
 		return out
 	}
 	return nil
+}
+
+// ReviewRequestsService is the pull requests waiting on the user's review, as the Reviews page lists them.
+const ReviewRequestsService = "review.requests"
+
+// ReviewRequests is the ReviewRequestsService.
+type ReviewRequests interface {
+	// Waiting are the requests the Reviews page shows, filtered as it filters them (reviews.max_age, approved ones
+	// gone), asked for afresh when its lists are older than it shows; read says every source answered. It blocks.
+	Waiting(ctx context.Context) (reqs []registry.ReviewRequest, read bool)
+}
+
+// WaitingReviews are the requests the Reviews page shows, if the window has one.
+func WaitingReviews(ctx context.Context, r registry.Contributions) ([]registry.ReviewRequest, bool) {
+	if x, ok := registry.ServiceOf[ReviewRequests](r, ReviewRequestsService); ok {
+		return x.Waiting(ctx)
+	}
+	return nil, false
 }
