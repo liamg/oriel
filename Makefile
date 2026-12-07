@@ -16,12 +16,12 @@ test:
 
 # test-shard runs half the suite, SHARD=1 or SHARD=2, so CI can run the halves at once. Shard 1 is the slowest app
 # packages, listed, chosen so the halves take about as long on CI's macOS runners; shard 2 is everything else, so a
-# new package lands there without a change here.
+# new package lands there without a change here. app/ship takes 8-10 minutes on those runners, so a package gets 20.
 SHARD1 := ./app/ship ./app/agentui ./app/sessions ./app/stats ./app/tickets ./app/lang ./app/shell ./app/review ./app/explain
 test-shard:
 	@case "$(SHARD)" in \
-		1) go test -shuffle=on $(SHARD1) ;; \
-		2) one=$$(go list $(SHARD1)) && go test -shuffle=on $$(go list ./... | grep -vxF "$$one") ;; \
+		1) go test -shuffle=on -timeout=20m $(SHARD1) ;; \
+		2) one=$$(go list $(SHARD1)) && go test -shuffle=on -timeout=20m $$(go list ./... | grep -vxF "$$one") ;; \
 		*) echo "make test-shard: SHARD=1 or SHARD=2" >&2; exit 2 ;; \
 	esac
 
