@@ -39,6 +39,7 @@ type orbPose struct {
 	Point   int8  // where a pointing or tapping hand points, in 10° steps from the right, anticlockwise
 	Phase   uint8 // through the gesture, 0 to 15
 	Spec    bool  // the broad highlight, dropped when small
+	Halo    bool  // a soft glow around its outline, under the pointer
 	Palette orbPalette
 }
 
@@ -139,7 +140,55 @@ func drawOrb(p orbPose) *image.RGBA {
 			img.Pix[o+3] = byte(a*255 + 0.5)
 		}
 	}
+	if p.Halo {
+		halo(img, rgbOf(p.Palette.Ring), max(2, p.W/24))
+	}
 	return img
+}
+
+// halo puts a glow of colour c behind img's outline, its alpha blurred by r pixels: it follows the shape as drawn.
+func halo(img *image.RGBA, c rgb, r int) {
+	w, h := img.Rect.Dx(), img.Rect.Dy()
+	a := make([]float64, w*h)
+	for i := range a {
+		a[i] = float64(img.Pix[i*4+3]) / 255
+	}
+	tmp := make([]float64, w*h)
+	for range 3 { // three box blurs make a near gaussian
+		boxBlur(a, tmp, w, h, r, 1, w)
+		boxBlur(tmp, a, h, w, r, w, 1)
+	}
+	for i, g := range a {
+		g = clamp01(g*1.6) * 0.5
+		o := i * 4
+		under := g * (1 - float64(img.Pix[o+3])/255)
+		img.Pix[o] += byte(clamp01(c.r) * under * 255)
+		img.Pix[o+1] += byte(clamp01(c.g) * under * 255)
+		img.Pix[o+2] += byte(clamp01(c.b) * under * 255)
+		img.Pix[o+3] += byte(under * 255)
+	}
+}
+
+// boxBlur averages src over 2r+1 along lines of n samples, step apart, the lines stride apart, into dst.
+func boxBlur(src, dst []float64, n, lines, r, step, stride int) {
+	for l := range lines {
+		base := l * stride
+		sum := 0.0
+		for k := -r; k <= r; k++ {
+			if k >= 0 && k < n {
+				sum += src[base+k*step]
+			}
+		}
+		for i := range n {
+			dst[base+i*step] = sum / float64(2*r+1)
+			if out := i - r; out >= 0 {
+				sum -= src[base+out*step]
+			}
+			if in := i + r + 1; in < n {
+				sum += src[base+in*step]
+			}
+		}
+	}
 }
 
 func newScene(p orbPose) *orbScene {

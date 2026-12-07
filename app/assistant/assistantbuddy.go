@@ -12,7 +12,6 @@ import (
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/render"
-	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
 	"github.com/liamg/oriel/ui/widget"
 )
@@ -99,6 +98,7 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 	// Its default spot sits above the strip at the main area's foot, where a drawer's ticker shrinks to.
 	def := render.Point{X: main.Max.X - buddySize.X - 10, Y: main.Max.Y - buddySize.Y - buddyFoot}
 	pose, dot := x.buddyPose(c)
+	pose.Halo = x.buddy.hover != nil
 	unread := x.unread()
 	img := orbs(c).get(pose)
 	tip := "Ori"
@@ -110,11 +110,7 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 		moon := !x.quietUntil().IsZero()
 		amber := x.urgentHeld()
 		th := c.Theme()
-		over := x.buddy.hover != nil
 		c.Paint("orb", ui.Flex(1), ui.Flex(1), func(f render.Frame, r render.Rect) {
-			if over {
-				f.Effect(render.GlowDisc, orbDisc(r), 10, theme.WithAlpha(th.C(tOriLit), .35))
-			}
 			f.Image(img, r.Min)
 			if moon {
 				drawMoon(f, render.XYWH(r.Min.X+14, r.Min.Y+6, 12, 12), th.C(tOriEye), th.C(tOriAlert), amber)
@@ -319,13 +315,6 @@ func drawMoon(f render.Frame, r render.Rect, calm, urgent render.Color, amber bo
 	}
 	p.Close()
 	f.Path(&p, render.Style{Fill: c})
-}
-
-// orbDisc is the disc the buddy's head and ring fill in its box r, centred: its hover halo.
-func orbDisc(r render.Rect) render.Rect {
-	rad := r.Dx() / 3.8 * (ringR + ringr)
-	cx, cy := (r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2
-	return render.Rect{Min: render.Point{X: cx - rad, Y: cy - rad}, Max: render.Point{X: cx + rad, Y: cy + rad}}
 }
 
 // buddyClicked brings back the bubbles waiting; with none, or with them up, it opens the window where the news is:

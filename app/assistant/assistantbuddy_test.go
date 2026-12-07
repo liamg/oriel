@@ -2,6 +2,7 @@ package assistant_test
 
 import (
 	"context"
+	"image"
 	"math"
 	"strings"
 	"testing"
@@ -129,29 +130,75 @@ func TestTheFaceRestsOnHowThingsStand(t *testing.T) {
 	s.Until("content again", func() bool { s.Frame(); return assistantOf(s).Face().Mood == 1 })
 }
 
-// Under the pointer the buddy glows in a disc round its head, centred on it, not in a wash over its whole box.
-func TestTheBuddysHoverIsRound(t *testing.T) {
+// Under the pointer the buddy glows round its own outline, wherever the pointer turns its head: the glow is part
+// of its picture, so it can't drift off the face. There's no wash over its box.
+func TestTheBuddysHoverHugsItsOutline(t *testing.T) {
 	s := apptest.New(t, apptest.Options{})
 	s.Until("the buddy", func() bool { s.Frame(); return buddyNode(s) != nil })
 	r := buddyNode(s).Bounds
-	cx, cy := (r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2
-	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: cx, Y: cy}})
-	s.Frame()
-	s.Frame()
-	glow := false
-	for _, op := range s.List().Ops {
-		switch {
-		case op.Kind == render.OpRect && op.Rect == r:
-			t.Errorf("a wash over the buddy's box: %+v", op.Rect)
-		case op.Kind == render.OpEffect && op.Effect == render.GlowDisc && op.Rect.Min.X >= r.Min.X && op.Rect.Max.X <= r.Max.X:
-			gx, gy := (op.Rect.Min.X+op.Rect.Max.X)/2, (op.Rect.Min.Y+op.Rect.Max.Y)/2
-			if math.Abs(float64(gx-cx)) > .5 || math.Abs(float64(gy-cy)) > .5 || math.Abs(float64(op.Rect.Dx()-op.Rect.Dy())) > .01 {
-				t.Errorf("the halo %+v isn't a disc centred on the buddy at %v,%v", op.Rect, cx, cy)
+	picture := func() *image.RGBA {
+		s.Frame()
+		s.Frame()
+		var img *image.RGBA
+		for _, op := range s.List().Ops {
+			switch {
+			case op.Kind == render.OpRect && op.Rect == r:
+				t.Errorf("a wash over the buddy's box: %+v", op.Rect)
+			case op.Kind == render.OpImage && op.At == r.Min:
+				img = op.Image
 			}
-			glow = true
+		}
+		if img == nil {
+			t.Fatal("no picture of the buddy")
+		}
+		return img
+	}
+	if l, rt := glowWidths(picture()); l > 1 || rt > 1 {
+		t.Errorf("a glow %vpx and %vpx wide with no pointer over it", l, rt)
+	}
+	for name, p := range map[string]render.Point{
+		"centre": {X: (r.Min.X + r.Max.X) / 2, Y: (r.Min.Y + r.Max.Y) / 2},
+		"corner": {X: r.Min.X + 6, Y: r.Min.Y + 6},
+	} {
+		s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: p})
+		img := picture()
+		l, rt := glowWidths(img)
+		if l < 3 || rt < 3 {
+			t.Errorf("%s: no glow under the pointer (%vpx, %vpx)", name, l, rt)
+		}
+		if math.Abs(float64(l-rt)) > 1 {
+			t.Errorf("%s: the glow reaches %vpx left of the face and %vpx right of it", name, l, rt)
 		}
 	}
-	if !glow {
-		t.Error("no halo under the pointer")
+}
+
+// glowWidths is how far the glow reaches past the opaque shape's left and right edges, along the shape's middle row.
+func glowWidths(img *image.RGBA) (left, right int) {
+	b := img.Bounds()
+	top, bottom := b.Max.Y, b.Min.Y
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if img.RGBAAt(x, y).A >= 200 {
+				top, bottom = min(top, y), max(bottom, y)
+			}
+		}
 	}
+	y := (top + bottom) / 2
+	first, last, solid0, solid1 := -1, -1, -1, -1
+	for x := b.Min.X; x < b.Max.X; x++ {
+		a := img.RGBAAt(x, y).A
+		if a >= 8 {
+			if first < 0 {
+				first = x
+			}
+			last = x
+		}
+		if a >= 200 {
+			if solid0 < 0 {
+				solid0 = x
+			}
+			solid1 = x
+		}
+	}
+	return solid0 - first, last - solid1
 }
