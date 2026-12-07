@@ -29,6 +29,7 @@ const (
 	momentNotified  momentKind = "notified"
 	momentAgentTold momentKind = "agent told"
 	momentGap       momentKind = "gap"
+	momentUsage     momentKind = "usage"
 )
 
 // maxMoments is how many moments the watcher keeps.
@@ -57,7 +58,8 @@ type watcher struct {
 	status  map[core.SessionID]core.Status
 	said    map[string]bool // transcript items and comments seen
 	planned map[core.SessionID]bool
-	seen    int // the last moment shown in the window
+	usage   map[string]float64 // the highest mark raised in each plan window, by usageKey
+	seen    int                // the last moment shown in the window
 }
 
 func (x *Assistant) watch() {
@@ -106,6 +108,9 @@ func (x *Assistant) markSaid(se core.SessionState) {
 
 // observe turns an event into moments.
 func (x *Assistant) observe(ev core.Event) {
+	if u, ok := ev.(core.UsageSampled); ok {
+		x.watchUsage(u.Usage)
+	}
 	st := x.h.State()
 	se, _ := st.Session(ev.Scope())
 	name := ""
