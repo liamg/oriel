@@ -112,6 +112,7 @@ func (x *Tickets) Activate(_ context.Context, h plugin.Host) error {
 		Run:  x.toolMyTickets,
 		Desc: "The tickets assigned to the user in every ticket tracker (Linear…), most pressing first: key, tracker, title, state, project, priority, whether it's blocked, its PR and URL."}))
 	x.Add(h.Contribute(x.ticketTool()))
+	x.Add(h.Contribute(x.moveTool()))
 	return nil
 }
 

@@ -2,9 +2,11 @@ package tickets
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"strings"
 
+	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/registry"
 )
 
@@ -53,4 +55,69 @@ func ticketText(t registry.Ticket) string {
 		b.WriteString("\n" + body + "\n")
 	}
 	return b.String()
+}
+
+// moveTool is the assistant's ticket_move: a ticket into progress, review or done, through its tracker, asking first.
+func (x *Tickets) moveTool() registry.AgentTool {
+	return registry.AgentTool{Name: "ticket_move", For: []string{kit.AssistantAgent}, Params: map[string]string{"key": "string", "to": "string"},
+		Confirm: x.confirmMove, Run: x.toolMove,
+		Desc: "Move one of the user's tickets on in its tracker (Linear…): to is started, review or done. Asks the user first."}
+}
+
+// mover is the tracker's move for to, and how it's said.
+func mover(tr registry.TicketTracker, to string) (func(context.Context, string) (registry.TicketMove, error), string, error) {
+	var fn func(context.Context, string) (registry.TicketMove, error)
+	var word string
+	switch to {
+	case "started", "progress", "in progress":
+		fn, word = tr.Start, "In Progress"
+	case "review", "in review":
+		fn, word = tr.Review, "In Review"
+	case "done":
+		fn, word = tr.Done, "Done"
+	default:
+		return nil, "", fmt.Errorf("to is started, review or done, not %q", to)
+	}
+	if fn == nil {
+		return nil, "", fmt.Errorf("%s can't move tickets to %s", tr.Label(), word)
+	}
+	return fn, word, nil
+}
+
+func (x *Tickets) moveOf(a registry.Args) (registry.TicketTracker, string, string, func(context.Context, string) (registry.TicketMove, error), error) {
+	key := strings.ToUpper(a.Trimmed("key"))
+	tr, ok := registry.TrackerFor(x.h, key)
+	if key == "" || !ok {
+		return tr, key, "", nil, fmt.Errorf("no ticket tracker takes %q", key)
+	}
+	if x.needsKey(tr) {
+		return tr, key, "", nil, fmt.Errorf("no %s API key is set: the user sets one with :TicketKey %s", tr.Label(), tr.Name)
+	}
+	fn, word, err := mover(tr, strings.ToLower(a.Trimmed("to")))
+	return tr, key, word, fn, err
+}
+
+func (x *Tickets) confirmMove(_ registry.Ctx, a registry.Args) (registry.Confirmation, error) {
+	tr, key, word, _, err := x.moveOf(a)
+	if err != nil {
+		return registry.Confirmation{}, err
+	}
+	return registry.Confirmation{Title: "Move a ticket", Lead: "The assistant wants to move this ticket in " + tr.Label() + ":",
+		Rows: []registry.ConfirmRow{{Key: "ticket", Value: key}, {Key: "to", Value: word}}, Line: "move " + key + " to " + word}, nil
+}
+
+func (x *Tickets) toolMove(ctx registry.Ctx, a registry.Args) (any, error) {
+	_, key, word, fn, err := x.moveOf(a)
+	if err != nil {
+		return nil, err
+	}
+	m, err := fn(ctx, key)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", key, err)
+	}
+	if !m.Moved {
+		return fmt.Sprintf("%s was %s already", key, cmp.Or(m.State, word)), nil
+	}
+	x.h.Redraw()
+	return registry.Acted{Result: key + " is " + cmp.Or(m.State, word), Line: "moved " + key + " to " + cmp.Or(m.State, word)}, nil
 }
