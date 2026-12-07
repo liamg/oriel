@@ -54,6 +54,7 @@ type topicLine struct {
 // topics are on the loop.
 type topics struct {
 	List     []*topic `json:"topics"` // newest first
+	HideRail bool     `json:"hideRail,omitempty"`
 	open     string   // what the window shows: "" is Chat
 	prompted string   // what the prompted turn running now is about
 	turn     string   // what the user's turn running now is about
@@ -286,30 +287,25 @@ func (x *Assistant) sections(now time.Time) (today, history []*topic) {
 
 // topicPicker is the narrow window's rail: a menu of the topics, and the open one's name.
 func (x *Assistant) topicPicker(c *ui.Ctx) {
-	th := c.Theme()
 	today, history := x.sections(c.Now())
-	items := []widget.MenuItem{{Label: "Chat", Icon: "●", IconTone: topicDot(th, "chat")}}
-	ids := []string{""}
-	for _, part := range []struct {
-		title string
-		list  []*topic
-	}{{"Today", today}, {"History", history}} {
-		if len(part.list) == 0 {
-			continue
+	labels, ids := []string{"New chat"}, []string{""}
+	seen := map[string]int{}
+	for _, tp := range slices.Concat(today, history) {
+		l := tp.Name
+		if seen[l]++; seen[l] > 1 {
+			l += " · " + tp.Opened.Format("Mon 15:04")
 		}
-		items = append(items, widget.MenuItem{Label: part.title, Heading: true})
-		ids = append(ids, "")
-		for _, tp := range part.list {
-			items = append(items, widget.MenuItem{Label: tp.Name, Icon: "●", IconTone: topicDot(th, tp.Kind)})
-			ids = append(ids, tp.ID)
-		}
+		labels, ids = append(labels, l), append(ids, tp.ID)
 	}
-	if i := widget.MenuButton(c, "topics", items, widget.MenuButtonOpts{Label: "Topics", Glyph: "≡", Width: 260, Help: assistantHelp + "#topics"}); i >= 0 {
-		x.openTopic(ids[i])
+	cur := labels[max(0, slices.Index(ids, x.topics.open))]
+	if v, ok := widget.Select(c, "threads", cur, labels, widget.SelectOpts{Label: "Threads", Width: 280, Help: assistantHelp + "#topics"}); ok {
+		x.openTopic(ids[slices.Index(labels, v)])
 	}
-	if tp := x.topic(x.topics.open); tp != nil {
-		c.Text("topic", tp.Name, widget.UIFont(12, th.C(theme.Fg)))
-	}
+}
+
+// railShown says the window shows the rail: wide enough, and not hidden.
+func (x *Assistant) railShown() bool {
+	return x.win.Rect.Dx() >= railFrom && !x.topics.HideRail
 }
 
 // rail is Chat, today's topics, then History.

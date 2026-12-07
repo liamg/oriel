@@ -297,8 +297,10 @@ clip 12,50 1163x950 r 10
   clip 84.50937,53 1052.4906x26 r 0
     rect 84.50937,57.73 27.14x16.539997 fill #ffd23f12 radius 10 stroke 1 #ffd23f59
     text "M1" @91.50937,69.42 #ffd23f JetBrains Mono 9.5
-    clip 119.64937,59.07 963.2725x13.860001 r 0
-      text "reads activity, conversations, git, code, help, jobs, links, pull requests, tickets, notifications, sessions, notes, repos, reviews, the window, …" @119.64937,69.78 #7c7566 JetBrains Mono 10.5
+    rect 119.64937,56 20x20 fill #1f1c0f radius 5
+    text "◧" @126.35249,69.96 #ffd23f JetBrains Mono 11
+    clip 147.64937,59.07 935.2725x13.860001 r 0
+      text "reads activity, conversations, git, code, help, jobs, links, pull requests, tickets, notifications, sessions, notes, repos, reviews, the win…" @147.64937,69.78 #7c7566 JetBrains Mono 10.5
     pop
     rect 1090.9219,53 46.078125x26 radius 6 stroke 1 #332f27
     text "New" @1100.9219,70.365234 #ece6d8 Inter 12
