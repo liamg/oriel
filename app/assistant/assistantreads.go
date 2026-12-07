@@ -60,6 +60,8 @@ func (x *Assistant) readOptions() []registry.OptionSpec {
 			Help: "Let Ori look, now and then, for recent articles about the orgs and company you work for, their competitors and what you've told it you care about, and raise one worth your time. Needs assistant.web and assistant.remarks."},
 		{Name: "assistant.reads.every", Type: registry.Int, Default: 4, Min: 1, Max: 72,
 			Help: "The least hours between two of Ori's reads."},
+		{Name: "assistant.asides", Type: registry.Bool, Default: true,
+			Help: "Let Ori tuck a grim, true fact about the world into an ordinary reply, about one turn in fifteen. Only while assistant.personality is on."},
 	}
 }
 

@@ -1,11 +1,13 @@
 package assistant_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/render"
 )
 
@@ -110,4 +112,18 @@ func TestTheBuddyFollowsThePointerAndLaughsWhenRubbed(t *testing.T) {
 	if assistantOf(s).Face().Laughing {
 		t.Error("it's still laughing long after")
 	}
+}
+
+// The resting face: content while nothing waits on the user, tense while CI is red on their PR, content again once
+// it merges.
+func TestTheFaceRestsOnHowThingsStand(t *testing.T) {
+	s, _, _ := assistantScene(t, nil, nil, nil)
+	if m := assistantOf(s).Face().Mood; m != 1 {
+		t.Fatalf("with nothing waiting the mood is %d", m)
+	}
+	url := "https://github.com/acme/api/pull/4415"
+	s.Registry().Fire(context.Background(), "PrChecksFailed", url, &prui.PrChecksFailed{Number: 4415, URL: url, Title: "Retry the webhook"})
+	s.Until("tense", func() bool { s.Frame(); return assistantOf(s).Face().Mood == -1 })
+	s.Registry().Fire(context.Background(), "PrMerged", url, &prui.PrMerged{Number: 4415, URL: url, Title: "Retry the webhook"})
+	s.Until("content again", func() bool { s.Frame(); return assistantOf(s).Face().Mood == 1 })
 }

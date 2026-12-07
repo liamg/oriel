@@ -97,7 +97,11 @@ func (x *Assistant) remarkSoon() {
 		}
 	}
 	x.topics.prompted = x.topicFor(ms)
-	x.conv.Prompt(remarkPrompt(ms), remarkHow)
+	text := remarkPrompt(ms)
+	if !urgent && x.asideAllowed(text, false) {
+		text += "\n" + asideNote
+	}
+	x.conv.Prompt(text, remarkHow)
 }
 
 // remarkPrompt is what a remark turn is told: the moments, oldest first, and what to do with them.

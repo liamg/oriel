@@ -72,6 +72,9 @@ const RemarksOption = "assistant.remarks"
 // ReadsOption lets Ori look for articles by itself while nothing's happening: off in a scene for the same reason.
 const ReadsOption = "assistant.reads"
 
+// AsidesOption lets Ori's turns carry an aside at random: off in a scene, so what its agent is told is fixed.
+const AsidesOption = "assistant.asides"
+
 // Backends are the sandbox backends a scene's machine offers, whatever this one has.
 func Backends() []string { return []string{"docker", "seatbelt"} }
 
@@ -170,8 +173,10 @@ func New(t testing.TB, o Options) *Scene {
 	if err := h.Registry().Options().Set(RemarksOption, registry.LayerUser, registry.At{}, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.Registry().Options().Set(ReadsOption, registry.LayerUser, registry.At{}, false); err != nil {
-		t.Fatal(err)
+	for _, o := range []string{ReadsOption, AsidesOption} {
+		if err := h.Registry().Options().Set(o, registry.LayerUser, registry.At{}, false); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Cleanup(func() {
 		if err := h.Close(); err != nil {

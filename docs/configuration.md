@@ -252,6 +252,7 @@ Every option Oriel registers. A test checks this table against the registry.
 | `assistant.remarks.gap` | 5: the least minutes between two remarks; urgent ones don't wait | app | |
 | `assistant.reads` | true: while nothing's happening, Ori looks for recent news about the orgs and company you work for, and raises one worth your time | app | |
 | `assistant.reads.every` | 4: the least hours between two of Ori's reads | app | |
+| `assistant.asides` | true: about one turn in fifteen, Ori tucks a grim, true fact about the world into a reply | app | |
 | `debug.agent.read` | allow: agents may read the paused stack, frames and variables (allow, ask or off) | app | |
 | `debug.agent.eval` | allow: agents may evaluate expressions in a paused frame | app | |
 | `debug.agent.breakpoints` | ask: agents may set and remove breakpoints once you allow each on a permission card | app | |

@@ -57,6 +57,7 @@ type Assistant struct {
 	h                   plugin.Host
 	talk                talk
 	topics              topics
+	asides              asides
 	shooting            bool // a screenshot is being painted: Ori's own window and face stay out of it
 	conv                *conversation.Conversation
 
@@ -97,6 +98,9 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		Help:    "What the assistant is told as each conversation starts. A conversation already going keeps the text it started with.",
 		Vars:    []prompts.Var{{Name: "date", Desc: "today, with the weekday, the time and the time zone"}},
 		Default: strings.TrimSpace(assistantPrompt)}, kit.Prompts(h)...); err == nil {
+		x.Add(h.Contribute(d))
+	}
+	if d, err := x.asidesDef(); err == nil {
 		x.Add(h.Contribute(d))
 	}
 	for _, o := range []registry.OptionSpec{
@@ -292,11 +296,14 @@ func (x *Assistant) send() {
 // sayIn says text in a topic ("" is Chat), the agent told which.
 func (x *Assistant) sayIn(id, text string, voice bool) {
 	x.topics.sayIn = id
-	about := ""
+	var notes []string
 	if tp := x.topic(id); tp != nil {
-		about = fmt.Sprintf("the topic %q", tp.Name)
+		notes = append(notes, fmt.Sprintf("about the topic %q", tp.Name))
 	}
-	x.conv.SayAbout(text, voice, about)
+	if x.asideAllowed(text, voice) {
+		notes = append(notes, asideNote)
+	}
+	x.conv.SayNoted(text, voice, strings.Join(notes, ", "))
 }
 
 // setIdle has the conversation's quiet end it after assistant.idle, re-arming one waiting now.
@@ -333,9 +340,13 @@ func (x *Assistant) optInt(name string) int {
 func (x *Assistant) Prompt() string {
 	registered := kit.Prompts(x.h)
 	o := prompts.Store{Dir: x.ConfigDir, Registered: registered}.Load()
-	return o.Render(assistantPromptID, map[string]string{
+	p := o.Render(assistantPromptID, map[string]string{
 		"date": x.h.Clock().Now().Format("Monday 2 January 2006, 15:04 MST"),
 	}, registered...)
+	if x.bool("assistant.personality") {
+		p += "\n\n" + o.Render(asidesPromptID, nil, registered...)
+	}
+	return p
 }
 
 // startAgent starts the conversation's agent: a utility agent.

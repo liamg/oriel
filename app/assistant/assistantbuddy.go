@@ -208,6 +208,9 @@ func (x *Assistant) buddyPose(c *ui.Ctx) (orbPose, render.Point) {
 		x.laughPose(&p, now)
 		c.WakeAt(now.Add(ui.DecorInterval * 2))
 	}
+	if !happy && !laughing {
+		p.Mood = x.mood(now)
+	}
 	if x.talk.on {
 		x.listenPose(&p)
 	}
@@ -216,6 +219,42 @@ func (x *Assistant) buddyPose(c *ui.Ctx) (orbPose, render.Point) {
 }
 
 // needsYou says whether a session waits on the user now.
+// mood is the resting face: tense while two sessions need the user or CI is red on their PR, content while nothing
+// waits on them.
+func (x *Assistant) mood(now time.Time) int8 {
+	waiting := 0
+	for _, s := range x.h.State().Sessions {
+		if !s.Archived && needsYou(s.Status) {
+			waiting++
+		}
+	}
+	red := map[string]time.Time{}
+	x.mu.Lock()
+	for _, m := range x.watcher.moments {
+		switch m.Kind {
+		case momentCIFailed:
+			red[m.URL] = m.At
+		case momentMerged:
+			delete(red, m.URL)
+		}
+	}
+	x.mu.Unlock()
+	ci := false
+	for _, at := range red {
+		ci = ci || now.Sub(at) < ciRedFor
+	}
+	switch {
+	case waiting >= 2 || ci:
+		return -1
+	case waiting == 0:
+		return 1
+	}
+	return 0
+}
+
+// ciRedFor is how long a failed check keeps the face tense, unless its PR merges.
+const ciRedFor = 6 * time.Hour
+
 func (x *Assistant) needsYou() bool {
 	return slices.ContainsFunc(x.h.State().Sessions, func(s core.SessionState) bool { return !s.Archived && needsYou(s.Status) })
 }

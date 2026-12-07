@@ -26,12 +26,13 @@ type FaceNow struct {
 	Yaw, Pitch   float64 // where its head is turned
 	Laughing     bool
 	Listening    bool
+	Mood         int8
 }
 
 func (x *Assistant) Face() FaceNow {
 	now := x.h.Clock().Now()
 	f := FaceNow{Alert: x.needsYou(), Happy: now.Before(x.face.happy), Count: x.unread() + x.newMoments(),
-		Yaw: x.buddy.yaw, Pitch: x.buddy.pitch, Laughing: now.Before(x.buddy.laugh.until), Listening: x.talk.on}
+		Yaw: x.buddy.yaw, Pitch: x.buddy.pitch, Laughing: now.Before(x.buddy.laugh.until), Listening: x.talk.on, Mood: x.mood(now)}
 	if now.Before(x.face.lookUntil) {
 		f.Look = x.face.look
 	}
@@ -47,3 +48,6 @@ func (x *Assistant) Bubble() string {
 }
 
 func (x *Assistant) NotesDir() string { return x.notesDir() }
+
+// SetAsideRoll sets the roll for asides: roll(n) is below n.
+func (x *Assistant) SetAsideRoll(roll func(n int) int) { x.asides.roll = roll }

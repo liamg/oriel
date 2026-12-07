@@ -37,6 +37,13 @@ it; its eyes go amber while a session needs you; it smiles `^ ^` and cheers when
 finishes; and its count climbs with what came in since you last opened it. Right-click it and choose **Hide Ori**
 to put it away (`assistant.buddy`); `⌘/` still opens its window.
 
+Its resting face says how things stand: a broader smile while nothing waits on you, narrower eyes and a flatter
+mouth while two sessions need you or CI is red on your pull request.
+
+Now and then, about one turn in fifteen and never twice in an hour, Ori tucks a grim, true fact about the world into
+an ordinary reply, and moves straight on. Never in a spoken turn, an urgent one, or when you sound fed up. What it may
+say is the **Assistant asides** prompt on the Prompts page; `assistant.asides` turns them off.
+
 ## Push-to-talk {#talk}
 
 Press `⌥Space` anywhere and Ori listens without opening its window: a bubble beside the buddy shows what it has

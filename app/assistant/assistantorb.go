@@ -33,6 +33,7 @@ type orbPose struct {
 	Alert   bool
 	Happy   bool
 	Talk    uint8 // mouth open, 0 to 4
+	Mood    int8  // the resting face: 1 content (a broader smile), -1 tense (narrower eyes, a flatter mouth)
 	Bounce  int8  // the head's lift, in hundredths of its radius
 	Gesture handGesture
 	Point   int8  // where a pointing or tapping hand points, in 10° steps from the right, anticlockwise
@@ -316,6 +317,9 @@ func (s *orbScene) eyes(x, y float64) (in, glow float64) {
 			if s.p.Alert {
 				h *= 1.25
 			}
+			if s.p.Mood < 0 {
+				h *= .82
+			}
 			e = box(x-ex, y-0.02, 0.075, max(h, 0.035))
 		}
 		d = min(d, e)
@@ -335,10 +339,16 @@ func (s *orbScene) mouth(x, y float64) float64 {
 		return 1 - smooth(-edge*6, edge*6, d)
 	}
 	// The arc of a circle under the eyes, from -0.12 to 0.12 across.
-	if math.Abs(x) > 0.14 {
+	half, r := 0.14, 0.3
+	switch {
+	case s.p.Mood > 0:
+		half, r = 0.17, 0.24
+	case s.p.Mood < 0:
+		half, r = 0.12, 0.7
+	}
+	if math.Abs(x) > half {
 		return 0
 	}
-	r := 0.3
 	d := math.Abs(math.Hypot(x, y-(cy+r)) - r)
 	if y > cy+0.06 {
 		return 0
