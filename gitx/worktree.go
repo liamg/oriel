@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 )
@@ -112,8 +111,8 @@ func (r Repo) fetch(ctx context.Context, refspec string) bool {
 
 // HasRemote reports whether the repo has a remote of this name.
 func (r Repo) HasRemote(ctx context.Context, name string) bool {
-	names, err := r.Remotes(ctx)
-	return err == nil && slices.Contains(names, name)
+	c, _ := r.ReadRemotes(ctx)
+	return c.Has(name)
 }
 
 // Remotes are the repo's remotes' names.
