@@ -44,7 +44,8 @@ type bubble struct {
 // bubbles is the stack, on the loop: shown is whether it's up, until is when it goes unless hovered.
 type bubbles struct {
 	stack  []bubble
-	seen   int // the last entry put on the stack
+	seen   int          // the last entry put on the stack
+	took   map[int]bool // the entries that became bubbles: counted by the stack, not as unread
 	shown  bool
 	drawn  int  // the seq of the last bubble drawn
 	over   bool // the pointer was on it last frame: it stays
@@ -61,6 +62,13 @@ func (x *Assistant) bubbleUp(log []conversation.Entry) {
 			continue
 		}
 		x.bubbles.seen = e.Seq
+		if x.bubbles.took == nil {
+			x.bubbles.took = map[int]bool{}
+		}
+		x.bubbles.took[e.Seq] = true
+		if x.open {
+			continue // it's in the window already
+		}
 		if !x.bool("assistant.buddy") {
 			x.h.Notify(core.Notice{ID: "assistant.remark", Severity: core.SevInfo, Source: "assistant", Title: "Ori", Text: e.Text,
 				Actions: []core.Action{{Title: "Open Ori", Command: "assistant.open"}}})

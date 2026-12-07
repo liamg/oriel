@@ -112,5 +112,3 @@ text "0" @27.59375,110.96 #b3ab99 JetBrains Mono 11
 text "⚠" @48.1875,110.96 #b3ab99 JetBrains Mono 11
 text "0" @59.78125,110.96 #b3ab99 JetBrains Mono 11
 image 96x72 @1494,0
-rect 1550.6569,5.49 13.40625x13.5 fill #ff8a1f radius 6.75
-text "3" @1554.6569,15.299999 #141006 JetBrains Mono 8.5

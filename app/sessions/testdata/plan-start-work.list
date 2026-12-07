@@ -319,8 +319,6 @@ clip 300,97 1300x877 r 0
   pop
 pop
 image 96x72 @1494,862
-rect 1550.6569,867.49 13.40625x13.5 fill #ff8a1f radius 6.75
-text "1" @1554.6569,877.3 #141006 JetBrains Mono 8.5
 rect 0,0 1600x1000 fill #03050899
 rect 500,245.93001 600x508.14 fill #0c0c0b radius 10
 clip 500,245.93001 600x508.14 r 10

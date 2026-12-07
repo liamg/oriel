@@ -75,6 +75,10 @@ const ReadsOption = "assistant.reads"
 // AsidesOption lets Ori's turns carry an aside at random: off in a scene, so what its agent is told is fixed.
 const AsidesOption = "assistant.asides"
 
+// BuddyOption shows Ori's face over the desk: off in a Window, whose clicks aim at text on screen, as the face floats
+// over whatever is at the main area's bottom right.
+const BuddyOption = "assistant.buddy"
+
 // Backends are the sandbox backends a scene's machine offers, whatever this one has.
 func Backends() []string { return []string{"docker", "seatbelt"} }
 

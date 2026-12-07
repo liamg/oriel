@@ -189,8 +189,6 @@ text "⚠" @32.1875,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @43.78125,990.95996 #b3ab99 JetBrains Mono 11
 text "oriel 1.2.0 available" @1445.5312,990.78 #ffd23f JetBrains Mono 10.5
 image 96x72 @1494,862
-rect 1550.6569,867.49 13.40625x13.5 fill #ff8a1f radius 6.75
-text "1" @1554.6569,877.3 #141006 JetBrains Mono 8.5
 rect 0,0 1600x1000 fill #030508b8
 rect 490,382.27548 620x235.449 fill #0c0c0b radius 10
 clip 490,382.27548 620x235.449 r 10

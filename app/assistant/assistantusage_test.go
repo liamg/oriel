@@ -7,6 +7,8 @@ import (
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/agent/agenttest"
+	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 )
@@ -71,20 +73,20 @@ func TestOriWatchesUsage(t *testing.T) {
 	}
 }
 
-// The bubble stack is urgent first, then oldest first: the 95% remark goes on top of the 80% one already showing.
-func TestUrgentRemarksTopTheStack(t *testing.T) {
-	s, lw, _ := assistantScene(t, nil, nil, nil)
+// usageRemarks drives remarks through the usage watch: sample puts a window at used, sent waits for Ori's next turn,
+// reply answers it.
+func usageRemarks(t *testing.T, s *apptest.Scene, lw *rig.Host) (sample func(float64), sent func(string), reply func(string)) {
 	if err := s.Registry().Options().Set("assistant.remarks", registry.LayerUser, registry.At{}, true); err != nil {
 		t.Fatal(err)
 	}
 	resets := s.Now().Add(2 * time.Hour)
-	sample := func(used float64) {
+	sample = func(used float64) {
 		s.Apply(core.UsageSampled{Usage: core.ProviderUsage{Provider: "claude", Account: "acme", Sampled: s.Now(),
 			Windows: []core.UsageWindow{{Name: "5h", Used: used, Resets: resets, Length: 5 * time.Hour}}}})
 		s.Frame()
 	}
 	var ua *agenttest.FakeSession
-	sent := func(what string) {
+	sent = func(what string) {
 		s.Until(what, func() bool {
 			s.Frame()
 			if ua == nil {
@@ -102,13 +104,20 @@ func TestUrgentRemarksTopTheStack(t *testing.T) {
 			}
 		})
 	}
-	reply := func(text string) {
+	reply = func(text string) {
 		ua.Emit(agent.TurnStart{})
 		if _, err := settleCall(t, s, asstCall(ua, "reply", map[string]any{"text": text})); err != nil {
 			t.Fatal(err)
 		}
 		ua.Emit(agent.TurnEnd{})
 	}
+	return sample, sent, reply
+}
+
+// The bubble stack is urgent first, then oldest first: the 95% remark goes on top of the 80% one already showing.
+func TestUrgentRemarksTopTheStack(t *testing.T) {
+	s, lw, _ := assistantScene(t, nil, nil, nil)
+	sample, sent, reply := usageRemarks(t, s, lw)
 	sample(.82)
 	sent("the 80% remark")
 	reply("Eighty percent used.")

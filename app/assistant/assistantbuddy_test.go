@@ -2,6 +2,7 @@ package assistant_test
 
 import (
 	"context"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -126,4 +127,31 @@ func TestTheFaceRestsOnHowThingsStand(t *testing.T) {
 	s.Until("tense", func() bool { s.Frame(); return assistantOf(s).Face().Mood == -1 })
 	s.Registry().Fire(context.Background(), "PrMerged", url, &prui.PrMerged{Number: 4415, URL: url, Title: "Retry the webhook"})
 	s.Until("content again", func() bool { s.Frame(); return assistantOf(s).Face().Mood == 1 })
+}
+
+// Under the pointer the buddy glows in a disc round its head, centred on it, not in a wash over its whole box.
+func TestTheBuddysHoverIsRound(t *testing.T) {
+	s := apptest.New(t, apptest.Options{})
+	s.Until("the buddy", func() bool { s.Frame(); return buddyNode(s) != nil })
+	r := buddyNode(s).Bounds
+	cx, cy := (r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: cx, Y: cy}})
+	s.Frame()
+	s.Frame()
+	glow := false
+	for _, op := range s.List().Ops {
+		switch {
+		case op.Kind == render.OpRect && op.Rect == r:
+			t.Errorf("a wash over the buddy's box: %+v", op.Rect)
+		case op.Kind == render.OpEffect && op.Effect == render.GlowDisc && op.Rect.Min.X >= r.Min.X && op.Rect.Max.X <= r.Max.X:
+			gx, gy := (op.Rect.Min.X+op.Rect.Max.X)/2, (op.Rect.Min.Y+op.Rect.Max.Y)/2
+			if math.Abs(float64(gx-cx)) > .5 || math.Abs(float64(gy-cy)) > .5 || math.Abs(float64(op.Rect.Dx()-op.Rect.Dy())) > .01 {
+				t.Errorf("the halo %+v isn't a disc centred on the buddy at %v,%v", op.Rect, cx, cy)
+			}
+			glow = true
+		}
+	}
+	if !glow {
+		t.Error("no halo under the pointer")
+	}
 }

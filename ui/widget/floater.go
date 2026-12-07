@@ -35,6 +35,7 @@ type FloaterOpts struct {
 	Tooltip     string
 	Role        ui.Role // a button if empty
 	Area        string  // the window's area it is, if any: AreaDesk
+	NoHover     bool    // it draws its own hover, in place of the toolkit's wash over its box
 	Enter, Exit *ui.Transition
 }
 
@@ -129,7 +130,7 @@ func Floater(c *ui.Ctx, key any, st *FloaterState, o FloaterOpts, body func(c *u
 	if o.Area != "" {
 		box = func(key any, st ui.Style, body func(c *ui.Ctx)) ui.ID { return Area(c, o.Area, key, st, body) }
 	}
-	box(key, ui.Style{W: ui.Px(o.Size.X), H: ui.Px(o.Size.Y), Z: o.Z, Float: &ui.Float{Point: &at}, Interactive: true, Cursor: cursor,
+	box(key, ui.Style{W: ui.Px(o.Size.X), H: ui.Px(o.Size.Y), Z: o.Z, Float: &ui.Float{Point: &at}, Interactive: true, Cursor: cursor, NoHover: o.NoHover,
 		Role: o.Role, Label: o.Label, Help: o.Help, Tooltip: o.Tooltip, Fade: fade, EaseFill: true, Enter: o.Enter, Exit: o.Exit}, body)
 	res.Rect = render.Rect{Min: at, Max: render.Point{X: at.X + o.Size.X, Y: at.Y + o.Size.Y}}
 	return res

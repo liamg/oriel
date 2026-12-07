@@ -171,8 +171,6 @@ text "2" @27.59375,990.95996 #b3ab99 JetBrains Mono 11
 text "⚠" @48.1875,990.95996 #b3ab99 JetBrains Mono 11
 text "0" @59.78125,990.95996 #b3ab99 JetBrains Mono 11
 image 96x72 @1494,862
-rect 1550.6569,867.49 13.40625x13.5 fill #ff8a1f radius 6.75
-text "5" @1554.6569,877.3 #141006 JetBrains Mono 8.5
 rect 1144,626.3633 440x114.55859 fill #121210 radius 8 stroke 1 #ff5f6d8c
 rect 1158,641.51807 7x7 fill #ff5f6d radius 3.5
 text "SIGNED OUT" @1173,648.43805 #ff5f6d JetBrains Mono 9.5

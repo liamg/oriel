@@ -352,3 +352,30 @@ func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
 		}
 	})
 }
+
+// latestTopic is where the latest conversation is: the topic of Ori's last message, or the latest topic while Chat
+// has nothing in it.
+func (x *Assistant) latestTopic() string {
+	log, _ := x.conv.Log()
+	chat := false
+	for i := len(log) - 1; i >= 0; i-- {
+		id := x.topics.of[log[i].Seq]
+		if id != "" && x.topic(id) != nil {
+			return id
+		}
+		chat = chat || log[i].Kind == conversation.KindUser || log[i].Kind == conversation.KindReply
+		if chat {
+			return ""
+		}
+	}
+	var latest *topic
+	for _, tp := range x.topics.List {
+		if latest == nil || tp.Last.After(latest.Last) {
+			latest = tp
+		}
+	}
+	if latest == nil {
+		return ""
+	}
+	return latest.ID
+}

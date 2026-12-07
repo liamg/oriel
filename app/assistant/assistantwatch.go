@@ -60,7 +60,6 @@ type watcher struct {
 	planned map[core.SessionID]bool
 	started map[core.SessionID]bool // plans whose Start work was seen
 	usage   map[string]float64      // the highest mark raised in each plan window, by usageKey
-	seen    int                     // the last moment shown in the window
 }
 
 func (x *Assistant) watch() {
@@ -237,26 +236,6 @@ func (x *Assistant) momentsSince(since time.Time) []moment {
 		}
 	}
 	return out
-}
-
-// newMoments is how many moments came since the window last showed, not counting what you said.
-func (x *Assistant) newMoments() int {
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	n := 0
-	for _, m := range x.watcher.moments {
-		if m.Seq > x.watcher.seen && m.Kind != momentYouSaid {
-			n++
-		}
-	}
-	return n
-}
-
-// seeMoments marks every moment so far as seen.
-func (x *Assistant) seeMoments() {
-	x.mu.Lock()
-	x.watcher.seen = x.watcher.seq
-	x.mu.Unlock()
 }
 
 // gapsOn says an event may open or close a gap: a session's status or sync.

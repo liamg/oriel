@@ -366,8 +366,6 @@ pop
 text "" @12,896.69995 #b3ab99 JetBrains Mono 11
 text "CTX" @36,896.52 #7c7566 JetBrains Mono 10.5
 image 96x72 @1294,773.48
-rect 1350.6569,778.97 13.40625x13.5 fill #ff8a1f radius 6.75
-text "1" @1354.6569,788.77997 #141006 JetBrains Mono 8.5
 rect 944,669.0459 440x96.43408 fill #121210 radius 8 stroke 1 #ff5f6d8c
 rect 958,684.2007 7x7 fill #ff5f6d radius 3.5
 text "ERROR" @973,691.12067 #ff5f6d JetBrains Mono 9.5

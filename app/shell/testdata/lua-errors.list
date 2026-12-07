@@ -485,8 +485,6 @@ clip 300,50 1100x464 r 0
   pop
 pop
 image 96x72 @1294,762
-rect 1350.6569,767.49 13.40625x13.5 fill #ff8a1f radius 6.75
-text "3" @1354.6569,777.3 #141006 JetBrains Mono 8.5
 rect 944,639.4414 440x114.55859 fill #121210 radius 8 stroke 1 #ff5f6d8c
 rect 958,654.5962 7x7 fill #ff5f6d radius 3.5
 text "HOOK ERROR" @973,661.5162 #ff5f6d JetBrains Mono 9.5

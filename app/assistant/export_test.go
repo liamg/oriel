@@ -33,7 +33,7 @@ type FaceNow struct {
 
 func (x *Assistant) Face() FaceNow {
 	now := x.h.Clock().Now()
-	f := FaceNow{Alert: x.needsYou(), Happy: now.Before(x.face.happy), Count: x.unread() + x.newMoments(),
+	f := FaceNow{Alert: x.needsYou(), Happy: now.Before(x.face.happy), Count: x.unread(),
 		Yaw: x.buddy.yaw, Pitch: x.buddy.pitch, Laughing: now.Before(x.buddy.laugh.until), Listening: x.talk.on, Mood: x.mood(now)}
 	if now.Before(x.face.lookUntil) {
 		f.Look = x.face.look
@@ -70,3 +70,5 @@ func (x *Assistant) SeesWorking(id core.SessionID) bool {
 
 // SeesFocus says Ori has seen session id come in front.
 func (x *Assistant) SeesFocus(id core.SessionID) bool { return x.catch.focus == id }
+
+const BubbleFor = bubbleFor

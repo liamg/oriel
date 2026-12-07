@@ -152,7 +152,7 @@ func newScene(p orbPose) *orbScene {
 	if p.Hands {
 		// The head and ring fill 64 of the box's 96 × 72 pixels.
 		s.unitsPer = float64(p.W) / 3.8
-		s.ox, s.oy = float64(p.W)/2, float64(p.H)*0.5+0.05*s.unitsPer
+		s.ox, s.oy = float64(p.W)/2, float64(p.H)/2
 		s.hands = handSpots(p, s.cy)
 	} else {
 		s.unitsPer = float64(min(p.W, p.H)) / (2 * headBox)

@@ -34,7 +34,7 @@ func TestOriRemarksOnAMerge(t *testing.T) {
 	s.Until("the face to turn and go amber", func() bool {
 		s.Frame()
 		f := assistantOf(s).Face()
-		return f.Alert && f.Look == string(id) && f.Count > start
+		return f.Alert && f.Look == string(id)
 	})
 
 	// Urgent, so Ori speaks up at once, in a turn of its own the user didn't type.
@@ -51,6 +51,9 @@ func TestOriRemarksOnAMerge(t *testing.T) {
 	s.Quiet()
 	if b := assistantOf(s).Bubble(); b != "" {
 		t.Errorf("a skipped remark showed %q", b)
+	}
+	if n := assistantOf(s).Face().Count; n != start {
+		t.Errorf("the badge went from %d to %d with nothing from Ori to read", start, n)
 	}
 	if strings.Contains(s.Text(), "make e2e") && strings.Contains(s.Text(), "what needs me") {
 		t.Error("the remark showed as the user's turn")

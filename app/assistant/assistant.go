@@ -251,18 +251,19 @@ func (x *Assistant) setOpen(open bool) {
 		if log, _ := x.conv.Log(); len(log) > 0 {
 			x.seen = max(x.seen, log[len(log)-1].Seq)
 		}
-		x.seeMoments()
+		x.clearBubbles()
 		x.focus = true
 		x.scroll.Follow = true
 	}
 }
 
-// unread is how many of its answers, questions and failures came since the window last showed them.
+// unread is how many of its messages you haven't seen: the bubbles waiting, and the answers, questions and failures
+// that came while the window was closed and didn't become bubbles.
 func (x *Assistant) unread() int {
 	log, _ := x.conv.Log()
-	n := 0
+	n := len(x.bubbles.stack)
 	for _, e := range log {
-		if e.Seq > x.seen && (e.Kind == conversation.KindReply || e.Kind == conversation.KindConfirm || e.Kind == conversation.KindError) {
+		if e.Seq > x.seen && !x.bubbles.took[e.Seq] && (e.Kind == conversation.KindReply || e.Kind == conversation.KindConfirm || e.Kind == conversation.KindError) {
 			n++
 		}
 	}

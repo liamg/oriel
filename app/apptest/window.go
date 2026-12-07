@@ -138,7 +138,7 @@ func NewWindow(t *testing.T, o WindowOpts) *Window {
 	// A Window runs on the real clock, so a prompt waiting for typing to pause would wait for a while: it comes up at
 	// once. The pause is a Scene's to test, on its own clock.
 	if err := w.Do(func() error {
-		for _, o := range []string{RemarksOption, AsidesOption} {
+		for _, o := range []string{RemarksOption, AsidesOption, BuddyOption} {
 			if err := w.Host.Options().Set(o, registry.LayerUser, registry.At{}, false); err != nil {
 				return err
 			}
