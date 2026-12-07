@@ -83,7 +83,7 @@ func (x *Ship) afterMerge(id core.SessionID, p string, done *registry.PR) {
 		return
 	}
 	se := sess.Snapshot()
-	if !registry.Can(x.h, se.Kind, core.NextPR) {
+	if se.Archived || !registry.Can(x.h, se.Kind, core.NextPR) {
 		return
 	}
 	s, _ := x.ship(id, p)

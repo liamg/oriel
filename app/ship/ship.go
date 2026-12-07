@@ -3,6 +3,7 @@ package ship
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -508,6 +509,10 @@ func stepWith[T any](x *Ship, part func(registry.Registry) (T, error), id core.S
 			}
 			x.mu.Unlock()
 			if err != nil {
+				if x.ended(id, err) {
+					x.h.Log().Debug("ship: step on an ended session", "session", id, "project", project, "err", err)
+					return
+				}
 				kit.NotifyFailure(x.h, core.Notice{ID: "ship." + project, Title: project}, err)
 				return
 			}
@@ -517,6 +522,15 @@ func stepWith[T any](x *Ship, part func(registry.Registry) (T, error), id core.S
 		})
 	})
 	return nil
+}
+
+// ended says a step's failure is only that its session is ending, or has ended: nothing to tell the user.
+func (x *Ship) ended(id core.SessionID, err error) bool {
+	if errors.Is(err, hostapi.ErrEnding) {
+		return true
+	}
+	se, ok := x.h.Session(id)
+	return !ok || se.Snapshot().Archived
 }
 
 // doing is the step running on a project, "" for none.

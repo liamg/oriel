@@ -12,6 +12,8 @@
 // Lock order, outermost first: a session's agent's lock (agentrun), then the edit lock (State.Mutate), then the
 // store's. Every other lock (the runner's, the logs', the sandbox settings', the ship and mirror states') is held
 // only while its own fields are read or written, never while calling out.
+//
+// Work on a session's worktrees holds the session (sessionOps) before any lock; its end waits for those holds.
 package host
 
 import (
@@ -87,6 +89,7 @@ type Host struct {
 	env   hostcore.Env
 	kinds kinds
 	edit  sync.Mutex // one read-modify-write of a session's state at a time (State.Mutate)
+	ops   sessionOps // work on a session's worktrees, kept apart from its end
 
 	// The parts, each in a package of its own; the host's API is written out on it, each method calling the part
 	// that does the work (api.go).

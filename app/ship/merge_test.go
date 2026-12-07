@@ -294,3 +294,30 @@ func TestSwitchingBackDoesntSyncAgainAtOnce(t *testing.T) {
 		t.Errorf("switching back 3 times asked for the PR's comments %d times", n)
 	}
 }
+
+// Deleting a session whose PR merged mid-turn stops its agent, which ends the turn: the next PR isn't started against
+// worktrees being removed, and nothing fails out loud.
+func TestDeletingASessionMergedMidTurnStaysQuiet(t *testing.T) {
+	s, lw, hub, se, pr := raisedScene(t)
+	x := shipOf(s)
+	a := lw.Fake.WaitStarted(t)
+	a.Emit(agent.TurnStart{})
+	s.UntilState("the agent working", func(st core.State) bool {
+		sess, ok := st.Session(se.ID)
+		return ok && sess.Snapshot().Agent.Working
+	})
+	hub.Merge("acme/search-api", pr.Number)
+	s.Run("ship.refresh", nil)
+	shipSettle(s, t, "the merge read", func() bool { sh, _ := x.ShipOf(se.ID, "search-api"); return sh.PR != nil && sh.PR.Merged })
+	shipQuiet(s)
+	if err := lw.W.Delete(context.Background(), se.ID); err != nil {
+		t.Fatal(err)
+	}
+	s.UntilState("the session gone", func(st core.State) bool { _, ok := st.Session(se.ID); return !ok })
+	shipQuiet(s)
+	for _, n := range s.Store().State().Notifications {
+		if n.Severity == core.SevError || n.Severity == core.SevWarning {
+			t.Errorf("notice after the delete: %s: %s", n.Title, n.Text)
+		}
+	}
+}
