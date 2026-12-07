@@ -16,6 +16,8 @@ import (
 // A session comes to need you, then its PR merges: the face turns to it, goes amber and counts it; Ori speaks up at
 // once about what needs you, and about the merge once the remark gap has passed, in a bubble beside the buddy that
 // says what the merge means for the plan.
+const typingPause = 3 * time.Second
+
 func TestOriRemarksOnAMerge(t *testing.T) {
 	s, lw, _ := assistantScene(t, nil, nil, nil)
 	if err := s.Registry().Options().Set("assistant.remarks", registry.LayerUser, registry.At{}, true); err != nil {
@@ -96,12 +98,19 @@ func TestOriRemarksOnAMerge(t *testing.T) {
 	if !strings.Contains(in.Text, ", remark] ") || !strings.Contains(in.Text, "merged") || !strings.Contains(in.Text, "ENG-212") {
 		t.Fatalf("the merge's remark: %q", in.Text)
 	}
+	// It comes while the user types: it waits for a pause.
+	s.Type("j")
 	ua.Emit(agent.TurnStart{})
 	if _, err := settleCall(t, s, asstCall(ua, "reply", map[string]any{
 		"text": "**#4410 merged**: that was the last open piece of the rate-limit plan. The api session can ship once its CI is green."})); err != nil {
 		t.Fatal(err)
 	}
 	ua.Emit(agent.TurnEnd{})
+	s.Until("the remark", func() bool { s.Frame(); return strings.Contains(assistantOf(s).Bubble(), "rate-limit plan") })
+	if s.Has("rate-limit plan") {
+		t.Error("the bubble opened while the user was typing")
+	}
+	s.Advance(typingPause)
 	s.Until("the bubble", func() bool { s.Frame(); return strings.Contains(assistantOf(s).Bubble(), "rate-limit plan") })
 	s.WantFrame("#4410 merged", "rate-limit plan")
 	if assistantOf(s).Open() {

@@ -26,6 +26,7 @@ var (
 
 const (
 	bubbleFor   = 12 * time.Second
+	typingPause = 3 * time.Second // a new bubble waits this long after a key
 	bubbleWidth = 290
 )
 
@@ -42,6 +43,7 @@ type bubbles struct {
 	stack  []bubble
 	seen   int // the last entry put on the stack
 	shown  bool
+	drawn  int // the seq of the last bubble drawn
 	until  time.Time
 	spoken int
 }
@@ -93,9 +95,17 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 		b.shown = false
 		return
 	}
+	top := b.stack[0]
+	if top.seq != b.drawn {
+		if k := c.LastKey(); !k.IsZero() && now.Sub(k) < typingPause {
+			b.until = k.Add(typingPause + bubbleFor)
+			c.WakeAt(k.Add(typingPause))
+			return
+		}
+		b.drawn = top.seq
+	}
 	c.WakeAt(b.until)
 	th := c.Theme()
-	top := b.stack[0]
 	r := render.Rect{Min: x.buddy.place.At, Max: render.Point{X: x.buddy.place.At.X + buddySize.X, Y: x.buddy.place.At.Y + buddySize.Y}}
 	at := render.Point{X: r.Min.X - 6, Y: r.Max.Y - 14}
 	self := render.Point{X: 1, Y: 1}

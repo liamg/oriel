@@ -47,7 +47,8 @@ open Ori.
 
 Something that needs you comes at once. Other moments wait for `assistant.remarks.gap` minutes since the last
 remark, and the ones that pile up become one remark. Nothing comes while Oriel's window is behind another app, while
-Ori is answering you or waiting on a card. It all waits until you're back. A remark is spoken only when speech is on
+Ori is answering you or waiting on a card. It all waits until you're back. A new bubble never opens while you're typing: it waits
+until you pause for 3 seconds. A remark is spoken only when speech is on
 and you last talked to Ori by voice.
 
 Say "quiet till 3" or "quiet for an hour", or choose **Quiet for an hour** on the buddy's right-click menu, and Ori
