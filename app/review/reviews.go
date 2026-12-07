@@ -268,13 +268,30 @@ func (x *Reviews) any() bool { return len(kit.Sites(x.h).ReviewSources()) > 0 }
 // needsKey says the source can't answer until its secret is set.
 func (x *Reviews) needsKey(s registry.HostSite) bool { return !kit.Sites(x.h).Keyed(s) }
 
-// prSession is the session reviewing url: a live one before an archived one, then the newest.
+// prSession is the session reviewing url, however its PR was written: a live one before an archived one, then the
+// newest.
 func prSession(h plugin.Host, url string) (core.Session, bool) {
-	url = strings.TrimSuffix(strings.TrimSpace(url), "/")
-	if url == "" {
+	key := prID(h, url)
+	if key == "" {
 		return nil, false
 	}
-	return kit.NewestSession(h, func(st core.SessionState) bool { return strings.EqualFold(strings.TrimSuffix(reviewPR(st), "/"), url) })
+	return kit.NewestSession(h, func(st core.SessionState) bool { return prID(h, reviewPR(st)) == key })
+}
+
+// prID names the pull request at url whatever page of it the url is on: its host and its code host's path to it.
+func prID(h plugin.Host, url string) string {
+	url = strings.TrimSuffix(strings.TrimSpace(url), "/")
+	if url == "" {
+		return ""
+	}
+	if src, ok := kit.Sites(h).URL(url); ok {
+		if host, p, ok := registry.ParseRemote(url); ok {
+			if pr, ok := src.PRAt(p); ok {
+				return host + pr
+			}
+		}
+	}
+	return strings.ToLower(url)
 }
 
 // asking says a code host's been asked for its requests and hasn't answered.
