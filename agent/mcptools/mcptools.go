@@ -4,6 +4,7 @@ package mcptools
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net"
@@ -150,7 +151,14 @@ func (h tools) Call(ctx context.Context, name string, args json.RawMessage) (mcp
 	if err != nil {
 		return mcp.TextResult(err.Error(), true), nil
 	}
-	return mcp.TextResult(out, false), nil
+	text, imgs := agent.ResultParts(out)
+	res := mcp.TextResult(text, false)
+	for _, im := range imgs {
+		if b, err := json.Marshal(mcp.Content{Type: "image", Data: base64.StdEncoding.EncodeToString(im.Data), MimeType: im.MIME}); err == nil {
+			res.Content = append(res.Content, b)
+		}
+	}
+	return res, nil
 }
 
 // Close stops listening, ends the tool calls running and removes the socket. A nil Server closes as nothing.
