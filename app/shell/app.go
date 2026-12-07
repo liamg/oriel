@@ -34,6 +34,7 @@ import (
 	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/render/typeset"
 	"github.com/liamg/oriel/search"
+	"github.com/liamg/oriel/syntax"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
 	"github.com/liamg/oriel/ui/widget"
@@ -457,7 +458,7 @@ func newShell(cfg Config, builtins Builtins, poke func()) (*shell, func()) {
 			return u.Frames()
 		}
 		return 0
-	}, Clock: windowClock{sh}})
+	}, Clock: windowClock{sh}, Languages: func() *syntax.Set { return kit.Languages(cfg.Registry) }})
 	sh.polls, sh.tools = &work.PollSet{}, search.NewTools()
 	sh.kept = newKeptStore(cfg.StateDir, log)
 	if cfg.StateDir != "" {

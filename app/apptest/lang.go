@@ -41,9 +41,9 @@ func (s *Scene) CursorAt(line, col int) {
 func (s *Scene) WantText(what string, wants ...string) {
 	s.T.Helper()
 	s.Quiet()
-	text := s.Text()
+	text, lines := s.Text(), s.Headless.Lines()
 	for _, w := range wants {
-		if !strings.Contains(text, w) {
+		if !strings.Contains(text, w) && !strings.Contains(lines, w) {
 			s.T.Errorf("%s: no %q in\n%s", what, w, text)
 		}
 	}

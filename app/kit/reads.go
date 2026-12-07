@@ -17,6 +17,7 @@ import (
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/syntax"
+	"github.com/liamg/oriel/syntax/tree"
 	"github.com/liamg/oriel/ui"
 	"github.com/liamg/oriel/watch"
 )
@@ -35,7 +36,9 @@ type Reads struct {
 	Programs *plugin.Cache[string, string] // programs on PATH, by name (exec.LookPath)
 	// Highlights are windows of files' text highlighted, each made off the loop for one version of the text.
 	Highlights *plugin.Cache[highlightKey, *HighlightedExcerpt]
+	Codes      *plugin.Cache[codeKey, []tree.Span] // code fences' snippets highlighted (Code)
 	Pictures   *Pictures
+	langs      func() *syntax.Set
 	q          *landing
 	frame      func() int
 	asked      int // the frame a read last came back pending in
@@ -50,6 +53,8 @@ type ReadsOpts struct {
 	// Watches is the window's watch manager, which watches what files and folders were read from; none if nil
 	// (they're read again by age).
 	Watches func() *watch.Manager
+	// Languages are the window's languages, which code is highlighted in; the built-ins if nil.
+	Languages func() *syntax.Set
 }
 
 func NewReads(o ReadsOpts) *Reads {
@@ -72,6 +77,11 @@ func NewReads(o ReadsOpts) *Reads {
 	r.Highlights = plugin.NewCache(q, func(_ context.Context, k highlightKey) (*HighlightedExcerpt, error) {
 		return highlightIn(k.lang, k.path, k.src.b, k.line, k.before, k.after), nil
 	}, plugin.CacheOpts[highlightKey, *HighlightedExcerpt]{MaxEntries: 64, Frame: o.Frame, Clock: o.Clock})
+	r.Codes = plugin.NewCache(q, highlightCode, plugin.CacheOpts[codeKey, []tree.Span]{MaxEntries: 128, Frame: o.Frame, Clock: o.Clock})
+	r.langs = o.Languages
+	if r.langs == nil {
+		r.langs = syntax.Builtin
+	}
 	r.Pictures = newPictures(q, o)
 	r.Pictures.note = r.note
 	return r
@@ -202,6 +212,9 @@ func (r *Reads) Pending() []string {
 	for _, n := range r.Programs.Fetching() {
 		out = append(out, "program "+n)
 	}
+	for _, k := range r.Codes.Fetching() {
+		out = append(out, "highlighting a code fence in "+k.lang.Name)
+	}
 	for _, k := range r.Highlights.Fetching() {
 		out = append(out, fmt.Sprintf("highlighting %s:%d", k.path, k.line))
 	}
@@ -223,6 +236,7 @@ func (r *Reads) Close() {
 	r.Reals.Close()
 	r.Programs.Close()
 	r.Highlights.Close()
+	r.Codes.Close()
 	r.Pictures.Close()
 }
 

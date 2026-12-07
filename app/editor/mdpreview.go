@@ -187,7 +187,7 @@ func markdownBody(c *ui.Ctx, b mdBlock, line string, title bool, toc []string, d
 					if b.Lang != "" {
 						c.Text("lang", mdFenceKicker(c, b), widget.KickerFont(th.C(theme.FgFaint)))
 					}
-					widget.WrapCode(c, "lines", strings.Join(b.Code, "\n"), width-indent-28, 3, widget.MonoFont(12, th.C(theme.FgMuted)))
+					mdCodeLines(c, "lines", b, width-indent-28, 3, widget.MonoFont(12, th.C(theme.FgMuted)))
 				})
 		})
 	case mdRule:
