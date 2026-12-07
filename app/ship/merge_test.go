@@ -321,3 +321,23 @@ func TestDeletingASessionMergedMidTurnStaysQuiet(t *testing.T) {
 		}
 	}
 }
+
+// A raised PR whose checks fail fires PrChecksFailed once for its head, naming the failed checks.
+func TestShipFiresChecksFailed(t *testing.T) {
+	s, _, hub, se, pr := raisedScene(t)
+	var fired []prui.PrChecksFailed
+	defer registry.On(s.Registry(), registry.Hook{Kind: registry.Observe}, func(_ registry.Ctx, ev *prui.PrChecksFailed) (registry.Verdict, error) {
+		fired = append(fired, *ev)
+		return registry.Verdict{}, nil
+	}).Dispose()
+	sh, _ := shipOf(s).ShipOf(se.ID, "search-api")
+	hub.SetChecks("acme/search-api", sh.Branch, gh.Check{ID: 1, Name: "unit", Status: "completed", Conclusion: "failure"},
+		gh.Check{ID: 2, Name: "lint", Status: "completed", Conclusion: "success"})
+	s.Run("ship.refresh", nil)
+	shipSettle(s, t, "the failure", func() bool { return len(fired) > 0 })
+	s.Run("ship.refresh", nil)
+	shipSettle(s, t, "the read again", func() bool { return true })
+	if len(fired) != 1 || fired[0].URL != pr.URL || fired[0].Number != pr.Number || len(fired[0].Failing) != 1 || fired[0].Failing[0] != "unit" {
+		t.Fatalf("fired %+v", fired)
+	}
+}

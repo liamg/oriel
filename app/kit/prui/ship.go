@@ -131,6 +131,20 @@ type PrMerged struct {
 	Uncommitted int    `json:"uncommitted"`
 }
 
+// PrChecksFailed is the PrChecksFailed hook's event: a session's open pull request whose checks failed, the first
+// time the app sees them fail at its head. Failing names the failed checks; Line is what the first one's log says.
+type PrChecksFailed struct {
+	Session string   `json:"session"`
+	Project string   `json:"project"`
+	Ticket  string   `json:"ticket,omitempty"`
+	Number  int      `json:"number"`
+	URL     string   `json:"url"`
+	Title   string   `json:"title"`
+	Head    string   `json:"head,omitempty"`
+	Failing []string `json:"failing,omitempty"`
+	Line    string   `json:"line,omitempty"`
+}
+
 // WordsOf are how h names a pull request; "PR" with no host.
 func WordsOf(h *registry.CodeHost) registry.Words {
 	if h == nil {

@@ -26,6 +26,7 @@ import (
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
+	"github.com/liamg/oriel/search"
 	"github.com/liamg/oriel/ui"
 	"github.com/liamg/oriel/ui/widget"
 )
@@ -50,6 +51,7 @@ var assistantPrompt string
 type Assistant struct {
 	kit.Disposer
 	ConfigDir, StateDir string
+	Tools               *search.Tools // the machine's search tools, for code_search
 	h                   plugin.Host
 	conv                *conversation.Conversation
 
@@ -64,6 +66,9 @@ type Assistant struct {
 	seen       int // the last entry shown in the window: what's after it is unread
 	win        widget.WindowState
 	placed     render.Rect // where the window was last saved
+
+	watcher watcher // on the loop, but for its moments, under mu
+	face    face    // where the face looks, and its mood
 
 	work   work.Work   // the agents' pumps
 	places work.Writer // the window's place, saved
@@ -107,7 +112,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.Contribute(registry.Busy{Name: "assistant", Busy: x.places.Busy}))
 	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted}))
 	x.Add(h.Contribute(uireg.NeedsSource{Name: kit.AssistantAgent, Items: x.needsItems}))
-	for _, t := range x.tools() {
+	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools()) {
 		t.For, t.Source = []string{kit.AssistantAgent}, "builtin:assistant"
 		x.Add(h.Contribute(t))
 	}
@@ -125,6 +130,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(h.View(kit.TitleRight+"05-ori", uireg.GlobalView{View: uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
 		return &ui.Func{Key: "ori", Fn: x.titleButton}
 	})}))
+	x.watch()
 	x.win.Rect = x.loadPlace()
 	x.placed = x.win.Rect
 	x.Add(h.View(AssistantView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "assistant", Fn: x.window} })))
@@ -192,6 +198,7 @@ func (x *Assistant) setOpen(open bool) {
 		if log, _ := x.conv.Log(); len(log) > 0 {
 			x.seen = max(x.seen, log[len(log)-1].Seq)
 		}
+		x.seeMoments()
 		x.focus = true
 		x.scroll.Follow = true
 	}

@@ -51,7 +51,7 @@ func (x *Assistant) tools() []registry.AgentTool {
 		{Name: "reply", InputSchema: replySchema, Run: x.toolReply,
 			Desc: "Your answer for this turn, said aloud in a spoken turn. Call exactly once, last. items are rows the user can pick."},
 		{Name: "sessions", ReadOnly: true, Reads: "sessions", Run: x.toolSessions,
-			Desc: "Every open Oriel session: id, name, kind, status (needs_you, permission, working, quiet…) and why, repos, branch, prompt, ticket, pull request, unfinished tasks and what it asks."},
+			Desc: "Every open Oriel session: id, name, kind, status (needs_you, permission, working, quiet…) and why, repos, branch, prompt, ticket, its pull requests, a plan session's plan (drafting, or started once Start work is pressed), unfinished tasks and what it asks."},
 		{Name: "past_sessions", ReadOnly: true, Reads: "sessions", Run: x.toolPastSessions,
 			Desc: "Finished sessions that can be resumed, newest first: id, name, kind, repos, ticket, pull request."},
 		{Name: "open_session", Params: id, Run: x.toolOpenSession, Desc: "Bring a session to the front. id is from sessions."},
@@ -131,6 +131,8 @@ type sessionLine struct {
 	Prompt  string   `json:"prompt,omitempty"`
 	Ticket  string   `json:"ticket,omitempty"`
 	Links   []string `json:"links,omitempty"` // its kind's chips: a review's PR
+	PRs     []string `json:"prs,omitempty"`   // its projects' pull requests: url and state
+	Plan    string   `json:"plan,omitempty"`  // a plan session's: drafting, or started once Start work is pressed
 	Tasks   []string `json:"tasks,omitempty"`
 	Asks    []string `json:"asks,omitempty"`
 	Stopped bool     `json:"stopped,omitempty"`
@@ -154,6 +156,19 @@ func (x *Assistant) lineOf(st core.State, s core.SessionState, now time.Time) se
 	}
 	for _, ch := range registry.Chips(x.h, s) {
 		l.Links = append(l.Links, cmp.Or(ch.Link, ch.Text))
+	}
+	if s.StartWork {
+		l.Plan = "drafting"
+		if s.Started {
+			l.Plan = "started"
+		}
+	}
+	if ships, ok := services.ShipsOf(x.h); ok {
+		for _, p := range ships.For(s) {
+			if p.PR != nil && p.PR.URL != "" {
+				l.PRs = append(l.PRs, p.PR.URL+" ("+string(p.PR.Ended())+")")
+			}
+		}
 	}
 	for _, t := range s.Tasks {
 		if t.Status != core.TaskCompleted {

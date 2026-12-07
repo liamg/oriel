@@ -25,6 +25,15 @@ anything else it tries (a shell command, an edit, an MCP server's tool) is refus
 to you, so it carries on and says in its answer what you should do. A dialog its agent's terminal opens is cancelled.
 The only thing it waits for is your yes on a confirmation card, and only for two minutes.
 
+## What it sees {#aware}
+
+Ori sees what's going on across your sessions: each session's conversation (your prompts and its agent's replies),
+the comment threads and whether each waits on you or the agent, Oriel's notifications, and what happened lately. Ask
+"what did I miss?" and it tells you what matters since you last looked. It reads code too, but never changes it: a
+registered repo as it is on disk, or a session's worktree with its agent's work in progress. It won't read what git
+ignores or what looks like a secret (`.env`, keys). When you ask for a change, it offers to start a session that makes
+it.
+
 ## Steering the window {#steering}
 
 It can bring a session or a project to the front, and show a file at a line in the editor. Ask for "that test I was
