@@ -12,7 +12,7 @@ import (
 // ShipRename renames a project's branch. The app refuses first when its PR is open on it.
 func (w *Host) ShipRename(ctx context.Context, r hostapi.RenameReq) (err error) {
 	defer w.env.Recover("ShipRename", &err)
-	if err := w.code.ShipRename(ctx, r); err != nil {
+	if err := holdingErr(w, r.Session, func() error { return w.code.ShipRename(ctx, r) }); err != nil {
 		return err
 	}
 	w.run.WriteNotes(r.Session)
@@ -23,7 +23,7 @@ func (w *Host) ShipRename(ctx context.Context, r hostapi.RenameReq) (err error) 
 // the session's branch for it; the one it leaves is kept. It answers the new branch's name.
 func (w *Host) NewBranch(ctx context.Context, r hostapi.NewBranchReq) (_ string, err error) {
 	defer w.env.Recover("NewBranch", &err)
-	name, err := w.work.NewBranch(ctx, r)
+	name, err := holding(w, r.Session, func() (string, error) { return w.work.NewBranch(ctx, r) })
 	if err != nil {
 		return "", err
 	}
@@ -34,7 +34,7 @@ func (w *Host) NewBranch(ctx context.Context, r hostapi.NewBranchReq) (_ string,
 // ShipSwitchBack puts a project's worktree back on the session's branch for it.
 func (w *Host) ShipSwitchBack(ctx context.Context, r hostapi.ShipRef) (err error) {
 	defer w.env.Recover("ShipSwitchBack", &err)
-	if err := w.work.SwitchBack(ctx, r.Session, r.Project); err != nil {
+	if err := holdingErr(w, r.Session, func() error { return w.work.SwitchBack(ctx, r.Session, r.Project) }); err != nil {
 		return err
 	}
 	if p, ok := w.projectOf(r); ok {
@@ -46,7 +46,7 @@ func (w *Host) ShipSwitchBack(ctx context.Context, r hostapi.ShipRef) (err error
 // ShipAdopt makes the branch a project's worktree is on the session's branch for it, when that's safe.
 func (w *Host) ShipAdopt(ctx context.Context, r hostapi.ShipRef) (err error) {
 	defer w.env.Recover("ShipAdopt", &err)
-	if err := w.work.Adopt(ctx, r.Session, r.Project); err != nil {
+	if err := holdingErr(w, r.Session, func() error { return w.work.Adopt(ctx, r.Session, r.Project) }); err != nil {
 		return err
 	}
 	w.run.WriteNotes(r.Session)

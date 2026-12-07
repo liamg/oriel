@@ -105,6 +105,7 @@ func (w *Host) End(ctx context.Context, r hostapi.EndReq) (err error) {
 	if err != nil {
 		return err
 	}
+	defer w.ops.end(se.ID)()
 	if r.Delete {
 		err = w.delete(ctx, se)
 	} else {
@@ -220,6 +221,11 @@ func (w *Host) AddRepo(ctx context.Context, r hostapi.AddRepoReq) (err error) {
 	if !w.kinds.Spec(se).Can(core.AddProjects) {
 		return fmt.Errorf("a %s session can't have repos added", se.Kind)
 	}
+	release, err := w.ops.hold(id)
+	if err != nil {
+		return err
+	}
+	defer release()
 	repo, p, err := w.work.AddRepo(ctx, se, ref)
 	if err != nil {
 		return err
@@ -236,7 +242,7 @@ func (w *Host) AddRepo(ctx context.Context, r hostapi.AddRepoReq) (err error) {
 // It refuses while that branch has uncommitted changes, or commits that are neither pushed nor on the base.
 func (w *Host) NextPR(ctx context.Context, r hostapi.NextPRReq) (err error) {
 	defer w.env.Recover("NextPR", &err)
-	if err := w.work.NextPR(ctx, r); err != nil {
+	if err := holdingErr(w, r.Session, func() error { return w.work.NextPR(ctx, r) }); err != nil {
 		return err
 	}
 	w.run.WriteNotes(r.Session)

@@ -1,10 +1,14 @@
 package hostapi
 
 import (
+	"errors"
 	"time"
 
 	"github.com/liamg/oriel/core"
 )
+
+// ErrEnding is work refused on a session that's being archived or deleted.
+var ErrEnding = errors.New("the session is ending")
 
 // ForwardReq forwards an agent's draft reply on a mirrored thread to its code host.
 type ForwardReq struct {

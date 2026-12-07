@@ -98,28 +98,41 @@ func (w *Host) SetFindings(r core.FindingsRecorded) error { return w.reviews.Set
 func (w *Host) AIReview(ctx context.Context, r hostapi.AIReviewReq) (string, error) {
 	return w.reviews.AIReview(ctx, r)
 }
-func (w *Host) ShipRead(ctx context.Context, r hostapi.ShipReq) ([]hostapi.Ship, error) {
-	return w.code.ShipRead(ctx, r)
+func (w *Host) ShipRead(ctx context.Context, r hostapi.ShipReq) (_ []hostapi.Ship, err error) {
+	defer w.env.Recover("ShipRead", &err)
+	return holding(w, r.Session, func() ([]hostapi.Ship, error) { return w.code.ShipRead(ctx, r) })
 }
-func (w *Host) ShipDraft(ctx context.Context, r hostapi.DraftReq) error {
-	return w.code.ShipDraft(ctx, r)
+func (w *Host) ShipDraft(ctx context.Context, r hostapi.DraftReq) (err error) {
+	defer w.env.Recover("ShipDraft", &err)
+	return holdingErr(w, r.Session, func() error { return w.code.ShipDraft(ctx, r) })
 }
-func (w *Host) ShipCommit(ctx context.Context, r hostapi.ShipCommitReq) (string, error) {
-	return w.code.ShipCommit(ctx, r)
+func (w *Host) ShipCommit(ctx context.Context, r hostapi.ShipCommitReq) (_ string, err error) {
+	defer w.env.Recover("ShipCommit", &err)
+	return holding(w, r.Session, func() (string, error) { return w.code.ShipCommit(ctx, r) })
 }
-func (w *Host) ShipPush(ctx context.Context, r hostapi.ShipRef) error { return w.code.ShipPush(ctx, r) }
-func (w *Host) ShipSync(ctx context.Context, r hostapi.ShipRef) error { return w.code.ShipSync(ctx, r) }
-func (w *Host) ShipMergeDefault(ctx context.Context, r hostapi.ShipRef) (gitx.Merge, error) {
-	return w.code.ShipMergeDefault(ctx, r)
+func (w *Host) ShipPush(ctx context.Context, r hostapi.ShipRef) (err error) {
+	defer w.env.Recover("ShipPush", &err)
+	return holdingErr(w, r.Session, func() error { return w.code.ShipPush(ctx, r) })
 }
-func (w *Host) UpdatePR(ctx context.Context, r hostapi.UpdatePRReq) (map[string]hostapi.PRMove, error) {
-	return w.work.UpdatePR(ctx, r)
+func (w *Host) ShipSync(ctx context.Context, r hostapi.ShipRef) (err error) {
+	defer w.env.Recover("ShipSync", &err)
+	return holdingErr(w, r.Session, func() error { return w.code.ShipSync(ctx, r) })
 }
-func (w *Host) ShipBranch(ctx context.Context, r hostapi.ShipRef) (string, error) {
-	return w.code.ShipBranch(ctx, r)
+func (w *Host) ShipMergeDefault(ctx context.Context, r hostapi.ShipRef) (_ gitx.Merge, err error) {
+	defer w.env.Recover("ShipMergeDefault", &err)
+	return holding(w, r.Session, func() (gitx.Merge, error) { return w.code.ShipMergeDefault(ctx, r) })
 }
-func (w *Host) ShipSetRemotes(ctx context.Context, r hostapi.RemotesReq) error {
-	return w.code.ShipSetRemotes(ctx, r)
+func (w *Host) UpdatePR(ctx context.Context, r hostapi.UpdatePRReq) (_ map[string]hostapi.PRMove, err error) {
+	defer w.env.Recover("UpdatePR", &err)
+	return holding(w, r.Session, func() (map[string]hostapi.PRMove, error) { return w.work.UpdatePR(ctx, r) })
+}
+func (w *Host) ShipBranch(ctx context.Context, r hostapi.ShipRef) (_ string, err error) {
+	defer w.env.Recover("ShipBranch", &err)
+	return holding(w, r.Session, func() (string, error) { return w.code.ShipBranch(ctx, r) })
+}
+func (w *Host) ShipSetRemotes(ctx context.Context, r hostapi.RemotesReq) (err error) {
+	defer w.env.Recover("ShipSetRemotes", &err)
+	return holdingErr(w, r.Session, func() error { return w.code.ShipSetRemotes(ctx, r) })
 }
 func (w *Host) SawPR(r hostapi.PRSeenReq) error { return w.code.SawPR(r) }
 
