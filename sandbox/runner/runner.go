@@ -47,7 +47,7 @@ const ContainerSocket = ContainerRunDir + "/oriel.sock"
 func SocketsMount(e container.Engine) bool { return runtime.GOOS == "linux" && !e.VM }
 
 // Launch readies root's sandbox for an agent in cwd running argv, and returns
-// the command to run under the PTY in its place, with what the agent's
+// the command to run in its place, under the PTY unless o.Pipes, with what the agent's
 // provider said it needs.
 func Launch(ctx context.Context, root, cwd string, argv []string, o sandbox.LaunchOpts, helper func() ([]byte, error)) ([]string, agent.SandboxNeeds, error) {
 	engine := container.EngineOf(ctx)
@@ -151,7 +151,7 @@ func Launch(ctx context.Context, root, cwd string, argv []string, o sandbox.Laun
 	}
 	spec.Workdir = cwd
 	spec.Entrypoint, spec.Command = argv[0], argv[1:]
-	return spec.InteractiveArgv(engine, envFile), needs, nil
+	return spec.InteractiveArgv(engine, envFile, !o.Pipes), needs, nil
 }
 
 // Stop removes root's containers and network. The workspace is untouched.

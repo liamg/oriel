@@ -22,10 +22,23 @@ func TestOnceArgv(t *testing.T) {
 	}
 }
 
+// An agent on a terminal gets one in the container; an agent on pipes gets none, which the engine would refuse
+// for a stdin that isn't a terminal.
+func TestInteractiveArgvTerminal(t *testing.T) {
+	for _, tc := range []struct {
+		tty  bool
+		want string
+	}{{true, "docker run --rm -i -t --name x "}, {false, "docker run --rm -i --name x "}} {
+		if got := strings.Join(Spec{Name: "x", Image: "img"}.InteractiveArgv(Docker, "", tc.tty), " "); !strings.HasPrefix(got, tc.want) {
+			t.Errorf("tty %v: args = %s, want %s…", tc.tty, got, tc.want)
+		}
+	}
+}
+
 // An engine with a socket of its own names it on every command, whatever the CLI's current context.
 func TestEngineHost(t *testing.T) {
 	e := Engine{Bin: "docker", Host: "/home/u/.orbstack/run/docker.sock"}
-	got := strings.Join(Spec{Name: "x", Image: "img"}.InteractiveArgv(e, ""), " ")
+	got := strings.Join(Spec{Name: "x", Image: "img"}.InteractiveArgv(e, "", true), " ")
 	if !strings.HasPrefix(got, "docker -H unix:///home/u/.orbstack/run/docker.sock run ") {
 		t.Errorf("args = %s", got)
 	}
@@ -41,7 +54,7 @@ func TestLimits(t *testing.T) {
 		{Spec{Memory: "2g", PidsLimit: 100}, []string{"--memory 2g", "--pids-limit 100"}, ""},
 		{Spec{Memory: "none", PidsLimit: -1}, []string{"--pids-limit -1"}, "--memory"},
 	} {
-		args := strings.Join(tc.spec.InteractiveArgv(Docker, ""), " ")
+		args := strings.Join(tc.spec.InteractiveArgv(Docker, "", true), " ")
 		for _, w := range tc.want {
 			if !strings.Contains(args, w) {
 				t.Errorf("%+v: no %q in %s", tc.spec, w, args)

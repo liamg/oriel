@@ -566,7 +566,7 @@ func (b *Box) RestartWhenIdle(why string) {
 type sandboxExec struct{ b *Box }
 
 func (e sandboxExec) StartPTY(ctx context.Context, cmd *exec.Cmd, cols, rows int) (agent.PTY, error) {
-	wrapped, err := e.b.wrap(ctx, cmd)
+	wrapped, err := e.b.wrap(ctx, cmd, false)
 	if err != nil {
 		return nil, err
 	}
@@ -574,15 +574,16 @@ func (e sandboxExec) StartPTY(ctx context.Context, cmd *exec.Cmd, cols, rows int
 }
 
 func (e sandboxExec) Start(ctx context.Context, cmd *exec.Cmd) (agent.Process, error) {
-	wrapped, err := e.b.wrap(ctx, cmd)
+	wrapped, err := e.b.wrap(ctx, cmd, true)
 	if err != nil {
 		return nil, err
 	}
 	return hostexec.Exec{}.Start(ctx, wrapped)
 }
 
-// wrap turns a provider's command into the backend's command that runs it in the sandbox.
-func (b *Box) wrap(ctx context.Context, cmd *exec.Cmd) (*exec.Cmd, error) {
+// wrap turns a provider's command into the backend's command that runs it in the sandbox: on a terminal, or on
+// pipes with pipes.
+func (b *Box) wrap(ctx context.Context, cmd *exec.Cmd, pipes bool) (*exec.Cmd, error) {
 	if len(cmd.Args) == 0 {
 		return nil, errors.New("sandbox: no command")
 	}
@@ -592,7 +593,7 @@ func (b *Box) wrap(ctx context.Context, cmd *exec.Cmd) (*exec.Cmd, error) {
 		cwd = b.root
 	}
 	o := sandbox.LaunchOpts{Environ: os.Environ(), Extra: extraEnv(cmd.Env), Config: b.cfg, Provider: b.provider, Agent: b.agent,
-		StateDir: b.stateDir}
+		StateDir: b.stateDir, Pipes: pipes}
 	if hook := o.Extra[agent.HookSocketEnv]; hook != "" {
 		b.mu.Lock()
 		b.hook = hook
