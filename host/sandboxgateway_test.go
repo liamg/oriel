@@ -88,6 +88,58 @@ func TestGatewayFetchesAndPullsForTheAgent(t *testing.T) {
 	}
 }
 
+// After a rebase, a plain oriel__push is refused and a forced one replaces the remote's branch. The lease refuses
+// to overwrite a commit someone else pushed that the agent hasn't fetched.
+func TestGatewayForcePushesARebasedBranch(t *testing.T) {
+	s := newSandboxRig(t)
+	id, _, b := s.sandboxed()
+	p, _ := s.session(id).Primary()
+	git := func(dir string, args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if err := os.WriteFile(filepath.Join(p.Dir, "new.go"), []byte("package pricing\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if r := s.allowed(id, b.Root(), "oriel__commit", map[string]any{"message": "Add new.go"}); r.IsError {
+		t.Fatalf("commit: %s", r.Text())
+	}
+	if r := s.allowed(id, b.Root(), "oriel__push", map[string]any{}); r.IsError {
+		t.Fatalf("push: %s", r.Text())
+	}
+
+	git(p.Dir, "commit", "-q", "--amend", "-m", "Add new.go, reworded")
+	if r := s.allowed(id, b.Root(), "oriel__push", map[string]any{}); !r.IsError {
+		t.Fatal("a plain push replaced the remote's branch")
+	}
+	if r := s.allowed(id, b.Root(), "oriel__push", map[string]any{"force": true}); r.IsError || r.Text() != "Pushed." {
+		t.Fatalf("forced push: %s", r.Text())
+	}
+	if got, want := git(s.remote, "rev-parse", p.Branch), git(p.Dir, "rev-parse", "HEAD"); got != want {
+		t.Fatalf("the remote's branch is %s, want the amended %s", got, want)
+	}
+
+	other := filepath.Join(t.TempDir(), "other")
+	if out, err := exec.Command("git", "clone", "-q", "-b", p.Branch, s.remote, other).CombinedOutput(); err != nil {
+		t.Fatalf("clone: %v\n%s", err, out)
+	}
+	git(other, "commit", "-q", "--allow-empty", "-m", "Theirs")
+	git(other, "push", "-q", "origin", p.Branch)
+	theirs := git(other, "rev-parse", "HEAD")
+
+	git(p.Dir, "commit", "-q", "--amend", "-m", "Add new.go, again")
+	if r := s.allowed(id, b.Root(), "oriel__push", map[string]any{"force": true}); !r.IsError {
+		t.Fatal("a forced push overwrote a commit it hadn't fetched")
+	}
+	if got := git(s.remote, "rev-parse", p.Branch); got != theirs {
+		t.Fatalf("the remote's branch is %s, want their %s", got, theirs)
+	}
+}
+
 // oriel__ask_user_to_run, allowed to run, runs the command on the host in the workspace (or the cwd it names) and
 // gives the agent its output; oriel__ssh_agent opens the host's agent for the minutes asked, and says plainly when
 // the host has none.

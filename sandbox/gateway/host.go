@@ -22,7 +22,8 @@ type Host interface {
 	Commit(ctx context.Context, project, message string, files []string) (int, error)
 	// Push, Pull and Fetch run against origin on the host. Push and Pull
 	// refuse a project whose worktree is not on the workspace's own branch.
-	Push(ctx context.Context, project string) error
+	// A forced push replaces the remote's branch, with a lease.
+	Push(ctx context.Context, project string, force bool) error
 	Pull(ctx context.Context, project string) error
 	Fetch(ctx context.Context, project string) error
 	// Repos are the user's repositories that could join the workspace.
