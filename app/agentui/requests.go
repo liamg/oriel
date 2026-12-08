@@ -671,10 +671,13 @@ func statusLabel(r registry.Contributions, se core.SessionState, t core.Thread) 
 	return "open", theme.FgFaint
 }
 
-// queuedLabel is what a request waiting for the agent says: that the agent is starting, when it is.
+// queuedLabel is what a request waiting for the agent says: that the agent is starting, or failed, when it is.
 func queuedLabel(se core.SessionState) string {
-	if se.Agent.Starting != nil {
+	switch {
+	case se.Agent.Starting != nil:
 		return "queued · agent starting"
+	case agentFailed(se):
+		return "queued · agent failed"
 	}
 	return "queued"
 }

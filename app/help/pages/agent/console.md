@@ -55,7 +55,8 @@ Ends the agent's turn (`Esc` with the transcript focused). With the agent idle, 
 While the agent starts, a card with a spinner says what its start is doing and for how long: "Building the sandbox
 image", "Installing go@1.26 in the sandbox". A step that only happens once says so; later sessions reuse what it
 made and start in seconds. Your request is queued meanwhile and goes to the agent once it's up. If the start fails,
-the session says why.
+a card in red takes its place with the whole error, and the request it was given says **QUEUED · AGENT FAILED** with
+the same card under it.
 
 ## Raw terminal
 

@@ -17,6 +17,7 @@ const (
 	blockBackground
 	blockProcesses
 	blockFork
+	blockFailure
 )
 
 // consoleBlock is a transcript block: its key, its kind, and its ask's, item's or fork's index.
@@ -32,7 +33,7 @@ type blocksKey struct {
 	asks                 *core.Ask
 	nAsks                int
 	starting, background bool
-	processes            bool
+	processes, failed    bool
 	forks                int
 }
 
@@ -44,10 +45,10 @@ type consoleBlocks struct {
 	keys   []string // the blocks' keys, the lead's left out
 }
 
-// of are the blocks of se and of forks side answers: its items, its asks where they arose, its background tasks and running processes, and the lead when there's nothing yet or it's starting.
+// of are the blocks of se and of forks side answers: its items, its asks where they arose, its background tasks and running processes, why it failed, and the lead when there's nothing yet or it's starting.
 func (l *consoleBlocks) of(se core.SessionState, forks int) []consoleBlock {
 	k := blocksKey{nItems: len(se.Transcript), nAsks: len(se.Asks), starting: se.Agent.Starting != nil,
-		background: len(se.Agent.Background) > 0, processes: len(se.Agent.Processes) > 0, forks: forks}
+		background: len(se.Agent.Background) > 0, processes: len(se.Agent.Processes) > 0, failed: agentFailed(se), forks: forks}
 	if k.nItems > 0 {
 		k.items = &se.Transcript[0]
 	}
@@ -84,11 +85,14 @@ func (l *consoleBlocks) of(se core.SessionState, forks int) []consoleBlock {
 	for i := range forks {
 		bs = append(bs, consoleBlock{key: fmt.Sprint("fork:", i), kind: blockFork, at: i})
 	}
+	if k.failed {
+		bs = append(bs, consoleBlock{key: "failure", kind: blockFailure})
+	}
 	keys := make([]string, len(bs))
 	for i, b := range bs {
 		keys[i] = b.key
 	}
-	if k.starting || k.nItems == 0 && k.nAsks == 0 {
+	if k.starting || k.nItems == 0 && k.nAsks == 0 && !k.failed {
 		bs = append([]consoleBlock{{key: "\x00lead", kind: blockLead}}, bs...)
 	}
 	*l = consoleBlocks{made: true, key: k, blocks: bs, keys: keys}
