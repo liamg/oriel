@@ -307,8 +307,8 @@ func (h *session) stop(why, by string) {
 	h.waiting = map[string]chan hostapi.AnswerReq{}
 	h.mu.Unlock()
 	for id, ch := range waiting {
-		close(ch)
 		_ = h.r.st.Emit(core.AskClosed{Session: h.id, ID: id, Decision: "gone"})
+		close(ch)
 	}
 	if sess != nil {
 		_ = sess.Close()
