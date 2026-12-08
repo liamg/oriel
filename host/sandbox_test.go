@@ -258,6 +258,26 @@ func TestSandboxExecRunsTheLaunchCommand(t *testing.T) {
 	if o.Extra["ORIEL_HOOK_SOCK"] != "/run/oriel/hook.sock" || o.Extra["ORIEL_BIN"] != "oriel" || o.Extra["PATH"] != "" {
 		t.Errorf("extra env = %v", o.Extra)
 	}
+	if !o.Pipes {
+		t.Error("a process on pipes was launched for a terminal: the engine refuses -t on a stdin that isn't one")
+	}
+}
+
+// An agent in a PTY is launched for a terminal.
+func TestSandboxExecLaunchesAPTYForATerminal(t *testing.T) {
+	s := newSandboxRig(t)
+	_, spec, _ := s.sandboxed()
+	p, err := spec.Exec.StartPTY(context.Background(), exec.Command("claude"), 80, 24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.ReadAll(p)
+	_ = p.Wait()
+	_ = p.Close()
+	<-s.launched
+	if o := <-s.opts; o.Pipes {
+		t.Error("a PTY's agent was launched on pipes")
+	}
 }
 
 // The agent's hooks call back over the provider's socket on the host; in the container that socket is the run

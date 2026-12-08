@@ -9,6 +9,7 @@ const (
 	convoWorking
 	convoFeet
 	convoStarting
+	convoFailure
 )
 
 // convoBlock is a block of a request's conversation: its key, its kind, and its comment's index.
@@ -30,6 +31,7 @@ type convoKey struct {
 	n            int
 	anchor, busy bool
 	starting     bool
+	failed       bool
 }
 
 // convoBlocks are a request's conversation as last laid out, with each comment's facts and the agent's last word.
@@ -42,9 +44,9 @@ type convoBlocks struct {
 	lastAgent string
 }
 
-// of lays out t's conversation again only when its comments, anchor, busyness or the agent's starting changed.
-func (l *convoBlocks) of(t core.Thread, starting bool) *convoBlocks {
-	k := convoKey{thread: t.ID, n: len(t.Comments), anchor: t.Anchor != nil, busy: t.Busy, starting: starting}
+// of lays out t's conversation again only when its comments, anchor, busyness or the agent's starting or failing changed.
+func (l *convoBlocks) of(t core.Thread, starting, failed bool) *convoBlocks {
+	k := convoKey{thread: t.ID, n: len(t.Comments), anchor: t.Anchor != nil, busy: t.Busy, starting: starting, failed: failed}
 	if k.n > 0 {
 		k.comments = &t.Comments[0]
 	}
@@ -71,6 +73,9 @@ func (l *convoBlocks) of(t core.Thread, starting bool) *convoBlocks {
 	bs = append(bs, convoBlock{key: "\x00feet", kind: convoFeet})
 	if starting {
 		bs = append(bs, convoBlock{key: "\x00starting", kind: convoStarting})
+	}
+	if failed {
+		bs = append(bs, convoBlock{key: "\x00failure", kind: convoFailure})
 	}
 	*l = convoBlocks{made: true, key: k, blocks: bs, facts: facts, bodies: bodies, lastAgent: lastAgentComment(t)}
 	return l

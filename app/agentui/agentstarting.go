@@ -36,3 +36,19 @@ func startingCard(c *ui.Ctx, key any, se core.SessionState, width float32) {
 		c.Text("then", kit.ProviderNameIn(c, se.Agent.Provider)+" gets your request once it's up.", widget.UIFont(12, th.C(theme.FgFaint)))
 	})
 }
+
+// agentFailed is whether the agent stopped on an error, or never started for one: a failed turn is in the transcript.
+func agentFailed(se core.SessionState) bool {
+	return se.Agent.Error != "" && se.Agent.Starting == nil && !se.Agent.Running
+}
+
+// failureCard says why the agent stopped on an error: what its start or its run returned, in full.
+func failureCard(c *ui.Ctx, key any, se core.SessionState, width float32) {
+	th := c.Theme()
+	name := kit.ProviderNameIn(c, se.Agent.Provider)
+	c.Column(key, ui.Style{W: ui.Px(width), Pad: ui.PadXY(14, 12), Gap: 6, Fill: th.C(tBlockBg), Stroke: th.C(theme.Error), Border: 1, Radius: 6,
+		Role: ui.RoleStatus, Label: name + " failed"}, func(c *ui.Ctx) {
+		c.Text("head", name+" failed", ui.TextStyle{Font: typeset.FontSpec{Family: typeset.UI, Size: 13, Weight: typeset.SemiBold}, Color: th.C(theme.Error)})
+		widget.WrapCode(c, "err", se.Agent.Error, width-28, 2, widget.MonoFont(11.5, th.C(theme.FgMuted)))
+	})
+}

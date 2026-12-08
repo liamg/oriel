@@ -692,6 +692,8 @@ func (x *Console) transcript(c *ui.Ctx, se core.SessionState, st *consoleState, 
 			x.processes(c, se, st, width, st.sel == "processes")
 		case blockFork:
 			x.forkCard(c, b.key, st.forks[b.at], width, st.sel == b.key)
+		case blockFailure:
+			failureCard(c, b.key, se, width)
 		}
 	}
 	keys := st.layout.keys

@@ -240,7 +240,7 @@ func (x *Requests) requestView(c *ui.Ctx, vc uireg.ViewCtx) {
 // conversation is a request's comments and what follows them, built only where they're in view: a long thread
 // costs what its screenful does.
 func (x *Requests) conversation(c *ui.Ctx, se core.SessionState, st *requestsState, t core.Thread, width float32) {
-	l := st.blocks.of(t, se.Agent.Starting != nil)
+	l := st.blocks.of(t, se.Agent.Starting != nil, agentFailed(se) && len(t.Undelivered()) > 0)
 	bs := l.blocks
 	c.Items("convo", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Focusable: true, KeyMode: RequestsKeyMode, Role: ui.RoleList, Label: "Conversation"}, len(bs),
 		ui.ItemsOpts{Estimate: 80, Reveal: -1, End: st.convo.Follow, Key: func(i int) any { return bs[i].key }}, func(c *ui.Ctx, i int) {
@@ -263,6 +263,8 @@ func (x *Requests) conversation(c *ui.Ctx, se core.SessionState, st *requestsSta
 					})
 				case convoStarting:
 					startingCard(c, "starting", se, width)
+				case convoFailure:
+					failureCard(c, "failure", se, width)
 				}
 			})
 		})

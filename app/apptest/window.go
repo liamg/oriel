@@ -321,6 +321,12 @@ func (w *Window) WaitText(s string) string {
 	return w.WaitFrame(`"`+s+`"`, func(t string) bool { return strings.Contains(t, s) })
 }
 
+// WaitWrapped waits for a frame with s in it, wrapped over lines or not: a paragraph whose width is the layout's.
+func (w *Window) WaitWrapped(s string) string {
+	w.T.Helper()
+	return w.WaitFrame(`"`+s+`"`, func(t string) bool { return strings.Contains(strings.Join(strings.Fields(t), " "), s) })
+}
+
 // Latest waits for the frame on screen, settled (its text unchanged for a moment, with no input waiting; a spinner
 // may still turn), to satisfy ok, and returns it: unlike WaitFrame, not one drawn before.
 func (w *Window) Latest(what string, ok func(headless.Frame) bool) headless.Frame {

@@ -2,6 +2,7 @@ package agentui_test
 
 import (
 	"context"
+	"errors"
 	"os/exec"
 	"strings"
 	"testing"
@@ -45,13 +46,7 @@ func (e holdExec) Start(ctx context.Context, _ *exec.Cmd) (agent.Process, error)
 func TestLauncherClosesWhileTheAgentStarts(t *testing.T) {
 	hold := make(chan struct{})
 	fake := agenttest.NewFake()
-	fake.Launch = true
-	lw := rig.NewHostWith(t, host.Options{Exec: holdExec{hold: hold}}, fake)
-	lw.Fake = fake
-	if _, err := lw.W.AddRepoPath(context.Background(), lw.Repo); err != nil {
-		t.Fatal(err)
-	}
-	r := apptest.NewWindow(t, apptest.WindowOpts{State: t.TempDir(), Config: apptest.Connect(lw.W)})
+	r := startWork(t, holdExec{hold: hold}, fake)
 	defer func() {
 		select {
 		case <-hold:
@@ -59,6 +54,41 @@ func TestLauncherClosesWhileTheAgentStarts(t *testing.T) {
 			close(hold)
 		}
 	}()
+	st := r.UntilState("the session in front, starting", func(st core.State) bool {
+		se, ok := st.Session(st.Focus)
+		return ok && se.Snapshot().Agent.Starting != nil
+	})
+	id := st.Focus
+	r.WaitText("Building the sandbox image…")
+	r.WaitWrapped(oneOff)
+	r.WaitText("QUEUED · AGENT STARTING")
+
+	err := r.Do(func() error {
+		return r.Host.Run(context.Background(), "agent.terminal.open", registry.Args{"id": string(id)})
+	})
+	if err == nil || !strings.Contains(err.Error(), "still starting") {
+		t.Errorf("the raw terminal of a starting agent: %v", err)
+	}
+
+	close(hold)
+	a := fake.WaitStarted(t)
+	if in := a.WaitSent(t); !strings.Contains(in.Text, "Fix stale search results") {
+		t.Errorf("the agent's first input: %q", in.Text)
+	}
+	r.WaitGone("Building the sandbox image…")
+}
+
+// startWork starts a Work session from the launcher on the fake, with its agent's process started through ex, and
+// waits for the launcher to close.
+func startWork(t *testing.T, ex agent.Exec, fake *agenttest.Fake) *apptest.Window {
+	t.Helper()
+	fake.Launch = true
+	lw := rig.NewHostWith(t, host.Options{Exec: ex}, fake)
+	lw.Fake = fake
+	if _, err := lw.W.AddRepoPath(context.Background(), lw.Repo); err != nil {
+		t.Fatal(err)
+	}
+	r := apptest.NewWindow(t, apptest.WindowOpts{State: t.TempDir(), Config: apptest.Connect(lw.W)})
 	r.UntilState("the machine", func(st core.State) bool { return !st.Machine.Sampled.IsZero() })
 	r.WaitFrame("New Session available", func(s string) bool { return strings.Contains(s, "New Session") && !strings.Contains(s, "SOON") })
 	if err := r.Do(func() error {
@@ -78,26 +108,24 @@ func TestLauncherClosesWhileTheAgentStarts(t *testing.T) {
 	r.ClickTop("Start Work")
 
 	r.WaitGone("NEW SESSION")
-	st := r.UntilState("the session in front, starting", func(st core.State) bool {
-		se, ok := st.Session(st.Focus)
-		return ok && se.Snapshot().Agent.Starting != nil
-	})
-	id := st.Focus
-	r.WaitText("Building the sandbox image…")
-	r.WaitText(oneOff)
-	r.WaitText("QUEUED · AGENT STARTING")
+	return r
+}
 
-	err := r.Do(func() error {
-		return r.Host.Run(context.Background(), "agent.terminal.open", registry.Args{"id": string(id)})
-	})
-	if err == nil || !strings.Contains(err.Error(), "still starting") {
-		t.Errorf("the raw terminal of a starting agent: %v", err)
-	}
+// failExec fails to start the agent's process, as a provider whose binary isn't on the PATH does.
+type failExec struct{ agent.Exec }
 
-	close(hold)
-	a := fake.WaitStarted(t)
-	if in := a.WaitSent(t); !strings.Contains(in.Text, "Fix stale search results") {
-		t.Errorf("the agent's first input: %q", in.Text)
-	}
-	r.WaitGone("Building the sandbox image…")
+func (failExec) Start(context.Context, *exec.Cmd) (agent.Process, error) {
+	return nil, errors.New("codex isn't installed")
+}
+
+// An agent that didn't start says why: the request it was given stays queued and says the agent failed, with the
+// error under it, and the agent console shows the error too.
+func TestAnAgentThatDidntStartSaysWhy(t *testing.T) {
+	r := startWork(t, failExec{}, agenttest.NewFake())
+	r.WaitText("QUEUED · AGENT FAILED")
+	r.WaitText("codex isn't installed")
+	r.Run("agent.console.toggle", nil)
+	r.WaitFrame("the console's failure card", func(s string) bool {
+		return strings.Count(s, "codex isn't installed") >= 2
+	})
 }

@@ -77,10 +77,13 @@ const specLabel = "oriel.spec"
 // runArgs are the docker run arguments for s, detached.
 func (s Spec) runArgs() []string { return s.args("-d") }
 
-// InteractiveArgv is the command that runs s in the foreground on the
-// caller's terminal, removed when it exits. Signals reach the process inside.
-func (s Spec) InteractiveArgv(e Engine, envFile string) []string {
-	mode := []string{"--rm", "-i", "-t"}
+// InteractiveArgv is the command that runs s in the foreground, removed when it exits: on the caller's terminal
+// with tty, else on its stdin and stdout. Signals reach the process inside.
+func (s Spec) InteractiveArgv(e Engine, envFile string, tty bool) []string {
+	mode := []string{"--rm", "-i"}
+	if tty {
+		mode = append(mode, "-t")
+	}
 	if envFile != "" {
 		mode = append(mode, "--env-file", envFile)
 	}
