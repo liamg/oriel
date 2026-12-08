@@ -49,7 +49,7 @@ func assistantSceneWith(t *testing.T, hub *ghtest.Server, mic *voicetest.Mic, tr
 	if mic == nil {
 		mic, tr = &voicetest.Mic{}, &voicetest.Transcriber{}
 	}
-	s := apptest.New(t, apptest.Options{Config: func(cfg *apptest.Config) {
+	s := apptest.New(t, apptest.Options{Now: asstNow, Config: func(cfg *apptest.Config) {
 		apptest.Connect(lw.W)(cfg)
 		if hub != nil {
 			cfg.GitHubClient = func(string, []string) gh.Client { return hub.Client() }
@@ -59,7 +59,6 @@ func assistantSceneWith(t *testing.T, hub *ghtest.Server, mic *voicetest.Mic, tr
 			more(cfg)
 		}
 	}})
-	s.SetNow(asstNow)
 	assistantOf(s).SetClock(s.NowClock())
 	s.UntilState("the machine", func(st core.State) bool { return !st.Machine.Sampled.IsZero() })
 	s.Frame()
