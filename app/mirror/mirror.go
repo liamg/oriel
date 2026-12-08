@@ -141,8 +141,8 @@ func (x *Mirror) commands() []registry.Command {
 			x.sync(se.ID, true)
 			return nil
 		}},
-		{ID: "review.draft.forward", Grant: string(plugin.CapGit), Title: "Forward the agent's draft reply on a review thread to its code host, as you: {thread, comment}", Available: inFront,
-			Args: []registry.Arg{registry.StringArg("comment"), registry.StringArg("id"), registry.StringArg("thread")}, Run: func(_ registry.Ctx, a registry.Args) error { return x.forward(a) }},
+		{ID: "review.draft.forward", Grant: string(plugin.CapGit), Title: "Forward the agent's draft reply on a review thread to its code host, as you: {thread, comment}; with {resolve}, resolve the thread once it's posted", Available: inFront,
+			Args: []registry.Arg{registry.StringArg("comment"), registry.StringArg("id"), registry.BoolArg("resolve"), registry.StringArg("thread")}, Run: func(_ registry.Ctx, a registry.Args) error { return x.forward(a) }},
 		{ID: "review.draft.edit", Grant: registry.Open, Title: "Edit the agent's draft reply on a review thread before forwarding it: {thread, comment}", Available: inFront,
 			Args: []registry.Arg{registry.StringArg("comment"), registry.StringArg("id"), registry.StringArg("thread")}, Run: func(_ registry.Ctx, a registry.Args) error { return x.edit(a) }},
 		x.reactCommand(inFront),
@@ -610,6 +610,9 @@ func (x *Mirror) forward(a registry.Args) error {
 			return posted, err
 		})
 		cancel()
+		if err == nil && a.Bool("resolve") {
+			x.resolve(se.ID, t.ID)
+		}
 		x.mu.Lock()
 		delete(x.forwarding, cm.ID)
 		x.mu.Unlock()
@@ -619,6 +622,15 @@ func (x *Mirror) forward(a registry.Args) error {
 		x.h.Redraw()
 	})
 	return nil
+}
+
+// resolve resolves a thread in Oriel, which resolveHost takes to its code host.
+func (x *Mirror) resolve(id core.SessionID, t core.ThreadID) {
+	w, err := sessionkit.SessionCalls(x.h)
+	if err == nil {
+		err = w.SetThread(hostapi.ThreadReq{Session: id, Thread: t, Status: core.ThreadResolved})
+	}
+	kit.NotifyError(x.h, "review.forward.resolve", err, false)
 }
 
 // edit opens a draft for editing in its card.
@@ -758,7 +770,7 @@ func (x *Mirror) commentOf(session, thread, comment string) (core.Thread, core.C
 }
 
 // outgoingFoot is what goes under the outgoing part of an agent's reply on a mirrored thread: where it stands, and
-// ↗ Forward and Edit while it's a draft; or the draft being edited.
+// ↗ Forward, Forward and resolve, and Edit while it's a draft; or the draft being edited.
 func (x *Mirror) outgoingFoot(c *ui.Ctx, session, thread, comment string, width float32) {
 	th := c.Theme()
 	t, cm, ok := x.commentOf(session, thread, comment)
@@ -805,6 +817,11 @@ func (x *Mirror) outgoingFoot(c *ui.Ctx, session, thread, comment string, width 
 		if widget.Button(c, "forward", "↗ Forward to "+host, widget.ButtonOpts{Primary: true, Tone: th.C(prui.TReviewAccent), Busy: busy,
 			BusyLabel: "Forwarding", Help: "git/github#forward"}) {
 			x.run("review.draft.forward", args)
+		}
+		if widget.Button(c, "forward.resolve", "Forward and resolve", widget.ButtonOpts{Tone: th.C(prui.TReviewAccent), Disabled: busy, Help: "git/github#forward"}) {
+			a := maps.Clone(args)
+			a["resolve"] = true
+			x.run("review.draft.forward", a)
 		}
 		if widget.Button(c, "mirror.edit", "Edit", widget.ButtonOpts{Ghost: true, Disabled: busy, Help: "git/github#forward"}) {
 			x.run("review.draft.edit", args)

@@ -171,3 +171,25 @@ func TestANoteOnAReviewersThreadIsNotForwarded(t *testing.T) {
 		t.Errorf("the note offers a forward:\n%s", f)
 	}
 }
+
+// Forward and resolve posts the draft, then resolves the thread, in Oriel and on GitHub.
+func TestForwardAndResolve(t *testing.T) {
+	d := newDraftedThread(t, "Agreed: `Handle` now returns an error.")
+	d.threadInDiff()
+	s := d.s
+	s.WantFrame("↗ Forward to GitHub", "Forward and resolve")
+	s.ClickOn("Forward and resolve")
+	s.Until("the forward and the resolve", func() bool {
+		mirrorOf(s).Wait()
+		sess, _ := s.Store().State().Session(d.se.ID)
+		th, _ := sess.Snapshot().Thread(d.tid)
+		return th.Status == core.ThreadResolved && d.hub.Resolved(d.root.ID)
+	})
+	if n := len(ghPosts(d.hub)); n != 1 {
+		t.Errorf("%d posts to GitHub, want 1", n)
+	}
+	cs := d.hub.ReviewComments("acme/search-api", d.pr.Number)
+	if last := cs[len(cs)-1]; last.Body != "Agreed: `Handle` now returns an error." || last.User != "you" {
+		t.Errorf("on GitHub: %+v", last)
+	}
+}
