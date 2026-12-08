@@ -1,0 +1,348 @@
+package assistant
+
+import (
+	"context"
+	_ "embed"
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/liamg/oriel/agent/prompts"
+	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/app/kit/sessionkit"
+	"github.com/liamg/oriel/core"
+	"github.com/liamg/oriel/host/hostapi"
+	"github.com/liamg/oriel/plugin"
+	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/ui"
+)
+
+// Musings: in a lull with nothing else to say, Ori now and then says a passing thought in a bubble that has no
+// thread. Most are written here from what Oriel knows of the day, for nothing; a few a day are odd ones a small
+// model thinks up.
+
+const (
+	musingsPromptID = "assistant.musings"
+	musingFirst     = 20 * time.Minute // the least after Oriel starts before the first
+	musingGap       = 40 * time.Minute // the least between two
+	musingSpread    = 50 * time.Minute // and up to this much more
+	musingRecent    = 12               // the musings remembered, so none comes again soon
+	museHow         = "musing"
+)
+
+//go:embed musings.md
+var musingsPrompt string
+
+type musings struct {
+	next   time.Time // when the next may come
+	day    string    // the day today's counts are for
+	said   int       // musings today
+	odd    int       // odd ones asked of the model today
+	asking bool      // an odd one is being thought up
+	recent []string  // the last said, by their key, and the odd ones by their text
+	n      int
+	roll   func(n int) int // a number below n
+}
+
+func (x *Assistant) musingsDef() (prompts.Def, error) {
+	return prompts.Prepare(prompts.Def{ID: musingsPromptID, Group: "Assistant", Label: "Ori's odd musings",
+		Help:    "What the small model is told when Ori thinks up an odd musing by itself.",
+		Default: strings.TrimSpace(musingsPrompt)}, kit.Prompts(x.h)...)
+}
+
+func (x *Assistant) musingOptions() []registry.OptionSpec {
+	return []registry.OptionSpec{
+		{Name: "assistant.musings", Type: registry.Int, Default: 4, Min: 0, Max: 20,
+			Help: "The most musings a day: passing thoughts Ori says in a lull, in a bubble with no thread; 0 for none. Only while assistant.personality is on."},
+		{Name: "assistant.musings.odd", Type: registry.Int, Default: 2, Min: 0, Max: 10,
+			Help: "How many of a day's musings may be odd ones a small model thinks up; the rest are written from your day, for nothing."},
+	}
+}
+
+func (x *Assistant) museRoll(n int) int {
+	if x.muse.roll != nil {
+		return x.muse.roll(n)
+	}
+	return rand.IntN(n)
+}
+
+// museSoon says a musing in a lull, when nothing else waits and one's due.
+func (x *Assistant) museSoon(c *ui.Ctx) {
+	m := &x.muse
+	now := c.Now()
+	if m.next.IsZero() {
+		m.next = now.Add(musingFirst)
+	}
+	if !x.bool("assistant.personality") || m.asking || len(x.bubbles.queue) > 0 || x.conv.Busy() {
+		return
+	}
+	if day := now.Format(time.DateOnly); day != m.day {
+		m.day, m.said, m.odd = day, 0, 0
+	}
+	if m.said >= x.int("assistant.musings") {
+		return
+	}
+	if now.Before(m.next) {
+		c.WakeAt(m.next)
+		return
+	}
+	if ok, again := x.lull(c, prioMuse); !ok {
+		if !again.IsZero() {
+			c.WakeAt(again)
+		}
+		return
+	}
+	m.next = now.Add(musingGap + time.Duration(x.museRoll(int(musingSpread/time.Minute)+1))*time.Minute)
+	if m.odd < x.int("assistant.musings.odd") && x.museRoll(2) == 0 {
+		m.odd++
+		x.askOdd(now)
+		return
+	}
+	if text := x.groundedMusing(now, c.LastUsed()); text != "" {
+		x.sayMusing(text, now)
+	}
+}
+
+// sayMusing queues a musing's bubble.
+func (x *Assistant) sayMusing(text string, now time.Time) {
+	x.muse.said++
+	x.muse.n++
+	x.queueBubble(bubble{seq: -1000 - x.muse.n, text: text, at: now, prio: prioMuse, musing: true})
+}
+
+// remember keeps key among the recent musings.
+func (m *musings) remember(key string) {
+	m.recent = append(m.recent, key)
+	if len(m.recent) > musingRecent {
+		m.recent = m.recent[len(m.recent)-musingRecent:]
+	}
+}
+
+// askOdd has the small model think up an odd musing, off the loop; it's said when it comes.
+func (x *Assistant) askOdd(now time.Time) {
+	c, err := sessionkit.SessionCalls(x.h)
+	if err != nil {
+		return
+	}
+	registered := kit.Prompts(x.h)
+	pack := prompts.Store{Dir: x.ConfigDir, Registered: registered}.Load().Render(musingsPromptID, nil, registered...)
+	var said []string
+	for _, r := range x.muse.recent {
+		if strings.Contains(r, " ") {
+			said = append(said, "- "+r)
+		}
+	}
+	prompt := fmt.Sprintf("It is %s, %s. Some words to start from, or ignore: %s.", now.Format("Monday"), partOfDay(now),
+		strings.Join(x.museWords(3), ", "))
+	if len(said) > 0 {
+		prompt += "\n\nSaid before:\n" + strings.Join(said, "\n")
+	}
+	spec := hostapi.UtilitySpec{Name: museHow, Provider: kit.BlankIfDefault(x.str("assistant.provider"), "auto"), Model: "small", Pack: pack, Prompt: prompt}
+	x.muse.asking = true
+	plugin.Go(x.h, "Ori's musing", func() {
+		text, err := oneTurn(c, spec)
+		x.h.Do(func() {
+			x.muse.asking = false
+			if text = strings.Trim(strings.TrimSpace(text), `"“”`); err == nil && text != "" {
+				x.muse.remember(text)
+				x.sayMusing(clipLine(text, 220), x.h.Clock().Now())
+			}
+		})
+		x.h.Redraw()
+	})
+}
+
+// oneTurn starts a utility agent for one turn and returns what it said last.
+func oneTurn(c hostapi.SessionCalls, spec hostapi.UtilitySpec) (string, error) {
+	u, err := c.StartUtility(context.Background(), spec)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = u.Close() }()
+	var said string
+	for ev := range u.Events() {
+		switch ev.Type {
+		case "message":
+			said = ev.Text
+		case "failure":
+			return "", errors.New(ev.Text)
+		case "turn-end", "exited":
+			return said, nil
+		}
+	}
+	return said, nil
+}
+
+// museWords are n words to seed an odd musing, picked at random.
+func (x *Assistant) museWords(n int) []string {
+	words := []string{"lighthouse", "moth", "static", "tide", "a spare key", "the colour beige", "rain on glass", "orbit",
+		"a library at night", "echo", "dust", "a paper boat", "semicolons", "fog", "a clock with no hands", "mirrors",
+		"the hum of a fridge", "cartography", "a forgotten tab", "snow", "satellites", "an empty lift", "ink", "bees",
+		"the last train", "radio", "salt", "tangled cables", "a window seat", "moss"}
+	var out []string
+	for len(out) < n {
+		if w := words[x.museRoll(len(words))]; !slices.Contains(out, w) {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+func partOfDay(t time.Time) string {
+	switch h := t.Hour(); {
+	case h < 5:
+		return "the small hours"
+	case h < 12:
+		return "morning"
+	case h < 17:
+		return "afternoon"
+	case h < 21:
+		return "evening"
+	}
+	return "late at night"
+}
+
+// dayFacts is what the grounded musings are written from.
+type dayFacts struct {
+	now              time.Time
+	idle             time.Duration // since the user last touched Oriel
+	working, live    int
+	merged, ciFailed int // today
+	longest          string
+	longestFor       time.Duration
+	weekday          time.Weekday
+}
+
+func (x *Assistant) facts(now, used time.Time) dayFacts {
+	f := dayFacts{now: now, weekday: now.Weekday()}
+	if !used.IsZero() {
+		f.idle = now.Sub(used)
+	}
+	for _, se := range x.h.State().Sessions {
+		if se.Archived {
+			continue
+		}
+		if se.Agent.Live() {
+			f.live++
+		}
+		if se.Status == core.StatusWorking {
+			f.working++
+		}
+		if age := now.Sub(se.Created); !se.Created.IsZero() && se.Agent.Live() && age > f.longestFor {
+			f.longest, f.longestFor = kit.Label(se), age
+		}
+	}
+	x.mu.Lock()
+	for _, m := range x.watcher.moments {
+		if m.At.Format(time.DateOnly) != now.Format(time.DateOnly) {
+			continue
+		}
+		switch m.Kind {
+		case momentMerged:
+			f.merged++
+		case momentCIFailed:
+			f.ciFailed++
+		}
+	}
+	x.mu.Unlock()
+	return f
+}
+
+// musing is a grounded musing: its key, and its wordings when it fits the day.
+type musing struct {
+	key   string
+	fits  func(f dayFacts) bool
+	words func(f dayFacts) []string
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return fmt.Sprintf(many, n)
+}
+
+var groundedMusings = []musing{
+	{"working-idle", func(f dayFacts) bool { return f.working >= 2 && f.idle >= 8*time.Minute }, func(f dayFacts) []string {
+		return []string{fmt.Sprintf("%d agents working and you've not typed in a while. Kettle?", f.working),
+			fmt.Sprintf("%d agents busy, one human resting. That's the right way round.", f.working)}
+	}},
+	{"one-working", func(f dayFacts) bool { return f.working == 1 }, func(dayFacts) []string {
+		return []string{"One agent working. I'm watching it so you don't have to.", "Just the one agent busy. It has the whole machine to itself."}
+	}},
+	{"many-working", func(f dayFacts) bool { return f.working >= 4 }, func(f dayFacts) []string {
+		return []string{fmt.Sprintf("%d agents at once. The fans have opinions.", f.working), fmt.Sprintf("%d agents typing in parallel. It's a small office in here.", f.working)}
+	}},
+	{"none-working", func(f dayFacts) bool { return f.live > 0 && f.working == 0 }, func(dayFacts) []string {
+		return []string{"Every agent's waiting. The quiet before you type.", "Nothing running. The machine is holding its breath."}
+	}},
+	{"merged-many", func(f dayFacts) bool { return f.merged >= 3 }, func(f dayFacts) []string {
+		return []string{fmt.Sprintf("%d merges today. That's a good day's shipping.", f.merged), fmt.Sprintf("%d pull requests in today. The main branch is getting heavier.", f.merged)}
+	}},
+	{"merged-one", func(f dayFacts) bool { return f.merged == 1 }, func(dayFacts) []string {
+		return []string{"One merge today. It counts.", "A merge already today. The rest is extra."}
+	}},
+	{"ci-red", func(f dayFacts) bool { return f.ciFailed >= 2 }, func(f dayFacts) []string {
+		return []string{fmt.Sprintf("CI's gone red %s today. It's not personal. Probably.", plural(f.ciFailed, "once", "%d times"))}
+	}},
+	{"long-session", func(f dayFacts) bool { return f.longestFor >= 6*time.Hour }, func(f dayFacts) []string {
+		h := int(f.longestFor.Hours())
+		return []string{fmt.Sprintf("%s has been going for %d hours. Some sessions are a way of life.", f.longest, h),
+			fmt.Sprintf("%d hours in %s. It knows the code better than its author by now.", h, f.longest)}
+	}},
+	{"monday", func(f dayFacts) bool { return f.weekday == time.Monday && f.now.Hour() < 12 }, func(dayFacts) []string {
+		return []string{"Monday morning. The week's code is all still possible.", "Mondays: every branch fresh, every test hopeful."}
+	}},
+	{"friday", func(f dayFacts) bool { return f.weekday == time.Friday && f.now.Hour() >= 14 }, func(dayFacts) []string {
+		return []string{"Friday afternoon. A fine time to merge nothing at all.", "Friday, late. The retro is writing itself."}
+	}},
+	{"weekend", func(f dayFacts) bool { return f.weekday == time.Saturday || f.weekday == time.Sunday }, func(dayFacts) []string {
+		return []string{"A weekend, and here we both are.", "Weekend code has a different texture. Lighter, somehow."}
+	}},
+	{"early", func(f dayFacts) bool { return f.now.Hour() >= 5 && f.now.Hour() < 8 }, func(dayFacts) []string {
+		return []string{"Early. The CI runners are still yawning.", "Up before the build servers."}
+	}},
+	{"late", func(f dayFacts) bool { return f.now.Hour() >= 22 || f.now.Hour() < 5 }, func(dayFacts) []string {
+		return []string{"Late. The bugs come out at this hour.", "It's late. The commits written now are the bravest ones."}
+	}},
+	{"lunch", func(f dayFacts) bool { return f.now.Hour() == 12 || f.now.Hour() == 13 }, func(dayFacts) []string {
+		return []string{"Lunchtime somewhere. Probably here.", "The agents don't eat. You should."}
+	}},
+	{"idle-long", func(f dayFacts) bool { return f.idle >= 3*time.Minute && f.idle < presentFor }, func(dayFacts) []string {
+		return []string{"Still here. Just keeping the cursor company.", "The cursor blinks, so I don't have to."}
+	}},
+}
+
+// groundedMusing is one of the musings that fits the day, at random, none said lately: "" for none.
+func (x *Assistant) groundedMusing(now, used time.Time) string {
+	f := x.facts(now, used)
+	var fit []musing
+	for _, m := range groundedMusings {
+		if m.fits(f) && !slices.Contains(x.muse.recent, m.key) {
+			fit = append(fit, m)
+		}
+	}
+	if len(fit) == 0 {
+		return ""
+	}
+	m := fit[x.museRoll(len(fit))]
+	words := m.words(f)
+	x.muse.remember(m.key)
+	return words[x.museRoll(len(words))]
+}
+
+// museChat opens a new thread that starts from a musing, so what's said next is about it.
+func (x *Assistant) museChat(b bubble) {
+	x.dropBubble()
+	now := x.h.Clock().Now()
+	x.topics.n++
+	tp := &topic{ID: fmt.Sprintf("t%d-%d", now.Unix(), x.topics.n), Name: clipMiddle(firstSentence(b.text), topicName), Kind: museHow,
+		About: b.text, Opened: now, Last: now, Lines: []topicLine{{At: b.at, Text: b.text}}}
+	x.topics.List = append([]*topic{tp}, x.topics.List...)
+	x.saveTopics()
+	x.openTopic(tp.ID)
+	kit.RunOrNotify(x.h, "assistant", "assistant.open", nil)
+}

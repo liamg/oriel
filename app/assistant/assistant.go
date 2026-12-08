@@ -59,6 +59,7 @@ type Assistant struct {
 	topics              topics
 	railOver            string // the thread row the pointer was last on: it shows its 🗑
 	asides              asides
+	muse                musings
 	brief               brief
 	retroTimer          clock.Timer
 	stuck               stuck
@@ -106,6 +107,9 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		Default: strings.TrimSpace(assistantPrompt)}, kit.Prompts(h)...); err == nil {
 		x.Add(h.Contribute(d))
 	}
+	if d, err := x.musingsDef(); err == nil {
+		x.Add(h.Contribute(d))
+	}
 	if d, err := x.asidesDef(); err == nil {
 		x.Add(h.Contribute(d))
 	}
@@ -126,7 +130,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		o.Scopes = registry.ScopeUser
 		x.Add(h.Option(o))
 	}
-	for _, o := range slices.Concat(x.remarkOptions(), x.readOptions(), x.settingsOptions()) {
+	for _, o := range slices.Concat(x.remarkOptions(), x.readOptions(), x.settingsOptions(), x.musingOptions()) {
 		o.Scopes = registry.ScopeUser
 		x.Add(h.Option(o))
 	}
@@ -277,6 +281,9 @@ func (x *Assistant) sayIn(id, text string, voice bool) {
 	var notes []string
 	if tp := x.topic(id); tp != nil && !fresh {
 		notes = append(notes, fmt.Sprintf("about the topic %q", tp.Name))
+		if tp.About != "" {
+			notes = append(notes, fmt.Sprintf("answering your musing %q", tp.About))
+		}
 	}
 	if x.asideAllowed(text, voice) {
 		notes = append(notes, asideNote)

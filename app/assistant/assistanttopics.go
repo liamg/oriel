@@ -38,7 +38,8 @@ type topic struct {
 	ID     string      `json:"id"`
 	Name   string      `json:"name"`
 	Kind   string      `json:"kind"`
-	Key    string      `json:"key,omitempty"` // its subject: a session, PR or ticket
+	Key    string      `json:"key,omitempty"`   // its subject: a session, PR or ticket
+	About  string      `json:"about,omitempty"` // the musing it started from
 	Opened time.Time   `json:"opened"`
 	Last   time.Time   `json:"last"`
 	Lines  []topicLine `json:"lines"`
@@ -405,6 +406,9 @@ func (x *Assistant) unreadRows(c *ui.Ctx, row func(c *ui.Ctx, key any, id, name,
 		}
 	})
 	for _, b := range q {
+		if b.musing {
+			continue
+		}
 		kind := "chat"
 		if tp := x.topic(b.topic); tp != nil {
 			kind = tp.Kind

@@ -143,6 +143,9 @@ func NewWindow(t *testing.T, o WindowOpts) *Window {
 				return err
 			}
 		}
+		if err := w.Host.Options().Set(MusingsOption, registry.LayerUser, registry.At{}, 0); err != nil {
+			return err
+		}
 		return w.Host.Options().Set(agentui.PromptPauseOption, registry.LayerUser, registry.At{}, time.Duration(0))
 	}); err != nil {
 		t.Fatal(err)

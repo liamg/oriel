@@ -42,10 +42,11 @@ const (
 	prioNow = iota
 	prioNews
 	prioAside
+	prioMuse // a passing thought, with no thread
 )
 
 // bubbleKeep is how long a queued bubble of each priority waits before it's let go: it stays in its thread.
-var bubbleKeep = [...]time.Duration{prioNow: 24 * time.Hour, prioNews: 8 * time.Hour, prioAside: 2 * time.Hour}
+var bubbleKeep = [...]time.Duration{prioNow: 24 * time.Hour, prioNews: 8 * time.Hour, prioAside: 2 * time.Hour, prioMuse: 20 * time.Minute}
 
 type bubble struct {
 	seq    int
@@ -57,6 +58,7 @@ type bubble struct {
 	prio   int
 	speak  bool
 	raised bool // it's come up once: it comes again only when asked
+	musing bool // a passing thought: no thread, and gone once it's gone
 }
 
 // bubbles is the queue, on the loop: shown is whether its top is up, until is when it goes unless hovered.
@@ -200,25 +202,38 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 		return
 	}
 	x.bubbleSoon(c)
+	if len(b.queue) == 0 {
+		x.museSoon(c)
+	}
 	if !b.shown || len(b.queue) == 0 {
 		return
 	}
 	now := c.Now()
 	if !now.Before(b.until) && !b.over {
 		b.shown, b.closed = false, now // unread: it waits in Unread, and a click on Ori brings it back
+		if b.queue[0].musing {
+			b.queue = b.queue[1:] // a passing thought passes
+		}
 		return
 	}
 	top := b.queue[0]
 	c.WakeAt(b.until)
 	th := c.Theme()
 	c.Column("ori-bubble", x.bubbleStyle(c, "Ori says"), func(c *ui.Ctx) {
-		in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Pad: ui.Insets{R: bubbleClose}, Label: top.text, Tooltip: "Discuss it with Ori"}, func(c *ui.Ctx) {
+		tip := "Discuss it with Ori"
+		if top.musing {
+			tip = "Answer Ori"
+		}
+		in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Pad: ui.Insets{R: bubbleClose}, Label: top.text, Tooltip: tip}, func(c *ui.Ctx) {
 			markdown.Text(c, x.h, top.seq, top.text, bubbleWidth-2*bubblePadX-bubbleClose, widget.UIFont(13, th.C(theme.Fg)), kit.MarkdownOpts{})
 		})
 		if b.over = in.Hovered; in.Hovered {
 			b.until = now.Add(bubbleFor)
 		}
-		if in.Clicked {
+		switch {
+		case in.Clicked && top.musing:
+			x.museChat(top)
+		case in.Clicked:
 			x.discuss(top)
 		}
 		c.Box("close", ui.Style{Float: &ui.Float{At: render.Point{X: 1}, Self: render.Point{X: 1}, Offset: render.Point{X: -6, Y: 6}}}, func(c *ui.Ctx) {
@@ -226,6 +241,9 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 				x.dropBubble()
 			}
 		})
+		if top.musing {
+			return
+		}
 		c.Row("offers", ui.Style{W: ui.Flex(1), Gap: 6, Wrap: true}, func(c *ui.Ctx) {
 			for i, o := range x.bubbleOffers(top) {
 				if widget.Button(c, i, o.label, widget.ButtonOpts{Primary: i == 0, Help: assistantHelp + "#remarks"}) {
@@ -306,8 +324,8 @@ func (x *Assistant) readAll() {
 // readBubble takes what's queued from topic id out: it's been read there.
 func (x *Assistant) readBubble(id string) {
 	b := &x.bubbles
-	if b.shown && len(b.queue) > 0 && b.queue[0].topic == id {
+	if b.shown && len(b.queue) > 0 && b.queue[0].topic == id && !b.queue[0].musing {
 		b.shown = false
 	}
-	b.queue = slices.DeleteFunc(b.queue, func(o bubble) bool { return o.topic == id })
+	b.queue = slices.DeleteFunc(b.queue, func(o bubble) bool { return o.topic == id && !o.musing })
 }

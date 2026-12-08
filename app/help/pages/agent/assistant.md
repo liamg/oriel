@@ -102,6 +102,18 @@ says nothing by itself until then. A small moon sits on the buddy, and it turns 
 waiting. `assistant.remarks` turns remarks off, and `assistant.personality` turns off everything Ori does by itself.
 Its face still reacts either way.
 
+## Musings {#musings}
+
+Now and then, in a lull with nothing else to say, Ori says a passing thought: a musing. It comes in a bubble with no
+thread, no buttons and no place in **Unread**; once it goes, it's gone. Most are written from your day, such as how
+many agents are working, the merges so far or the hour, and cost nothing. A couple a day are odd ones, thought up by
+the provider's small model from a few random words. To answer one, click its text: a thread starts from it, and Ori
+knows what you're answering.
+
+They come only while `assistant.personality` is on, never sooner than 20 minutes after Oriel starts, at least 40
+minutes apart, and at most `assistant.musings` a day (4; 0 for none), of which at most `assistant.musings.odd` (2)
+are the odd ones. What the small model is told is the prompt **Ori's odd musings** in the settings.
+
 ## The morning brief {#brief}
 
 The first time you're back at the window after 05:00, having been away six hours or more, Ori gives the morning brief:

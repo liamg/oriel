@@ -123,3 +123,11 @@ func RestPicture() *image.RGBA {
 		Palette: orbPalette{Face: render.Color{R: 40, G: 40, B: 60, A: 255}, Ring: render.Color{R: 250, G: 200, B: 40, A: 255},
 			Eye: render.Color{R: 255, G: 160, B: 40, A: 255}, Smile: render.Color{R: 255, G: 160, B: 40, A: 255}}})
 }
+
+// SetMuseRoll sets the roll for musings: roll(n) is below n.
+func (x *Assistant) SetMuseRoll(roll func(n int) int) { x.muse.roll = roll }
+
+// Musing says the bubble up is a musing.
+func (x *Assistant) Musing() bool {
+	return x.bubbles.shown && len(x.bubbles.queue) > 0 && x.bubbles.queue[0].musing
+}
