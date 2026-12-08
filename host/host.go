@@ -132,9 +132,14 @@ func New(opts Options) (*Host, error) {
 	if err := strip.Restore(w.store); err != nil {
 		w.log.Warn("the tab strip as it was left", "err", err)
 	}
+	picks := persist.NewPicks(opts.Home, opts.Log)
+	if err := picks.Restore(w.store); err != nil {
+		w.log.Warn("the last agent picked", "err", err)
+	}
 	w.stats.RestoreUsage()
 	w.store.Subscribe(core.Filter{}, w.logs.Record)
 	strip.Track(w.store)
+	picks.Track(w.store)
 	w.settle()
 	_ = w.emit(core.MachineChanged{Machine: w.machineState()})
 	w.repos.EmitChanged()

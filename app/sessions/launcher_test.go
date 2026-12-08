@@ -542,6 +542,40 @@ func TestDefaultAgent(t *testing.T) {
 	}
 }
 
+// The default agent is what the user last started a session on, though that session is gone and an older one on
+// another agent is left.
+func TestDefaultAgentOutlivesItsSession(t *testing.T) {
+	codex, claude := agenttest.NewFake(), agenttest.NewFake()
+	codex.Name, claude.Name = "codex", "claude"
+	lw := rig.NewHostWith(t, host.Options{}, codex, claude)
+	r := apptest.NewWindow(t, apptest.WindowOpts{State: t.TempDir(), Config: apptest.Connect(lw.W)})
+	r.UntilState("the machine", func(st core.State) bool { return !st.Machine.Sampled.IsZero() })
+	if err := r.Do(func() error { // the test host has no sandbox factory
+		return r.Host.Options().Set("sandbox.default", registry.LayerUser, registry.At{}, "host")
+	}); err != nil {
+		t.Fatal(err)
+	}
+	r.Run("session.start", registry.Args{"kind": "work", "name": "on-codex", "provider": "codex", "repos": []string{lw.Repo}})
+	codex.WaitStarted(t)
+	r.Run("session.start", registry.Args{"kind": "work", "name": "on-claude", "provider": "claude", "repos": []string{lw.Repo}})
+	claude.WaitStarted(t)
+	var gone core.SessionID
+	r.UntilState("both sessions", func(st core.State) bool {
+		for _, se := range st.Sessions {
+			if se.Agent.Provider == "claude" {
+				gone = se.ID
+			}
+		}
+		return len(st.Sessions) == 2 && gone != ""
+	})
+	r.Run("session.delete", registry.Args{"id": string(gone)})
+	st := r.UntilState("the claude session deleted", func(st core.State) bool { return len(st.Sessions) == 1 })
+	ps := []hostapi.ProviderInfo{{ID: "codex"}, {ID: "claude"}}
+	if p, _ := kit.DefaultAgent(st, ps); p != "claude" {
+		t.Errorf("the default agent is %q, want claude: the last one a session was started on", p)
+	}
+}
+
 // In a session, with what's in front holding focus (the agent's console, the editor), the launcher opened from the
 // tab strip's + still closes on Escape: the key is the dialog's, not what's behind its scrim.
 func TestLauncherClosesFromThePlusInASession(t *testing.T) {
