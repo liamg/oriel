@@ -64,6 +64,9 @@ type usageBook struct {
 	last    core.ProviderUsage // the newest reading, a session's or a probe's
 	probing *probeRun          // the probe running, nil when none is
 	begun   chan struct{}      // closed when the next probe starts, if anyone is waiting for one
+
+	turnNext time.Time // when a turn may next have the usage API read (turnUsage)
+	refused  string    // the token the usage API last refused, never sent again
 }
 
 // started is closed once a probe is running.

@@ -584,8 +584,16 @@ func (f *fake) turn(text string) {
 		"durationMs": 1200, // a fixed turn time, so nothing shown from it moves with the machine
 		"usage":      map[string]any{"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 20, "model": "claude-opus-5"},
 		"context":    map[string]any{"tokens": 130, "window": 200000},
-		"rateLimits": fakeRateLimits,
+		"rateLimits": turnRateLimits(),
 	}, nil)
+}
+
+// turnRateLimits are the windows a turn's end carries: none when a proxy strips the rate-limit headers.
+func turnRateLimits() []any {
+	if os.Getenv("ORIEL_FAKE_NO_RATE_LIMITS") == "1" {
+		return []any{}
+	}
+	return fakeRateLimits
 }
 
 // check asks Oriel about a tool call as the mod's tool.check does. With no answer, Oriel's own tools go ahead (the

@@ -10,6 +10,11 @@ A section of [Home](shell/home): `:Usage` or `⌘⇧U`, Home's **Usage**, or the
 windows. Nothing is prompted to read them, so
 reading costs no tokens.
 
+Claude's windows are read when Oriel starts, when you press `r`, and after each turn from what Claude Code learned
+from its last response. A proxy in front of Anthropic (LiteLLM, say) can strip the rate-limit headers that carries;
+then a turn's end has Oriel ask Anthropic's usage endpoint instead, at most once every 5 minutes across all sessions,
+and less often when the endpoint asks it to wait.
+
 ## Accounts {#accounts}
 
 A plan belongs to an account, not to a provider or a machine: a work laptop on a company subscription and a personal

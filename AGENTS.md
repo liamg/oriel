@@ -100,7 +100,8 @@ If the issue is silent or ambiguous on something that matters, ask rather than i
   Claude Code's own `/usage` reads (`api/oauth/usage`, with its sign-in's token: it asks no model, so it bills
   nothing); when that can't be used, from the hidden `/usage` read: an interactive `claude` with Oriel's mod, typed
   `/usage`, whose mod reports `$.session.usage()`. `claude -p "/usage"` gives no percentages. The windows are read as
-  data, never off the screen; otherwise they come from live sessions.
+  data, never off the screen; otherwise they come from live sessions, and when a session's turn ends with none (a
+  proxy stripped the rate-limit headers) from the usage API again, at most every 5 minutes across all sessions.
 - **Platforms.** macOS (primary) and Linux, from the start. No platform-specific code without the other platform's equivalent or a build tag.
 - **Interfaces at seams.** Follow the module layout and layering in `docs/architecture.md`, which `tools/layout`
   enforces: `text`, `edit`, `vim`, `syntax`, `lsp`, `dap`, `core`, `agent` and `term` never reach `ui` or `render`.
