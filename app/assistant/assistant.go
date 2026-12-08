@@ -60,6 +60,7 @@ type Assistant struct {
 	railOver            string // the thread row the pointer was last on: it shows its 🗑
 	asides              asides
 	muse                musings
+	nudge               reviewNudge
 	brief               brief
 	retroTimer          clock.Timer
 	stuck               stuck

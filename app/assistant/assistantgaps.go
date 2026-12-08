@@ -18,10 +18,9 @@ import (
 // can offer to do about it. A gap isn't raised again for gapAgain, or ever once dismissed.
 
 const (
-	gapAgain     = 24 * time.Hour
-	gapStale     = 48 * time.Hour   // a started ticket of the user's with nothing on it
-	gapUnraised  = 30 * time.Minute // a session's work pushed, no PR, nothing happening
-	gapReviewFor = 24 * time.Hour   // a review asked of the user, waiting
+	gapAgain    = 24 * time.Hour
+	gapStale    = 48 * time.Hour   // a started ticket of the user's with nothing on it
+	gapUnraised = 30 * time.Minute // a session's work pushed, no PR, nothing happening
 )
 
 type gap struct {
@@ -123,11 +122,6 @@ func (x *Assistant) prGaps(n *linkNode, near func(id, kind string) []*linkNode, 
 					offers: []conversation.Item{toolItem("Move "+t.ID+" to Done", t.Label, "ticket_move", map[string]any{"key": t.ID, "to": "done"})}})
 			}
 		}
-	}
-	if !n.Asked.IsZero() && n.Status == string(core.PROpen) && now.Sub(n.Asked) > gapReviewFor && now.Sub(n.Seen) < 2*linkTickets {
-		out = append(out, gap{key: "review:" + n.ID, url: n.URL,
-			text:   fmt.Sprintf("your review of %s %s has waited %s", n.ID, n.Label, agoWords(now.Sub(n.Asked))),
-			offers: []conversation.Item{toolItem("Review "+n.ID, n.Label, "review_pr", map[string]any{"pr": n.URL})}})
 	}
 	if n.Status == string(core.PROpen) && len(tickets) == 0 && n.Asked.IsZero() {
 		for _, r := range near(n.ID, nodeRepo) {

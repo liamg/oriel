@@ -66,6 +66,8 @@ func (x *Assistant) readOptions() []registry.OptionSpec {
 			Help: "Offer a catch-up chip on a session's strip when you come back to it after 30 minutes or more, with 3 or more turns since."},
 		{Name: "assistant.prep", Type: registry.Bool, Default: true,
 			Help: "Let Ori prepare a read of each review asked of you: what it changes, why, where to look first. At most 5 a day. Needs assistant.remarks."},
+		{Name: "assistant.reviews.nudge", Type: registry.Int, Default: 60, Min: 0, Max: 1440,
+			Help: "Minutes with no review from you, while reviews wait on you, before Ori names the one to do first and how many wait; 0 never. Needs assistant.remarks."},
 		{Name: "assistant.retro", Type: registry.Bool, Default: true,
 			Help: "Let Ori look back on your week on Fridays from 12:00: what shipped, what kept blocking you, what took longest, kept as a note. Needs assistant.remarks."},
 		{Name: "assistant.asides", Type: registry.Bool, Default: true,

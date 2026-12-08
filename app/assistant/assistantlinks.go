@@ -265,10 +265,11 @@ func (x *Assistant) refreshLinks() {
 // linkElsewhere is what the trackers and code hosts say, read off the loop: the user's tickets and the reviews asked
 // of them.
 type linkElsewhere struct {
-	tickets []registry.Ticket
-	asked   []registry.ReviewRequest
-	read    bool      // the trackers answered
-	at      time.Time // when the read started
+	tickets     []registry.Ticket
+	asked       []registry.ReviewRequest
+	reviewsRead bool      // every review source answered
+	read        bool      // the trackers answered
+	at          time.Time // when the read started
 }
 
 func (x *Assistant) readElsewhere(ctx context.Context) linkElsewhere {
@@ -281,7 +282,7 @@ func (x *Assistant) readElsewhere(ctx context.Context) linkElsewhere {
 			out.tickets, out.read = append(out.tickets, ts...), true
 		}
 	}
-	out.asked, _ = services.WaitingReviews(ctx, x.h)
+	out.asked, out.reviewsRead = services.WaitingReviews(ctx, x.h)
 	return out
 }
 
@@ -322,6 +323,7 @@ func (x *Assistant) takeElsewhere(e linkElsewhere) {
 	}
 	x.checkGaps()
 	x.prepReviews(e.asked)
+	x.nudgeReviews(e.asked, e.reviewsRead)
 }
 
 // pollElsewhere reads the trackers and code hosts now and every linkTickets after, while remarks are on: what it

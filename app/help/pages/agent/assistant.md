@@ -69,7 +69,10 @@ session on the same repo has a plan naming the same files or packages, Ori reads
 truly contradict, offering to open each. When a review is newly asked of you, Ori prepares a read of it (Ori sees the reviews the Reviews page lists,
 with its filters, such as `reviews.max_age`): what it changes,
 why, where to look first, and anything that looks off, with a link to review it (at most 5 a day; ask for more, "prep
-#4421"; `assistant.prep` turns it off). It says why the moment matters, such as which plan the merge
+#4421"; `assistant.prep` turns it off). When reviews wait on you and none of yours has gone in for an hour, Ori names
+the one to do first (asked of you directly, then asked again, then the longest waiting), who asked, and how many wait
+in all, with a button to review it; it's written from the Reviews page's list, with no turn, and comes at most once an
+hour (`assistant.reviews.nudge` sets the minutes; 0 turns it off). It says why the moment matters, such as which plan the merge
 finishes or what it unblocks, in a bubble beside the buddy.
 
 What Oriel already shows you, Ori leaves alone: a session waiting on you (a question, a permission, a sign-in, an
