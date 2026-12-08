@@ -16,10 +16,12 @@ import (
 // Strip keeps the window's tab strip as it was left (tabs.json): the sessions' logs bring each tab back, but not their
 // order across sessions, nor which one was in front.
 type Strip struct {
-	path string
-	log  *slog.Logger
-	mu   sync.Mutex
-	last core.TabsRestored
+	path   string
+	log    *slog.Logger
+	mu     sync.Mutex
+	last   core.TabsRestored
+	stop   func()
+	closed bool
 }
 
 // NewStrip keeps the strip in home, logging to log what it can't save.
@@ -45,7 +47,7 @@ func (s *Strip) Restore(store core.Store) error {
 
 // Track saves the strip whenever an event changes it.
 func (s *Strip) Track(store core.Store) {
-	store.Subscribe(core.Filter{}, func(ev core.Event) {
+	s.stop = store.Subscribe(core.Filter{}, func(ev core.Event) {
 		switch ev.(type) {
 		case core.TabOpened, core.TabClosed, core.TabMoved, core.TabsRestored, core.SessionFocused, core.SessionClosed,
 			core.SessionArchived:
@@ -54,11 +56,21 @@ func (s *Strip) Track(store core.Store) {
 	})
 }
 
+// Close stops saving, once a save under way has finished.
+func (s *Strip) Close() {
+	if s.stop != nil {
+		s.stop()
+	}
+	s.mu.Lock()
+	s.closed = true
+	s.mu.Unlock()
+}
+
 func (s *Strip) save(st core.State) {
 	t := core.TabsRestored{Tabs: slices.Clone(st.Tabs), Focus: st.Focus}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if slices.Equal(t.Tabs, s.last.Tabs) && t.Focus == s.last.Focus {
+	if s.closed || slices.Equal(t.Tabs, s.last.Tabs) && t.Focus == s.last.Focus {
 		return
 	}
 	b, err := json.Marshal(t)

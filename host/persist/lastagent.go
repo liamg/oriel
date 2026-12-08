@@ -14,10 +14,12 @@ import (
 
 // Picks keeps the agent and model the user last started a session on (last-agent.json), which outlives the session.
 type Picks struct {
-	path string
-	log  *slog.Logger
-	mu   sync.Mutex
-	last core.LastAgent
+	path   string
+	log    *slog.Logger
+	mu     sync.Mutex
+	last   core.LastAgent
+	stop   func()
+	closed bool
 }
 
 // NewPicks keeps the last pick in home, logging to log what it can't save.
@@ -46,17 +48,27 @@ func (p *Picks) Restore(store core.Store) error {
 
 // Track saves each pick.
 func (p *Picks) Track(store core.Store) {
-	store.Subscribe(core.Filter{}, func(ev core.Event) {
+	p.stop = store.Subscribe(core.Filter{}, func(ev core.Event) {
 		if e, ok := ev.(core.AgentPicked); ok {
 			p.save(e.LastAgent)
 		}
 	})
 }
 
+// Close stops saving, once a save under way has finished.
+func (p *Picks) Close() {
+	if p.stop != nil {
+		p.stop()
+	}
+	p.mu.Lock()
+	p.closed = true
+	p.mu.Unlock()
+}
+
 func (p *Picks) save(last core.LastAgent) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if last == p.last {
+	if p.closed || last == p.last {
 		return
 	}
 	b, err := json.Marshal(last)

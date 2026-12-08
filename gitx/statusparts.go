@@ -21,6 +21,7 @@ type Refs struct {
 	Upstream string
 	Ahead    int
 	Behind   int
+	Pushed   string // the push remote's ref for the branch, when it has one: a push that sets no upstream moves only it
 	Base     string // the branch Changed compares with; "" for none
 	BaseHash string // the merge-base with it, abbreviated
 	Rev      string // what Changed diffs against: the merge-base, HEAD, or the empty tree before a commit
@@ -31,7 +32,7 @@ type Refs struct {
 // Same says two readings of Refs agree.
 func (a Refs) Same(b Refs) bool {
 	return a.Branch == b.Branch && a.Head == b.Head && a.Upstream == b.Upstream && a.Ahead == b.Ahead && a.Behind == b.Behind &&
-		a.Base == b.Base && a.BaseHash == b.BaseHash && a.Rev == b.Rev && maps.Equal(a.Committed, b.Committed)
+		a.Pushed == b.Pushed && a.Base == b.Base && a.BaseHash == b.BaseHash && a.Rev == b.Rev && maps.Equal(a.Committed, b.Committed)
 }
 
 // ReadRefs reads the branch, its upstream and its base.
@@ -48,6 +49,12 @@ func (r Repo) ReadRefs(ctx context.Context) (Refs, error) {
 	wg.Go(func() {
 		if t, err := r.AheadBehind(ctx); err == nil {
 			rf.Upstream, rf.Ahead, rf.Behind = t.Upstream, t.Ahead, t.Behind
+		}
+	})
+	wg.Go(func() {
+		remotes, _ := r.ReadRemotes(ctx)
+		if push := remotes.trackedPushRemote(rf.Branch); push != "" {
+			rf.Pushed, _ = r.Rev(ctx, "refs/remotes/"+push+"/"+rf.Branch)
 		}
 	})
 	rf.Rev = "HEAD"

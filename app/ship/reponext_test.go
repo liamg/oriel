@@ -1,6 +1,7 @@
 package ship_test
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -73,6 +74,25 @@ func TestARepoNodeCarriesItsNextStep(t *testing.T) {
 	if !strings.HasPrefix(git(t, dir, "ls-remote", "origin", branch), head) {
 		t.Errorf("origin's %s hasn't got %s", branch, head)
 	}
+}
+
+// A push made outside Oriel with no upstream set, as the sandbox gateway's is, turns the node's Push into Raise PR…
+// once origin's ref for the branch moves, with nothing clicked.
+func TestARepoNodeSeesAPushMadeElsewhere(t *testing.T) {
+	s, _, _, se, _ := shipScene(t)
+	dir := shipDir(se, "search-api")
+	writeFiles(t, dir, map[string]string{"internal/api/usage/handler.go": "package usage\n\nfunc Handle() { _ = 1 }\n"})
+	git(t, dir, "add", "-A")
+	git(t, dir, "commit", "-qm", "feat: one")
+	branch := strings.TrimSpace(git(t, dir, "rev-parse", "--abbrev-ref", "HEAD"))
+	common := strings.TrimSpace(git(t, dir, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+	s.FilesChanged(filepath.Join(common, "refs", "heads", filepath.FromSlash(branch)))
+	shipSettle(s, t, "Push on search-api's node", func() bool { return buttonOn(s, "search-api") == "Push" })
+	shipQuiet(s)
+
+	git(t, dir, "push", "-q", "origin", "HEAD:refs/heads/"+branch)
+	s.FilesChanged(filepath.Join(common, "refs", "remotes", "origin", filepath.FromSlash(branch)))
+	shipSettle(s, t, "Raise PR… on search-api's node", func() bool { return buttonOn(s, "search-api") == "Raise PR…" })
 }
 
 // nextFor is the next step a repo's RepoLines give it, or "".
