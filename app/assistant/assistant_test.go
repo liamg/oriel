@@ -38,19 +38,27 @@ func assistantOf(s *apptest.Scene) *assistant.Assistant {
 // a scripted microphone and a speaker that keeps what it's given.
 func assistantScene(t *testing.T, hub *ghtest.Server, mic *voicetest.Mic, tr *voicetest.Transcriber) (*apptest.Scene, *rig.Host, *voicetest.Speaker) {
 	t.Helper()
+	return assistantSceneWith(t, hub, mic, tr, nil)
+}
+
+// assistantSceneWith is assistantScene with more config.
+func assistantSceneWith(t *testing.T, hub *ghtest.Server, mic *voicetest.Mic, tr *voicetest.Transcriber, more func(*apptest.Config)) (*apptest.Scene, *rig.Host, *voicetest.Speaker) {
+	t.Helper()
 	lw := rig.NewHostWith(t, host.Options{})
 	sp := &voicetest.Speaker{}
 	if mic == nil {
 		mic, tr = &voicetest.Mic{}, &voicetest.Transcriber{}
 	}
-	s := apptest.New(t, apptest.Options{Config: func(cfg *apptest.Config) {
+	s := apptest.New(t, apptest.Options{Now: asstNow, Config: func(cfg *apptest.Config) {
 		apptest.Connect(lw.W)(cfg)
 		if hub != nil {
 			cfg.GitHubClient = func(string, []string) gh.Client { return hub.Client() }
 		}
-		cfg.Voice = apptest.VoiceConfig{Mic: mic, Transcriber: tr, Speaker: sp}
+		cfg.Voice = apptest.VoiceConfig{Mic: mic, Transcriber: tr, Speaker: sp, Whisper: cfg.Voice.Whisper}
+		if more != nil {
+			more(cfg)
+		}
 	}})
-	s.SetNow(asstNow)
 	assistantOf(s).SetClock(s.NowClock())
 	s.UntilState("the machine", func(st core.State) bool { return !st.Machine.Sampled.IsZero() })
 	s.Frame()
@@ -126,11 +134,11 @@ func TestAssistantWhatNeedsMe(t *testing.T) {
 		t.Fatal("⌘/ didn't open the assistant")
 	}
 	s.WantFrame("ORI", "New")
-	if strings.Contains(s.Text(), "WHAT IT CAN DO") {
+	if strings.Contains(s.Text(), "PERMISSIONS") {
 		t.Error("the narrow window has the side")
 	}
 	widenAssistant(t, s)
-	s.WantFrame("ORI", "WHAT IT CAN DO", "SOURCES", "RECENT ACTIONS")
+	s.WantFrame("ORI", "PERMISSIONS", "SOURCES", "RECENT ACTIONS")
 	s.Press("<D-/>")
 	s.Press("<D-/>")
 	s.Frame()
@@ -188,7 +196,7 @@ func TestAssistantWhatNeedsMe(t *testing.T) {
 		return strings.Contains(s.Text(), "One thing waits on you.") && !strings.Contains(s.Text(), "thinking…")
 	})
 	s.WantFrame("what needs me?", "✓ SESSIONS", "rounding", "wants to run make e2e", "1m · this machine", "⌘1",
-		"start session", "asks first", "never", "sessions", "pull requests", "web search", "now")
+		"start session", "Ask", "never", "sessions", "pull requests", "web search", "now")
 	if o := s.UI().Overflowing(); len(o) > 0 {
 		t.Errorf("text drawn past its box:\n%s", strings.Join(o, "\n"))
 	}
@@ -209,7 +217,7 @@ func TestAssistantWhatNeedsMe(t *testing.T) {
 	s.Type("Esc")
 	s.Frame()
 
-	// Minimised to Ori in the title bar, what it says next is counted there until the window shows it.
+	// Minimised, Ori's answer comes as a bubble; clicking Ori opens the window on it.
 	s.ClickNode("Minimise")
 	if assistantOf(s).Open() {
 		t.Fatal("– didn't minimise the window")
@@ -220,16 +228,14 @@ func TestAssistantWhatNeedsMe(t *testing.T) {
 		t.Fatal(err)
 	}
 	ua.Emit(agent.TurnEnd{})
-	oriBadge := func() *render.AccessNode { return accessFind(accessFind(s.Access(), "Ori"), "1") }
-	s.Until("the unread count", func() bool { s.Frame(); return oriBadge() != nil })
+	s.Advance(assistant.TypingPause) // since the last key
+	s.Until("the answer's bubble", func() bool { s.Frame(); return assistantOf(s).Bubble() == "Nothing else." })
+	dismissToasts(s) // the buddy sits where they show
 	s.ClickNode("Ori")
 	if !assistantOf(s).Open() {
 		t.Fatal("clicking Ori didn't open the window")
 	}
 	s.WantFrame("Nothing else.")
-	if oriBadge() != nil {
-		t.Error("still unread with the window open")
-	}
 }
 
 // Confirmation cards, and every action has an undo with a countdown. An act shows what it will do and waits; y does
@@ -329,7 +335,7 @@ func TestPluginToolsReachTheAssistant(t *testing.T) {
 	}
 	// The call, under recent actions: "linear" alone is in the sources list from the start.
 	s.Until("the call", func() bool { return s.Has("✓ MY_TICKETS") })
-	s.WantFrame("builds", "linear", "request review", "asks first")
+	s.WantFrame("builds", "linear", "request review", "Ask")
 
 	// With the drawer away, its card comes up in the middle of the window as a prompt, and is answered there.
 	s.Run("assistant.close", nil)
@@ -567,4 +573,14 @@ func TestOrisRepliesSelect(t *testing.T) {
 	if got := s.SelectAcross("The flaky"); !strings.Contains(got, "TestRetryBackoff") {
 		t.Errorf("a drag across Ori's reply selected %q", got)
 	}
+}
+
+// dismissToasts dismisses every notice's toast.
+func dismissToasts(s *apptest.Scene) {
+	for _, n := range s.Store().State().Notifications {
+		if !n.Dismissed {
+			s.Run("notice.dismiss", registry.Args{"seq": float64(n.Seq)})
+		}
+	}
+	s.Frame()
 }

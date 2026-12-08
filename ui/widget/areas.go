@@ -12,6 +12,7 @@ const (
 	AreaSide   = "side"   // beside the main area: the rail
 	AreaMain   = "main"   // the main area
 	AreaBottom = "bottom" // along the bottom: the status line
+	AreaDesk   = "desk"   // a small thing kept over the main area, which notifications stack above: the assistant's buddy
 )
 
 type areasKey struct{}

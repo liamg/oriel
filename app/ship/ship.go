@@ -76,6 +76,7 @@ type Ship struct {
 	reports map[core.SessionID]*shipReport
 	seenPRs map[string]bool // the PRs PrSeen has fired for, by URL
 	merged  map[string]bool // the PRs PrMerged has fired for, by URL
+	redAt   map[string]bool // the PRs PrChecksFailed has fired for, by URL@head
 	opened  map[string]bool // the PRs read open by this process, by URL
 	movedOn map[string]bool // the merged PRs whose next PR has been started, or is waiting, by URL
 	cache   prCache
@@ -128,6 +129,8 @@ func (x *Ship) Activate(_ context.Context, h plugin.Host) error {
 		Doc: "A session's pull request, the first time Oriel reads it, whoever raised it; the subject is its URL. { session, project, ticket, number, url, title, state, draft, merged }"}))
 	x.Add(h.DeclareEvent(registry.EventInfo{Name: "PrMerged", Fired: true, Payload: prui.PrMerged{},
 		Doc: "A session's pull request read as merged, the first time Oriel sees it so, whoever merged it; the subject is its URL. open is how many of the session's other PRs are still open. { session, project, ticket, number, url, title, open }"}))
+	x.Add(h.DeclareEvent(registry.EventInfo{Name: "PrChecksFailed", Fired: true, Payload: prui.PrChecksFailed{},
+		Doc: "A session's open pull request whose checks have failed, once for each head they fail at; the subject is its URL. { session, project, ticket, number, url, title, head, failing, line }"}))
 	x.Add(h.DeclareEvent(registry.EventInfo{Name: "ShipRaise", Fired: true, Payload: ShipRaise{},
 		Doc: "A pull request about to be raised or edited from the Ship page or by an agent's pr_create; a veto stops it (a quiz to take first), a rewrite changes it. { session, project, title, body, draft, reviewers, edit, all }"}))
 	x.Add(h.Contribute(uireg.RepoLine{Name: "ship", Order: 10, Parts: x.projectState, Next: x.repoNext}))
@@ -266,7 +269,7 @@ func (s ships) For(se core.SessionState) []services.ProjectShip {
 				ps.Load.Err = r.err
 			}
 		default:
-			ps.Load.Done = true
+			ps.Load.Done, ps.Load.Stale = true, r.loading
 		}
 	}
 	return out
@@ -388,24 +391,35 @@ func (x *Ship) readAs(id core.SessionID, r *shipReport, n, seq int, fresh bool) 
 		ships = r.keepNewer(ships, seq)
 		r.ships, r.err, r.read = ships, nil, x.h.Clock().Now()
 	}
-	seen, merged, asks := x.newPRs(id, ships)
+	news := x.newPRs(id, ships)
 	x.mu.Unlock()
-	x.fire(id, seen, merged, asks)
+	x.fire(id, news)
 	x.h.Redraw()
 }
 
-// fire fires PrSeen and PrMerged for what a read found new, moves on from the PRs merged elsewhere, and follows the
-// PRs open now.
-func (x *Ship) fire(id core.SessionID, seen []prui.PrSeen, merged []prui.PrMerged, asks []shipRead) {
-	if len(seen)+len(merged)+len(asks) > 0 {
+// prNews is what a read found new: PRs seen, merged and with checks newly failing, and merged PRs to move on from.
+type prNews struct {
+	seen   []prui.PrSeen
+	merged []prui.PrMerged
+	failed []prui.PrChecksFailed
+	asks   []shipRead
+}
+
+// fire fires PrSeen, PrMerged and PrChecksFailed for what a read found new, moves on from the PRs merged elsewhere,
+// and follows the PRs open now.
+func (x *Ship) fire(id core.SessionID, n prNews) {
+	if len(n.seen)+len(n.merged)+len(n.failed)+len(n.asks) > 0 {
 		x.h.Do(func() {
-			for _, ev := range seen {
+			for _, ev := range n.seen {
 				x.h.Fire(context.Background(), "PrSeen", ev.URL, &ev)
 			}
-			for _, ev := range merged {
+			for _, ev := range n.merged {
 				x.h.Fire(context.Background(), "PrMerged", ev.URL, &ev)
 			}
-			for _, s := range asks {
+			for _, ev := range n.failed {
+				x.h.Fire(context.Background(), "PrChecksFailed", ev.URL, &ev)
+			}
+			for _, s := range n.asks {
 				x.afterMerge(id, s.Project, s.PR)
 			}
 		})
@@ -415,11 +429,11 @@ func (x *Ship) fire(id core.SessionID, seen []prui.PrSeen, merged []prui.PrMerge
 	}
 }
 
-// newPRs are the PRs in ships not seen before, as PrSeen events, and those not seen merged before, as PrMerged
-// events; x.mu is held.
-func (x *Ship) newPRs(id core.SessionID, ships []shipRead) (seen []prui.PrSeen, merged []prui.PrMerged, asks []shipRead) {
+// newPRs are the PRs in ships not seen before, as PrSeen events, those not seen merged before, as PrMerged events,
+// and those whose checks fail at a head not seen failing before; x.mu is held.
+func (x *Ship) newPRs(id core.SessionID, ships []shipRead) (n prNews) {
 	if x.seenPRs == nil {
-		x.seenPRs, x.merged = map[string]bool{}, map[string]bool{}
+		x.seenPRs, x.merged, x.redAt = map[string]bool{}, map[string]bool{}, map[string]bool{}
 	}
 	ticket, nextPR := "", false
 	if se, ok := x.h.Session(id); ok {
@@ -438,7 +452,7 @@ func (x *Ship) newPRs(id core.SessionID, ships []shipRead) (seen []prui.PrSeen, 
 		}
 		if !x.seenPRs[s.PR.URL] {
 			x.seenPRs[s.PR.URL] = true
-			seen = append(seen, prui.PrSeen{Session: string(id), Project: s.Project, Ticket: ticket, Number: s.PR.Number, URL: s.PR.URL,
+			n.seen = append(n.seen, prui.PrSeen{Session: string(id), Project: s.Project, Ticket: ticket, Number: s.PR.Number, URL: s.PR.URL,
 				Title: s.PR.Title, State: s.PR.State, Draft: s.PR.Draft, Merged: s.PR.Merged})
 		}
 		if s.PR.Open() {
@@ -452,15 +466,20 @@ func (x *Ship) newPRs(id core.SessionID, ships []shipRead) (seen []prui.PrSeen, 
 				x.movedOn = map[string]bool{}
 			}
 			x.movedOn[s.PR.URL] = true
-			asks = append(asks, s)
+			n.asks = append(n.asks, s)
 		}
 		if s.PR.Merged && !x.merged[s.PR.URL] {
 			x.merged[s.PR.URL] = true
-			merged = append(merged, prui.PrMerged{Session: string(id), Project: s.Project, Ticket: ticket, Number: s.PR.Number, URL: s.PR.URL,
+			n.merged = append(n.merged, prui.PrMerged{Session: string(id), Project: s.Project, Ticket: ticket, Number: s.PR.Number, URL: s.PR.URL,
 				Title: s.PR.Title, Open: open, Uncommitted: uncommitted})
 		}
+		if key := s.PR.URL + "@" + s.PR.Head; s.PR.Open() && ciOf(s.Checks) == registry.CheckFailed && !x.redAt[key] {
+			x.redAt[key] = true
+			n.failed = append(n.failed, prui.PrChecksFailed{Session: string(id), Project: s.Project, Ticket: ticket, Number: s.PR.Number,
+				URL: s.PR.URL, Title: s.PR.Title, Head: s.PR.Head, Failing: failingChecks(s.Checks), Line: s.FailLine})
+		}
 	}
-	return seen, merged, asks
+	return n
 }
 
 // wait is until every read and step started has finished.
@@ -757,12 +776,7 @@ func (x *Ship) ciItems() []uireg.NeedsItem {
 			if s.PR == nil || !s.PR.Open() || ciOf(s.Checks) != registry.CheckFailed {
 				continue
 			}
-			var failing []string
-			for _, ch := range s.Checks {
-				if ch.State == registry.CheckFailed {
-					failing = append(failing, ch.Name)
-				}
-			}
+			failing := failingChecks(s.Checks)
 			w, id := s.words(), se.ID
 			out = append(out, uireg.NeedsItem{ID: string(se.ID) + "/" + s.Project, Type: "ci-failed", Group: uireg.GroupCodeHost, Mine: true,
 				Session: string(se.ID), Icon: "prclosed", Tone: theme.Error.Name(), Title: fmt.Sprintf("Checks failing on %s%d", w.Sigil, s.PR.Number),
@@ -770,6 +784,17 @@ func (x *Ship) ciItems() []uireg.NeedsItem {
 				Go: func() {
 					kit.RunOrNotify(x.h, "ship", "session.open", registry.Args{"id": string(id), "then": kit.Then(kit.Call{Command: "ship.open"})})
 				}})
+		}
+	}
+	return out
+}
+
+// failingChecks are the names of the checks that failed.
+func failingChecks(checks []registry.Check) []string {
+	var out []string
+	for _, ch := range checks {
+		if ch.State == registry.CheckFailed {
+			out = append(out, ch.Name)
 		}
 	}
 	return out

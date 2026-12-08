@@ -17,7 +17,6 @@ import (
 	"github.com/liamg/oriel/conversation"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/gitx"
-	"github.com/liamg/oriel/host/hostapi"
 	gh "github.com/liamg/oriel/integ/github"
 	"github.com/liamg/oriel/internal/pathx"
 	"github.com/liamg/oriel/plugin"
@@ -35,6 +34,7 @@ import (
 var replySchema = json.RawMessage(`{"type":"object","properties":{` +
 	`"text":{"type":"string","description":"your answer, in markdown"},` +
 	`"expects_reply":{"type":"boolean","description":"true only when you asked them a direct question"},` +
+	`"skip":{"type":"boolean","description":"a turn you were prompted with (a remark), when you have nothing to add: nothing is shown"},` +
 	`"items":{"type":"array","description":"things they can act on, in order: they pick one with a number key","items":{"type":"object","properties":{` +
 	`"title":{"type":"string","description":"a few words: the session's name, review #4410"},` +
 	`"text":{"type":"string","description":"what it's about, in a line"},` +
@@ -43,7 +43,9 @@ var replySchema = json.RawMessage(`{"type":"object","properties":{` +
 	`"url":{"type":"string","description":"a link: picking it opens it"},` +
 	`"file":{"type":"string","description":"a file, as changed_files gives it: picking it opens it, as focus_file does"},` +
 	`"line":{"type":"number","description":"the file's line to open at"},` +
-	`"project":{"type":"string","description":"the file's project"}},"required":["title"]}}},"required":["text"]}`)
+	`"project":{"type":"string","description":"the file's project"},` +
+	`"tool":{"type":"string","description":"one of your tools: picking it calls it with args, asking first as it always does"},` +
+	`"args":{"type":"string","description":"the tool's arguments, as a JSON object"}},"required":["title"]}}},"required":[]}`)
 
 func (x *Assistant) tools() []registry.AgentTool {
 	id := map[string]string{"id": "string"}
@@ -51,7 +53,7 @@ func (x *Assistant) tools() []registry.AgentTool {
 		{Name: "reply", InputSchema: replySchema, Run: x.toolReply,
 			Desc: "Your answer for this turn, said aloud in a spoken turn. Call exactly once, last. items are rows the user can pick."},
 		{Name: "sessions", ReadOnly: true, Reads: "sessions", Run: x.toolSessions,
-			Desc: "Every open Oriel session: id, name, kind, status (needs_you, permission, working, quiet…) and why, repos, branch, prompt, ticket, pull request, unfinished tasks and what it asks."},
+			Desc: "Every open Oriel session: id, name, kind, status (needs_you, permission, working, quiet…) and why, repos, branch, prompt, ticket, its pull requests, a plan session's plan (drafting, or started once Start work is pressed), unfinished tasks and what it asks."},
 		{Name: "past_sessions", ReadOnly: true, Reads: "sessions", Run: x.toolPastSessions,
 			Desc: "Finished sessions that can be resumed, newest first: id, name, kind, repos, ticket, pull request."},
 		{Name: "open_session", Params: id, Run: x.toolOpenSession, Desc: "Bring a session to the front. id is from sessions."},
@@ -101,6 +103,10 @@ func (x *Assistant) run(ctx context.Context, id string, args registry.Args) erro
 
 func (x *Assistant) toolReply(_ registry.Ctx, p registry.Args) (any, error) {
 	text := p.Trimmed("text")
+	if skip, _ := p["skip"].(bool); skip && x.conv.How() != "" {
+		x.conv.Skip()
+		return "nothing shown", nil
+	}
 	if text == "" {
 		return nil, errors.New("the reply is empty")
 	}
@@ -131,6 +137,8 @@ type sessionLine struct {
 	Prompt  string   `json:"prompt,omitempty"`
 	Ticket  string   `json:"ticket,omitempty"`
 	Links   []string `json:"links,omitempty"` // its kind's chips: a review's PR
+	PRs     []string `json:"prs,omitempty"`   // its projects' pull requests: url and state
+	Plan    string   `json:"plan,omitempty"`  // a plan session's: drafting, or started once Start work is pressed
 	Tasks   []string `json:"tasks,omitempty"`
 	Asks    []string `json:"asks,omitempty"`
 	Stopped bool     `json:"stopped,omitempty"`
@@ -154,6 +162,19 @@ func (x *Assistant) lineOf(st core.State, s core.SessionState, now time.Time) se
 	}
 	for _, ch := range registry.Chips(x.h, s) {
 		l.Links = append(l.Links, cmp.Or(ch.Link, ch.Text))
+	}
+	if s.StartWork {
+		l.Plan = "drafting"
+		if s.Started {
+			l.Plan = "started"
+		}
+	}
+	if ships, ok := services.ShipsOf(x.h); ok {
+		for _, p := range ships.For(s) {
+			if p.PR != nil && p.PR.URL != "" {
+				l.PRs = append(l.PRs, p.PR.URL+" ("+string(p.PR.Ended())+")")
+			}
+		}
 	}
 	for _, t := range s.Tasks {
 		if t.Status != core.TaskCompleted {
@@ -501,108 +522,6 @@ func (x *Assistant) toolReview(ctx registry.Ctx, p registry.Args) (any, error) {
 	return x.started(id, "started a review of "+key, "review · the agent reviewing"), nil
 }
 
-// jobLine is a saved job as the assistant reads it.
-type jobLine struct {
-	Name     string `json:"name"`
-	Title    string `json:"title,omitempty"`
-	Schedule string `json:"schedule,omitempty"`
-	Running  bool   `json:"running,omitempty"`
-	LastRun  string `json:"lastRun,omitempty"` // done, blocked, stopped
-	Summary  string `json:"summary,omitempty"`
-	LastAt   string `json:"lastAt,omitempty"`
-
-	at time.Time
-}
-
-func (x *Assistant) jobs(context.Context) []jobLine {
-	w, err := sessionkit.JobCalls(x.h)
-	if err != nil {
-		return nil
-	}
-	st := x.h.State()
-	var out []jobLine
-	for _, j := range w.Jobs() {
-		l := jobLine{Name: j.Name, Title: j.Title}
-		if j.Schedule.Every != "" {
-			l.Schedule = j.Schedule.String()
-		}
-		for _, s := range st.Sessions {
-			if hostapi.JobOf(s) != j.Name || s.Created.Before(l.at) {
-				continue
-			}
-			r := hostapi.RunOf(s)
-			l.at, l.LastRun, l.Summary, l.Running = s.Created, r.Status, clipLine(r.Summary, 300), r.Status == hostapi.RunRunning
-			l.LastAt = s.Created.Format(time.RFC3339)
-		}
-		out = append(out, l)
-	}
-	slices.SortFunc(out, func(a, b jobLine) int { return strings.Compare(a.Name, b.Name) })
-	return out
-}
-
-func (x *Assistant) toolJobs(ctx registry.Ctx, _ registry.Args) (any, error) {
-	out := x.jobs(ctx)
-	if out == nil {
-		out = []jobLine{}
-	}
-	return out, nil
-}
-
-func (x *Assistant) job(ctx context.Context, p registry.Args) (jobLine, error) {
-	name := p.Trimmed("name")
-	var hits []jobLine
-	for _, j := range x.jobs(ctx) {
-		if j.Name == name || strings.EqualFold(j.Title, name) {
-			hits = append(hits, j)
-		}
-	}
-	switch len(hits) {
-	case 0:
-		return jobLine{}, fmt.Errorf("no job called %s: read jobs", name)
-	case 1:
-		return hits[0], nil
-	}
-	return jobLine{}, fmt.Errorf("more than one job is called %s: ask which", name)
-}
-
-func (x *Assistant) confirmRunJob(ctx registry.Ctx, p registry.Args) (registry.Confirmation, error) {
-	j, err := x.job(ctx, p)
-	if err != nil {
-		return registry.Confirmation{}, err
-	}
-	title := cmp.Or(j.Title, j.Name)
-	last := "never run"
-	if j.LastRun != "" {
-		last = j.LastRun + ", " + widget.AgoLabel(x.h.Clock().Now(), j.at) + " ago"
-	}
-	c := registry.Confirmation{Title: "Run a job", Lead: "The assistant wants to run this saved job now, in a fresh workspace:",
-		Rows: []registry.ConfirmRow{{Key: "job", Value: title}, {Key: "last run", Value: last}},
-		Line: "run " + title}
-	if j.Summary != "" {
-		c.Block = &registry.ConfirmBlock{Label: "What the last run said", Text: j.Summary}
-	}
-	if j.Running {
-		c.Note = "A run of this job is still going."
-	}
-	return c, nil
-}
-
-func (x *Assistant) toolRunJob(ctx registry.Ctx, p registry.Args) (any, error) {
-	j, err := x.job(ctx, p)
-	if err != nil {
-		return nil, err
-	}
-	c, err := sessionkit.JobCalls(x.h)
-	if err != nil {
-		return nil, err
-	}
-	id, err := c.RunJob(ctx, j.Name)
-	if err != nil {
-		return nil, err
-	}
-	return x.started(id, "running "+cmp.Or(j.Title, j.Name), "job"), nil
-}
-
 // prLine is a pull request as the assistant reads it.
 type prLine struct {
 	Number  int    `json:"number"`
@@ -703,11 +622,14 @@ type projectLine struct {
 }
 
 func (x *Assistant) toolWhere(ctx registry.Ctx, _ registry.Args) (any, error) {
-	var at registry.At
-	var w kit.WindowProjects
-	if err := kit.OnLoop(ctx, x.h, func() { at, w = x.h.Here(), kit.ProjectsHere(x.h) }); err != nil {
-		return nil, err
-	}
+	var out whereLine
+	err := kit.OnLoop(ctx, x.h, func() { out = x.whereNow() })
+	return out, err
+}
+
+// whereNow is what's in front of the user. Call it on the loop.
+func (x *Assistant) whereNow() whereLine {
+	at, w := x.h.Here(), kit.ProjectsHere(x.h)
 	out := whereLine{Project: w.Open, File: at.File, Line: at.Line}
 	if w.Session != nil {
 		out.Session, out.Name = string(w.Session.ID), w.Session.Name
@@ -721,7 +643,7 @@ func (x *Assistant) toolWhere(ctx registry.Ctx, _ registry.Args) (any, error) {
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 // sessionOr is the session ref names, else the one in front.

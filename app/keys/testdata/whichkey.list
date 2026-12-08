@@ -486,6 +486,7 @@ clip 0,0 856x709 r 0
     pop
   pop
 pop
+image 96x72 @750,597
 rect 16,578 824x117 fill #0c0c0b radius 10
 clip 16,578 824x117 r 10
   rect 32,592.4 16x15.200012 fill #121210 radius 4 stroke 1 #332f27

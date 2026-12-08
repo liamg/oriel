@@ -221,6 +221,7 @@ const (
 	LayerUnder   = -1  // behind its parent's content: a selection under the text
 	LayerContent = 0   // in a view: highlights, a cursor
 	LayerPane    = 100 // floating panes and the drop-down terminal
+	LayerDesk    = 250 // small things kept over the panes, under menus: the assistant's desk buddy
 	LayerPopup   = 300 // menus and popovers, over what opened them
 	LayerToast   = 400 // notifications
 	LayerWindow  = 450 // floating windows kept over the IDE and its notifications: the assistant's
@@ -238,9 +239,9 @@ type Float struct {
 	Offset render.Point
 	// Fill makes a float placed against its parent and sized Flex fill the parent that way: a card's edge.
 	Fill bool
-	// Flip places it the other way up when it would run past the window's bottom: At, Self and Offset mirrored on
-	// the vertical, so a menu under a control at the foot of the window opens above it. It never starts above the
-	// window's top.
+	// Flip places it the other way up when it would run past the window's top or bottom and that way fits: At, Self
+	// and Offset mirrored on the vertical, so a menu under a control at the foot of the window opens above it. Either
+	// way it's then kept inside the window, its top first.
 	Flip bool
 	// FlipX does the same across: a card beside a control at the window's right edge opens on its left.
 	FlipX bool

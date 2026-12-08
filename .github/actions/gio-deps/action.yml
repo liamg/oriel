@@ -1,0 +1,37 @@
+name: Gio's Linux deps
+description: >-
+  The packages Gio's cgo needs, with Mesa and Xvfb for its window tests unless told not to. An apt mirror or lock
+  that stalls is given up on after a few minutes and tried again, so a slow runner can't hold the job for hours.
+inputs:
+  display:
+    description: also install Mesa's drivers and Xvfb, for tests that open a window
+    default: "true"
+  extra:
+    description: more packages to install with them, space-separated
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        DISPLAY_PKGS: ${{ inputs.display == 'true' && 'libgl1-mesa-dri xvfb' || '' }}
+        EXTRA_PKGS: ${{ inputs.extra }}
+      run: |
+        opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o DPkg::Lock::Timeout=120)
+        pkgs=(pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev
+          libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev $DISPLAY_PKGS $EXTRA_PKGS)
+        apt() { sudo DEBIAN_FRONTEND=noninteractive timeout "$1" apt-get "${opts[@]}" "${@:2}"; }
+        # man-db's trigger rebuilds its index on every install, for pages no job reads.
+        sudo rm -f /var/lib/man-db/auto-update
+        for try in 1 2 3; do
+          if apt 60 update && apt 120 install -y --no-install-recommends "${pkgs[@]}"; then
+            exit 0
+          fi
+          echo "::warning::apt try $try failed or stalled; trying again from archive.ubuntu.com"
+          # The runner's own mirror is the one that stalled: a retry against it waits just as long.
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a || true # an install cut off part way
+        done
+        exit 1

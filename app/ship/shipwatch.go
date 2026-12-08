@@ -170,9 +170,9 @@ func (x *Ship) readPRs(ctx context.Context, id core.SessionID) {
 		return // a whole read is under way, with the PRs too; or a fixture's in place
 	}
 	r.ships, r.read = ships, x.h.Clock().Now()
-	seen, merged, asks := x.newPRs(id, ships)
+	news := x.newPRs(id, ships)
 	x.mu.Unlock()
-	x.fire(id, seen, merged, asks)
+	x.fire(id, news)
 	x.h.Redraw()
 }
 

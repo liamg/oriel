@@ -26,6 +26,8 @@ func TestServeOverStdio(t *testing.T) {
 	s, err := Serve(func() []agent.Tool {
 		return []agent.Tool{agenttest.Echo, {Name: "fail", ReadOnly: true, Call: func(context.Context, json.RawMessage) (string, error) {
 			return "", io.ErrUnexpectedEOF
+		}}, {Name: "look", ReadOnly: true, Call: func(context.Context, json.RawMessage) (string, error) {
+			return agent.ImageResult("the window", agent.ToolImage{MIME: "image/png", Data: []byte("PNG")}), nil
 		}}}
 	})
 	if err != nil {
@@ -62,6 +64,12 @@ func TestServeOverStdio(t *testing.T) {
 	}
 	if got := send(`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"fail"}}`); !strings.Contains(got, `"isError":true`) {
 		t.Errorf("a failing tool = %s", got)
+	}
+	// ref:   acp/docs/content.mdx#Content Types
+	// quote: "The Agent Client Protocol uses the same `ContentBlock` structure as the [Model Context Protocol (MCP)]"
+	if got := send(`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"look"}}`); !strings.Contains(got, `{"type":"text","text":"the window"}`) ||
+		!strings.Contains(got, `{"type":"image","data":"UE5H","mimeType":"image/png"}`) {
+		t.Errorf("a tool's picture = %s", got)
 	}
 	if err := inW.Close(); err != nil {
 		t.Fatal(err)

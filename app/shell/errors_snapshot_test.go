@@ -234,8 +234,14 @@ func TestTimedToastCloses(t *testing.T) {
 	if err := s.Store().Apply(core.Notified{Notice: core.Notice{ID: "saved", Severity: core.SevInfo, Source: "core", Text: "Saved the thing", Time: s.Now()}}); err != nil {
 		t.Fatal(err)
 	}
-	s.Until("the toast", func() bool { return s.Has("Saved the thing") })
-	b := s.FindRole(render.RoleButton, "Dismiss")
+	// The toast settles once the desk buddy's place is laid out.
+	var b *render.AccessNode
+	s.Until("the toast settled", func() bool {
+		s.Frame()
+		was := b
+		b = s.FindRole(render.RoleButton, "Dismiss")
+		return s.Has("Saved the thing") && b != nil && was != nil && b.Bounds == was.Bounds
+	})
 	if b == nil {
 		t.Fatalf("the timed toast has no ✕:\n%s", s.Text())
 	}

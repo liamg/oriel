@@ -181,6 +181,8 @@ func (x *End) preview(c *ui.Ctx, se core.SessionState) ([]services.ProjectShip, 
 		switch st := kit.LoadState(p.Load); {
 		case st.Loading():
 			return ships, st
+		case p.Load.Stale:
+			return ships, widget.LoadState{Phase: widget.Pending, Stale: true}
 		case st.Phase == widget.Failed && out.Phase != widget.Failed:
 			out = st
 		}

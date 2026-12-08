@@ -488,14 +488,23 @@ func (u *UI) placeFloat(e *elem) {
 	}
 	x := anchor.Min.X + fl.At.X*anchor.Dx() - fl.Self.X*e.size[0] + fl.Offset.X
 	y := anchor.Min.Y + fl.At.Y*anchor.Dy() - fl.Self.Y*e.size[1] + fl.Offset.Y
-	if fl.Flip && u.root != nil && y+e.size[1] > u.root.size[1] {
-		y = anchor.Min.Y + (1-fl.At.Y)*anchor.Dy() - (1-fl.Self.Y)*e.size[1] - fl.Offset.Y
-	}
-	if fl.Flip {
-		y = max(y, 0)
-	}
-	if fl.FlipX && u.root != nil && x+e.size[0] > u.root.size[0] {
-		x = max(anchor.Min.X+(1-fl.At.X)*anchor.Dx()-(1-fl.Self.X)*e.size[0]-fl.Offset.X, 0)
+	if u.root != nil {
+		if fl.Flip {
+			y = flipped(y, e.size[1], u.root.size[1], anchor.Min.Y+(1-fl.At.Y)*anchor.Dy()-(1-fl.Self.Y)*e.size[1]-fl.Offset.Y)
+		}
+		if fl.FlipX {
+			x = flipped(x, e.size[0], u.root.size[0], anchor.Min.X+(1-fl.At.X)*anchor.Dx()-(1-fl.Self.X)*e.size[0]-fl.Offset.X)
+		}
 	}
 	u.place(e, x, y)
+}
+
+// flipped is where a float starting at at, size long, goes in a window win long: at, or the other way round, flip,
+// when at runs past either end and flip fits; then moved in to start inside the window.
+func flipped(at, size, win, flip float32) float32 {
+	out := func(v float32) bool { return v < 0 || v+size > win }
+	if out(at) && !out(flip) {
+		at = flip
+	}
+	return max(0, min(at, win-size))
 }

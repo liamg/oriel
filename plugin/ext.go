@@ -113,12 +113,13 @@ type UIView interface {
 	FocusNext(dir int) // moves keyboard focus to the next focusable node (back with -1), wrapping
 	DragKey() bool     // picks up the focused node's drag, or drops the one held on it (ui/dnd.go)
 	CancelDrag()
-	TakesText() bool             // the focused node inserts typed text: a text field, an editor in insert mode
-	Key(ev render.KeyEvent) bool // types a key at the focused node, past the keymaps, for its next frame
-	Now() time.Time              // the window's clock: what the frames are drawn at, a test's fixed time
-	Clock() clock.Clock          // the same clock, as a clock.Clock
-	Frames() int                 // how many frames have been built, to tell one frame from the next
-	InputShown() bool            // the frame on screen shows what the input so far did (ui.UI.InputShown)
+	TakesText() bool                 // the focused node inserts typed text: a text field, an editor in insert mode
+	Key(ev render.KeyEvent) bool     // types a key at the focused node, past the keymaps, for its next frame
+	Now() time.Time                  // the window's clock: what the frames are drawn at, a test's fixed time
+	Clock() clock.Clock              // the same clock, as a clock.Clock
+	Frames() int                     // how many frames have been built, to tell one frame from the next
+	InputShown() bool                // the frame on screen shows what the input so far did (ui.UI.InputShown)
+	PointerAt() (render.Point, bool) // where the pointer is in the window; false while it's outside
 }
 
 // Pending is a key sequence waiting for more (services.Pending).

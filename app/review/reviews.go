@@ -23,6 +23,7 @@ import (
 	"github.com/liamg/oriel/internal/words"
 	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/registry/services"
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
@@ -103,6 +104,7 @@ func (x *Reviews) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.Contribute(it))
 	}
 	x.Add(h.Contribute(uireg.NeedsSource{Name: "reviews", Items: x.needsItems}))
+	x.Add(h.Contribute(registry.Service{Name: services.ReviewRequestsService, Impl: services.ReviewRequests(x)}))
 	x.Add(h.Contribute(registry.AgentTool{Name: "review_requests", For: []string{kit.AssistantAgent}, ReadOnly: true, Reads: "reviews",
 		Run:  x.toolReviewRequests,
 		Desc: "Pull requests waiting on the user's review, from every code host (GitHub…), oldest ask first, then those they're part way through: number, title, repo, url, author, source, state (new, re-requested, changes, commented), the team asked if not them, draft, when asked, and the session on it if there is one."}))
@@ -813,28 +815,55 @@ type reviewLine struct {
 
 // toolReviewRequests is the assistant's review_requests: every source's requests as the page lists them, asked for
 // first when they're stale, and why a source has none.
-func (x *Reviews) toolReviewRequests(ctx registry.Ctx, _ registry.Args) (any, error) {
-	sources := kit.Sites(x.h).ReviewSources()
+// freshRows are the rows once every source's list is fresh enough to show, or ctx's 30 seconds are up; read says every
+// source answered without an error.
+func (x *Reviews) freshRows(ctx context.Context) (rows []reviewRow, sources int, read bool) {
+	srcs := kit.Sites(x.h).ReviewSources()
 	var waits []<-chan struct{}
-	for _, s := range sources {
+	for _, s := range srcs {
 		if w := x.fresh(s, reviewsSoon); w != nil {
 			waits = append(waits, w)
 		}
 	}
 	wait, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
+	read = true
 	for _, w := range waits {
 		select {
 		case <-w:
 		case <-wait.Done():
+			read = false
 		}
 	}
-	if len(sources) == 0 {
+	rows = x.rows()
+	for _, r := range rows {
+		if r.req == nil {
+			read = false
+		}
+	}
+	return rows, len(srcs), read
+}
+
+// Waiting are the requests the page shows: the ReviewRequestsService.
+func (x *Reviews) Waiting(ctx context.Context) ([]registry.ReviewRequest, bool) {
+	rows, _, read := x.freshRows(ctx)
+	var out []registry.ReviewRequest
+	for _, r := range rows {
+		if r.req != nil {
+			out = append(out, *r.req)
+		}
+	}
+	return out, read
+}
+
+func (x *Reviews) toolReviewRequests(ctx registry.Ctx, _ registry.Args) (any, error) {
+	rows, sources, _ := x.freshRows(ctx)
+	if sources == 0 {
 		return "No review source is installed: a code host's plugin brings the pull requests waiting on the user's review.", nil
 	}
 	out := []reviewLine{}
 	var notes []string
-	for _, r := range x.rows() {
+	for _, r := range rows {
 		switch r.action {
 		case "key":
 			notes = append(notes, "No "+r.src.Label()+" token is set yet: the user sets it in Settings › Secrets.")

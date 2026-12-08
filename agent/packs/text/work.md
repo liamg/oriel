@@ -22,6 +22,8 @@ The request the session started from follows these instructions, and is also its
 
 <!-- include: drafts -->
 
+<!-- include: ori -->
+
 <!-- include: actions -->
 
 <!-- include: github -->

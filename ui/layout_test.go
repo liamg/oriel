@@ -350,3 +350,30 @@ func TestGrowUpToContent(t *testing.T) {
 		}
 	}
 }
+
+// A Flip and FlipX float above and left of its anchor that would run past the window's top or left opens below it or
+// on its right instead: a bubble beside something in the window's top left corner.
+func TestFloatFlipsPastTheTopAndLeft(t *testing.T) {
+	for _, c := range []struct {
+		left, top float32
+		want      render.Point
+	}{
+		{300, 200, render.Point{X: 300 - 4 - 100, Y: 200 + 20 - 60}}, // room above and on the left
+		{10, 10, render.Point{X: 10 + 40 + 4, Y: 10}},                // none: below, on the right
+	} {
+		u := newUI()
+		var card ID
+		build := func(cx *Ctx) {
+			cx.Column("page", Style{W: Flex(1), H: Flex(1), Pad: Insets{L: c.left, T: c.top}}, func(cx *Ctx) {
+				anchor := cx.Box("buddy", Style{W: Px(40), H: Px(20)}, nil)
+				card = cx.Box("card", Style{W: Px(100), H: Px(60), Z: LayerPopup, Float: &Float{To: anchor, At: render.Point{Y: 1},
+					Self: render.Point{X: 1, Y: 1}, Offset: render.Point{X: -4}, Flip: true, FlipX: true}}, nil)
+			})
+		}
+		u.Layout(render.Point{X: 400, Y: 300}, build)
+		u.Layout(render.Point{X: 400, Y: 300}, build)
+		if r, _ := u.Rect(card); r.Min != c.want {
+			t.Errorf("anchor at %v, %v: the card's at %v, want %v", c.left, c.top, r.Min, c.want)
+		}
+	}
+}

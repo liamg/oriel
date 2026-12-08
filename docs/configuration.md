@@ -246,6 +246,23 @@ Every option Oriel registers. A test checks this table against the registry.
 | `assistant.model` | `default`: the provider's default model; `small`, its small one (Claude's Haiku); or a model's name | app | |
 | `assistant.web` | true: the assistant may search the web (the provider's WebSearch and WebFetch) | app | |
 | `assistant.idle` | 15: minutes of quiet before a conversation ends and the next starts afresh | app | |
+| `assistant.buddy` | true: Ori's face, the desk buddy, floats in a corner of the window | app | |
+| `assistant.personality` | true: Ori does things by itself (remarks, waves, being petted); off, its face only reacts | app | |
+| `assistant.remarks` | true: Ori speaks up at notable moments, in a bubble beside the buddy | app | |
+| `assistant.remarks.gap` | 5: the least minutes between two remarks; urgent ones don't wait | app | |
+| `assistant.reads` | true: while nothing's happening, Ori looks for recent news about the orgs and company you work for, and raises one worth your time | app | |
+| `assistant.reads.every` | 4: the least hours between two of Ori's reads | app | |
+| `assistant.brief` | true: the first time you're back after 05:00, away six hours or more, Ori says how things stand and lists what came in | app | |
+| `assistant.catchup` | true: a catch-up chip on a session you come back to after 30 minutes with 3 or more new turns | app | |
+| `assistant.reviews.nudge` | 60: minutes with no review from you, while reviews wait, before Ori names the one to do first; 0 never | app | |
+| `assistant.prep` | true: Ori prepares a read of each review asked of you, at most 5 a day | app | |
+| `assistant.retro` | true: Fridays from 12:00, Ori looks back on your week and keeps it as a note | app | |
+| `assistant.asides` | true: about one turn in fifteen, Ori tucks a grim, true fact about the world into a reply | app | |
+| `assistant.musings` | 4: the most musings a day, passing thoughts Ori says in a lull in a bubble with no thread; `0` for none | app | |
+| `assistant.musings.thought` | 2: how many of a day's musings the provider's small model may think up, about itself or a story on Hacker News; the rest cost nothing | app | |
+| `assistant.allow` | `[]`: tools Ori uses without asking first, by name (`start_session`, `stop_session`…); Ori's panel sets them | user | |
+| `assistant.deny` | `[]`: tools Ori isn't given, by name; Ori's panel sets them | user | |
+| `assistant.threads.expire` | 24: hours after which a thread Ori started that you never wrote in leaves its history; `0` keeps them | app | |
 | `debug.agent.read` | allow: agents may read the paused stack, frames and variables (allow, ask or off) | app | |
 | `debug.agent.eval` | allow: agents may evaluate expressions in a paused frame | app | |
 | `debug.agent.breakpoints` | ask: agents may set and remove breakpoints once you allow each on a permission card | app | |

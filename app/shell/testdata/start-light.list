@@ -9,15 +9,8 @@ path 9 segments fill #f3f1ec
 path 3 segments stroke 1.4545455 #1b2129
 path 4 segments stroke 1.4545455 #1b2129
 path 4 segments stroke 1.4545455 #1b2129
-clip 145.9375,0 1183.6031x50 r 0
+clip 145.9375,0 1225.6031x50 r 0
 pop
-path 6 segments fill #fbfaf7
-path 6 segments stroke 1.4 #0a78a8
-effect glow 1354.9407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
-path 5 segments fill #ff8a1f
-effect glow 1358.8407,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
-path 5 segments fill #ff8a1f
-path 2 segments stroke 0.8 #0a78a8
 rect 1399.5406,13 125.609375x24 fill #717a8614 radius 12 stroke 1 #717a8673
 text "nothing needs you" @1408.5406,29.365234 #717a86 Inter 12
 rect 1539.15,15.7300005 46.849976x18.54 radius 4 stroke 1 #c9c3b6
@@ -316,3 +309,4 @@ text "✕" @0,990.95996 #424b57 JetBrains Mono 11
 text "0" @11.59375,990.95996 #424b57 JetBrains Mono 11
 text "⚠" @32.1875,990.95996 #424b57 JetBrains Mono 11
 text "0" @43.78125,990.95996 #424b57 JetBrains Mono 11
+image 96x72 @1494,862

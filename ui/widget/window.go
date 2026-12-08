@@ -246,9 +246,10 @@ func fitWindow(r render.Rect, minSize, view render.Point) render.Rect {
 type BadgeOpts struct {
 	Fill, Ink color.NRGBA // badge.bg and badge.fg if zero
 	Size      float32     // its text's size; 9 if zero
+	Max       int         // past this it says Max+; 99 if zero
 }
 
-// Badge is a count in a pill, as tabs, the rail and launchers show what's unread; past 99 it says 99+. It draws
+// Badge is a count in a pill, as tabs, the rail and launchers show what's unread; past 99 (or its Max) it says 99+. It draws
 // nothing for 0 or less.
 func Badge(c *ui.Ctx, key any, n int, o BadgeOpts) {
 	if n <= 0 {
@@ -265,9 +266,9 @@ func Badge(c *ui.Ctx, key any, n int, o BadgeOpts) {
 	if size == 0 {
 		size = 9
 	}
-	text := fmt.Sprint(n)
-	if n > 99 {
-		text = "99+"
+	text, most := fmt.Sprint(n), cmp.Or(o.Max, 99)
+	if n > most {
+		text = fmt.Sprint(most) + "+"
 	}
 	h := size + 5
 	c.Box(key, ui.Style{H: ui.Px(h), Pad: ui.PadXY(4, 0), Radius: h / 2, Fill: fill, Cross: ui.Center, Main: ui.Center, Role: ui.RoleText,

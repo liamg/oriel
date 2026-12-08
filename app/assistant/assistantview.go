@@ -39,34 +39,35 @@ var (
 // it can do, what it reads and how fresh that is, and what it did lately. It floats over the IDE until it's
 // minimised to its face on the rail.
 func (x *Assistant) window(c *ui.Ctx) {
-	if !x.open {
+	if !x.open || x.shooting {
 		return
 	}
 	main := widget.AreaOr(c, widget.AreaMain)
-	w, h := min(460, main.Dx()-24), min(620, main.Dy()-24)
+	w, h := min(640, main.Dx()-24), min(620, main.Dy()-24)
 	def := render.Rect{Min: render.Point{X: main.Min.X + 12, Y: main.Max.Y - 12 - h}}
 	def.Max = render.Point{X: def.Min.X + w, Y: def.Min.Y + h}
-	log, busy := x.conv.Log()
-	if len(log) > 0 {
-		x.seen = max(x.seen, log[len(log)-1].Seq)
-	}
 	res := widget.Window(c, "assistant", &x.win, widget.WindowOpts{Title: "ORI", Default: def, Min: render.Point{X: 320, Y: 280},
 		Minimise: true, Label: "Ori, the assistant", Help: assistantHelp, KeyMode: AssistantKeyMode,
-		Lead: func(c *ui.Ctx) { ori(c, "face", 18, oriMood{busy: busy}) },
+		Lead: func(c *ui.Ctx) { ori(c, "face", 18, oriMood{busy: x.conv.Busy()}) },
 		Head: func(c *ui.Ctx) { x.header(c) }},
 		func(c *ui.Ctx) {
 			width := x.win.Rect.Dx()
-			side := float32(0)
-			if width >= 760 {
-				side = min(300, width*.32)
-			}
+			rail, side, room := x.columns(width)
 			c.Row("body", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Pad: ui.Insets{L: 12, T: 10, R: 12, B: 12}, Gap: 14}, func(c *ui.Ctx) {
+				if rail > 0 {
+					x.rail(c, c.Now())
+					widget.VRule(c, "rail-rule")
+				}
+				if side < 0 { // too narrow for both: the panel takes the conversation's place
+					x.side(c, width-rail-24)
+					return
+				}
 				c.Column("main", ui.Style{W: ui.Flex(1), H: ui.Flex(1), Gap: 10}, func(c *ui.Ctx) {
-					x.chat(c, width-side-48)
+					x.chat(c, width-side-rail-48)
 					x.composer(c)
 				})
 				if side > 0 {
-					widget.VRule(c, "rule")
+					x.sideSplitter(c, room)
 					x.side(c, side)
 				}
 			})
@@ -78,6 +79,29 @@ func (x *Assistant) window(c *ui.Ctx) {
 		x.placed = x.win.Rect
 		x.savePlace(x.placed)
 	}
+}
+
+// columns are the widths of the rail and the panel beside the conversation, 0 for one not shown, and the widest the
+// panel may be dragged. A panel too wide to leave the conversation room is -1: it takes the conversation's place,
+// and the rail goes if that's still too narrow.
+func (x *Assistant) columns(width float32) (rail, side, room float32) {
+	if x.railShown() {
+		rail = railWidth + 14
+	}
+	if !x.sideShown() {
+		return rail, 0, 0
+	}
+	room = width - rail - 48 - chatMin
+	if room < sideMin && rail > 0 && width-48-chatMin >= sideMin {
+		rail, room = 0, width-48-chatMin
+	}
+	if room < sideMin {
+		if width-rail-24 < sideMin {
+			rail = 0
+		}
+		return rail, -1, 0
+	}
+	return rail, x.sideSplit.Width(x.sideOpts(room)), room
 }
 
 // placeFile is where the window's place is kept between runs.
@@ -111,11 +135,25 @@ func (x *Assistant) savePlace(r render.Rect) {
 func (x *Assistant) header(c *ui.Ctx) {
 	th := c.Theme()
 	widget.Chip(c, "model", x.runsOn(), th.C(tAsstModel), assistantHelp+"#model")
+	if x.win.Rect.Dx() >= railFrom && x.topics.HideRail {
+		if widget.IconButton(c, "rail", "»", widget.IconButtonOpts{Label: "Show the threads", Help: assistantHelp + "#topics"}) {
+			x.hideRail(false)
+		}
+	}
+	if !x.railShown() {
+		x.topicPicker(c)
+	}
 	c.Row("about", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
 		c.Text("t", x.about(), widget.MonoFont(10.5, th.C(theme.FgFaint)))
 	})
+	if widget.IconButton(c, "settings", "⚙", widget.IconButtonOpts{Label: "Ori's settings and permissions", On: x.sideShown(), Help: assistantHelp + "#panel"}) {
+		x.showSide(!x.sideShown())
+	}
+	if x.topic(x.topics.open) != nil && widget.IconButton(c, "delete", "🗑", widget.IconButtonOpts{Label: "Delete this thread", Help: assistantHelp + "#topics"}) {
+		x.deleteTopic(x.topics.open)
+	}
 	if widget.Button(c, "new", "New", widget.ButtonOpts{Ghost: true, Help: assistantHelp + "#conversation"}) {
-		x.conv.Clear()
+		kit.RunOrNotify(x.h, "assistant", "assistant.new", nil)
 	}
 }
 
@@ -147,7 +185,7 @@ type asstBlock struct {
 // the rows it offers, and its confirmations and actions.
 func (x *Assistant) chat(c *ui.Ctx, width float32) {
 	th := c.Theme()
-	log, busy := x.conv.Log()
+	log, busy := x.topicLog()
 	now := c.Now()
 	latestItems := -1
 	for i, e := range slices.Backward(log) {
@@ -244,7 +282,7 @@ func (x *Assistant) theirs(c *ui.Ctx, key any, b *asstBlock, width float32, late
 			for _, e := range b.entries {
 				switch e.Kind {
 				case conversation.KindReply:
-					widget.Rich(c, e.Seq, markdown.Spans(e.Text), width-40, widget.UIFont(13.5, th.C(theme.Fg)), widget.RichOpts{})
+					markdown.Text(c, x.h, e.Seq, e.Text, width-40, widget.UIFont(13.5, th.C(theme.Fg)), kit.MarkdownOpts{})
 					if len(e.Items) > 0 {
 						keyed := slices.IndexFunc(log, func(o conversation.Entry) bool { return o.Seq == e.Seq }) == latestItems
 						x.items(c, fmt.Sprint("items", e.Seq), e.Items, keyed)
@@ -385,6 +423,7 @@ func earliest(a, b time.Time) time.Time {
 // composer is where you type or dictate to it.
 func (x *Assistant) composer(c *ui.Ctx) {
 	th := c.Theme()
+	x.slashMenu(c)
 	c.Row("composer", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(12, 8), Gap: 10, Cross: ui.Center, Radius: 8, Fill: th.C(theme.BgBase),
 		Stroke: theme.WithAlpha(th.C(tAsstKicker), .45), Border: 1}, func(c *ui.Ctx) {
 		in := c.Next("say")
@@ -393,7 +432,7 @@ func (x *Assistant) composer(c *ui.Ctx) {
 			x.focus = false
 		}
 		r := widget.Prose(c, "say", &x.draft, widget.ProseOpts{Label: "Ask the assistant", Placeholder: "Ask, or tell it what to do",
-			Help: assistantHelp + "#composer", KeyMode: AssistantKeyMode, EnterSubmits: true})
+			Help: assistantHelp + "#composer", KeyMode: AssistantKeyMode, EnterSubmits: true, DefaultFocus: true})
 		if r.Submitted {
 			x.send()
 		}
@@ -442,9 +481,10 @@ func (x *Assistant) side(c *ui.Ctx, width float32) {
 			})
 		})
 	}
-	c.Column("side", ui.Style{W: ui.Px(width), H: ui.Flex(1), Gap: 9, Clip: true}, func(c *ui.Ctx) {
+	c.Column("side", ui.Style{W: ui.Px(width), H: ui.Flex(1), Gap: 9, Clip: true, Role: ui.RoleGroup, Label: "Ori's panel"}, func(c *ui.Ctx) {
+		x.sideHead(c)
 		widget.Scrolled(c, "list", &x.sideScroll, ui.Style{W: ui.Flex(1), H: ui.Flex(1)}, ui.Style{Gap: 9, Pad: ui.Insets{R: 8}}, func(c *ui.Ctx, _ func(string) ui.ID) {
-			x.sideList(c, now, log, heading, row)
+			x.sideList(c, width-8, now, log, heading, row)
 		})
 		spoken := "on"
 		if x.str("voice.speech") == "off" {
@@ -458,21 +498,16 @@ func (x *Assistant) side(c *ui.Ctx, width float32) {
 }
 
 // sideList is what it can do, its sources and how fresh each is, and what it did lately.
-func (x *Assistant) sideList(c *ui.Ctx, now time.Time, log []conversation.Entry, heading func(c *ui.Ctx, key any, s string),
+func (x *Assistant) sideList(c *ui.Ctx, width float32, now time.Time, log []conversation.Entry, heading func(c *ui.Ctx, key any, s string),
 	row func(c *ui.Ctx, key any, label, value string, at time.Time, tone render.Color, lead func(c *ui.Ctx))) {
 	th := c.Theme()
-	heading(c, "can", "WHAT IT CAN DO")
-	row(c, "never", "edit code, run commands, post anywhere", "never", time.Time{}, th.C(tAsstNever), nil)
-	for _, t := range registry.AgentToolsFor(x.h, kit.AssistantAgent, true) {
-		if t.ReadOnly || t.Name == "reply" {
-			continue
-		}
-		value, tone := "✓", th.C(tAsstDone)
-		if t.Confirm != nil {
-			value, tone = "asks first", th.C(tAsstAsks)
-		}
-		row(c, "can."+t.Name, strings.ReplaceAll(t.Name, "_", " "), value, time.Time{}, tone, nil)
-	}
+	heading(c, "memory", "MEMORY")
+	x.memoryList(c)
+
+	c.Box("gapm", ui.Style{H: ui.Px(6)}, nil)
+	x.featureRows(c, heading)
+	c.Box("gapf", ui.Style{H: ui.Px(6)}, nil)
+	x.permissions(c, width, heading)
 
 	c.Box("gap1", ui.Style{H: ui.Px(6)}, nil)
 	heading(c, "src", "SOURCES")

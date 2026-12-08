@@ -18,16 +18,24 @@ import (
 // agent asked something.
 func twoSessions(t *testing.T) (*apptest.Scene, *rig.Host, *agentCalls) {
 	t.Helper()
+	s, lw, ua, _ := twoSessionsWith(t)
+	return s, lw, ua
+}
+
+// twoSessionsWith is twoSessions, with the sessions' agents by name.
+func twoSessionsWith(t *testing.T) (*apptest.Scene, *rig.Host, *agentCalls, map[string]*agenttest.FakeSession) {
+	t.Helper()
 	s, lw, _ := assistantScene(t, nil, nil, nil)
+	agents := map[string]*agenttest.FakeSession{}
 	for _, name := range []string{"first", "second"} {
 		s.Run("session.start", registry.Args{"kind": "work", "name": name, "provider": "fake", "repos": []string{lw.Repo}})
-		lw.Fake.WaitStarted(t)
+		agents[name] = lw.Fake.WaitStarted(t)
 	}
 	s.UntilState("second in front", func(st core.State) bool { return apptest.FocusedOn(st, "second") })
 	s.Run("assistant.open", registry.Args{"text": "tidy my sessions"})
 	s.Frame()
 	widenAssistant(t, s)
-	return s, lw, &agentCalls{t: t, s: s, a: lw.Fake.WaitStarted(t)}
+	return s, lw, &agentCalls{t: t, s: s, a: lw.Fake.WaitStarted(t)}, agents
 }
 
 // "Open first", "call it pricing cache", undo that: open_session brings a session to the front by name, and
@@ -130,7 +138,7 @@ func TestAssistantReadsReposJobsAndUsage(t *testing.T) {
 	ua.fails("run_job", map[string]any{"name": "nope"}, "no job called nope")
 	done := asstCall(ua.a, "run_job", map[string]any{"name": "sweep stale deps"})
 	s.Until("the card", func() bool { return strings.Contains(s.Text(), "Run a job") })
-	s.WantFrame("The assistant wants to run this saved job now, in a fresh workspace:", "Sweep stale deps", "never run")
+	s.WantFrame("The assistant wants to run this saved job now", "Sweep stale deps", "never run")
 	s.Type("y")
 	out, err := settleCall(t, s, done)
 	if err != nil || !strings.Contains(out, `"session"`) {

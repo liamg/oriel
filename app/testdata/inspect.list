@@ -486,6 +486,7 @@ clip 0,0 856x709 r 0
     pop
   pop
 pop
+image 96x72 @750,597
 rect 20,109.110016 816x516.78 fill #0c0c0b radius 8
 clip 20,109.110016 816x516.78 r 8
   text ":INSPECT" @34,130.71002 #ffd23f JetBrains Mono 10
@@ -614,7 +615,7 @@ clip 20,109.110016 816x516.78 r 8
   pop
   text "builtin:editor" @729.6875,505.03 #ffd23f JetBrains Mono 11
   clip 160,512.99 220x15.179993 r 0
-    text "and 133 more" @160,524.72 #4f4a40 JetBrains Mono 11.5
+    text "and 134 more" @160,524.72 #4f4a40 JetBrains Mono 11.5
   pop
   clip 392,512.99 418x15.179993 r 0
     text ":Keys lists them" @392,524.72 #4f4a40 JetBrains Mono 11.5

@@ -142,3 +142,15 @@ type TabPeek struct {
 
 func (TabPeek) ContributionKind() string   { return "tab.peek" }
 func (p TabPeek) ContributionName() string { return p.Name }
+
+// StripPart is a part a plugin adds to the session strip, after its steps: a chip about the session in front. Draw
+// draws it for session, or nothing; its keys are its own to keep apart from the strip's.
+type StripPart struct {
+	Name   string
+	Order  int
+	Draw   func(c *ui.Ctx, session core.SessionID)
+	Source string
+}
+
+func (StripPart) ContributionKind() string   { return "strip.part" }
+func (p StripPart) ContributionName() string { return p.Name }

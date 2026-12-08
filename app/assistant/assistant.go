@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"context"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -26,18 +27,20 @@ import (
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
+	"github.com/liamg/oriel/search"
 	"github.com/liamg/oriel/ui"
 	"github.com/liamg/oriel/ui/widget"
 )
 
 // The assistant, Ori: a floating window you ask "what needs me?", "review
-// this PR" or "where's that test I was working on?", minimised to its face on the rail with a count of what's unread.
+// this PR" or "where's that test I was working on?", minimised to its face.
 // Its agent is a utility agent (Claude in its PTY with the mod, never claude -p),
 // offered only the agent tools for "assistant": the built-ins here, and any another feature or a plugin adds (the
 // tickets' my_tickets). An act waits for your yes on a confirmation card (registry.AgentOwner), and what its tools did
 // can be undone for a few seconds.
 const (
 	AssistantView     = kit.OverlayPrefix + "assistant"
+	BuddyView         = kit.OverlayPrefix + "assistant-buddy"
 	AssistantKeyMode  = "assistant"
 	assistantHelp     = "agent/assistant"
 	assistantPromptID = "assistant.system"
@@ -50,7 +53,20 @@ var assistantPrompt string
 type Assistant struct {
 	kit.Disposer
 	ConfigDir, StateDir string
+	Tools               *search.Tools // the machine's search tools, for code_search
 	h                   plugin.Host
+	talk                talk
+	topics              topics
+	railOver            string // the thread row the pointer was last on: it shows its 🗑
+	asides              asides
+	muse                musings
+	nudge               reviewNudge
+	brief               brief
+	retroTimer          clock.Timer
+	stuck               stuck
+	catch               catchup
+	clashSeen           map[string]bool // plan pairs checked, by their docs' versions
+	shooting            bool            // a screenshot is being painted: Ori's own window and face stay out of it
 	conv                *conversation.Conversation
 
 	// On the loop.
@@ -60,10 +76,19 @@ type Assistant struct {
 	focused    map[string]bool // the confirmations that have asked for focus once
 	scroll     widget.Scroll
 	sideScroll widget.Scroll
+	sideSplit  widget.SplitState
 	spoken     int // the last reply said aloud
-	seen       int // the last entry shown in the window: what's after it is unread
 	win        widget.WindowState
 	placed     render.Rect // where the window was last saved
+
+	watcher   watcher   // on the loop, but for its moments, under mu
+	face      face      // where the face looks, and its mood
+	buddy     buddy     // the desk buddy, on the loop
+	remarks   remarks   // moments waiting for a remark, on the loop
+	bubbles   bubbles   // what Ori said by itself, beside the buddy
+	links     linkMap   // what belongs together, on the loop
+	memo      []note    // the notes, as the Memory section shows them
+	linksSeen seenLinks // the links raised, and the reads' timer
 
 	work   work.Work   // the agents' pumps
 	places work.Writer // the window's place, saved
@@ -83,6 +108,12 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		Default: strings.TrimSpace(assistantPrompt)}, kit.Prompts(h)...); err == nil {
 		x.Add(h.Contribute(d))
 	}
+	if d, err := x.musingsDef(); err == nil {
+		x.Add(h.Contribute(d))
+	}
+	if d, err := x.asidesDef(); err == nil {
+		x.Add(h.Contribute(d))
+	}
 	for _, o := range []registry.OptionSpec{
 		{Name: "assistant.provider", Type: registry.String, Choices: kit.ProviderChoices(h), Default: "auto",
 			Help: "The agent the assistant runs on, by its provider's name; auto picks the first installed and signed in."},
@@ -90,13 +121,24 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 			Help: "The assistant's model: default, the provider's default model; small, its small one (Claude's Haiku); or a model's name."},
 		{Name: "assistant.web", Type: registry.Bool, Default: true,
 			Help: "Let the assistant search the web, for news and anything happening in the world."},
+		{Name: "assistant.buddy", Type: registry.Bool, Default: true,
+			Help: "Show Ori as a desk buddy in a corner of the window; click it to open Ori, drag it anywhere."},
+		{Name: "assistant.personality", Type: registry.Bool, Default: true,
+			Help: "Let Ori speak up by itself and be playful: remarks, briefs, stories and its little moments. Off, it answers when asked and its face still reacts."},
 		{Name: "assistant.idle", Type: registry.Int, Default: 15, Min: 1, Max: 24 * 60, Step: 5,
 			Help: "Minutes of quiet after which a conversation ends; the next starts afresh."},
 	} {
 		o.Scopes = registry.ScopeUser
 		x.Add(h.Option(o))
 	}
+	for _, o := range slices.Concat(x.remarkOptions(), x.readOptions(), x.settingsOptions(), x.musingOptions()) {
+		o.Scopes = registry.ScopeUser
+		x.Add(h.Option(o))
+	}
+	x.watchOptions()
+	x.Add(registry.DisposeFunc(x.stopTimers))
 	x.conv = conversation.New(x.startAgent)
+	x.conv.Preamble = func() string { return noteIndex(x.notes()) }
 	x.conv.Progress = assistantProgress
 	x.conv.Changed = func() { h.Do(x.changed) }
 	x.setIdle()
@@ -105,15 +147,23 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(&x.work)
 	x.Add(registry.DisposeFunc(x.places.Wait))
 	x.Add(h.Contribute(registry.Busy{Name: "assistant", Busy: x.places.Busy}))
-	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted}))
+	x.Add(h.Contribute(x.catchPart()))
+	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted, Withholds: x.withholds}))
 	x.Add(h.Contribute(uireg.NeedsSource{Name: kit.AssistantAgent, Items: x.needsItems}))
-	for _, t := range x.tools() {
+	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools(), x.remarkTools(), x.linkTools(), x.noteTools(), x.agentTools(), x.readTools(), []registry.AgentTool{x.shotTool()}) {
 		t.For, t.Source = []string{kit.AssistantAgent}, "builtin:assistant"
 		x.Add(h.Contribute(t))
 	}
-	for _, c := range x.commands() {
+	tell := x.tellTool()
+	tell.Source = "builtin:assistant"
+	x.Add(h.Contribute(tell))
+	for _, c := range slices.Concat(x.commands(), x.talkCommands()) {
 		x.Add(h.Command(c))
 	}
+	for _, k := range x.talkKeys() {
+		x.Add(h.Keymap(k))
+	}
+	x.Add(h.Contribute(registry.KeyLayer{Name: "assistant.talking", Mode: TalkKeyMode, Active: func() bool { return x.talk.on }}))
 	x.Add(h.Keymap(registry.Keymap{Mode: "global", Keys: "<D-/>", Command: "assistant.toggle", Desc: "Ori"}))
 	x.Add(h.Keymap(registry.Keymap{Mode: AssistantKeyMode, Keys: "<Esc>", Command: "assistant.close", Desc: "Minimise"}))
 	x.Add(h.Keymap(registry.Keymap{Mode: AssistantKeyMode, Keys: "<D-.>", Command: "assistant.stop", Desc: "Stop its turn"}))
@@ -121,10 +171,26 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.Keymap(registry.Keymap{Mode: AssistantKeyMode, Keys: fmt.Sprintf("<D-%d>", n), Command: "assistant.pick",
 			Args: registry.Args{"n": n}, Desc: fmt.Sprintf("Pick row %d", n)}))
 	}
-	// Ori is a button in the title bar, over whichever place is in front.
-	x.Add(h.View(kit.TitleRight+"05-ori", uireg.GlobalView{View: uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
-		return &ui.Func{Key: "ori", Fn: x.titleButton}
-	})}))
+	x.Add(h.View(BuddyView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node {
+		return &ui.Func{Key: "ori-buddy", Fn: func(c *ui.Ctx) {
+			if !x.shooting {
+				x.talkFrame(c)
+				x.trackFocus(c)
+				x.buddyView(c)
+				x.bubbleView(c)
+			}
+		}}
+	})))
+	x.loadBuddy()
+	x.watch()
+	x.loadLinks()
+	x.loadTopics()
+	x.loadMusings()
+	x.loadBrief()
+	x.retroSoon()
+	x.pollElsewhereIn(linkFirst)
+	x.reloadNotes()
+	x.readSoon()
 	x.win.Rect = x.loadPlace()
 	x.placed = x.win.Rect
 	x.Add(h.View(AssistantView, uireg.ViewFunc(func(uireg.ViewCtx) ui.Node { return &ui.Func{Key: "assistant", Fn: x.window} })))
@@ -150,7 +216,7 @@ func (x *Assistant) commands() []registry.Command {
 				if strings.TrimSpace(a.String("text")) == "" {
 					return errors.New("nothing to say")
 				}
-				x.conv.Say(a.String("text"), a.Bool("voice"))
+				x.sayIn("", a.String("text"), a.Bool("voice"))
 				return nil
 			}},
 		{ID: "assistant.send", Grant: string(plugin.CapAgentPrompt), Title: "Send what's in the assistant's composer", Available: isOpen, Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error {
@@ -159,6 +225,7 @@ func (x *Assistant) commands() []registry.Command {
 		}},
 		{ID: "assistant.new", Grant: registry.Open, Title: "Start a new conversation with the assistant", Args: registry.NoArgs, Run: func(registry.Ctx, registry.Args) error {
 			x.conv.Clear()
+			x.openTopic("")
 			return nil
 		}},
 		{ID: "assistant.stop", Grant: string(plugin.CapSessionControl), Title: "Stop the assistant's turn", Available: func(registry.Args) bool { return x.conv.Busy() },
@@ -189,34 +256,81 @@ func (x *Assistant) bool(name string) bool {
 func (x *Assistant) setOpen(open bool) {
 	x.open = open
 	if open {
-		if log, _ := x.conv.Log(); len(log) > 0 {
-			x.seen = max(x.seen, log[len(log)-1].Seq)
-		}
+		x.bubbles.shown = false // it waits in Unread
 		x.focus = true
 		x.scroll.Follow = true
 	}
 }
 
-// unread is how many of its answers, questions and failures came since the window last showed them.
-func (x *Assistant) unread() int {
-	log, _ := x.conv.Log()
-	n := 0
-	for _, e := range log {
-		if e.Seq > x.seen && (e.Kind == conversation.KindReply || e.Kind == conversation.KindConfirm || e.Kind == conversation.KindError) {
-			n++
-		}
-	}
-	return n
-}
-
 // send says what's in the composer.
 func (x *Assistant) send() {
-	if strings.TrimSpace(x.draft) == "" {
+	if strings.TrimSpace(x.draft) == "" || x.slash(x.draft) {
 		return
 	}
-	x.conv.Say(x.draft, false)
+	x.sayIn(x.topics.open, x.draft, false)
 	x.draft = ""
 	x.scroll.Follow = true
+}
+
+// sayIn says text in a topic ("" is Chat), the agent told which.
+func (x *Assistant) sayIn(id, text string, voice bool) {
+	fresh := id == ""
+	if fresh {
+		id = x.chatTopic(text)
+		x.openTopic(id)
+	}
+	x.topics.sayIn = id
+	var notes []string
+	if tp := x.topic(id); tp != nil && !fresh {
+		notes = append(notes, fmt.Sprintf("about the topic %q", tp.Name))
+		if tp.About != "" {
+			notes = append(notes, fmt.Sprintf("answering your %s %q", tp.Kind, tp.About))
+		}
+	}
+	if x.asideAllowed(text, voice) {
+		notes = append(notes, asideNote)
+	}
+	x.conv.SayNoted(text, voice, strings.Join(notes, ", "))
+}
+
+// watchOptions has the timed work follow the options that turn it on and off.
+func (x *Assistant) watchOptions() {
+	for _, name := range []string{"assistant.personality", "assistant.remarks", "assistant.reads", "assistant.reads.every", "assistant.web", "assistant.retro"} {
+		x.Add(x.h.Options().Watch(name, func() {
+			x.h.Do(func() {
+				x.readSoon()
+				x.retroSoon()
+				x.stuckSoon()
+				x.pollElsewhere()
+				if !x.remarking() {
+					x.remarks.queue = nil
+					x.readAll()
+				}
+			})
+		}))
+	}
+}
+
+// stopTimers stops the timed work.
+func (x *Assistant) stopTimers() {
+	if x.linksSeen.timer != nil {
+		x.linksSeen.timer.Stop()
+	}
+	if x.links.timer != nil {
+		x.links.timer.Stop()
+	}
+	if x.remarks.timer != nil {
+		x.remarks.timer.Stop()
+	}
+	if x.retroTimer != nil {
+		x.retroTimer.Stop()
+	}
+	if x.stuck.timer != nil {
+		x.stuck.timer.Stop()
+	}
+	if x.catch.timer != nil {
+		x.catch.timer.Stop()
+	}
 }
 
 // setIdle has the conversation's quiet end it after assistant.idle, re-arming one waiting now.
@@ -224,11 +338,16 @@ func (x *Assistant) setIdle() {
 	x.conv.SetIdle(time.Duration(max(1, x.optInt("assistant.idle"))) * time.Minute)
 }
 
-// changed is the log changing: it's redrawn, and a spoken turn's answer is said.
+// changed is the log changing: it's redrawn, a spoken turn's answer is said, what Ori said by itself bubbles up, and
+// a remark held by the turn may go.
 func (x *Assistant) changed() {
 	log, _ := x.conv.Log()
+	x.fileEntries(log)
+	x.bubbleUp(log)
+	x.noteLinks(log)
+	x.remarkSoon()
 	for _, e := range log {
-		if e.Seq <= x.spoken || e.Kind != conversation.KindReply {
+		if e.Seq <= x.spoken || e.Kind != conversation.KindReply || e.How != "" {
 			continue
 		}
 		x.spoken = e.Seq
@@ -248,9 +367,13 @@ func (x *Assistant) optInt(name string) int {
 func (x *Assistant) Prompt() string {
 	registered := kit.Prompts(x.h)
 	o := prompts.Store{Dir: x.ConfigDir, Registered: registered}.Load()
-	return o.Render(assistantPromptID, map[string]string{
+	p := o.Render(assistantPromptID, map[string]string{
 		"date": x.h.Clock().Now().Format("Monday 2 January 2006, 15:04 MST"),
 	}, registered...)
+	if x.bool("assistant.personality") {
+		p += "\n\n" + o.Render(asidesPromptID, nil, registered...)
+	}
+	return p
 }
 
 // startAgent starts the conversation's agent: a utility agent.
@@ -338,6 +461,9 @@ func (a *utilityAgent) pump(ctx context.Context) {
 // confirm is the assistant's owner asking you about an act: its card is in the drawer, and in the queue of what needs
 // you; the act waits for your answer.
 func (x *Assistant) confirm(ctx registry.Ctx, tool string, c registry.Confirmation) (bool, error) {
+	if x.allowed(tool) {
+		return true, nil
+	}
 	x.h.Redraw()
 	switch x.conv.Confirm(ctx, tool, c.Line, c) {
 	case conversation.Yes:
@@ -391,12 +517,18 @@ func (x *Assistant) pick(n int) error {
 	if n < 1 || n > len(items) {
 		return fmt.Errorf("there's no row %d", n)
 	}
-	it := items[n-1]
+	return x.pickItem(items[n-1])
+}
+
+// pickItem does what a row offers: opens its session, link or file, calls its tool, else asks about it.
+func (x *Assistant) pickItem(it conversation.Item) error {
 	switch {
 	case it.Session != "":
 		return x.h.Run(context.Background(), "session.open", registry.Args{"id": it.Session})
 	case it.URL != "":
 		return kit.OpenURL(x.h, it.URL)
+	case it.Tool != "":
+		return x.runItem(it)
 	case it.File != "":
 		args := map[string]any{"path": it.File, "line": float64(it.Line), "project": it.Project}
 		plugin.Go(x.h, "the assistant's row's file", func() {
@@ -493,7 +625,7 @@ func (x *Assistant) needsItems() []uireg.NeedsItem {
 		id := e.ID
 		out = append(out, uireg.NeedsItem{ID: id, Type: "assistant-confirm", Group: uireg.GroupAgents, Mine: true, Icon: "◇",
 			Tone: "assistant.asks", Title: cmp.Or(cf.Title, "Confirm"), Sub: "assistant · " + e.Text, Created: e.At, Expires: e.Until,
-			Kicker: "Assistant · " + e.Tool, Detail: cf.Lead, Note: cf.Note, Prompt: !x.open,
+			Kicker: "Assistant · " + e.Tool, Detail: cf.Lead, Note: cf.Note, Prompt: !x.open, Code: confirmText(cf),
 			Body: func(c *ui.Ctx) { confirmBody(c, x, cf) },
 			Go:   func() { kit.RunOrNotify(x.h, "assistant", "assistant.open", nil) },
 			Actions: []uireg.NeedsAction{{Label: "Yes", Key: "y", Primary: true, Run: func() { x.report(x.answer(id, true)) }},
@@ -502,17 +634,48 @@ func (x *Assistant) needsItems() []uireg.NeedsItem {
 	return out
 }
 
-// titleButton is Ori in the title bar: its face, lit while its window's open, with what's unread; a click opens or
-// closes its window.
-func (x *Assistant) titleButton(c *ui.Ctx) {
-	tip := "Ori"
-	if k := kit.BoundKey(x.h, "assistant.toggle", nil); k != "" {
-		tip += "  " + k
+// runItem calls the tool a row offers, as Ori would: an act asks first.
+func (x *Assistant) runItem(it conversation.Item) error {
+	var t registry.AgentTool
+	for _, o := range registry.AgentToolsFor(x.h, kit.AssistantAgent, true) {
+		if o.Name == it.Tool {
+			t = o
+		}
 	}
-	if widget.BarButton(c, "ori", widget.BarButtonOpts{Label: "Ori", Tooltip: tip, Help: assistantHelp, On: x.open, Badge: x.unread(),
-		Icon: func(c *ui.Ctx, _ render.Color) {
-			ori(c, "face", 16, oriMood{busy: x.conv.Busy(), unread: x.unread() > 0})
-		}}) {
-		kit.RunOrNotify(x.h, "assistant", "assistant.toggle", nil)
+	if t.Name == "" {
+		return fmt.Errorf("there's no tool %s", it.Tool)
 	}
+	args := map[string]any{}
+	if it.Args != "" {
+		if err := json.Unmarshal([]byte(it.Args), &args); err != nil {
+			return fmt.Errorf("%s's arguments: %w", it.Tool, err)
+		}
+	}
+	plugin.Go(x.h, "the assistant's row's "+it.Tool, func() {
+		ctx := registry.WithAgent(context.Background(), kit.AssistantAgent)
+		if _, err := registry.CallAgentTool(ctx, x.h, t, args); err != nil && !errors.Is(err, registry.ErrNotConfirmed) {
+			x.h.Do(func() { x.report(err) })
+		}
+	})
+	return nil
+}
+
+// confirmText is a confirmation's facts and block as lines: what a prompt shows of it.
+func confirmText(cf registry.Confirmation) string {
+	var ls []string
+	for _, r := range cf.Rows {
+		if r.Value != "" {
+			ls = append(ls, r.Key+": "+r.Value)
+		}
+	}
+	if b := cf.Block; b != nil {
+		ls = append(ls, b.Label+":")
+		if b.Text != "" {
+			ls = append(ls, strings.Split(b.Text, "\n")...)
+		}
+		for _, it := range b.Items {
+			ls = append(ls, "- "+it)
+		}
+	}
+	return strings.Join(ls, "\n")
 }

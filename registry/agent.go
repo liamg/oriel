@@ -81,8 +81,17 @@ func (t AgentTool) OfferedTo(agent string, utility bool) bool {
 	return slices.Contains(t.For, agent)
 }
 
-// AgentToolsFor are the agent tools offered to an agent (OfferedTo), by name; not the parts other tools' answers add.
+// AgentToolsFor are the agent tools an agent is given, by name: those offered to it (OfferedTo), less any its owner
+// withholds; not the parts other tools' answers add.
 func AgentToolsFor(r Contributions, agent string, utility bool) []AgentTool {
+	o, owned := OwnerOf(r, agent)
+	return slices.DeleteFunc(AgentToolsOfferedTo(r, agent, utility), func(t AgentTool) bool {
+		return owned && o.Withholds != nil && o.Withholds(t.Name)
+	})
+}
+
+// AgentToolsOfferedTo are the agent tools offered to an agent, by name, before its owner withholds any.
+func AgentToolsOfferedTo(r Contributions, agent string, utility bool) []AgentTool {
 	return slices.DeleteFunc(AgentTools(r), func(t AgentTool) bool { return t.Adds != "" || !t.OfferedTo(agent, utility) })
 }
 
@@ -150,7 +159,9 @@ type AgentOwner struct {
 	Agent   string
 	Confirm func(ctx Ctx, tool string, c Confirmation) (bool, error)
 	Acted   func(ctx Ctx, tool string, a Acted)
-	Source  string
+	// Withholds says the agent isn't given a tool: the user turned it off.
+	Withholds func(tool string) bool
+	Source    string
 }
 
 func (AgentOwner) ContributionKind() string   { return "agent.owner" }

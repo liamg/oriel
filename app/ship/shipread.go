@@ -99,9 +99,9 @@ func (x *Ship) readOne(id core.SessionID, project string, fresh bool) {
 	}
 	r.ships = slices.Clone(r.ships)
 	r.ships[i], r.from[project] = ships[0], seq
-	seen, merged, asks := x.newPRs(id, r.ships)
+	news := x.newPRs(id, r.ships)
 	x.mu.Unlock()
-	x.fire(id, seen, merged, asks)
+	x.fire(id, news)
 	x.h.Redraw()
 }
 

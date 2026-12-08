@@ -76,6 +76,9 @@ type Entry struct {
 	Kind  Kind
 	Text  string
 	Voice bool // the turn it's part of was spoken
+	// How is a reply's turn when the user didn't start it: the kind of turn the assistant was prompted with
+	// ("remark"); "" for the user's.
+	How string
 	// A reply's: it asked the user something, and the rows it offers (number keys pick one).
 	ExpectsReply bool
 	Items        []Item
@@ -106,6 +109,8 @@ type Item struct {
 	Line    int    `json:"line,omitempty"`
 	Project string `json:"project,omitempty"`
 	Status  string `json:"status,omitempty"` // a session's status, for its dot
+	Tool    string `json:"tool,omitempty"`   // picking it runs this tool of the agent's, with Args (JSON)
+	Args    string `json:"args,omitempty"`
 }
 
 const keepEntries = 200
@@ -125,6 +130,8 @@ type Conversation struct {
 	Clock clock.Clock
 	// Changed is told whenever the log changes, from any goroutine.
 	Changed func()
+	// Preamble, when set, goes before the first turn a new agent reads.
+	Preamble func() string
 
 	mu      sync.Mutex
 	agent   Agent
@@ -146,6 +153,8 @@ type Conversation struct {
 type turn struct {
 	text  string
 	voice bool
+	how   string // a turn the user didn't start: what it is
+	note  string // for the agent's stamp
 }
 
 // New is a conversation that starts its agent with start; one left idle ends.
@@ -206,7 +215,11 @@ func (c *Conversation) setLocked(seq int, fn func(*Entry)) {
 }
 
 // Say queues a turn: typed, or spoken.
-func (c *Conversation) Say(text string, voice bool) {
+func (c *Conversation) Say(text string, voice bool) { c.SayNoted(text, voice, "") }
+
+// SayNoted is Say with a note for the agent in the turn's stamp, which the log doesn't show: what the turn is about,
+// what it may do.
+func (c *Conversation) SayNoted(text string, voice bool, note string) {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return
@@ -214,8 +227,40 @@ func (c *Conversation) Say(text string, voice bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.emitLocked(Entry{Kind: KindUser, Text: text, Voice: voice})
-	c.queue = append(c.queue, turn{text: text, voice: voice})
+	c.queue = append(c.queue, turn{text: text, voice: voice, note: note})
 	c.nextLocked()
+}
+
+// Prompt queues a turn the user didn't start, which shows no entry of theirs: how says what it is ("remark"), for the
+// agent's stamp and the reply's How.
+func (c *Conversation) Prompt(text, how string) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.queue = append(c.queue, turn{text: text, how: how})
+	c.nextLocked()
+}
+
+// Skip ends the turn's answer with nothing to show: a prompted turn that has nothing to add.
+func (c *Conversation) Skip() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.busy {
+		c.replied = true
+	}
+}
+
+// How is what the running turn is when the user didn't start it, "" for theirs or none.
+func (c *Conversation) How() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.busy {
+		return ""
+	}
+	return c.cur.how
 }
 
 // Reply records the turn's answer, from the agent's reply tool: its text, whether it asked the user something, and
@@ -227,7 +272,7 @@ func (c *Conversation) Reply(text string, expects bool, items []Item) {
 		return
 	}
 	c.replied = true
-	c.emitLocked(Entry{Kind: KindReply, Text: strings.TrimSpace(text), ExpectsReply: expects, Items: items, Voice: c.cur.voice})
+	c.emitLocked(Entry{Kind: KindReply, Text: strings.TrimSpace(text), ExpectsReply: expects, Items: items, Voice: c.cur.voice, How: c.cur.how})
 }
 
 func newID() string {
@@ -414,8 +459,14 @@ func (c *Conversation) endLocked() {
 // stamp is a turn as the agent reads it: when it was said, and how.
 func (c *Conversation) stamp(t turn) string {
 	how := "typed"
-	if t.voice {
+	switch {
+	case t.how != "":
+		how = t.how
+	case t.voice:
 		how = "spoken"
+	}
+	if t.note != "" {
+		how += ", " + t.note
 	}
 	return fmt.Sprintf("[%s, %s] %s", c.now().Format("Mon 2 Jan 15:04"), how, t.text)
 }
@@ -436,6 +487,11 @@ func (c *Conversation) nextLocked() {
 	c.busy = true
 	text := c.stamp(t)
 	if c.agent == nil {
+		if c.Preamble != nil {
+			if p := strings.TrimSpace(c.Preamble()); p != "" {
+				text = p + "\n\n" + text
+			}
+		}
 		c.gen++
 		go c.launch(c.gen, text)
 		return
@@ -541,7 +597,7 @@ func (c *Conversation) signal(gen int, s Signal) {
 		}
 		if !c.replied && strings.TrimSpace(c.said) != "" {
 			c.replied = true
-			c.emitLocked(Entry{Kind: KindReply, Text: strings.TrimSpace(c.said), Voice: c.cur.voice})
+			c.emitLocked(Entry{Kind: KindReply, Text: strings.TrimSpace(c.said), Voice: c.cur.voice, How: c.cur.how})
 		}
 		c.last = c.now()
 		c.busy = false

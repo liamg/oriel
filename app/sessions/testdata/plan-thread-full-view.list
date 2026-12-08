@@ -8,7 +8,7 @@ text "ORIEL" @44,29.152 #ece6d8 Space Grotesk 12
 path 3 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
 path 4 segments stroke 1.4545455 #b3ab99
-clip 145.9375,0 969.8063x50 r 0
+clip 145.9375,0 1011.8063x50 r 0
   path 9 segments fill #0c0c0b
   text "!" @172,24.637695 #ff5f6d Inter 10
   text "pricing-rounding" @185.9375,25.54712 #ece6d8 Inter 12.5
@@ -17,13 +17,6 @@ clip 145.9375,0 969.8063x50 r 0
   text "1" @249.9375,42.24 #141006 JetBrains Mono 9
   text "⌘1" @267.34375,42.42 #4f4a40 JetBrains Mono 9.5
 pop
-path 6 segments fill #060606
-path 6 segments stroke 1.4 #ffd23f
-effect glow 1141.1438,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
-path 5 segments fill #ff8a1f
-effect glow 1145.0438,22.9 1.3000488x3.6000004 blur 2 #ff8a1f73
-path 5 segments fill #ff8a1f
-path 2 segments stroke 0.8 #ffd23f
 rect 1171.7438,13 209.9375x24 radius 5 stroke 1 #332f27
 text "5H" @1179.7438,28.779999 #7c7566 JetBrains Mono 10.5
 rect 1200.9313,23 44x4 fill #24221d radius 2
@@ -279,3 +272,4 @@ clip 300,97 1300x877 r 0
     pop
   pop
 pop
+image 96x72 @1494,862

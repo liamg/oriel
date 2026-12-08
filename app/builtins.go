@@ -66,7 +66,7 @@ func (cfg Config) builtins(p shell.Parts) []plugin.Plugin {
 		p.Quit, &settings.SandboxSettings{Backends: cfg.SandboxBackends}, &agentui.Console{}, &agentui.Permissions{},
 		&appsessions.Workspace{}, st, &stats.Page{Stats: st}, &jobs.Jobs{}, &repos.Repos{}, &stats.Machine{Load: cfg.Load}, &stats.Perf{Load: cfg.Load},
 		&updates.Update{Updates: cfg.Updates, StateDir: c.StateDir}, &settings.Prompts{ConfigDir: c.ConfigDir}, dictation.NewVoiceEntries(dictate), dictate,
-		&assistant.Assistant{ConfigDir: c.ConfigDir, StateDir: c.StateDir}, &spelling.Spelling{}, &tickets.Tickets{}, &review.Reviews{}, &github.Host{Client: cfg.GitHubClient},
+		&assistant.Assistant{ConfigDir: c.ConfigDir, StateDir: c.StateDir, Tools: p.Tools}, &spelling.Spelling{}, &tickets.Tickets{}, &review.Reviews{}, &github.Host{Client: cfg.GitHubClient},
 		&appsessions.Launcher{}, &agentui.Requests{}, &appsessions.Plan{}, &gitui.Diff{}, &ship.Ship{ConfigDir: c.ConfigDir}, &review.PRReview{},
 		&linkpreview.LinkPreview{}, &appsessions.SessionsBoard{},
 		&appsessions.End{}, &ship.AIReview{ConfigDir: c.ConfigDir}, &ship.Verify{ConfigDir: c.ConfigDir}, &mirror.Mirror{}, &settings.Secrets{},
