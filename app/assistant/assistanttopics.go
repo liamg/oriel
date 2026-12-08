@@ -147,16 +147,11 @@ func topicNaming(m moment) (string, string) {
 	subject := m.Name
 	if n := prNumber.FindStringSubmatch(m.URL); n != nil {
 		subject = "#" + n[1]
-	} else if m.Ticket != "" && m.Kind == momentGap {
-		subject = m.Ticket
 	}
 	what := map[momentKind]string{momentNeedsYou: "needs your yes", momentMerged: "merged", momentCIFailed: "CI red",
-		momentPlanDone: "plan done", momentAgentTold: "told Ori", momentGap: "gap", momentNotified: "notice", momentUsage: "usage high", momentStuck: "stuck", momentClash: "plans clash", momentPrep: "review prep"}[m.Kind]
+		momentPlanDone: "plan done", momentAgentTold: "told Ori", momentNotified: "notice", momentUsage: "usage high", momentStuck: "stuck", momentClash: "plans clash", momentPrep: "review prep"}[m.Kind]
 	if what == "" {
 		what = string(m.Kind)
-	}
-	if m.Kind == momentGap {
-		subject, what = "", clipLine(m.Text, topicName)
 	}
 	if subject == "" {
 		return clipMiddle(what, topicName), string(m.Kind)
@@ -406,7 +401,7 @@ func (x *Assistant) unreadRows(c *ui.Ctx, row func(c *ui.Ctx, key any, id, name,
 		}
 	})
 	for _, b := range q {
-		if b.musing {
+		if b.loose() {
 			continue
 		}
 		kind := "chat"

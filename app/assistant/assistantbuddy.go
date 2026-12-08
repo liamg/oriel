@@ -354,8 +354,6 @@ func (x *Assistant) buddyClicked() {
 	switch {
 	case x.open:
 		x.setOpen(false)
-	case b.shown && len(b.queue) > 0 && b.queue[0].musing:
-		x.museChat(b.queue[0])
 	case b.shown && len(b.queue) > 0:
 		x.discuss(b.queue[0])
 	default:

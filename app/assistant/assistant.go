@@ -283,7 +283,7 @@ func (x *Assistant) sayIn(id, text string, voice bool) {
 	if tp := x.topic(id); tp != nil && !fresh {
 		notes = append(notes, fmt.Sprintf("about the topic %q", tp.Name))
 		if tp.About != "" {
-			notes = append(notes, fmt.Sprintf("answering your musing %q", tp.About))
+			notes = append(notes, fmt.Sprintf("answering your %s %q", tp.Kind, tp.About))
 		}
 	}
 	if x.asideAllowed(text, voice) {

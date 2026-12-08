@@ -178,16 +178,18 @@ leave this machine except in Ori's own prompts.
 
 ## Gaps {#gaps}
 
-Ori points out what looks forgotten, as a remark with something it can do about it:
+Ori points out what looks ready or forgotten as a tip: a bubble written in code, with what it can do about it. A
+tip runs no agent turn and makes no thread; **Discuss**, or a click on its text, starts a thread from it.
 
 - a pull request merged while its ticket is still open: **Move it to Done**, after you say yes;
 - a ticket in progress and yours, with no session or PR for two days: **Start on it**;
-- a session with its work pushed but no pull request: open it;
+- a session with its work pushed but no pull request: open it, or, when it's in front, its next step;
+- a session whose tasks are all done, with work not yet committed or pushed: the same;
+- a pull request approved, with no changes asked for since, and not merged: the same;
 - two sessions changing the same files in one repo: open either;
-- a review asked of you, waiting more than a day: **Review it**;
 - a pull request naming no ticket, while other open PRs in its repo do.
 
-The same gap doesn't come up again for a day. **Not now** on its bubble stops it coming up again at all.
+The same tip doesn't come up again for a day. **Not now** on its bubble stops it coming up again at all.
 
 ## Reads {#reads}
 

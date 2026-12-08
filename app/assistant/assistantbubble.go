@@ -60,7 +60,11 @@ type bubble struct {
 	speak  bool
 	raised bool // it's come up once: it comes again only when asked
 	musing bool // a passing thought: no thread, and gone once it's gone
+	tip    bool // a gap spotted in code: no thread unless discussed, and gone once it's gone
 }
+
+// loose says b has no thread of its own: talking about it starts one.
+func (b bubble) loose() bool { return b.musing || b.tip }
 
 // bubbles is the queue, on the loop: shown is whether its top is up, until is when it goes unless hovered.
 type bubbles struct {
@@ -89,9 +93,9 @@ func (x *Assistant) bubbleUp(log []conversation.Entry) {
 				Actions: []core.Action{{Title: "Open Ori", Command: "assistant.open"}}})
 			continue
 		}
-		x.queueBubble(bubble{seq: e.Seq, text: e.Text, at: e.At, items: e.Items, gaps: x.remarks.gaps, topic: x.topics.of[e.Seq],
+		x.queueBubble(bubble{seq: e.Seq, text: e.Text, at: e.At, items: e.Items, topic: x.topics.of[e.Seq],
 			prio: x.prioOf(e), speak: x.speaksRemarks(log)})
-		x.remarks.gaps, x.remarks.urgent = nil, false
+		x.remarks.urgent = false
 	}
 }
 
@@ -242,9 +246,9 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 	}
 	now := c.Now()
 	if !now.Before(b.until) && !b.over {
-		b.shown, b.closed = false, now // unread: it waits in Unread, and a click on Ori brings it back
-		if b.queue[0].musing {
-			b.queue = b.queue[1:] // a passing thought passes
+		b.shown, b.closed = false, now // unread: it waits in Unread
+		if b.queue[0].loose() {
+			b.queue = b.queue[1:] // with no thread to wait in, it passes
 		}
 		return
 	}
@@ -253,7 +257,7 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 	th := c.Theme()
 	c.Column("ori-bubble", x.bubbleStyle(c, "Ori says"), func(c *ui.Ctx) {
 		tip := "Discuss it with Ori"
-		if top.musing {
+		if top.loose() {
 			tip = "Answer Ori"
 		}
 		in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Pad: ui.Insets{R: bubbleClose}, Label: top.text, Tooltip: tip}, func(c *ui.Ctx) {
@@ -263,8 +267,8 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 			b.until = now.Add(bubbleFor)
 		}
 		switch {
-		case in.Clicked && top.musing:
-			x.museChat(top)
+		case in.Clicked && top.loose():
+			x.looseChat(top)
 		case in.Clicked:
 			x.discuss(top)
 		}
@@ -294,8 +298,12 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 	})
 }
 
-// discuss opens Ori's window on what b is about.
+// discuss opens Ori's window on what b is about; a loose bubble starts a thread.
 func (x *Assistant) discuss(b bubble) {
+	if b.loose() {
+		x.looseChat(b)
+		return
+	}
 	x.dropBubble()
 	x.openTopic(b.topic)
 	kit.RunOrNotify(x.h, "assistant", "assistant.open", nil)
@@ -356,8 +364,8 @@ func (x *Assistant) readAll() {
 // readBubble takes what's queued from topic id out: it's been read there.
 func (x *Assistant) readBubble(id string) {
 	b := &x.bubbles
-	if b.shown && len(b.queue) > 0 && b.queue[0].topic == id && !b.queue[0].musing {
+	if b.shown && len(b.queue) > 0 && b.queue[0].topic == id && !b.queue[0].loose() {
 		b.shown = false
 	}
-	b.queue = slices.DeleteFunc(b.queue, func(o bubble) bool { return o.topic == id && !o.musing })
+	b.queue = slices.DeleteFunc(b.queue, func(o bubble) bool { return o.topic == id && !o.loose() })
 }

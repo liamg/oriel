@@ -2,7 +2,6 @@ package assistant_test
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -13,12 +12,16 @@ import (
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/app/assistant"
 	"github.com/liamg/oriel/app/kit/prui"
+	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/render"
 )
 
 // A pull request whose title names ENG-212 merges while the ticket is still In Progress: the links map ties them,
-// and once the tracker has been read again Ori points the gap out in a bubble offering to move the ticket to Done.
+// and once the tracker has been read again Ori points the gap out in a tip, a bubble written in code with no thread,
+// offering to move the ticket to Done.
 // Tapping that asks first, with the ticket's card, and a yes moves it.
 func TestAMergeLeavesItsTicketOpen(t *testing.T) {
 	s, lw, _ := assistantScene(t, nil, nil, nil)
@@ -68,37 +71,30 @@ func TestAMergeLeavesItsTicketOpen(t *testing.T) {
 		t.Fatalf("links of the PR: %v\n%s", err, out)
 	}
 
-	// The tracker's next read still lists it open: a gap.
-	var gap agent.Input
+	// The tracker's next read still lists it open: a gap, said as a tip in code, with no turn of Ori's.
 	s.Advance(10 * time.Minute)
-	s.Until("the gap's remark", func() bool {
+	tip := "acme/api#4410 merged, but its ticket ENG-212 is still In Progress."
+	y := float32(10)
+	s.Until("the tip", func() bool {
 		s.Frame()
-		select {
-		case gap = <-ua.Sent:
-			if strings.Contains(gap.Text, "gap: ") {
-				return true
-			}
-			skip()
-		default:
+		if assistantOf(s).Bubble() == tip {
+			return true
 		}
+		s.Advance(assistant.BubbleFor - time.Second)
+		y++
+		s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 10, Y: y}}) // you're there
 		return false
 	})
-	if !strings.Contains(gap.Text, "ENG-212 is still In Progress") || !strings.Contains(gap.Text, `"tool":"ticket_move"`) {
-		t.Fatalf("the gap's remark: %q", gap.Text)
+	select {
+	case in := <-ua.Sent:
+		t.Fatalf("the tip ran a turn: %q", in.Text)
+	default:
 	}
-	var offers []map[string]any
-	_, rest, _ := strings.Cut(gap.Text, "Offer these as items in your reply: ")
-	line, _, _ := strings.Cut(rest, "\n")
-	if err := json.Unmarshal([]byte(line), &offers); err != nil {
-		t.Fatalf("the offers %q: %v", line, err)
+	if strings.Contains(assistantOf(s).Topics(), "ENG-212 is still") || strings.Contains(assistantOf(s).Topics(), "gap") {
+		t.Errorf("the tip made a thread: %q", assistantOf(s).Topics())
 	}
-	ua.Emit(agent.TurnStart{})
-	if _, err := settleCall(t, s, asstCall(ua, "reply", map[string]any{
-		"text": "#4410 merged, but **ENG-212** is still In Progress: it was the PR that finished it.", "items": offers})); err != nil {
-		t.Fatal(err)
-	}
-	ua.Emit(agent.TurnEnd{})
-	s.Until("the bubble's offer", func() bool { s.Frame(); return s.Find("Move ENG-212 to Done") != nil })
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: apptest.Centre(s.Node(tip).Bounds)})
+	s.Frame()
 	s.ClickTop("Move ENG-212 to Done")
 	s.Until("the ticket's card", func() bool { s.Frame(); return s.Has("The assistant wants to move this ticket in Linear:") })
 	mu.Lock()
@@ -169,4 +165,49 @@ func TestOriKeepsNotes(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(notes, "api-blocked.md")); !os.IsNotExist(err) {
 		t.Errorf("the note's file: %v", err)
 	}
+}
+
+// A session whose tasks are all done but whose work isn't pushed gets a tip: a bubble written in code, with no turn
+// and no thread. Discuss starts a thread from it.
+func TestOriTipsWhenWorkLooksReady(t *testing.T) {
+	s, lw, _ := assistantScene(t, nil, nil, nil)
+	s.Run("session.start", registry.Args{"kind": "work", "name": "rate-limit", "provider": "fake", "repos": []string{lw.Repo}})
+	lw.Fake.WaitStarted(t)
+	id := apptest.Named(s.Store().State(), "rate-limit")
+	if err := s.Registry().Options().Set("assistant.remarks", registry.LayerUser, registry.At{}, true); err != nil {
+		t.Fatal(err)
+	}
+	s.Apply(core.TaskChanged{Session: id, Task: core.Task{ID: "1", Subject: "Rate-limit the search", Status: core.TaskCompleted}})
+	for _, se := range s.Store().State().Sessions {
+		if se.ID == id {
+			if err := os.WriteFile(filepath.Join(se.Projects[0].Dir, "limit.go"), []byte("package api\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	tip := "rate-limit's tasks are all done, but its work isn't committed and pushed yet."
+	y := float32(10)
+	s.Until("the tip", func() bool {
+		s.Frame()
+		if assistantOf(s).Bubble() == tip {
+			return true
+		}
+		s.Advance(assistant.BubbleFor - time.Second)
+		y++
+		s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 10, Y: y}}) // you're there
+		return false
+	})
+	if len(lw.Fake.Started) != 0 {
+		t.Errorf("the tip started Ori's agent")
+	}
+	if strings.Contains(assistantOf(s).Topics(), "tasks are all done") {
+		t.Errorf("the tip made a thread: %q", assistantOf(s).Topics())
+	}
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: apptest.Centre(s.Node(tip).Bounds)})
+	s.Frame()
+	s.ClickTop("Discuss")
+	s.Until("a thread from the tip", func() bool {
+		s.Frame()
+		return assistantOf(s).Open() && strings.HasPrefix(assistantOf(s).Topics(), "rate-limit's ta…")
+	})
 }

@@ -28,7 +28,6 @@ type remarks struct {
 	timer  clock.Timer // wakes the queue when the gap has passed
 	due    time.Time   // when timer fires
 	quiet  time.Time   // do not disturb until
-	gaps   []string    // the gaps the remark running now is about
 	urgent bool        // the remark running now is about an urgent moment
 }
 
@@ -91,12 +90,7 @@ func (x *Assistant) remarkSoon() {
 	}
 	ms := r.queue
 	r.queue, r.last = nil, now
-	r.gaps, r.urgent = nil, urgent
-	for _, m := range ms {
-		if m.Kind == momentGap {
-			r.gaps = append(r.gaps, m.Key)
-		}
-	}
+	r.urgent = urgent
 	x.topics.prompted = x.topicFor(ms)
 	text := remarkPrompt(ms)
 	if !urgent && x.asideAllowed(text, false) {

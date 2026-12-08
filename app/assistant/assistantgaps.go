@@ -14,8 +14,9 @@ import (
 	"github.com/liamg/oriel/registry/services"
 )
 
-// Gaps: what code spots over the links map that someone has likely forgotten, each a notable moment with what Ori
-// can offer to do about it. A gap isn't raised again for gapAgain, or ever once dismissed.
+// Gaps: what code spots over the links map that someone has likely forgotten, each said as a tip: a bubble written
+// in code with what Ori can offer to do about it, with no turn and no thread. A gap isn't raised again for gapAgain,
+// or ever once dismissed.
 
 const (
 	gapAgain    = 24 * time.Hour
@@ -46,8 +47,10 @@ func (x *Assistant) checkGaps() {
 		if _, ok := x.links.Raised[g.key]; ok {
 			continue
 		}
-		x.links.Raised[g.key], x.links.dirty = x.h.Clock().Now(), true
-		x.add(moment{Kind: momentGap, Text: g.text, Ticket: g.ticket, URL: g.url, Notable: true, Key: g.key, Offers: g.offers})
+		now := x.h.Clock().Now()
+		x.links.Raised[g.key], x.links.dirty = now, true
+		x.add(moment{Kind: momentGap, Text: g.text, Ticket: g.ticket, URL: g.url, Notable: true, Seen: true, Key: g.key, Offers: g.offers})
+		x.queueBubble(bubble{text: tipText(g.text), at: now, items: g.offers, gaps: []string{g.key}, prio: prioNews, tip: true})
 	}
 	x.saveLinks()
 }
@@ -161,7 +164,16 @@ func staleTicket(n *linkNode, near func(id, kind string) []*linkNode, live func(
 			map[string]any{"kind": "work", "prompt": n.ID + ": " + n.Label})}}, true
 }
 
-// sessionGaps are sessions whose work is pushed with no PR, and nothing has happened in them for a while.
+// tipText is a gap said as a tip: a sentence, stopped. Its first word is a name, so its case stays.
+func tipText(s string) string {
+	if s == "" || strings.HasSuffix(s, ".") {
+		return s
+	}
+	return s + "."
+}
+
+// sessionGaps are sessions quiet a while whose next step is plain: their work pushed with no PR, their tasks done
+// with work not yet pushed, or their PR approved and not merged.
 func (x *Assistant) sessionGaps(st core.State, now time.Time) []gap {
 	ships, ok := services.ShipsOf(x.h)
 	if !ok {
@@ -173,8 +185,9 @@ func (x *Assistant) sessionGaps(st core.State, now time.Time) []gap {
 		if se.Archived || n == nil || needsYou(se.Status) || se.Status == core.StatusWorking || now.Sub(n.Since) < gapUnraised {
 			continue
 		}
+		open := []conversation.Item{{Title: n.Label, Text: "open the session", Session: string(se.ID)}}
 		ps := ships.For(se)
-		done := len(ps) > 0
+		done, loose := len(ps) > 0, false
 		for _, p := range ps {
 			if p.ReadOnly {
 				continue
@@ -182,14 +195,46 @@ func (x *Assistant) sessionGaps(st core.State, now time.Time) []gap {
 			if p.PR != nil || !p.Pushed || p.Unpushed > 0 || len(p.Files) > 0 || p.Commits == 0 {
 				done = false
 			}
+			loose = loose || p.Unpushed > 0 || len(p.Files) > 0
+			if g, ok := x.approvedGap(se, n, p, open); ok {
+				out = append(out, g)
+			}
 		}
-		if done {
-			out = append(out, gap{key: "unraised:" + string(se.ID),
-				text:   fmt.Sprintf("%s has its work pushed, but no pull request", n.Label),
-				offers: []conversation.Item{{Title: n.Label, Text: "open the session", Session: string(se.ID)}}})
+		switch {
+		case done:
+			out = append(out, gap{key: "unraised:" + string(se.ID), text: n.Label + " looks ready for a pull request: its work is pushed, and there's none yet",
+				offers: open})
+		case loose && tasksDone(se):
+			out = append(out, gap{key: "unpushed:" + string(se.ID), text: n.Label + "'s tasks are all done, but its work isn't committed and pushed yet",
+				offers: open})
 		}
 	}
 	return out
+}
+
+func tasksDone(se core.SessionState) bool {
+	return len(se.Tasks) > 0 && !slices.ContainsFunc(se.Tasks, func(t core.Task) bool { return t.Status != core.TaskCompleted })
+}
+
+// approvedGap is p's open PR approved, with no changes asked for since, and not merged.
+func (x *Assistant) approvedGap(se core.SessionState, n *linkNode, p services.ProjectShip, open []conversation.Item) (gap, bool) {
+	if !p.PR.Open() || p.PR.Draft || p.PR.URL == "" {
+		return gap{}, false
+	}
+	approved := false
+	for _, r := range services.ReviewVerdicts(x.h, se.ID, p.PR.URL) {
+		switch {
+		case r.State == registry.ReviewChanges:
+			return gap{}, false
+		case r.State == registry.ReviewApproved && !r.Behind:
+			approved = true
+		}
+	}
+	if !approved {
+		return gap{}, false
+	}
+	return gap{key: "approved:" + p.PR.URL, url: p.PR.URL,
+		text: fmt.Sprintf("%s's #%d is approved, and nobody's asked for changes: it can merge", n.Label, p.PR.Number), offers: open}, true
 }
 
 // agoWords is a long while, roughly: "3 days", "26 hours".

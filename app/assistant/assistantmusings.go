@@ -33,6 +33,7 @@ const (
 	musingSpread    = 50 * time.Minute // and up to this much more
 	musingRecent    = 12               // the musings remembered, so none comes again soon
 	museHow         = "musing"
+	tipHow          = "tip"
 )
 
 //go:embed musings.md
@@ -365,12 +366,16 @@ func (x *Assistant) groundedMusing(now, used time.Time) string {
 	return words[x.museRoll(len(words))]
 }
 
-// museChat opens a new thread that starts from a musing, so what's said next is about it.
-func (x *Assistant) museChat(b bubble) {
+// looseChat opens a new thread that starts from a loose bubble (a musing, a tip), so what's said next is about it.
+func (x *Assistant) looseChat(b bubble) {
 	x.dropBubble()
 	now := x.h.Clock().Now()
 	x.topics.n++
-	tp := &topic{ID: fmt.Sprintf("t%d-%d", now.Unix(), x.topics.n), Name: clipMiddle(firstSentence(b.text), topicName), Kind: museHow,
+	kind := museHow
+	if b.tip {
+		kind = tipHow
+	}
+	tp := &topic{ID: fmt.Sprintf("t%d-%d", now.Unix(), x.topics.n), Name: clipMiddle(firstSentence(b.text), topicName), Kind: kind,
 		About: b.text, Opened: now, Last: now, Lines: []topicLine{{At: b.at, Text: b.text}}}
 	x.topics.List = append([]*topic{tp}, x.topics.List...)
 	x.saveTopics()
