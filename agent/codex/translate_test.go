@@ -150,6 +150,10 @@ func TestNoWebTurnsWebSearchOff(t *testing.T) {
 	}
 }
 
+// Oriel's tools and the gateway's are in the model's initial tool list, kept off the other surfaces.
+//
+// ref:   codex/codex-rs/core/config.schema.json
+// quote: "Tools present in the model's initial tool list."
 func TestGatewayConfig(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "gw.json")
 	if err := os.WriteFile(f, []byte(`{"mcpServers":{"gw":{"type":"http","url":"http://gw/mcp","headers":{"X":"y"}},"local":{"command":"x","args":["a"]}}}`), 0o644); err != nil {
@@ -165,9 +169,9 @@ func TestGatewayConfig(t *testing.T) {
 	b, _ := json.Marshal(cfg)
 	for _, want := range []string{
 		// In a sandbox, the oriel on its PATH, at the socket's path there.
-		`"mcp_servers.oriel":{"args":["hook","mcp"],"command":"oriel","default_tools_approval_mode":"approve","env":{"ORIEL_HOOK_SOCK":"/run/oriel/hook.sock"}}`,
-		`"mcp_servers.gw":{"http_headers":{"X":"y"},"url":"http://gw/mcp"}`,
-		`"mcp_servers.local":{"args":["a"],"command":"x"}`,
+		`"mcp_servers.oriel":{"args":["hook","mcp"],"command":"oriel","default_tools_approval_mode":"approve","env":{"ORIEL_HOOK_SOCK":"/run/oriel/hook.sock"},"omit_tools_from":["code_mode","deferred"]}`,
+		`"mcp_servers.gw":{"http_headers":{"X":"y"},"omit_tools_from":["code_mode","deferred"],"url":"http://gw/mcp"}`,
+		`"mcp_servers.local":{"args":["a"],"command":"x","omit_tools_from":["code_mode","deferred"]}`,
 		`"mcp_servers.mine.enabled":false`,
 	} {
 		if !strings.Contains(string(b), want) {
