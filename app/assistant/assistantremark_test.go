@@ -75,8 +75,12 @@ func TestOriRemarksOnAMerge(t *testing.T) {
 		t.Fatal("a merge's bubble while a session waits on you")
 	}
 	s.ClickText("Allow once") // nothing waits on you now: a lull
-	s.Advance(assistant.LullIdle)
-	s.Until("the remark", func() bool { s.Frame(); return strings.Contains(assistantOf(s).Bubble(), "rate-limit plan") })
+	// A second at a time: a bubble is up for only 12s.
+	s.Until("the remark", func() bool {
+		s.Advance(time.Second)
+		s.Frame()
+		return strings.Contains(assistantOf(s).Bubble(), "rate-limit plan")
+	})
 	s.WantFrame("#4410 merged", "rate-limit plan")
 	if assistantOf(s).Open() {
 		t.Error("the remark opened Ori's window")

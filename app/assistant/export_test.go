@@ -20,6 +20,7 @@ type (
 )
 
 func (x *Assistant) SetClock(c clock.Clock)  { x.conv.Clock = c }
+func (x *Assistant) Busy() bool              { return x.conv.Busy() }
 func (x *Assistant) Open() bool              { return x.open }
 func (x *Assistant) WindowRect() render.Rect { return x.win.Rect }
 

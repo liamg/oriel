@@ -31,6 +31,7 @@ func TestOriRemembersLinksAndReadsWhileIdle(t *testing.T) {
 		t.Fatal(err)
 	}
 	ua.Emit(agent.TurnEnd{})
+	s.Until("the turn to end", func() bool { s.Frame(); return !assistantOf(s).Busy() })
 
 	for _, o := range []string{apptest.RemarksOption, apptest.ReadsOption} {
 		if err := s.Registry().Options().Set(o, registry.LayerUser, registry.At{}, true); err != nil {
