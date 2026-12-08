@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/liamg/oriel/app/kit/markdown"
 	"github.com/liamg/oriel/conversation"
 	"github.com/liamg/oriel/render"
 	"github.com/liamg/oriel/theme"
@@ -249,6 +250,7 @@ func (x *Assistant) topicLog() ([]conversation.Entry, bool) {
 // openTopic shows a topic in the window; "" is Chat.
 func (x *Assistant) openTopic(id string) {
 	x.topics.open = id
+	x.readBubble(id)
 	x.scroll.Follow = true
 }
 
@@ -343,6 +345,7 @@ func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
 				x.hideRail(true)
 			}
 		})
+		x.unreadRows(c, row)
 		today, history := x.sections(now)
 		for _, part := range []struct {
 			title string
@@ -360,6 +363,31 @@ func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
 	})
 }
 
+// unreadRows are what waits in the queue, in the order it would come, each opening its thread, and Mark all read.
+func (x *Assistant) unreadRows(c *ui.Ctx, row func(c *ui.Ctx, key any, id, name, kind, tip string, unread bool)) {
+	q := x.bubbles.queue
+	if len(q) == 0 {
+		return
+	}
+	th := c.Theme()
+	c.Box("unread-gap", ui.Style{H: ui.Px(8)}, nil)
+	c.Row("unread-head", ui.Style{W: ui.Flex(1), Cross: ui.Center}, func(c *ui.Ctx) {
+		c.Text("t", "UNREAD", widget.KickerFont(th.C(theme.FgFaint)))
+		c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+		if widget.Link(c, "read-all", "Mark all read", assistantHelp+"#remarks") {
+			x.readAll()
+		}
+	})
+	for _, b := range q {
+		kind := "chat"
+		if tp := x.topic(b.topic); tp != nil {
+			kind = tp.Kind
+		}
+		text := markdown.PlainText(b.text)
+		row(c, fmt.Sprintf("unread-%d", b.seq), b.topic, clipLine(text, topicName), kind, text, true)
+	}
+}
+
 // chatTopic opens a thread for a question asked outside one, named from it.
 func (x *Assistant) chatTopic(text string) string {
 	now := x.h.Clock().Now()
@@ -372,7 +400,7 @@ func (x *Assistant) chatTopic(text string) string {
 
 // waitingIn says a bubble from topic id waits unread.
 func (x *Assistant) waitingIn(id string) bool {
-	return slices.ContainsFunc(x.bubbles.stack, func(b bubble) bool { return b.topic == id })
+	return slices.ContainsFunc(x.bubbles.queue, func(b bubble) bool { return b.topic == id })
 }
 
 // latestTopic is where the latest conversation is: the topic of Ori's last message, or the latest topic while Chat

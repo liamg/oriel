@@ -34,9 +34,8 @@ pointer back and forth across it, makes it laugh; rub on and it laughs harder.
 
 Its face says what's going on. When something happens in a session it turns toward that session's tab and points at
 it; its eyes go amber while a session needs you; it smiles `^ ^` and cheers when a pull request merges or a plan
-finishes. Its badge counts Ori's messages you haven't read: the bubbles waiting, and answers that came while its
-window was shut. Clicking it brings the waiting bubbles back; with none, it opens the window on the latest
-conversation. Next, Clear all, clicking a bubble or opening the window reads them, and the badge drops to match.
+finishes. Clicking it opens the thread of the bubble that's up; with none up, it brings the next waiting one now;
+with none waiting, it opens the window on the latest conversation.
 Right-click it and choose **Hide Ori**
 to put it away (`assistant.buddy`); `⌘/` still opens its window.
 
@@ -66,17 +65,30 @@ truly contradict, offering to open each. When a review is newly asked of you, Or
 with its filters, such as `reviews.max_age`): what it changes,
 why, where to look first, and anything that looks off, with a link to review it (at most 5 a day; ask for more, "prep
 #4421"; `assistant.prep` turns it off). It says why the moment matters, such as which plan the merge
-finishes or what it unblocks, in a bubble beside the buddy. A bubble stays 12 seconds, or while the pointer is on
-it. More stack behind it, urgent ones first and then oldest first, with **Next ›** and **Clear all**. Click the buddy to bring them back.
+finishes or what it unblocks, in a bubble beside the buddy.
+
+### When bubbles come {#bubbles}
+
+What Ori says by itself, and answers that come while its window is shut, wait in a queue, most pressing first: what
+needs you (a session waiting on you, CI broken, a stuck agent, a plan window at 95%, an answer to you), then what
+happened (merges, finished plans, clashes, review prep), then what's only of interest (reads, the morning brief, the
+retro). One comes up at a time, in a lull: you're at Oriel, not typing, and nothing waits on you. With an agent
+working, 20 seconds since your last key is a lull; with none, 2 minutes. After a bubble goes, the next waits at least
+2 minutes more, so they never come in a row. What needs you comes at once, 3 seconds after your last key.
+
+A bubble stays 12 seconds, or while the pointer is on it. One that goes unread stays in the queue and doesn't come up
+again by itself; click Ori to bring it back. While anything waits, the top of the thread rail lists it under
+**Unread**, in the order it would come: click a row to open its thread, or **Mark all read**. Opening a thread reads
+what waits from it. What waits too long is let go (2 hours for reads, the brief and the retro; 8 for what happened),
+and stays in its thread.
 
 Each bubble offers what you'd do next. A button for a session you're not in takes you there; for the session in front,
 it's that session's next step instead, such as **Start work** on a finished plan. **Discuss**, or clicking the text,
-opens the remark's thread in Ori's window, and **✕** dismisses the bubble.
+opens the remark's thread in Ori's window, and **✕** dismisses the bubble; it stays in its thread.
 
 Something that needs you comes at once. Other moments wait for `assistant.remarks.gap` minutes since the last
 remark, and the ones that pile up become one remark. Nothing comes while Oriel's window is behind another app, while
-Ori is answering you or waiting on a card. It all waits until you're back. A new bubble never opens while you're typing: it waits
-until you pause for 3 seconds. A remark is spoken only when speech is on
+Ori is answering you or waiting on a card. It all waits until you're back. A remark is spoken only when speech is on
 and you last talked to Ori by voice.
 
 Say "quiet till 3" or "quiet for an hour", or choose **Quiet for an hour** on the buddy's right-click menu, and Ori

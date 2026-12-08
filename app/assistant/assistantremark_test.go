@@ -9,6 +9,7 @@ import (
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/apptest/rig"
+	"github.com/liamg/oriel/app/assistant"
 	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/registry"
 )
@@ -28,7 +29,6 @@ func TestOriRemarksOnAMerge(t *testing.T) {
 	id := apptest.Named(s.Store().State(), "rate-limit")
 	assistantOf(s).SetClock(s.NowClock())
 	s.Frame()
-	start := assistantOf(s).Face().Count
 
 	work.Ask(agent.Permission{ID: "p1", Tool: "Bash", Summary: "make e2e", Input: rig.ToolInput(map[string]string{"command": "make e2e"})})
 	s.Until("the face to turn and go amber", func() bool {
@@ -52,8 +52,8 @@ func TestOriRemarksOnAMerge(t *testing.T) {
 	if b := assistantOf(s).Bubble(); b != "" {
 		t.Errorf("a skipped remark showed %q", b)
 	}
-	if n := assistantOf(s).Face().Count; n != start {
-		t.Errorf("the badge went from %d to %d with nothing from Ori to read", start, n)
+	if q := assistantOf(s).Queued(); len(q) != 0 {
+		t.Errorf("a skipped remark queued %q", q)
 	}
 	if strings.Contains(s.Text(), "make e2e") && strings.Contains(s.Text(), "what needs me") {
 		t.Error("the remark showed as the user's turn")
@@ -101,7 +101,7 @@ func TestOriRemarksOnAMerge(t *testing.T) {
 	if !strings.Contains(in.Text, ", remark] ") || !strings.Contains(in.Text, "merged") || !strings.Contains(in.Text, "ENG-212") {
 		t.Fatalf("the merge's remark: %q", in.Text)
 	}
-	// It comes while the user types: it waits for a pause.
+	// It comes while the user types: it waits for a lull.
 	s.Type("j")
 	ua.Emit(agent.TurnStart{})
 	if _, err := settleCall(t, s, asstCall(ua, "reply", map[string]any{
@@ -109,12 +109,17 @@ func TestOriRemarksOnAMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 	ua.Emit(agent.TurnEnd{})
-	s.Until("the remark", func() bool { s.Frame(); return strings.Contains(assistantOf(s).Bubble(), "rate-limit plan") })
-	if s.Has("rate-limit plan") {
-		t.Error("the bubble opened while the user was typing")
+	s.Quiet()
+	if assistantOf(s).Bubble() != "" {
+		t.Fatal("a bubble while the user types")
 	}
-	s.Advance(typingPause)
-	s.Until("the bubble", func() bool { s.Frame(); return strings.Contains(assistantOf(s).Bubble(), "rate-limit plan") })
+	s.Advance(assistant.LullIdle)
+	if assistantOf(s).Bubble() != "" {
+		t.Fatal("a merge's bubble while a session waits on you")
+	}
+	s.ClickText("Allow once") // nothing waits on you now: a lull
+	s.Advance(assistant.LullIdle)
+	s.Until("the remark", func() bool { s.Frame(); return strings.Contains(assistantOf(s).Bubble(), "rate-limit plan") })
 	s.WantFrame("#4410 merged", "rate-limit plan")
 	if assistantOf(s).Open() {
 		t.Error("the remark opened Ori's window")

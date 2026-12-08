@@ -72,11 +72,12 @@ func TestABubbleOffersWhatYoudDoNext(t *testing.T) {
 	hover("The rate-limit plan is done.")
 	s.ClickNode("Dismiss")
 	s.Until("dismissed", func() bool { s.Frame(); return !s.Has("The rate-limit plan is done.") })
-	if f := assistantOf(s).Face(); f.Count != 0 {
-		t.Errorf("dismissed, the badge says %d", f.Count)
+	if q := assistantOf(s).Queued(); len(q) != 0 {
+		t.Errorf("dismissed, still queued: %q", q)
 	}
 
-	s.Advance(time.Hour) // past the gap between remarks
+	s.Advance(time.Hour)                                                                             // past the gap between remarks
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 400, Y: 400}}) // you're back
 	merged(2, "Cache the price lookups")
 	ua.WaitSent(t)
 	ua.Emit(agent.TurnStart{})

@@ -11,6 +11,7 @@ import (
 	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
+	"github.com/liamg/oriel/render"
 )
 
 // A plan window crossing 80% is a remark, and 95% another, at once; each mark is raised once a window.
@@ -114,21 +115,20 @@ func usageRemarks(t *testing.T, s *apptest.Scene, lw *rig.Host) (sample func(flo
 	return sample, sent, reply
 }
 
-// The bubble stack is urgent first, then oldest first: the 95% remark goes on top of the 80% one already showing.
-func TestUrgentRemarksTopTheStack(t *testing.T) {
+// What needs you doesn't wait for a lull: the 95% remark comes straight after the 80% one is dismissed, where any
+// other would wait out the gap between bubbles.
+func TestUrgentRemarksDontWait(t *testing.T) {
 	s, lw, _ := assistantScene(t, nil, nil, nil)
 	sample, sent, reply := usageRemarks(t, s, lw)
 	sample(.82)
 	sent("the 80% remark")
 	reply("Eighty percent used.")
 	s.Until("its bubble", func() bool { s.Frame(); return s.Has("Eighty percent used.") })
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: apptest.Centre(s.Node("Eighty percent used.").Bounds)})
+	s.Frame()
+	s.ClickNode("Dismiss")
 	sample(.96)
 	sent("the 95% remark")
 	reply("Ninety-six percent used.")
-	s.Until("the urgent bubble on top", func() bool { s.Frame(); return s.Has("Ninety-six percent used.") && s.Has("1 of 2") })
-	if s.Has("Eighty percent used.") {
-		t.Error("the older bubble still shows over the urgent one")
-	}
-	s.ClickText("Next ›")
-	s.Until("the older bubble next", func() bool { s.Frame(); return s.Has("Eighty percent used.") })
+	s.Until("the urgent bubble at once", func() bool { s.Frame(); return s.Has("Ninety-six percent used.") })
 }

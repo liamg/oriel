@@ -4,6 +4,7 @@ import (
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/render"
+	"slices"
 	"strings"
 )
 
@@ -24,7 +25,6 @@ func (x *Assistant) WindowRect() render.Rect { return x.win.Rect }
 type FaceNow struct {
 	Look         string
 	Alert, Happy bool
-	Count        int
 	Yaw, Pitch   float64 // where its head is turned
 	Laughing     bool
 	Listening    bool
@@ -33,9 +33,9 @@ type FaceNow struct {
 
 func (x *Assistant) Face() FaceNow {
 	now := x.h.Clock().Now()
-	f := FaceNow{Alert: x.needsYou(), Happy: now.Before(x.face.happy), Count: x.unread(),
+	f := FaceNow{Alert: x.needsYou(), Happy: now.Before(x.face.happy),
 		Yaw: x.buddy.yaw, Pitch: x.buddy.pitch, Laughing: now.Before(x.buddy.laugh.until), Listening: x.talk.on, Mood: x.mood(now)}
-	if now.Before(x.face.lookUntil) {
+	if x.looking(now) {
 		f.Look = x.face.look
 	}
 	return f
@@ -43,10 +43,10 @@ func (x *Assistant) Face() FaceNow {
 
 // Bubble is the text of the bubble showing, "" for none.
 func (x *Assistant) Bubble() string {
-	if !x.bubbles.shown || len(x.bubbles.stack) == 0 {
+	if !x.bubbles.shown || len(x.bubbles.queue) == 0 {
 		return ""
 	}
-	return x.bubbles.stack[0].text
+	return x.bubbles.queue[0].text
 }
 
 func (x *Assistant) NotesDir() string { return x.notesDir() }
@@ -71,4 +71,24 @@ func (x *Assistant) SeesWorking(id core.SessionID) bool {
 // SeesFocus says Ori has seen session id come in front.
 func (x *Assistant) SeesFocus(id core.SessionID) bool { return x.catch.focus == id }
 
-const BubbleFor = bubbleFor
+const (
+	BubbleFor   = bubbleFor
+	BubbleGap   = bubbleGap
+	TypingPause = typingPause
+	LullWorking = lullWorking
+	LullIdle    = lullIdle
+)
+
+// Raised says the bubble saying text has come up.
+func (x *Assistant) Raised(text string) bool {
+	return slices.ContainsFunc(x.bubbles.queue, func(b bubble) bool { return b.text == text && b.raised })
+}
+
+// Queued is the text of each bubble waiting, in the order they'd come.
+func (x *Assistant) Queued() []string {
+	var out []string
+	for _, b := range x.bubbles.queue {
+		out = append(out, b.text)
+	}
+	return out
+}

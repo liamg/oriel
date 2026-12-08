@@ -97,9 +97,8 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 	}
 	// Its default spot sits above the strip at the main area's foot, where a drawer's ticker shrinks to.
 	def := render.Point{X: main.Max.X - buddySize.X - 10, Y: main.Max.Y - buddySize.Y - buddyFoot}
-	pose, dot := x.buddyPose(c)
+	pose := x.buddyPose(c)
 	pose.Halo = x.buddy.hover != nil
-	unread := x.unread()
 	img := orbs(c).get(pose)
 	tip := "Ori"
 	if k := kit.BoundKey(x.h, "assistant.toggle", nil); k != "" {
@@ -116,11 +115,6 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 				drawMoon(f, render.XYWH(r.Min.X+14, r.Min.Y+6, 12, 12), th.C(tOriEye), th.C(tOriAlert), amber)
 			}
 		})
-		if unread > 0 {
-			c.Box("count", ui.Style{Float: &ui.Float{At: dot, Self: render.Point{X: .5, Y: .5}}}, func(c *ui.Ctx) {
-				widget.Badge(c, "n", unread, widget.BadgeOpts{Fill: c.Theme().C(tOriLit), Size: 8.5, Max: 9})
-			})
-		}
 	})
 	if res.Clicked {
 		x.buddyClicked()
@@ -156,9 +150,8 @@ func (x *Assistant) setOption(name string, v any) {
 	}
 }
 
-// buddyPose is the pose for this frame, eased toward where the moments say to look, and where its unread dot sits
-// in the box, as fractions of it.
-func (x *Assistant) buddyPose(c *ui.Ctx) (orbPose, render.Point) {
+// buddyPose is the pose for this frame, eased toward where the moments say to look.
+func (x *Assistant) buddyPose(c *ui.Ctx) orbPose {
 	now := c.Now()
 	moving := !c.Still() && c.WindowFocused() && c.WindowVisible()
 	personality := x.bool("assistant.personality")
@@ -222,8 +215,7 @@ func (x *Assistant) buddyPose(c *ui.Ctx) (orbPose, render.Point) {
 	if x.talk.on {
 		x.listenPose(&p)
 	}
-	// The dot sits at the head's top right, which follows its bounce.
-	return p, render.Point{X: .66, Y: .17 - float32(p.Bounce)/100*.34}
+	return p
 }
 
 // needsYou says whether a session waits on the user now.
@@ -270,10 +262,12 @@ func (x *Assistant) needsYou() bool {
 // lookTarget is where the head turns, in degrees, and which way a hand points: toward the session the latest
 // moment came from, by its tab, for a couple of seconds; else up and to the right, at rest.
 func (x *Assistant) lookTarget(c *ui.Ctx, now time.Time) (yaw, pitch float64, point int8, looking bool) {
-	if now.After(x.face.lookUntil) || x.lookedPast() {
+	if !x.looking(now) {
 		return 6, 4, 0, false
 	}
-	c.WakeAt(x.face.lookUntil)
+	if now.Before(x.face.lookUntil) {
+		c.WakeAt(x.face.lookUntil)
+	}
 	view := c.Size()
 	at := x.buddy.place.At
 	from := render.Point{X: at.X + buddySize.X/2, Y: at.Y + buddySize.Y/2}
@@ -320,12 +314,15 @@ func drawMoon(f render.Frame, r render.Rect, calm, urgent render.Color, amber bo
 // buddyClicked brings back the bubbles waiting; with none, or with them up, it opens the window where the news is:
 // the top bubble's topic, else the latest conversation. Open, it closes it.
 func (x *Assistant) buddyClicked() {
+	b := &x.bubbles
 	switch {
 	case x.open:
-	case x.showBubbles():
+	case b.shown && len(b.queue) > 0:
+		x.discuss(b.queue[0])
 		return
-	case len(x.bubbles.stack) > 0:
-		x.openTopic(x.bubbles.stack[0].topic)
+	case len(b.queue) > 0:
+		x.raise(x.h.Clock().Now())
+		return
 	default:
 		x.openTopic(x.latestTopic())
 	}

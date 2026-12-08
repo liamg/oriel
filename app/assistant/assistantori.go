@@ -10,8 +10,7 @@ import (
 )
 
 // Ori is the assistant's face: the Orb, a matte sphere in the logo's ring with the logo's caret bars as eyes. Its eyes
-// blink now and then, as a caret does, it glances side to side while it works, and a dot lights by its head while
-// something it said is unread.
+// blink now and then, as a caret does, and it glances side to side while it works.
 var (
 	tOriRing  = theme.Declare("assistant.ori.ring", "logo.ring")
 	tOriFace  = theme.Declare("assistant.ori.face", "bg.base")
@@ -46,7 +45,7 @@ func OriBlink(now time.Time) (bool, time.Time) {
 }
 
 type oriMood struct {
-	busy, unread bool
+	busy         bool
 	still        bool // a face in the log, that doesn't blink
 	alert, happy bool
 }
@@ -82,14 +81,7 @@ func ori(c *ui.Ctx, key any, size float32, m oriMood) {
 	}
 	p.Yaw = int8(math.Round(math.Sin(glance.Phase()*2*math.Pi) * 28))
 	img := orbs(c).get(p)
-	lit := c.Theme().C(tOriLit)
 	c.Paint(key, ui.Px(size), ui.Px(size), func(f render.Frame, r render.Rect) {
 		f.Image(img, r.Min)
-		if m.unread {
-			u := r.Dx() / 16
-			dot := render.XYWH(r.Min.X+11.9*u, r.Min.Y+1.5*u, 2.6*u, 2.6*u)
-			f.Effect(render.GlowDisc, dot, 2*u, theme.WithAlpha(lit, .7))
-			f.Path(render.Ellipse(dot), render.Style{Fill: lit})
-		}
 	})
 }

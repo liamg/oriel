@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/app/kit/markdown"
-	"github.com/liamg/oriel/conversation"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/theme"
 	"github.com/liamg/oriel/ui"
@@ -29,8 +28,6 @@ type talk struct {
 	d      widget.Dictator
 	state  widget.DictationState
 	ended  time.Time // when it last stopped: the keys that ended it aren't typing
-	sent   bool      // its turn is on its way into the conversation
-	after  int       // the conversation entry it sent: replies after it are bubbles
 }
 
 func (x *Assistant) talkCommands() []registry.Command {
@@ -108,21 +105,11 @@ func (x *Assistant) endTalk(send bool) {
 	if !send || text == "" {
 		return
 	}
-	t.sent = true
 	in := ""
-	if b := &x.bubbles; b.shown && len(b.stack) > 0 {
-		in = b.stack[0].topic
+	if b := &x.bubbles; b.shown && len(b.queue) > 0 {
+		in = b.queue[0].topic
 	}
 	x.sayIn(in, text, true)
-}
-
-// talkReply says entry e is a reply to a push-to-talk, so it's a bubble.
-func (x *Assistant) talkReply(e conversation.Entry) bool {
-	t := &x.talk
-	if t.sent && e.Kind == conversation.KindUser && e.Voice {
-		t.sent, t.after = false, e.Seq
-	}
-	return e.Kind == conversation.KindReply && t.after > 0 && e.Seq > t.after
 }
 
 // listening is the bubble while Ori listens: what it's heard so far.

@@ -33,7 +33,7 @@ import (
 )
 
 // The assistant, Ori: a floating window you ask "what needs me?", "review
-// this PR" or "where's that test I was working on?", minimised to its face on the rail with a count of what's unread.
+// this PR" or "where's that test I was working on?", minimised to its face.
 // Its agent is a utility agent (Claude in its PTY with the mod, never claude -p),
 // offered only the agent tools for "assistant": the built-ins here, and any another feature or a plugin adds (the
 // tickets' my_tickets). An act waits for your yes on a confirmation card (registry.AgentOwner), and what its tools did
@@ -74,7 +74,6 @@ type Assistant struct {
 	scroll     widget.Scroll
 	sideScroll widget.Scroll
 	spoken     int // the last reply said aloud
-	seen       int // the last entry shown in the window: what's after it is unread
 	win        widget.WindowState
 	placed     render.Rect // where the window was last saved
 
@@ -249,26 +248,10 @@ func (x *Assistant) bool(name string) bool {
 func (x *Assistant) setOpen(open bool) {
 	x.open = open
 	if open {
-		if log, _ := x.conv.Log(); len(log) > 0 {
-			x.seen = max(x.seen, log[len(log)-1].Seq)
-		}
-		x.clearBubbles()
+		x.bubbles.shown = false // it waits in Unread
 		x.focus = true
 		x.scroll.Follow = true
 	}
-}
-
-// unread is how many of its messages you haven't seen: the bubbles waiting, and the answers, questions and failures
-// that came while the window was closed and didn't become bubbles.
-func (x *Assistant) unread() int {
-	log, _ := x.conv.Log()
-	n := len(x.bubbles.stack)
-	for _, e := range log {
-		if e.Seq > x.seen && !x.bubbles.took[e.Seq] && (e.Kind == conversation.KindReply || e.Kind == conversation.KindConfirm || e.Kind == conversation.KindError) {
-			n++
-		}
-	}
-	return n
 }
 
 // send says what's in the composer.
@@ -278,7 +261,6 @@ func (x *Assistant) send() {
 	}
 	x.sayIn(x.topics.open, x.draft, false)
 	x.draft = ""
-	x.talk.after, x.talk.sent = 0, false
 	x.scroll.Follow = true
 }
 
@@ -311,7 +293,7 @@ func (x *Assistant) watchOptions() {
 				x.pollElsewhere()
 				if !x.remarking() {
 					x.remarks.queue = nil
-					x.clearBubbles()
+					x.readAll()
 				}
 			})
 		}))

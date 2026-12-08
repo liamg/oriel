@@ -46,13 +46,9 @@ func (x *Assistant) window(c *ui.Ctx) {
 	w, h := min(640, main.Dx()-24), min(620, main.Dy()-24)
 	def := render.Rect{Min: render.Point{X: main.Min.X + 12, Y: main.Max.Y - 12 - h}}
 	def.Max = render.Point{X: def.Min.X + w, Y: def.Min.Y + h}
-	log, busy := x.conv.Log()
-	if len(log) > 0 {
-		x.seen = max(x.seen, log[len(log)-1].Seq)
-	}
 	res := widget.Window(c, "assistant", &x.win, widget.WindowOpts{Title: "ORI", Default: def, Min: render.Point{X: 320, Y: 280},
 		Minimise: true, Label: "Ori, the assistant", Help: assistantHelp, KeyMode: AssistantKeyMode,
-		Lead: func(c *ui.Ctx) { ori(c, "face", 18, oriMood{busy: busy}) },
+		Lead: func(c *ui.Ctx) { ori(c, "face", 18, oriMood{busy: x.conv.Busy()}) },
 		Head: func(c *ui.Ctx) { x.header(c) }},
 		func(c *ui.Ctx) {
 			width := x.win.Rect.Dx()

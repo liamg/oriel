@@ -2,7 +2,6 @@ package assistant
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"time"
 
@@ -17,9 +16,9 @@ import (
 	"github.com/liamg/oriel/ui/widget"
 )
 
-// Bubbles: what Ori says by itself shows beside the desk buddy, one at a time, the rest stacked behind it. A bubble
-// stays bubbleFor, or while the pointer's on it, then shrinks into the buddy's count; clicking the buddy brings the
-// stack back.
+// Bubbles: what Ori says by itself waits in a queue, most pressing first, and shows beside the desk buddy one at a
+// time, in a lull: you're there, not typing, and nothing waits on you. What needs you shows at once. A bubble stays
+// bubbleFor, or while the pointer's on it; the next waits for the next lull, bubbleGap on at least.
 
 var (
 	tBubbleBg   = theme.DeclareOn("assistant.bubble.bg", "alpha(bg.raised, 97%)", "bg.base")
@@ -28,9 +27,23 @@ var (
 
 const (
 	bubbleFor   = 12 * time.Second
-	typingPause = 3 * time.Second // a new bubble waits this long after a key
+	typingPause = 3 * time.Second // what needs you waits this long after a key
 	bubbleWidth = 314
+	bubbleGap   = 2 * time.Minute  // the least between two bubbles
+	lullWorking = 20 * time.Second // with an agent working, this long since a key is a lull
+	lullIdle    = 2 * time.Minute  // with none, this long
+	presentFor  = 5 * time.Minute  // used within this long, you're there
 )
+
+// Priorities, most pressing first: what needs you, what happened, then what's only of interest.
+const (
+	prioNow = iota
+	prioNews
+	prioAside
+)
+
+// bubbleKeep is how long a queued bubble of each priority waits before it's let go: it stays in its thread.
+var bubbleKeep = [...]time.Duration{prioNow: 24 * time.Hour, prioNews: 8 * time.Hour, prioAside: 2 * time.Hour}
 
 type bubble struct {
 	seq    int
@@ -39,34 +52,29 @@ type bubble struct {
 	items  []conversation.Item // what it offers
 	gaps   []string            // the gaps it's about: Not now dismisses them
 	topic  string
-	urgent bool
+	prio   int
+	speak  bool
+	raised bool // it's come up once: it comes again only when asked
 }
 
-// bubbles is the stack, on the loop: shown is whether it's up, until is when it goes unless hovered.
+// bubbles is the queue, on the loop: shown is whether its top is up, until is when it goes unless hovered.
 type bubbles struct {
-	stack  []bubble
-	seen   int          // the last entry put on the stack
-	took   map[int]bool // the entries that became bubbles: counted by the stack, not as unread
+	queue  []bubble
+	seen   int // the last entry looked at
 	shown  bool
-	drawn  int  // the seq of the last bubble drawn
-	over   bool // the pointer was on it last frame: it stays
-	until  time.Time
-	spoken int
+	over   bool      // the pointer was on it last frame: it stays
+	until  time.Time // when the bubble up goes
+	closed time.Time // when the last one went
 }
 
-// bubbleUp puts what Ori said by itself since last time on the stack and shows it; with the buddy hidden it comes as
-// a notification instead. It's spoken when the user has been talking to Ori by voice.
+// bubbleUp queues what Ori said since last time with its window shut, by itself or answering you; with the buddy
+// hidden it comes as a notification instead.
 func (x *Assistant) bubbleUp(log []conversation.Entry) {
-	now := x.h.Clock().Now()
 	for _, e := range log {
-		if e.Seq <= x.bubbles.seen || !(x.talkReply(e) || unprompted(e)) || e.Text == "" {
+		if e.Seq <= x.bubbles.seen || e.Kind != conversation.KindReply || e.Text == "" {
 			continue
 		}
 		x.bubbles.seen = e.Seq
-		if x.bubbles.took == nil {
-			x.bubbles.took = map[int]bool{}
-		}
-		x.bubbles.took[e.Seq] = true
 		if x.open {
 			continue // it's in the window already
 		}
@@ -75,27 +83,95 @@ func (x *Assistant) bubbleUp(log []conversation.Entry) {
 				Actions: []core.Action{{Title: "Open Ori", Command: "assistant.open"}}})
 			continue
 		}
-		x.stackBubble(bubble{seq: e.Seq, text: e.Text, at: e.At, items: e.Items, gaps: x.remarks.gaps, topic: x.topics.of[e.Seq],
-			urgent: x.remarks.urgent && e.How == remarkHow})
+		x.queueBubble(bubble{seq: e.Seq, text: e.Text, at: e.At, items: e.Items, gaps: x.remarks.gaps, topic: x.topics.of[e.Seq],
+			prio: x.prioOf(e), speak: x.speaksRemarks(log)})
 		x.remarks.gaps, x.remarks.urgent = nil, false
-		x.bubbles.shown, x.bubbles.until = true, now.Add(bubbleFor)
-		if x.speaksRemarks(log) && x.h.Available("voice.speak", nil) {
-			kit.RunOrNotify(x.h, "assistant", "voice.speak", registry.Args{"text": e.Text})
-		}
 	}
 }
 
-// stackBubble puts b on the stack: urgent ones first, then oldest first.
-func (x *Assistant) stackBubble(b bubble) {
-	s := x.bubbles.stack
-	i := len(s)
-	if b.urgent {
-		i = slices.IndexFunc(s, func(o bubble) bool { return !o.urgent })
-		if i < 0 {
-			i = len(s)
-		}
+// prioOf is how pressing what Ori said is: an answer to you or an urgent remark comes now; a read, the brief or the
+// retro only in a lull with nothing else to say.
+func (x *Assistant) prioOf(e conversation.Entry) int {
+	switch {
+	case e.How == "" || e.How == remarkHow && x.remarks.urgent:
+		return prioNow
+	case e.How == readHow || e.How == briefHow || e.How == retroHow:
+		return prioAside
 	}
-	x.bubbles.stack = slices.Insert(s, i, b)
+	return prioNews
+}
+
+// queueBubble puts b in the queue, behind those as pressing; the one up stays up.
+func (x *Assistant) queueBubble(b bubble) {
+	q := x.bubbles.queue
+	from := 0
+	if x.bubbles.shown {
+		from = min(1, len(q))
+	}
+	i := from + len(q[from:])
+	if j := slices.IndexFunc(q[from:], func(o bubble) bool { return o.prio > b.prio }); j >= 0 {
+		i = from + j
+	}
+	x.bubbles.queue = slices.Insert(q, i, b)
+}
+
+// lull says whether a bubble of priority prio may come up now, else when to look again (zero: on the next input).
+// Untouched since Oriel opened, you're taken to be there.
+func (x *Assistant) lull(c *ui.Ctx, prio int) (bool, time.Time) {
+	now, key, used := c.Now(), c.LastKey(), c.LastUsed()
+	if !x.buddy.focused || !x.quietUntil().IsZero() || !used.IsZero() && now.Sub(used) >= presentFor {
+		return false, time.Time{}
+	}
+	if prio == prioNow {
+		if wait := key.Add(typingPause); key.After(x.talk.ended) && now.Before(wait) {
+			return false, wait
+		}
+		return true, time.Time{}
+	}
+	if x.needsYou() {
+		return false, time.Time{}
+	}
+	quiet := lullIdle
+	if slices.ContainsFunc(x.h.State().Sessions, func(s core.SessionState) bool { return !s.Archived && s.Status == core.StatusWorking }) {
+		quiet = lullWorking
+	}
+	wait := key.Add(quiet)
+	if w := x.bubbles.closed.Add(bubbleGap); w.After(wait) {
+		wait = w
+	}
+	if now.Before(wait) {
+		return false, wait
+	}
+	return true, time.Time{}
+}
+
+// bubbleSoon lets go of what's waited too long, and brings the most pressing that hasn't come up yet up in a lull.
+func (x *Assistant) bubbleSoon(c *ui.Ctx) {
+	b := &x.bubbles
+	now := c.Now()
+	b.queue = slices.DeleteFunc(b.queue, func(o bubble) bool { return now.Sub(o.at) > bubbleKeep[o.prio] })
+	i := slices.IndexFunc(b.queue, func(o bubble) bool { return !o.raised })
+	if b.shown || i < 0 {
+		return
+	}
+	if ok, again := x.lull(c, b.queue[i].prio); !ok {
+		if !again.IsZero() {
+			c.WakeAt(again)
+		}
+		return
+	}
+	top := b.queue[i]
+	b.queue = slices.Insert(slices.Delete(b.queue, i, i+1), 0, top)
+	x.raise(now)
+}
+
+// raise brings the top of the queue up now.
+func (x *Assistant) raise(now time.Time) {
+	b := &x.bubbles
+	b.shown, b.until, b.queue[0].raised = true, now.Add(bubbleFor), true
+	if top := b.queue[0]; top.speak && x.h.Available("voice.speak", nil) {
+		kit.RunOrNotify(x.h, "assistant", "voice.speak", registry.Args{"text": top.text})
+	}
 }
 
 // speaksRemarks says whether remarks are spoken: speech is on, and the user's last turn with Ori was spoken.
@@ -111,30 +187,26 @@ func (x *Assistant) speaksRemarks(log []conversation.Entry) bool {
 	return false
 }
 
-// bubbleView is the top of the stack, beside the buddy on whichever side has room.
+// bubbleView is the top of the queue, when it's up, beside the buddy on whichever side has room.
 func (x *Assistant) bubbleView(c *ui.Ctx) {
 	if x.talk.on {
 		x.listening(c)
 		return
 	}
 	b := &x.bubbles
-	if !b.shown || len(b.stack) == 0 || !x.bool("assistant.buddy") || x.open {
+	if !x.bool("assistant.buddy") || x.open {
+		return
+	}
+	x.bubbleSoon(c)
+	if !b.shown || len(b.queue) == 0 {
 		return
 	}
 	now := c.Now()
 	if !now.Before(b.until) && !b.over {
-		b.shown = false
+		b.shown, b.closed = false, now // unread: it waits in Unread, and a click on Ori brings it back
 		return
 	}
-	top := b.stack[0]
-	if top.seq != b.drawn {
-		if k := c.LastKey(); k.After(x.talk.ended) && now.Sub(k) < typingPause {
-			b.until = k.Add(typingPause + bubbleFor)
-			c.WakeAt(k.Add(typingPause))
-			return
-		}
-		b.drawn = top.seq
-	}
+	top := b.queue[0]
 	c.WakeAt(b.until)
 	th := c.Theme()
 	c.Column("ori-bubble", x.bubbleStyle(c, "Ori says"), func(c *ui.Ctx) {
@@ -167,24 +239,12 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 				x.dropBubble()
 			}
 		})
-		if len(b.stack) > 1 {
-			c.Row("stack", ui.Style{W: ui.Flex(1), Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-				c.Text("n", fmt.Sprintf("1 of %d", len(b.stack)), widget.MonoFont(10.5, th.C(theme.FgFaint)))
-				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-				if widget.Button(c, "next", "Next ›", widget.ButtonOpts{Ghost: true, Help: assistantHelp + "#remarks"}) {
-					b.stack, b.until = b.stack[1:], now.Add(bubbleFor)
-				}
-				if widget.Button(c, "clear", "Clear all", widget.ButtonOpts{Ghost: true, Help: assistantHelp + "#remarks"}) {
-					x.clearBubbles()
-				}
-			})
-		}
 	})
 }
 
 // discuss opens Ori's window on what b is about.
 func (x *Assistant) discuss(b bubble) {
-	x.clearBubbles()
+	x.dropBubble()
 	x.openTopic(b.topic)
 	kit.RunOrNotify(x.h, "assistant", "assistant.open", nil)
 }
@@ -234,23 +294,23 @@ func (x *Assistant) bubbleStyle(c *ui.Ctx, label string) ui.Style {
 		Enter: &ui.Transition{Fade: true, Shift: render.Point{Y: 8}}, Exit: &ui.Transition{Fade: true}}
 }
 
-// showBubbles brings the stack back up, saying whether there was one.
-func (x *Assistant) showBubbles() bool {
-	if len(x.bubbles.stack) == 0 || x.bubbles.shown {
-		return false
-	}
-	x.bubbles.shown, x.bubbles.until = true, x.h.Clock().Now().Add(bubbleFor)
-	return true
-}
-
-// dropBubble takes the top bubble away, showing the next if there is one.
+// dropBubble lets the bubble up go: it stays in its thread. The next waits for the next lull.
 func (x *Assistant) dropBubble() {
-	if b := &x.bubbles; len(b.stack) > 0 {
-		b.stack, b.until = b.stack[1:], x.h.Clock().Now().Add(bubbleFor)
-		b.shown = len(b.stack) > 0
+	if b := &x.bubbles; b.shown && len(b.queue) > 0 {
+		b.queue, b.shown, b.closed = b.queue[1:], false, x.h.Clock().Now()
 	}
 }
 
-func (x *Assistant) clearBubbles() {
-	x.bubbles.stack, x.bubbles.shown = nil, false
+// readAll empties the queue: everything in it stays in its thread.
+func (x *Assistant) readAll() {
+	x.bubbles.queue, x.bubbles.shown = nil, false
+}
+
+// readBubble takes what's queued from topic id out: it's been read there.
+func (x *Assistant) readBubble(id string) {
+	b := &x.bubbles
+	if b.shown && len(b.queue) > 0 && b.queue[0].topic == id {
+		b.shown = false
+	}
+	b.queue = slices.DeleteFunc(b.queue, func(o bubble) bool { return o.topic == id })
 }

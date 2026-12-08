@@ -218,7 +218,7 @@ func TestAssistantWhatNeedsMe(t *testing.T) {
 	s.Type("Esc")
 	s.Frame()
 
-	// Minimised to Ori in the title bar, what it says next is counted there until the window shows it.
+	// Minimised, Ori's answer comes as a bubble; clicking Ori opens the window on it.
 	s.ClickNode("Minimise")
 	if assistantOf(s).Open() {
 		t.Fatal("– didn't minimise the window")
@@ -229,17 +229,14 @@ func TestAssistantWhatNeedsMe(t *testing.T) {
 		t.Fatal(err)
 	}
 	ua.Emit(agent.TurnEnd{})
-	oriBadge := func() *render.AccessNode { return accessFind(accessFind(s.Access(), "Ori"), "1") }
-	s.Until("the unread count", func() bool { s.Frame(); return oriBadge() != nil })
+	s.Advance(assistant.TypingPause) // since the last key
+	s.Until("the answer's bubble", func() bool { s.Frame(); return assistantOf(s).Bubble() == "Nothing else." })
 	dismissToasts(s) // the buddy sits where they show
 	s.ClickNode("Ori")
 	if !assistantOf(s).Open() {
 		t.Fatal("clicking Ori didn't open the window")
 	}
 	s.WantFrame("Nothing else.")
-	if oriBadge() != nil {
-		t.Error("still unread with the window open")
-	}
 }
 
 // Confirmation cards, and every action has an undo with a countdown. An act shows what it will do and waits; y does

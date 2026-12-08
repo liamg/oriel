@@ -34,7 +34,7 @@ func (x *Assistant) react(m moment) {
 	if m.Kind == momentMerged || m.Kind == momentPlanDone {
 		x.face.happy = now.Add(happyFor)
 	}
-	if looking := now.Before(x.face.lookUntil); looking && (x.face.notable && !m.Notable || m.Session == "" && x.face.look != lookToast && x.face.look != "") {
+	if looking := x.looking(now); looking && (x.face.notable && !m.Notable || m.Session == "" && x.face.look != lookToast && x.face.look != "") {
 		return // something less, or nowhere in particular, doesn't take its eye
 	}
 	place := m.Session
@@ -63,6 +63,15 @@ func (x *Assistant) lookOrder(place string) int {
 }
 
 // lookedPast says what took its eye is over: a session it turned to for needing you no longer does.
+// looking says the face is turned to where the last moment was: for lookFor, or, at a session that needs you, for as
+// long as it does.
+func (x *Assistant) looking(now time.Time) bool {
+	if x.lookedPast() {
+		return false
+	}
+	return now.Before(x.face.lookUntil) || x.face.lookWhy == momentNeedsYou && x.face.look != ""
+}
+
 func (x *Assistant) lookedPast() bool {
 	if x.face.lookWhy != momentNeedsYou {
 		return false

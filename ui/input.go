@@ -140,6 +140,7 @@ type input struct {
 	touched  int                      // presses and keys so far: a request asked before the latest is stale
 	lastText time.Time                // when a key was last typed into a text field
 	lastKey  time.Time                // when a key last went down in the window, whatever took it
+	lastUsed time.Time                // when a key, the pointer or the wheel was last used in the window
 	trail    []ID                     // what held focus before, latest last: focus goes back there when an overlay closes
 	settled  ID                       // focus as the last frame left it
 	blurred  ID                       // what Ctx.Blur took focus from, this frame
@@ -472,6 +473,9 @@ func (u *UI) Dragged() bool { return u.in.dragged }
 func (u *UI) Pointer(ev render.PointerEvent) bool {
 	in := &u.in
 	from, inside0, hot, tip := in.pos, in.inside, in.hot, in.tip
+	if ev.Kind != render.PointerLeave {
+		in.lastUsed = u.now()
+	}
 	u.pointer(ev)
 	if ev.Kind != render.PointerMove || ev.Buttons != 0 || in.active != 0 || in.bar != nil || in.dnd != nil {
 		return true
@@ -752,6 +756,7 @@ func (u *UI) Mods(m render.Mods) {
 // focus): it's the last key now (Ctx.LastKey), and part of a chord with the modifiers held.
 func (u *UI) KeyDown() {
 	u.in.lastKey = u.now()
+	u.in.lastUsed = u.in.lastKey
 	u.Chord()
 }
 

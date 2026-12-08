@@ -346,6 +346,9 @@ func (c *Ctx) LastTyped() time.Time { return c.u.in.lastText }
 // any. What would take a key meant for something else waits until a while after it.
 func (c *Ctx) LastKey() time.Time { return c.u.in.lastKey }
 
+// LastUsed is when the window last had a key, the pointer or the wheel used in it: when someone was last there.
+func (c *Ctx) LastUsed() time.Time { return c.u.in.lastUsed }
+
 // Held is the modifier keys held now.
 func (c *Ctx) Held() render.Mods { return c.u.in.held }
 
