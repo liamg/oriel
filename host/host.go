@@ -95,6 +95,8 @@ type Host struct {
 	// that does the work (api.go).
 	logs    *persist.Logs
 	stats   *persist.Stats
+	strip   *persist.Strip
+	picks   *persist.Picks
 	repos   *repos.Registry
 	run     *agentrun.Runner
 	boxes   *sandboxhost.Boxes
@@ -128,18 +130,18 @@ func New(opts Options) (*Host, error) {
 	if err := w.logs.Restore(w.store); err != nil {
 		return nil, err
 	}
-	strip := persist.NewStrip(opts.Home, opts.Log)
-	if err := strip.Restore(w.store); err != nil {
+	w.strip = persist.NewStrip(opts.Home, opts.Log)
+	if err := w.strip.Restore(w.store); err != nil {
 		w.log.Warn("the tab strip as it was left", "err", err)
 	}
-	picks := persist.NewPicks(opts.Home, opts.Log)
-	if err := picks.Restore(w.store); err != nil {
+	w.picks = persist.NewPicks(opts.Home, opts.Log)
+	if err := w.picks.Restore(w.store); err != nil {
 		w.log.Warn("the last agent picked", "err", err)
 	}
 	w.stats.RestoreUsage()
 	w.store.Subscribe(core.Filter{}, w.logs.Record)
-	strip.Track(w.store)
-	picks.Track(w.store)
+	w.strip.Track(w.store)
+	w.picks.Track(w.store)
 	w.settle()
 	_ = w.emit(core.MachineChanged{Machine: w.machineState()})
 	w.repos.EmitChanged()
@@ -281,6 +283,8 @@ func (w *Host) Close() error {
 		w.run.Close()
 		w.waitGoing()
 		w.stats.Close()
+		w.strip.Close()
+		w.picks.Close()
 		w.closeErr = errors.Join(w.closeErr, w.logs.Close())
 	})
 	return w.closeErr
