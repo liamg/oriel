@@ -153,7 +153,7 @@ func (g gatewayHost) Commit(ctx context.Context, project, message string, files 
 	return n, nil
 }
 
-func (g gatewayHost) Push(ctx context.Context, project string) error {
+func (g gatewayHost) Push(ctx context.Context, project string, force bool) error {
 	p, err := g.project(project)
 	if err != nil {
 		return err
@@ -166,7 +166,11 @@ func (g gatewayHost) Push(ctx context.Context, project string) error {
 	if err != nil {
 		return err
 	}
-	return g.keyed(ctx, p, "git push", "push", r.PushRemote(ctx, branch), "HEAD:refs/heads/"+branch)
+	args := []string{"push"}
+	if force {
+		args = append(args, "--force-with-lease=refs/heads/"+branch, "--force-if-includes")
+	}
+	return g.keyed(ctx, p, "git push", append(args, r.PushRemote(ctx, branch), "HEAD:refs/heads/"+branch)...)
 }
 
 // repo is the project's checkout as gitx reads it, with the host's git environment.

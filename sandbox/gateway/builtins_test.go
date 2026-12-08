@@ -42,9 +42,9 @@ func (f *fakeHost) Commit(_ context.Context, project, message string, files []st
 	return len(files), nil
 }
 
-func (f *fakeHost) Push(_ context.Context, project string) error  { return f.project(project) }
-func (f *fakeHost) Pull(_ context.Context, project string) error  { return f.project(project) }
-func (f *fakeHost) Fetch(_ context.Context, project string) error { return f.project(project) }
+func (f *fakeHost) Push(_ context.Context, project string, _ bool) error { return f.project(project) }
+func (f *fakeHost) Pull(_ context.Context, project string) error         { return f.project(project) }
+func (f *fakeHost) Fetch(_ context.Context, project string) error        { return f.project(project) }
 
 func (f *fakeHost) Repos(context.Context) ([]Repo, error) { return nil, nil }
 
