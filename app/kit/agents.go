@@ -37,19 +37,24 @@ func NewestSession(h plugin.Host, match func(core.SessionState) bool) (core.Sess
 // PendingFirst reports a list's first fetch running; one never asked for isn't loading.
 func PendingFirst(s widget.LoadState) bool { return s.Phase == widget.Pending && !s.Stale }
 
-// DefaultAgent is the agent and model a session starts on when nobody picks: the last session's (a job's runs on its
-// own), while its provider is still there; else the first provider by installed, then logged in, then name.
+// DefaultAgent is the agent and model a session starts on when nobody picks: what the user last started one on (else
+// the newest session's that isn't a job's), while its provider is still there; else the first provider by installed,
+// then logged in, then name.
 func DefaultAgent(st core.State, ps []hostapi.ProviderInfo) (provider, model string) {
-	var last core.SessionState
-	for _, se := range st.Sessions {
-		if se.Agent.Provider != "" && hostapi.JobOf(se) == "" && se.Created.After(last.Created) {
-			last = se
+	last := st.LastAgent
+	if last.Provider == "" {
+		var newest core.SessionState
+		for _, se := range st.Sessions {
+			if se.Agent.Provider != "" && hostapi.JobOf(se) == "" && se.Created.After(newest.Created) {
+				newest = se
+			}
 		}
+		last = core.LastAgent{Provider: newest.Agent.Provider, Model: newest.Agent.Model}
 	}
-	if i := slices.IndexFunc(ps, func(p hostapi.ProviderInfo) bool { return p.ID == last.Agent.Provider }); i >= 0 {
+	if i := slices.IndexFunc(ps, func(p hostapi.ProviderInfo) bool { return p.ID == last.Provider }); i >= 0 {
 		p := ps[i]
-		if last.Agent.Model != "" && (len(p.Models) == 0 || slices.ContainsFunc(p.Models, func(m agent.Model) bool { return m.ID == last.Agent.Model })) {
-			return p.ID, last.Agent.Model
+		if last.Model != "" && (len(p.Models) == 0 || slices.ContainsFunc(p.Models, func(m agent.Model) bool { return m.ID == last.Model })) {
+			return p.ID, last.Model
 		}
 		return p.ID, DefaultModel(p)
 	}

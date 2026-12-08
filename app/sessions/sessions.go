@@ -541,6 +541,9 @@ func (x *Sessions) launch(ctx context.Context, a registry.Args) (core.SessionID,
 	if err != nil {
 		return "", err
 	}
+	if spec.Provider != "" {
+		_ = x.h.Apply(core.AgentPicked{LastAgent: core.LastAgent{Provider: spec.Provider, Model: spec.Model}})
+	}
 	ev := sessionkit.SessionStart{Session: string(id), Kind: string(spec.Kind), Ticket: spec.Ticket, Prompt: spec.Prompt}
 	x.h.Do(func() { x.h.Fire(context.Background(), "SessionStart", string(id), &ev) })
 	return id, nil

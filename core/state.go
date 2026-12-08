@@ -23,6 +23,7 @@ type State struct {
 	UsageReading  []string        `json:"usageReading,omitempty"`  // the providers being read now
 	Repos         []Repo          `json:"repos,omitempty"`         // the registered checkouts
 	Rules         []Rule          `json:"rules,omitempty"`         // what goes through in every session without a card
+	LastAgent     LastAgent       `json:"lastAgent,omitzero"`      // what the user last started a session on
 }
 
 type SessionState struct {
