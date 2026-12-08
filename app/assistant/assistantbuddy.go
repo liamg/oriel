@@ -347,20 +347,19 @@ func drawMoon(f render.Frame, r render.Rect, calm, urgent render.Color, amber bo
 	f.Path(&p, render.Style{Fill: c})
 }
 
-// buddyClicked brings back the bubbles waiting; with none, or with them up, it opens the window where the news is:
-// the top bubble's topic, else the latest conversation. Open, it closes it.
+// buddyClicked opens the window on the bubble up's thread (a musing's starts one), else on a new thread; open, it
+// closes it. What waits stays in Unread.
 func (x *Assistant) buddyClicked() {
 	b := &x.bubbles
 	switch {
 	case x.open:
+		x.setOpen(false)
+	case b.shown && len(b.queue) > 0 && b.queue[0].musing:
+		x.museChat(b.queue[0])
 	case b.shown && len(b.queue) > 0:
 		x.discuss(b.queue[0])
-		return
-	case len(b.queue) > 0:
-		x.raise(x.h.Clock().Now())
-		return
 	default:
-		x.openTopic(x.latestTopic())
+		x.openTopic("")
+		kit.RunOrNotify(x.h, "assistant", "assistant.open", nil)
 	}
-	kit.RunOrNotify(x.h, "assistant", "assistant.toggle", nil)
 }

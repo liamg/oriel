@@ -37,8 +37,8 @@ more, never quite the same way twice. That stops while the pointer is over it, w
 
 Its face says what's going on. When something happens in a session it turns toward that session's tab and points at
 it; its eyes go amber while a session needs you; it smiles `^ ^` and cheers when a pull request merges or a plan
-finishes. Clicking it opens the thread of the bubble that's up; with none up, it brings the next waiting one now;
-with none waiting, it opens the window on the latest conversation.
+finishes. Clicking it opens the window on the thread of the bubble that's up (a musing starts one of its own), or
+with no bubble up on a new thread, ready to type in; clicked again, the window closes.
 Right-click it and choose **Hide Ori**
 to put it away (`assistant.buddy`); `⌘/` still opens its window.
 
@@ -89,7 +89,7 @@ working, 20 seconds since your last key is a lull; with none, 2 minutes. After a
 2 minutes more, so they never come in a row. What needs you comes at once, 3 seconds after your last key.
 
 A bubble stays 12 seconds, or while the pointer is on it. One that goes unread stays in the queue and doesn't come up
-again by itself; click Ori to bring it back. While anything waits, the top of the thread rail lists it under
+again by itself. While anything waits, the top of the thread rail lists it under
 **Unread**, in the order it would come: click a row to open its thread, or **Mark all read**. Opening a thread reads
 what waits from it. What waits too long is let go (2 hours for reads, the brief and the retro; 8 for what happened),
 and stays in its thread.

@@ -432,7 +432,7 @@ func (x *Assistant) composer(c *ui.Ctx) {
 			x.focus = false
 		}
 		r := widget.Prose(c, "say", &x.draft, widget.ProseOpts{Label: "Ask the assistant", Placeholder: "Ask, or tell it what to do",
-			Help: assistantHelp + "#composer", KeyMode: AssistantKeyMode, EnterSubmits: true})
+			Help: assistantHelp + "#composer", KeyMode: AssistantKeyMode, EnterSubmits: true, DefaultFocus: true})
 		if r.Submitted {
 			x.send()
 		}

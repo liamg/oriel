@@ -132,3 +132,6 @@ func (x *Assistant) SetMuseRoll(roll func(n int) int) { x.muse.roll = roll }
 func (x *Assistant) Musing() bool {
 	return x.bubbles.shown && len(x.bubbles.queue) > 0 && x.bubbles.queue[0].musing
 }
+
+// OpenTopic is the thread Ori's window is on, "" for a new one.
+func (x *Assistant) OpenTopic() string { return x.topics.open }
