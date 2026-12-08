@@ -60,7 +60,7 @@ func TestLauncherClosesWhileTheAgentStarts(t *testing.T) {
 	})
 	id := st.Focus
 	r.WaitText("Building the sandbox image…")
-	r.WaitText(oneOff)
+	r.WaitWrapped(oneOff)
 	r.WaitText("QUEUED · AGENT STARTING")
 
 	err := r.Do(func() error {
