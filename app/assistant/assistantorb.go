@@ -21,6 +21,7 @@ const (
 	handsWave
 	handsCheer
 	handsTap
+	handsFree // at orbPose.Hand
 )
 
 // orbPose is everything a picture of the Orb depends on, quantised so nearby poses share one.
@@ -35,11 +36,15 @@ type orbPose struct {
 	Talk    uint8 // mouth open, 0 to 4
 	Mood    int8  // the resting face: 1 content (a broader smile), -1 tense (narrower eyes, a flatter mouth)
 	Bounce  int8  // the head's lift, in hundredths of its radius
+	Sway    int8  // the head's shift to our right, in hundredths of its radius
+	Roll    int8  // degrees: + tips its head to our right
+	Wink    int8  // -1 shuts the eye on our left, 1 the one on our right
 	Gesture handGesture
-	Point   int8  // where a pointing or tapping hand points, in 10° steps from the right, anticlockwise
-	Phase   uint8 // through the gesture, 0 to 15
-	Spec    bool  // the broad highlight, dropped when small
-	Halo    bool  // a soft glow around its outline, under the pointer
+	Hand    [2][3]int8 // with handsFree, where each hand is, in fiftieths of the head's radius: ours left, then right
+	Point   int8       // where a pointing or tapping hand points, in 10° steps from the right, anticlockwise
+	Phase   uint8      // through the gesture, 0 to 15
+	Spec    bool       // the broad highlight, dropped when small
+	Halo    bool       // a soft glow around its outline, under the pointer
 	Palette orbPalette
 }
 
@@ -115,8 +120,9 @@ type layer struct {
 type orbScene struct {
 	p                orbPose
 	pal              struct{ face, ring, eye, alert, smile rgb }
-	cy, cosY, sinY   float64
-	cosP, sinP       float64
+	cx, cy, cosY     float64
+	sinY, cosP, sinP float64
+	cosR, sinR       float64
 	hands            [2]vec
 	px               float64 // a pixel's size in units
 	ox, oy, unitsPer float64
@@ -197,12 +203,14 @@ func newScene(p orbPose) *orbScene {
 	s.pal.alert, s.pal.smile = rgbOf(p.Palette.Alert), rgbOf(p.Palette.Smile)
 	yaw, pitch := float64(p.Yaw)*math.Pi/180, float64(p.Pitch)*math.Pi/180
 	s.cosY, s.sinY, s.cosP, s.sinP = math.Cos(yaw), math.Sin(yaw), math.Cos(pitch), math.Sin(pitch)
-	s.cy = float64(p.Bounce) / 100
+	s.cx, s.cy = float64(p.Sway)/100, float64(p.Bounce)/100
+	roll := float64(p.Roll) * math.Pi / 180
+	s.cosR, s.sinR = math.Cos(roll), math.Sin(roll)
 	if p.Hands {
 		// The head and ring fill 64 of the box's 96 × 72 pixels.
 		s.unitsPer = float64(p.W) / 3.8
 		s.ox, s.oy = float64(p.W)/2, float64(p.H)/2
-		s.hands = handSpots(p, s.cy)
+		s.hands = handSpots(p, s.cx, s.cy)
 	} else {
 		s.unitsPer = float64(min(p.W, p.H)) / (2 * headBox)
 		s.ox, s.oy = float64(p.W)/2, float64(p.H)/2
@@ -212,10 +220,14 @@ func newScene(p orbPose) *orbScene {
 }
 
 // handSpots are where the hands float for the pose's gesture, following the head's bob a little behind it.
-func handSpots(p orbPose, cy float64) [2]vec {
+func handSpots(p orbPose, cx, cy float64) [2]vec {
+	if p.Gesture == handsFree {
+		at := func(h [3]int8) vec { return vec{float64(h[0]) / 50, float64(h[1]) / 50, float64(h[2]) / 50} }
+		return [2]vec{at(p.Hand[0]), at(p.Hand[1])}
+	}
 	ph := float64(p.Phase) / 16 * 2 * math.Pi
 	lag := cy * 0.6
-	l, r := vec{-1.42, -0.78 + lag, 0.2}, vec{1.42, -0.78 + lag, 0.2}
+	l, r := vec{-1.42 + cx*0.6, -0.78 + lag, 0.2}, vec{1.42 + cx*0.6, -0.78 + lag, 0.2}
 	drift := 0.04 * math.Sin(ph)
 	l.y += drift
 	r.y -= drift
@@ -241,9 +253,11 @@ func handSpots(p orbPose, cy float64) [2]vec {
 	return [2]vec{l, r}
 }
 
-// toHead is a world point in the head's frame: undone its bob, yaw and pitch.
+// toHead is a world point in the head's frame: undone its sway and bob, roll, yaw and pitch.
 func (s *orbScene) toHead(v vec) vec {
+	v.x -= s.cx
 	v.y -= s.cy
+	v.x, v.y = v.x*s.cosR-v.y*s.sinR, v.x*s.sinR+v.y*s.cosR
 	x := v.x*s.cosY - v.z*s.sinY
 	z := v.x*s.sinY + v.z*s.cosY
 	y := v.y*s.cosP - z*s.sinP
@@ -257,13 +271,13 @@ func (s *orbScene) fromHead(v vec) vec {
 	z := -v.y*s.sinP + v.z*s.cosP
 	x := v.x*s.cosY + z*s.sinY
 	z = -v.x*s.sinY + z*s.cosY
-	return vec{x, y, z}
+	return vec{x*s.cosR + y*s.sinR, -x*s.sinR + y*s.cosR, z}
 }
 
 // shade is the pixel at (x, y) in units: its colour and coverage.
 func (s *orbScene) shade(x, y float64) (rgb, float64) {
 	var ls []layer
-	if l, ok := s.sphere(x, y, vec{0, s.cy, 0}, 1, s.headColour); ok {
+	if l, ok := s.sphere(x, y, vec{s.cx, s.cy, 0}, 1, s.headColour); ok {
 		ls = append(ls, l)
 	}
 	if l, ok := s.ring(x, y); ok {
@@ -357,11 +371,14 @@ func (s *orbScene) headColour(hit, n vec) rgb {
 func (s *orbScene) eyes(x, y float64) (in, glow float64) {
 	edge := s.px * 1.2
 	d := math.Inf(1)
-	for _, ex := range []float64{-0.32, 0.3} {
+	for i, ex := range []float64{-0.32, 0.3} {
 		var e float64
-		if s.p.Happy {
+		switch {
+		case s.p.Wink == int8(i*2-1):
+			e = box(x-ex, y-0.02, 0.09, 0.03)
+		case s.p.Happy:
 			e = chevron(x-ex, y-0.02, 0.15, 0.12) - 0.05
-		} else {
+		default:
 			h := 0.27 * float64(s.p.Open) / 8
 			if s.p.Alert {
 				h *= 1.25

@@ -49,6 +49,7 @@ type buddy struct {
 	hover      *render.Point // the pointer over it last frame
 	rub        rub
 	laugh      laugh
+	antics     antics
 }
 
 func (x *Assistant) buddyFile() string {
@@ -221,6 +222,9 @@ func (x *Assistant) buddyPose(c *ui.Ctx) orbPose {
 	if !happy && !laughing {
 		p.Mood = x.mood(now)
 	}
+	free := moving && !laughing && !looking && !happy && x.buddy.hover == nil && !x.buddy.place.Dragging() && !x.talk.on &&
+		!now.Before(x.buddy.wave)
+	x.anticPose(c, &p, free)
 	if x.talk.on {
 		x.listenPose(&p)
 	}

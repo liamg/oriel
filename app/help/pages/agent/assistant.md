@@ -27,10 +27,13 @@ The only thing it waits for is your yes on a confirmation card, and only for two
 
 ## The desk buddy {#buddy}
 
-Ori sits in the bottom right of the window, just above the status line. Drag it anywhere: it stays where you put it,
-and comes back inside when the window shrinks. It fades a little while the pointer is over it, so it never hides
+Ori sits in the bottom right of the window, just above the status line. Drag it anywhere: it keeps its distance from
+the nearest corner, moves in only while the window is too small for that, and goes back when it grows. It fades a little while the pointer is over it, so it never hides
 what's under it, and never takes the keyboard. Its eyes follow the pointer over it, and rubbing it, moving the
-pointer back and forth across it, makes it laugh; rub on and it laughs harder.
+pointer back and forth across it, makes it laugh; rub on and it laughs harder. Left alone, every minute or two it
+does something of its own: looks around, dances, stretches, yawns, nods off, juggles, sneezes, plays peekaboo and
+more, never quite the same way twice. That stops while the pointer is over it, with reduced motion, and with
+`assistant.personality` off.
 
 Its face says what's going on. When something happens in a session it turns toward that session's tab and points at
 it; its eyes go amber while a session needs you; it smiles `^ ^` and cheers when a pull request merges or a plan

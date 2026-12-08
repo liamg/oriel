@@ -1,6 +1,8 @@
 package assistant
 
 import (
+	"image"
+
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/internal/clock"
 	"github.com/liamg/oriel/render"
@@ -27,6 +29,7 @@ type FaceNow struct {
 	Alert, Happy bool
 	Yaw, Pitch   float64 // where its head is turned
 	Laughing     bool
+	Antic        string // what it's doing by itself, "" for nothing
 	Listening    bool
 	Mood         int8
 }
@@ -34,7 +37,8 @@ type FaceNow struct {
 func (x *Assistant) Face() FaceNow {
 	now := x.h.Clock().Now()
 	f := FaceNow{Alert: x.needsYou(), Happy: now.Before(x.face.happy),
-		Yaw: x.buddy.yaw, Pitch: x.buddy.pitch, Laughing: now.Before(x.buddy.laugh.until), Listening: x.talk.on, Mood: x.mood(now)}
+		Yaw: x.buddy.yaw, Pitch: x.buddy.pitch, Laughing: now.Before(x.buddy.laugh.until),
+		Antic: x.anticNow(now), Listening: x.talk.on, Mood: x.mood(now)}
 	if x.looking(now) {
 		f.Look = x.face.look
 	}
@@ -96,3 +100,25 @@ func (x *Assistant) Queued() []string {
 
 // Quiet says do-not-disturb is on.
 func (x *Assistant) Quiet() bool { return !x.quietUntil().IsZero() }
+
+// AnticPictures is each antic drawn at steps moments through it, with the buddy's own size and palette.
+func AnticPictures(steps int) map[string][]*image.RGBA {
+	out := map[string][]*image.RGBA{}
+	for _, an := range anticList {
+		for j := range steps {
+			p := orbPose{W: 96, H: 72, Hands: true, Open: 8, Yaw: 6, Pitch: 4, Spec: true}
+			p.Palette = orbPalette{Face: render.Color{R: 40, G: 40, B: 60, A: 255}, Ring: render.Color{R: 250, G: 200, B: 40, A: 255},
+				Eye: render.Color{R: 255, G: 160, B: 40, A: 255}, Smile: render.Color{R: 255, G: 160, B: 40, A: 255}}
+			an.pose(&p, (float64(j)+.5)/float64(steps), knobs{amp: 1.25, speed: 1.2, side: float64(j%2*2 - 1), seed: .5})
+			out[an.name] = append(out[an.name], drawOrb(p))
+		}
+	}
+	return out
+}
+
+// RestPicture is the buddy at rest, as AnticPictures draws it.
+func RestPicture() *image.RGBA {
+	return drawOrb(orbPose{W: 96, H: 72, Hands: true, Open: 8, Yaw: 6, Pitch: 4, Spec: true,
+		Palette: orbPalette{Face: render.Color{R: 40, G: 40, B: 60, A: 255}, Ring: render.Color{R: 250, G: 200, B: 40, A: 255},
+			Eye: render.Color{R: 255, G: 160, B: 40, A: 255}, Smile: render.Color{R: 255, G: 160, B: 40, A: 255}}})
+}
