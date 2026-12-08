@@ -37,8 +37,9 @@ var passEnv = []string{"OPENAI_*", "CODEX_*", "RUST_LOG"}
 // skipEnv are what a Codex session sets for its own processes, and the home a sandbox gives its own.
 var skipEnv = []string{"CODEX_HOME", "CODEX_SANDBOX*", "CODEX_THREAD_ID", "CODEX_CI", "CODEX_MANAGED_BY_*"}
 
-// hosts are what Codex reaches signed in with ChatGPT or an API key, and where it refreshes its login.
-var hosts = []string{"chatgpt.com", "*.chatgpt.com", "api.openai.com", "auth.openai.com"}
+// hosts are what Codex reaches signed in with ChatGPT or an API key, where it refreshes its login, and OpenAI's
+// static and user content, allowed by default.
+var hosts = []string{"chatgpt.com", "*.chatgpt.com", "openai.com", "*.openai.com", "*.oaistatic.com", "*.oaiusercontent.com"}
 
 // triples are the release's Linux targets by GOARCH.
 var triples = map[string]string{"amd64": "x86_64-unknown-linux-musl", "arm64": "aarch64-unknown-linux-musl"}
