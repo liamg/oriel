@@ -269,9 +269,13 @@ func (s *session) userServers(ctx context.Context) ([]string, error) {
 	return out, nil
 }
 
+// direct are Oriel's MCP servers' tools in the model's own tool list, as Claude has them: codex otherwise hides
+// them behind tool search, or inside a code-mode script.
+var direct = []string{"code_mode", "deferred"}
+
 // config is the thread's config overrides: Oriel's tools as the MCP server oriel (in a sandbox, the oriel on its PATH
 // at the socket's path there), the sandbox's gateway, web search off with NoWeb, and with strict the user's own
-// servers (user) and ChatGPT's apps turned off.
+// servers (user) and ChatGPT's apps turned off. Oriel's and the gateway's tools are direct.
 func (s *session) config(user []string) (map[string]any, error) {
 	bin, sock := s.p.orielBin(), s.tools.path
 	if s.spec.Sandbox != nil {
@@ -283,6 +287,7 @@ func (s *session) config(user []string) (map[string]any, error) {
 			"args":                        []string{"hook", "mcp"},
 			"env":                         map[string]string{SockEnv: sock},
 			"default_tools_approval_mode": "approve",
+			"omit_tools_from":             direct,
 		},
 	}
 	if s.spec.NoWeb {
@@ -318,7 +323,7 @@ func (s *session) config(user []string) (map[string]any, error) {
 	}
 	for name, m := range f.MCPServers {
 		delete(cfg, "mcp_servers."+name+".enabled")
-		c := map[string]any{}
+		c := map[string]any{"omit_tools_from": direct}
 		if m.URL != "" {
 			c["url"] = m.URL
 			if len(m.Headers) > 0 {
