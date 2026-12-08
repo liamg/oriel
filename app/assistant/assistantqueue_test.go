@@ -99,7 +99,7 @@ func TestBubblesComeOneAtATimeInALull(t *testing.T) {
 		t.Fatal("a bubble came straight after another")
 	}
 	hover("Three merged.") // asked for with a click on Ori, it comes now
-	s.ClickNode("Ori") // with one up, a click opens its thread
+	s.ClickNode("Ori")     // with one up, a click opens its thread
 	s.Until("its thread", func() bool { s.Frame(); return assistantOf(s).Open() && s.Has("Three merged.") })
 	if queued("Three merged.") {
 		t.Error("read in its thread, it's still queued")

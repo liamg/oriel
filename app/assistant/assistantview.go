@@ -126,6 +126,9 @@ func (x *Assistant) header(c *ui.Ctx) {
 	c.Row("about", ui.Style{W: ui.Flex(1), Clip: true}, func(c *ui.Ctx) {
 		c.Text("t", x.about(), widget.MonoFont(10.5, th.C(theme.FgFaint)))
 	})
+	if x.topic(x.topics.open) != nil && widget.IconButton(c, "delete", "🗑", widget.IconButtonOpts{Label: "Delete this thread", Help: assistantHelp + "#topics"}) {
+		x.deleteTopic(x.topics.open)
+	}
 	if widget.Button(c, "new", "New", widget.ButtonOpts{Ghost: true, Help: assistantHelp + "#conversation"}) {
 		kit.RunOrNotify(x.h, "assistant", "assistant.new", nil)
 	}
@@ -397,6 +400,7 @@ func earliest(a, b time.Time) time.Time {
 // composer is where you type or dictate to it.
 func (x *Assistant) composer(c *ui.Ctx) {
 	th := c.Theme()
+	x.slashMenu(c)
 	c.Row("composer", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(12, 8), Gap: 10, Cross: ui.Center, Radius: 8, Fill: th.C(theme.BgBase),
 		Stroke: theme.WithAlpha(th.C(tAsstKicker), .45), Border: 1}, func(c *ui.Ctx) {
 		in := c.Next("say")

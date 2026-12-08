@@ -57,6 +57,7 @@ type Assistant struct {
 	h                   plugin.Host
 	talk                talk
 	topics              topics
+	railOver            string // the thread row the pointer was last on: it shows its 🗑
 	asides              asides
 	brief               brief
 	retroTimer          clock.Timer
@@ -256,7 +257,7 @@ func (x *Assistant) setOpen(open bool) {
 
 // send says what's in the composer.
 func (x *Assistant) send() {
-	if strings.TrimSpace(x.draft) == "" {
+	if strings.TrimSpace(x.draft) == "" || x.slash(x.draft) {
 		return
 	}
 	x.sayIn(x.topics.open, x.draft, false)

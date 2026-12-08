@@ -182,6 +182,8 @@ func (x *Assistant) fileEntries(log []conversation.Entry) {
 		t.upTo = e.Seq
 		id := t.turn
 		switch {
+		case e.Kind == conversation.KindDivider:
+			id = deletedTopic // a thread is its own conversation: no divider in it
 		case e.Kind == conversation.KindUser:
 			id, t.turn = t.sayIn, t.sayIn
 		case e.How != "" || x.conv.How() != "":
@@ -325,6 +327,7 @@ func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
 		if on {
 			fill = th.C(tAsstRow)
 		}
+		target := c.Next(key)
 		in := widget.Clickable(c, key, ui.Style{W: ui.Flex(1), Pad: ui.PadXY(8, 5), Gap: 7, Cross: ui.Center, Radius: 6, Fill: fill,
 			Label: name, Tooltip: tip, Help: assistantHelp + "#topics"}, func(c *ui.Ctx) {
 			c.Box("dot", ui.Style{W: ui.Px(7), H: ui.Px(7), Radius: 4, Fill: topicDot(th, kind)}, nil)
@@ -337,6 +340,25 @@ func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
 		if in.Clicked {
 			x.openTopic(id)
 		}
+		if x.topic(id) == nil || key != id {
+			return // + New chat, and Unread's rows
+		}
+		if in.Hovered {
+			x.railOver = id
+		}
+		if widget.ContextMenu(c, struct{ menu any }{key}, target, []widget.MenuItem{{Label: "Delete thread", Help: assistantHelp + "#topics"}}).Chosen == 0 {
+			x.deleteTopic(id)
+		}
+	}
+	// threadRow is a thread's row, with a 🗑 while it's open or the pointer was last on it.
+	threadRow := func(c *ui.Ctx, tp *topic) {
+		c.Row(struct{ row string }{tp.ID}, ui.Style{W: ui.Flex(1), Cross: ui.Center}, func(c *ui.Ctx) {
+			row(c, tp.ID, tp.ID, tp.Name, tp.Kind, tp.Name+" · opened "+tp.Opened.Format("Mon 15:04"), x.waitingIn(tp.ID))
+			hide := x.topics.open != tp.ID && x.railOver != tp.ID
+			if widget.IconButton(c, "delete", "🗑", widget.IconButtonOpts{Label: "Delete thread", Size: 18, Hidden: hide, Help: assistantHelp + "#topics"}) {
+				x.deleteTopic(tp.ID)
+			}
+		})
 	}
 	c.Column("rail", ui.Style{W: ui.Px(railWidth), H: ui.Flex(1), Gap: 2, Clip: true, Role: ui.RoleList, Label: "Topics"}, func(c *ui.Ctx) {
 		c.Row("top", ui.Style{W: ui.Flex(1), Gap: 2, Cross: ui.Center}, func(c *ui.Ctx) {
@@ -357,7 +379,7 @@ func (x *Assistant) rail(c *ui.Ctx, now time.Time) {
 			c.Box(part.title+"-gap", ui.Style{H: ui.Px(8)}, nil)
 			c.Text(part.title, part.title, widget.KickerFont(th.C(theme.FgFaint)))
 			for _, tp := range part.list {
-				row(c, tp.ID, tp.ID, tp.Name, tp.Kind, tp.Name+" · opened "+tp.Opened.Format("Mon 15:04"), x.waitingIn(tp.ID))
+				threadRow(c, tp)
 			}
 		}
 	})

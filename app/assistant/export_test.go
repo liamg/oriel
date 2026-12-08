@@ -92,3 +92,6 @@ func (x *Assistant) Queued() []string {
 	}
 	return out
 }
+
+// Quiet says do-not-disturb is on.
+func (x *Assistant) Quiet() bool { return !x.quietUntil().IsZero() }

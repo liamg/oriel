@@ -130,6 +130,10 @@ waiting shows bright. **«** at the top of the rail hides it, for a smaller chat
 440 pixels, a dropdown in the title bar named for the open thread switches between them, with a filter for long lists. A card waiting for
 your yes shows whichever is open. They're kept in `ori/topics.json` under Oriel's state directory.
 
+To delete a thread, right-click its row and choose **Delete thread**, click the **🗑** on its row (it shows on the open
+thread and the last one the pointer was on), click **🗑** in the title bar for the open one, or type `/delete`. It
+goes from the rail with its messages, and anything it had waiting goes from **Unread**.
+
 ## Memory {#memory}
 
 Ori keeps track of what belongs together: which sessions, pull requests, tickets, repos and branches go with each
@@ -230,3 +234,19 @@ session it started is deleted, a rename goes back, a stopped session resumes. **
 
 Type and press `⏎`, or click the mic to dictate. While it's answering, **Stop** (`⌘.`) ends
 its turn.
+
+## Commands {#commands}
+
+A message that starts with one of these runs it in Oriel; it never reaches Ori's agent. Type `/` in the composer for
+the list, and click one to fill it in.
+
+| Command | What it does |
+|---|---|
+| `/new` | Starts a new thread. |
+| `/exit` | Ends the thread and puts Ori's window away. |
+| `/rename name` | Renames the open thread. |
+| `/delete` | Deletes the open thread. |
+| `/quiet minutes` | Ori says nothing by itself for that long, an hour if you give no minutes; `/quiet off` ends it. |
+| `/unread` | Opens the thread of the next thing waiting. |
+| `/clear` | Marks everything waiting read. |
+| `/help` | Lists these. |
