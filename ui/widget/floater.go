@@ -82,6 +82,7 @@ type FloaterResult struct {
 	Context *render.Point // right-clicked, where
 	Hovered bool
 	Pointer render.Point // where the pointer is, while Hovered
+	Mods    render.Mods  // the modifiers held at the last press
 }
 
 // floaterSlop is how far a press moves before it's a drag.
@@ -109,7 +110,7 @@ func Floater(c *ui.Ctx, key any, st *FloaterState, o FloaterOpts, body func(c *u
 	}
 	id := c.Next(key)
 	in := c.Interaction(id)
-	res := FloaterResult{ID: id, Hovered: in.Hovered, Context: in.Context}
+	res := FloaterResult{ID: id, Hovered: in.Hovered, Context: in.Context, Mods: in.Mods}
 	if in.Hovered {
 		res.Pointer = in.Pointer()
 	}

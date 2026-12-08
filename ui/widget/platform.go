@@ -12,6 +12,9 @@ type editMods struct{ primary, word, line render.Mods }
 
 var platform = platformMods(runtime.GOOS)
 
+// PrimaryMod is the platform's command modifier: ⌘ on macOS, Ctrl elsewhere.
+func PrimaryMod() render.Mods { return platform.primary }
+
 func platformMods(goos string) editMods {
 	if goos == "darwin" {
 		return editMods{primary: render.ModSuper, word: render.ModAlt, line: render.ModSuper}

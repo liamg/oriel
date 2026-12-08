@@ -126,7 +126,12 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 			}
 		})
 	})
-	if res.Clicked {
+	switch {
+	case res.Clicked && x.talk.on:
+		x.endTalk(true)
+	case res.Clicked && res.Mods&widget.PrimaryMod() != 0:
+		x.talk.want, x.talk.thread = true, true
+	case res.Clicked:
 		x.buddyClicked()
 	}
 	x.buddy.id = res.ID

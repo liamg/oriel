@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/app/kit/markdown"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/theme"
@@ -13,7 +14,8 @@ import (
 )
 
 // Push-to-talk: ⌥Space starts Ori listening without its window, through the window's dictation; ⌥Space again, or
-// a pause, sends what was heard, and esc drops it. The answer comes as a bubble.
+// a pause, sends what was heard, and esc drops it. The answer comes as a bubble. A ⌘-click on Ori listens the same
+// way, and what's heard starts a thread in Ori's window instead.
 
 // TalkKeyMode is the keymap mode while Ori listens.
 const TalkKeyMode = "assistant.talking"
@@ -23,6 +25,7 @@ var errNoDictation = errors.New("push-to-talk needs dictation: turn on voice.dic
 // talk is a push-to-talk, on the loop.
 type talk struct {
 	want   bool // asked to start: the next frame does, with the window's dictation
+	thread bool // what's heard starts a thread in Ori's window
 	on     bool
 	target ui.ID
 	d      widget.Dictator
@@ -37,7 +40,7 @@ func (x *Assistant) talkCommands() []registry.Command {
 				if x.talk.on {
 					x.endTalk(true)
 				} else {
-					x.talk.want = true
+					x.talk.want, x.talk.thread = true, false
 				}
 				x.h.Redraw()
 				return nil
@@ -101,8 +104,14 @@ func (x *Assistant) endTalk(send bool) {
 	}
 	t.d.Stop()
 	text := strings.TrimSpace(t.state.Text)
-	t.state = widget.DictationState{}
+	thread := t.thread
+	t.state, t.thread = widget.DictationState{}, false
 	if !send || text == "" {
+		return
+	}
+	if thread {
+		x.sayIn("", text, false)
+		kit.RunOrNotify(x.h, "assistant", "assistant.open", nil)
 		return
 	}
 	in := ""
@@ -121,7 +130,11 @@ func (x *Assistant) listening(c *ui.Ctx) {
 	}
 	c.Column("ori-listening", x.bubbleStyle(c, "Ori is listening"), func(c *ui.Ctx) {
 		widget.Rich(c, "heard", markdown.Spans(heard), bubbleWidth-24, widget.UIFont(13, th.C(theme.Fg)), widget.RichOpts{})
-		c.Text("keys", "⌥Space to send · esc to cancel", widget.MonoFont(10.5, th.C(theme.FgFaint)))
+		keys := "⌥Space to send · esc to cancel"
+		if x.talk.thread {
+			keys = "click Ori to send · esc to cancel"
+		}
+		c.Text("keys", keys, widget.MonoFont(10.5, th.C(theme.FgFaint)))
 	})
 }
 

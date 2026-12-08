@@ -56,6 +56,9 @@ heard, and its face looks up at you, its head lifting as you speak. Pause, or pr
 spoken turn; `esc` drops it. The answer comes as a bubble, spoken when speech is on. It uses the same dictation as
 the mic in text fields (`voice.dictation`).
 
+To start a thread by voice instead, `⌘`-click the buddy (`Ctrl`-click on Linux). It listens the same way; pause,
+or click the buddy again, and what you said starts a new thread with Ori's window open on it. `esc` drops it.
+
 ## Remarks {#remarks}
 
 Now and then Ori speaks up by itself, when something notable happens: one of your pull requests merges or its checks fail, a plan's work finishes, or a plan window passes 80% of its usage (95% comes at once, with an
