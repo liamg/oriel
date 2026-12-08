@@ -162,6 +162,7 @@ func TestOriKeepsNotes(t *testing.T) {
 	}
 	s.ClickNode("Delete api-blocked")
 	s.Until("the note gone", func() bool { s.Frame(); return s.Find("Delete api-blocked") == nil })
+	s.QuietNow() // the file goes off the loop
 	if _, err := os.Stat(filepath.Join(notes, "api-blocked.md")); !os.IsNotExist(err) {
 		t.Errorf("the note's file: %v", err)
 	}
