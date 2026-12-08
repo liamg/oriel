@@ -188,7 +188,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.loadMusings()
 	x.loadBrief()
 	x.retroSoon()
-	x.pollElsewhere()
+	x.pollElsewhereIn(linkFirst)
 	x.reloadNotes()
 	x.readSoon()
 	x.win.Rect = x.loadPlace()

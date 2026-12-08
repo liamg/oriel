@@ -25,6 +25,7 @@ import (
 const (
 	linkKeep     = 30 * 24 * time.Hour // an edge not seen for this long is dropped
 	linkTickets  = 10 * time.Minute    // how often the trackers' tickets and review requests are read
+	linkFirst    = time.Minute         // the first read after starting, once settings.toml has had its say
 	linkMaxDepth = 2
 )
 
@@ -328,12 +329,19 @@ func (x *Assistant) takeElsewhere(e linkElsewhere) {
 
 // pollElsewhere reads the trackers and code hosts now and every linkTickets after, while remarks are on: what it
 // finds only matters for the gaps they raise. Called again as they're turned on or off.
-func (x *Assistant) pollElsewhere() {
+func (x *Assistant) pollElsewhere() { x.pollElsewhereIn(0) }
+
+// pollElsewhereIn is pollElsewhere, its first read d from now.
+func (x *Assistant) pollElsewhereIn(d time.Duration) {
 	if x.links.timer != nil {
 		x.links.timer.Stop()
 		x.links.timer = nil
 	}
 	if !x.remarking() || x.work.Ctx().Err() != nil {
+		return
+	}
+	if d > 0 {
+		x.links.timer = x.h.Clock().AfterFunc(d, func() { x.h.Do(x.pollElsewhere) })
 		return
 	}
 	x.work.Go(func(ctx context.Context) {
