@@ -54,7 +54,9 @@ jobs:
           touch -t 200001020000 "$RUNNER_TEMP/unused"
       - name: Install Gio's Linux deps
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev
+        uses: ./.github/actions/gio-deps
+        with:
+          display: "false"
       # Compiled, not linked: the go command caches what it compiles, never a linked test binary.
       - name: The suite's packages and tests (make test-shard's)
         run: go list -export -test -deps ./... > /dev/null

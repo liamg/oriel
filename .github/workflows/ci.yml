@@ -32,7 +32,7 @@ jobs:
       - uses: ./.github/actions/go
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
+        uses: ./.github/actions/gio-deps
       - run: make lint
         env:
           ORIEL_LEAK_DENYLIST: ${{ secrets.ORIEL_LEAK_DENYLIST }}
@@ -64,7 +64,7 @@ jobs:
           cache: main
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
+        uses: ./.github/actions/gio-deps
       - name: Install delve and debugpy, so the dap tests run live too
         if: matrix.shard == 2
         shell: bash
@@ -100,7 +100,7 @@ jobs:
           cache: main
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
+        uses: ./.github/actions/gio-deps
       - shell: bash
         run: if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a make test-framecheck; else GOFLAGS=-p=2 make test-framecheck; fi
 
@@ -131,12 +131,13 @@ jobs:
           cache: main
       - name: Install Gio's Linux deps, Mesa and Xvfb
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
+        uses: ./.github/actions/gio-deps
       - run: make vet
       - uses: ./.github/actions/native
       - run: make build
 
   chaos:
+    timeout-minutes: 40
     # The tests a pull request touches, three runs each with the work off the loop slowed at random (make
     # test-chaos-changed), so a test that passes only because that work was quick fails on the PR that wrote it.
     if: github.event_name == 'pull_request'
@@ -149,7 +150,7 @@ jobs:
         with:
           cache: main
       - name: Install Gio's Linux deps, Mesa and Xvfb
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev libgl1-mesa-dri xvfb
+        uses: ./.github/actions/gio-deps
       - run: xvfb-run -a make test-chaos-changed REVS="HEAD^1 HEAD"
 
   race:
@@ -283,5 +284,7 @@ jobs:
           ref: ${{ inputs.ref }} # the commit release.yml builds; this event's when empty
       - uses: ./.github/actions/go
       - name: Install Gio's Linux deps, which loading its cgo packages needs
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev
+        uses: ./.github/actions/gio-deps
+        with:
+          display: "false"
       - run: make vulncheck

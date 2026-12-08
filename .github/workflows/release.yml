@@ -171,7 +171,10 @@ jobs:
         with:
           cache: main
       - name: Install Gio's Linux deps, and cmake for whisper.cpp
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev
+        uses: ./.github/actions/gio-deps
+        with:
+          display: "false"
+          extra: cmake
       - name: Install zig 0.16.0
         run: |
           .github/fetch.sh zig.tar.xz "https://ziglang.org/download/0.16.0/${{ matrix.zig }}.tar.xz" "${{ matrix.sum }}"
