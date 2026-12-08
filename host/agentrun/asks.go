@@ -46,7 +46,7 @@ func (h *session) askUser(ctx context.Context, ask core.Ask) (hostapi.AnswerReq,
 	}
 }
 
-// answer is the user's answer to an ask.
+// answer is the user's answer to an ask. The ask closes before the asker wakes, so the status it derives no longer counts it.
 func (h *session) answer(r hostapi.AnswerReq) error {
 	h.mu.Lock()
 	ch, ok := h.waiting[r.Ask]
@@ -55,8 +55,8 @@ func (h *session) answer(r hostapi.AnswerReq) error {
 	if !ok {
 		return fmt.Errorf("nothing is asking %q", r.Ask)
 	}
-	ch <- r
 	_ = h.r.st.Emit(core.AskClosed{Session: h.id, ID: r.Ask, Decision: string(r.Decision), Note: r.Note})
+	ch <- r
 	return nil
 }
 
@@ -73,8 +73,8 @@ func (h *session) withdraw(id string) {
 	}
 	h.mu.Unlock()
 	if ok {
-		close(ch)
 		_ = h.r.st.Emit(core.AskClosed{Session: h.id, ID: id, Decision: "gone"})
+		close(ch)
 	}
 }
 

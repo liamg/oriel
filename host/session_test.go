@@ -279,6 +279,9 @@ func TestPermissionLayers(t *testing.T) {
 	if len(se.Asks) != 0 || len(se.Rules) != 1 {
 		t.Fatalf("after Always: asks %+v, rules %+v", se.Asks, se.Rules)
 	}
+	if se.Status == core.StatusPermission {
+		t.Errorf("status after the answer = %s, while the call runs", se.Status)
+	}
 	// The rule answers the next one at once.
 	cmd2, _ := json.Marshal(map[string]string{"command": "go test ./..."})
 	if d := <-a.Ask(agent.Permission{ID: "p2", Tool: "Bash", Input: cmd2}); !d.Allow {
