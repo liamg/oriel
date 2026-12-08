@@ -53,7 +53,7 @@ func TestOriMuses(t *testing.T) {
 	k := 0
 	asst.SetMuseRoll(func(n int) int { // a thought-up one this time
 		k++
-		if n == 2 {
+		if n == 2 || n == 4 { // thought up, about itself
 			return 0
 		}
 		return k % n
@@ -61,7 +61,7 @@ func TestOriMuses(t *testing.T) {
 	s.Advance(2 * time.Hour)
 	back()
 	odd := lw.Fake.WaitStarted(t)
-	if odd.Spec.Model == "" || !strings.Contains(odd.Spec.Pack.Text, "musing") || !strings.HasPrefix(odd.Spec.Prompt, "Subject: ") {
+	if odd.Spec.Model == "" || !strings.Contains(odd.Spec.Pack.Text, "musing") || !strings.HasPrefix(odd.Spec.Prompt, "Think about yourself.") {
 		t.Errorf("the thought-up musing's agent: model %q, told %q, asked %q", odd.Spec.Model, odd.Spec.Pack.Text, odd.Spec.Prompt)
 	}
 	odd.WaitSent(t)

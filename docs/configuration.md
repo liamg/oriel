@@ -258,7 +258,7 @@ Every option Oriel registers. A test checks this table against the registry.
 | `assistant.retro` | true: Fridays from 12:00, Ori looks back on your week and keeps it as a note | app | |
 | `assistant.asides` | true: about one turn in fifteen, Ori tucks a grim, true fact about the world into a reply | app | |
 | `assistant.musings` | 4: the most musings a day, passing thoughts Ori says in a lull in a bubble with no thread; `0` for none | app | |
-| `assistant.musings.thought` | 2: how many of a day's musings the provider's small model may think up, each about a random subject; the rest cost nothing | app | |
+| `assistant.musings.thought` | 2: how many of a day's musings the provider's small model may think up, about itself, a Hacker News headline or a dictionary word; the rest cost nothing | app | |
 | `assistant.allow` | `[]`: tools Ori uses without asking first, by name (`start_session`, `stop_session`…); Ori's panel sets them | user | |
 | `assistant.deny` | `[]`: tools Ori isn't given, by name; Ori's panel sets them | user | |
 | `assistant.threads.expire` | 24: hours after which a thread Ori started that you never wrote in leaves its history; `0` keeps them | app | |

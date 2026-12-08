@@ -3,9 +3,13 @@ package assistant
 import (
 	"context"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math/rand/v2"
+	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -15,14 +19,13 @@ import (
 	"github.com/liamg/oriel/app/kit/sessionkit"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/host/hostapi"
-	"github.com/liamg/oriel/plugin"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/ui"
 )
 
 // Musings: in a lull with nothing else to say, Ori now and then says a passing thought in a bubble that has no
 // thread. Most are written here from what Oriel knows of the day, for nothing; a few a day a small model
-// thinks up, each on a random subject.
+// thinks up: about being Ori, or a headline or word from outside.
 
 const (
 	musingsPromptID = "assistant.musings"
@@ -49,7 +52,7 @@ type musings struct {
 
 func (x *Assistant) musingsDef() (prompts.Def, error) {
 	return prompts.Prepare(prompts.Def{ID: musingsPromptID, Group: "Assistant", Label: "Ori's musings",
-		Help:    "What the small model is told when Ori thinks up a musing by itself, with a random subject such as bread or pigeons.",
+		Help:    "What the small model is told when Ori thinks up a musing by itself, about itself, a Hacker News headline or a dictionary word.",
 		Default: strings.TrimSpace(musingsPrompt)}, kit.Prompts(x.h)...)
 }
 
@@ -58,7 +61,7 @@ func (x *Assistant) musingOptions() []registry.OptionSpec {
 		{Name: "assistant.musings", Type: registry.Int, Default: 4, Min: 0, Max: 20,
 			Help: "The most musings a day: passing thoughts Ori says in a lull, in a bubble with no thread; 0 for none. Only while assistant.personality is on."},
 		{Name: "assistant.musings.thought", Type: registry.Int, Default: 2, Min: 0, Max: 10,
-			Help: "How many of a day's musings a small model may think up, each about a random subject; the rest are written from your day, for nothing."},
+			Help: "How many of a day's musings a small model may think up, about itself, a Hacker News headline or a word from the dictionary; the rest are written from your day, for nothing."},
 	}
 }
 
@@ -121,7 +124,7 @@ func (m *musings) remember(key string) {
 	}
 }
 
-// askOdd has the small model think up a musing on a random subject, off the loop; it's said when it comes.
+// askOdd has the small model think up a musing, about itself or something outside, off the loop; it's said when it comes.
 func (x *Assistant) askOdd() {
 	c, err := sessionkit.SessionCalls(x.h)
 	if err != nil {
@@ -135,14 +138,15 @@ func (x *Assistant) askOdd() {
 			said = append(said, "- "+r)
 		}
 	}
-	prompt := "Subject: " + museSubjects[x.museRoll(len(museSubjects))] + "."
-	if len(said) > 0 {
-		prompt += "\n\nSaid before:\n" + strings.Join(said, "\n")
-	}
-	spec := hostapi.UtilitySpec{Name: museHow, Provider: kit.BlankIfDefault(x.str("assistant.provider"), "auto"), Model: "small", Pack: pack, Prompt: prompt}
+	kind, pick := x.museRoll(4), x.museRoll(1<<20)
+	spec := hostapi.UtilitySpec{Name: museHow, Provider: kit.BlankIfDefault(x.str("assistant.provider"), "auto"), Model: "small", Pack: pack}
 	x.muse.asking = true
-	plugin.Go(x.h, "Ori's musing", func() {
-		text, err := oneTurn(c, spec)
+	x.work.Go(func(ctx context.Context) {
+		spec.Prompt = x.museTopic(ctx, kind, pick)
+		if len(said) > 0 {
+			spec.Prompt += "\n\nSaid before:\n" + strings.Join(said, "\n")
+		}
+		text, err := oneTurn(ctx, c, spec)
 		x.h.Do(func() {
 			x.muse.asking = false
 			text = strings.Trim(strings.TrimSpace(text), `"“”`)
@@ -156,8 +160,8 @@ func (x *Assistant) askOdd() {
 }
 
 // oneTurn starts a utility agent for one turn and returns what it said last.
-func oneTurn(c hostapi.SessionCalls, spec hostapi.UtilitySpec) (string, error) {
-	u, err := c.StartUtility(context.Background(), spec)
+func oneTurn(ctx context.Context, c hostapi.SessionCalls, spec hostapi.UtilitySpec) (string, error) {
+	u, err := c.StartUtility(ctx, spec)
 	if err != nil {
 		return "", err
 	}
@@ -176,16 +180,69 @@ func oneTurn(c hostapi.SessionCalls, spec hostapi.UtilitySpec) (string, error) {
 	return said, nil
 }
 
-// museSubjects are what a thought-up musing is about, one picked at random each time.
-var museSubjects = []string{"bread", "pigeons", "time zones", "vending machines", "octopuses", "the Romans", "keyboards",
-	"cheese", "lighthouses", "socks", "chess", "honey", "airports", "penguins", "fonts", "volcanoes", "calendars",
-	"mushrooms", "lifts", "bananas", "teaspoons", "crows", "trains", "umbrellas", "the moon", "coffee", "tea",
-	"supermarkets", "queues", "maps", "weather forecasts", "board games", "dogs", "cats", "bees", "toasters", "stairs",
-	"traffic lights", "passwords", "post", "batteries", "museums", "dinosaurs", "sandwiches", "clocks", "hats",
-	"potatoes", "escalators", "sharks", "pencils", "receipts", "Mondays", "ducks", "plants", "paper", "the alphabet",
-	"pizza", "radio", "bins", "snow"}
+const (
+	museWordsMax  = 40 // a thought-up musing longer than this is dropped, not cut
+	museFrontPage = "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30"
+)
 
-const museWordsMax = 35 // a thought-up musing longer than this is dropped, not cut
+// museDictionaries are where a random word comes from, the first there is.
+var museDictionaries = []string{"/usr/share/dict/words", "/usr/dict/words"}
+
+// museTopic is what a thought-up musing is about: Ori itself half the time, else a headline on Hacker News' front
+// page or a word from the system's dictionary, falling back to Ori when those can't be had. pick is a roll made on
+// the loop.
+func (x *Assistant) museTopic(ctx context.Context, kind, pick int) string {
+	switch kind {
+	case 2:
+		if t := x.frontPageTitle(ctx, pick); t != "" {
+			return "Think about this headline on Hacker News today: " + t
+		}
+	case 3:
+		if w := dictionaryWord(pick); w != "" {
+			return "Think about the word: " + w
+		}
+	}
+	return "Think about yourself."
+}
+
+func (x *Assistant) frontPageTitle(ctx context.Context, pick int) string {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, museFrontPage, nil)
+	if err != nil {
+		return ""
+	}
+	resp, err := x.h.Net().Do(req)
+	if err != nil {
+		return ""
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var page struct {
+		Hits []struct {
+			Title string `json:"title"`
+		} `json:"hits"`
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&page) != nil || len(page.Hits) == 0 {
+		return ""
+	}
+	return clipLine(page.Hits[pick%len(page.Hits)].Title, 160)
+}
+
+// dictionaryWord is a plain lower-case word from the system's dictionary, "" when it has none.
+func dictionaryWord(pick int) string {
+	for _, f := range museDictionaries {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
+		words := strings.Fields(string(b))
+		for try := range 50 {
+			w := words[(pick+try*7919)%len(words)]
+			if len(w) >= 4 && len(w) <= 14 && strings.Trim(w, "abcdefghijklmnopqrstuvwxyz") == "" {
+				return w
+			}
+		}
+	}
+	return ""
+}
 
 // dayFacts is what the grounded musings are written from.
 type dayFacts struct {
