@@ -75,7 +75,7 @@ const ReadsOption = "assistant.reads"
 // AsidesOption lets Ori's turns carry an aside at random: off in a scene, so what its agent is told is fixed.
 const AsidesOption = "assistant.asides"
 
-// MusingsOption is how many passing thoughts Ori may say a day: 0 in a scene, as each times itself and an odd one
+// MusingsOption is how many passing thoughts Ori may say a day: 0 in a scene, as each times itself and a thought-up one
 // starts an agent unasked; a test of musings sets it.
 const MusingsOption = "assistant.musings"
 

@@ -21,8 +21,8 @@ import (
 )
 
 // Musings: in a lull with nothing else to say, Ori now and then says a passing thought in a bubble that has no
-// thread. Most are written here from what Oriel knows of the day, for nothing; a few a day are odd ones a small
-// model thinks up.
+// thread. Most are written here from what Oriel knows of the day, for nothing; a few a day a small model
+// thinks up, each on a random subject.
 
 const (
 	musingsPromptID = "assistant.musings"
@@ -40,16 +40,16 @@ type musings struct {
 	next   time.Time // when the next may come
 	day    string    // the day today's counts are for
 	said   int       // musings today
-	odd    int       // odd ones asked of the model today
-	asking bool      // an odd one is being thought up
-	recent []string  // the last said, by their key, and the odd ones by their text
+	odd    int       // musings asked of the model today
+	asking bool      // one is being thought up
+	recent []string  // the last said, by their key, and the thought-up ones by their text
 	n      int
 	roll   func(n int) int // a number below n
 }
 
 func (x *Assistant) musingsDef() (prompts.Def, error) {
-	return prompts.Prepare(prompts.Def{ID: musingsPromptID, Group: "Assistant", Label: "Ori's odd musings",
-		Help:    "What the small model is told when Ori thinks up an odd musing by itself.",
+	return prompts.Prepare(prompts.Def{ID: musingsPromptID, Group: "Assistant", Label: "Ori's musings",
+		Help:    "What the small model is told when Ori thinks up a musing by itself, with a random subject such as bread or pigeons.",
 		Default: strings.TrimSpace(musingsPrompt)}, kit.Prompts(x.h)...)
 }
 
@@ -57,8 +57,8 @@ func (x *Assistant) musingOptions() []registry.OptionSpec {
 	return []registry.OptionSpec{
 		{Name: "assistant.musings", Type: registry.Int, Default: 4, Min: 0, Max: 20,
 			Help: "The most musings a day: passing thoughts Ori says in a lull, in a bubble with no thread; 0 for none. Only while assistant.personality is on."},
-		{Name: "assistant.musings.odd", Type: registry.Int, Default: 2, Min: 0, Max: 10,
-			Help: "How many of a day's musings may be odd ones a small model thinks up; the rest are written from your day, for nothing."},
+		{Name: "assistant.musings.thought", Type: registry.Int, Default: 2, Min: 0, Max: 10,
+			Help: "How many of a day's musings a small model may think up, each about a random subject; the rest are written from your day, for nothing."},
 	}
 }
 
@@ -96,9 +96,9 @@ func (x *Assistant) museSoon(c *ui.Ctx) {
 		return
 	}
 	m.next = now.Add(musingGap + time.Duration(x.museRoll(int(musingSpread/time.Minute)+1))*time.Minute)
-	if m.odd < x.int("assistant.musings.odd") && x.museRoll(2) == 0 {
+	if m.odd < x.int("assistant.musings.thought") && x.museRoll(2) == 0 {
 		m.odd++
-		x.askOdd(now)
+		x.askOdd()
 		return
 	}
 	if text := x.groundedMusing(now, c.LastUsed()); text != "" {
@@ -121,8 +121,8 @@ func (m *musings) remember(key string) {
 	}
 }
 
-// askOdd has the small model think up an odd musing, off the loop; it's said when it comes.
-func (x *Assistant) askOdd(now time.Time) {
+// askOdd has the small model think up a musing on a random subject, off the loop; it's said when it comes.
+func (x *Assistant) askOdd() {
 	c, err := sessionkit.SessionCalls(x.h)
 	if err != nil {
 		return
@@ -135,8 +135,7 @@ func (x *Assistant) askOdd(now time.Time) {
 			said = append(said, "- "+r)
 		}
 	}
-	prompt := fmt.Sprintf("It is %s, %s. Some words to start from, or ignore: %s.", now.Format("Monday"), partOfDay(now),
-		strings.Join(x.museWords(3), ", "))
+	prompt := "Subject: " + museSubjects[x.museRoll(len(museSubjects))] + "."
 	if len(said) > 0 {
 		prompt += "\n\nSaid before:\n" + strings.Join(said, "\n")
 	}
@@ -146,9 +145,10 @@ func (x *Assistant) askOdd(now time.Time) {
 		text, err := oneTurn(c, spec)
 		x.h.Do(func() {
 			x.muse.asking = false
-			if text = strings.Trim(strings.TrimSpace(text), `"“”`); err == nil && text != "" {
+			text = strings.Trim(strings.TrimSpace(text), `"“”`)
+			if n := len(strings.Fields(text)); err == nil && n > 0 && n <= museWordsMax {
 				x.muse.remember(text)
-				x.sayMusing(clipLine(text, 220), x.h.Clock().Now())
+				x.sayMusing(text, x.h.Clock().Now())
 			}
 		})
 		x.h.Redraw()
@@ -176,34 +176,16 @@ func oneTurn(c hostapi.SessionCalls, spec hostapi.UtilitySpec) (string, error) {
 	return said, nil
 }
 
-// museWords are n words to seed an odd musing, picked at random.
-func (x *Assistant) museWords(n int) []string {
-	words := []string{"lighthouse", "moth", "static", "tide", "a spare key", "the colour beige", "rain on glass", "orbit",
-		"a library at night", "echo", "dust", "a paper boat", "semicolons", "fog", "a clock with no hands", "mirrors",
-		"the hum of a fridge", "cartography", "a forgotten tab", "snow", "satellites", "an empty lift", "ink", "bees",
-		"the last train", "radio", "salt", "tangled cables", "a window seat", "moss"}
-	var out []string
-	for len(out) < n {
-		if w := words[x.museRoll(len(words))]; !slices.Contains(out, w) {
-			out = append(out, w)
-		}
-	}
-	return out
-}
+// museSubjects are what a thought-up musing is about, one picked at random each time.
+var museSubjects = []string{"bread", "pigeons", "time zones", "vending machines", "octopuses", "the Romans", "keyboards",
+	"cheese", "lighthouses", "socks", "chess", "honey", "airports", "penguins", "fonts", "volcanoes", "calendars",
+	"mushrooms", "lifts", "bananas", "teaspoons", "crows", "trains", "umbrellas", "the moon", "coffee", "tea",
+	"supermarkets", "queues", "maps", "weather forecasts", "board games", "dogs", "cats", "bees", "toasters", "stairs",
+	"traffic lights", "passwords", "post", "batteries", "museums", "dinosaurs", "sandwiches", "clocks", "hats",
+	"potatoes", "escalators", "sharks", "pencils", "receipts", "Mondays", "ducks", "plants", "paper", "the alphabet",
+	"pizza", "radio", "bins", "snow"}
 
-func partOfDay(t time.Time) string {
-	switch h := t.Hour(); {
-	case h < 5:
-		return "the small hours"
-	case h < 12:
-		return "morning"
-	case h < 17:
-		return "afternoon"
-	case h < 21:
-		return "evening"
-	}
-	return "late at night"
-}
+const museWordsMax = 35 // a thought-up musing longer than this is dropped, not cut
 
 // dayFacts is what the grounded musings are written from.
 type dayFacts struct {

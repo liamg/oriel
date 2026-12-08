@@ -12,7 +12,7 @@ import (
 )
 
 // In a lull, now and then, Ori says a musing: a bubble with no thread and nothing to do but read it or answer it.
-// Most are written from the day, with no agent; an odd one comes from a small model. Answering one opens a thread
+// Most are written from the day, with no agent; a few come from a small model. Answering one opens a thread
 // that starts from it, and Ori's told what it's answering.
 func TestOriMuses(t *testing.T) {
 	s, lw, _ := assistantScene(t, nil, nil, nil)
@@ -22,8 +22,8 @@ func TestOriMuses(t *testing.T) {
 		t.Fatal(err)
 	}
 	asst := assistantOf(s)
-	asst.SetMuseRoll(func(n int) int { return n - 1 }) // never an odd one
-	back := func() { // time passes, and you're back at Oriel
+	asst.SetMuseRoll(func(n int) int { return n - 1 }) // never a thought-up one
+	back := func() {                                   // time passes, and you're back at Oriel
 		s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 400, Y: 400}})
 		s.Frame()
 	}
@@ -51,7 +51,7 @@ func TestOriMuses(t *testing.T) {
 	}
 
 	k := 0
-	asst.SetMuseRoll(func(n int) int { // an odd one this time
+	asst.SetMuseRoll(func(n int) int { // a thought-up one this time
 		k++
 		if n == 2 {
 			return 0
@@ -61,21 +61,24 @@ func TestOriMuses(t *testing.T) {
 	s.Advance(2 * time.Hour)
 	back()
 	odd := lw.Fake.WaitStarted(t)
-	if odd.Spec.Model == "" || !strings.Contains(odd.Spec.Pack.Text, "musing") {
-		t.Errorf("the odd musing's agent: model %q, told %q", odd.Spec.Model, odd.Spec.Pack.Text)
+	if odd.Spec.Model == "" || !strings.Contains(odd.Spec.Pack.Text, "musing") || !strings.HasPrefix(odd.Spec.Prompt, "Subject: ") {
+		t.Errorf("the thought-up musing's agent: model %q, told %q, asked %q", odd.Spec.Model, odd.Spec.Pack.Text, odd.Spec.Prompt)
 	}
 	odd.WaitSent(t)
-	odd.Emit(agent.Message{Text: "The moth reads the lamp like scripture."})
+	odd.Emit(agent.Message{Text: "Honey never goes off, which is a bit rude to everything else in the cupboard."})
 	odd.Emit(agent.TurnEnd{})
-	s.Until("the odd musing", func() bool { s.Frame(); return asst.Bubble() == "The moth reads the lamp like scripture." })
+	s.Until("the thought-up musing", func() bool {
+		s.Frame()
+		return asst.Bubble() == "Honey never goes off, which is a bit rude to everything else in the cupboard."
+	})
 	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: apptest.Centre(s.Node(asst.Bubble()).Bounds)})
 	s.Frame()
-	s.ClickNode("The moth reads the lamp like scripture.")
-	s.Until("Ori's window on it", func() bool { s.Frame(); return asst.Open() && strings.Contains(asst.Topics(), "The moth") })
+	s.ClickNode("Honey never goes off, which is a bit rude to everything else in the cupboard.")
+	s.Until("Ori's window on it", func() bool { s.Frame(); return asst.Open() && strings.Contains(asst.Topics(), "Honey never") })
 	s.TypeInto("Ask the assistant", "why moths?")
 	s.Run("assistant.send", nil)
 	ua := lw.Fake.WaitStarted(t)
-	if !strings.Contains(ua.Spec.Prompt, `answering your musing "The moth reads the lamp like scripture."`) {
+	if !strings.Contains(ua.Spec.Prompt, `answering your musing "Honey never goes off, which is a bit rude to everything else in the cupboard."`) {
 		t.Errorf("the answer's turn: %q", ua.Spec.Prompt)
 	}
 }

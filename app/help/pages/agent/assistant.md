@@ -106,13 +106,13 @@ Its face still reacts either way.
 
 Now and then, in a lull with nothing else to say, Ori says a passing thought: a musing. It comes in a bubble with no
 thread, no buttons and no place in **Unread**; once it goes, it's gone. Most are written from your day, such as how
-many agents are working, the merges so far or the hour, and cost nothing. A couple a day are odd ones, thought up by
-the provider's small model from a few random words. To answer one, click its text: a thread starts from it, and Ori
+many agents are working, the merges so far or the hour, and cost nothing. A couple a day are thought up by
+the provider's small model, each about a random subject such as honey or pigeons. To answer one, click its text: a thread starts from it, and Ori
 knows what you're answering.
 
 They come only while `assistant.personality` is on, never sooner than 20 minutes after Oriel starts, at least 40
-minutes apart, and at most `assistant.musings` a day (4; 0 for none), of which at most `assistant.musings.odd` (2)
-are the odd ones. What the small model is told is the prompt **Ori's odd musings** in the settings.
+minutes apart, and at most `assistant.musings` a day (4; 0 for none), of which at most `assistant.musings.thought` (2)
+are thought up. What the small model is told is the prompt **Ori's musings** in the settings.
 
 ## The morning brief {#brief}
 
