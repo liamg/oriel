@@ -116,6 +116,7 @@ func TestABubbleDrawsItsMarkdownAsBlocks(t *testing.T) {
 	}
 	ua.Emit(agent.TurnEnd{})
 	s.Until("the bubble", func() bool { s.Frame(); return s.Has("CI broke on docs") })
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: apptest.Centre(s.Node("CI broke on docs").Bounds)}) // it stays up while read
 	s.WantFrame("CI broke on docs")
 	lead, merged, broke, end := s.Node("Two things while you were away:"), s.Node("Merged in api"), s.Node("CI broke on docs"), s.Node("That's all.")
 	if !(lead.Bounds.Max.Y <= merged.Bounds.Min.Y && merged.Bounds.Max.Y <= broke.Bounds.Min.Y && broke.Bounds.Max.Y <= end.Bounds.Min.Y) {
