@@ -152,9 +152,8 @@ func TestNoWebTurnsWebSearchOff(t *testing.T) {
 
 // Oriel's tools and the gateway's are in the model's initial tool list, kept off the other surfaces.
 //
-// ref:   codex/codex-rs/core/config.schema.json (ToolExposureSurface)
-// quote: "Nested tools available to Code Mode scripts." / "Tools discovered later through tool search." /
-// "Tools present in the model's initial tool list."
+// ref:   codex/codex-rs/core/config.schema.json
+// quote: "Tools present in the model's initial tool list."
 func TestGatewayConfig(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "gw.json")
 	if err := os.WriteFile(f, []byte(`{"mcpServers":{"gw":{"type":"http","url":"http://gw/mcp","headers":{"X":"y"}},"local":{"command":"x","args":["a"]}}}`), 0o644); err != nil {
