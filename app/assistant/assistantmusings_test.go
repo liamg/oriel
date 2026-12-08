@@ -82,3 +82,38 @@ func TestOriMuses(t *testing.T) {
 		t.Errorf("the answer's turn: %q", ua.Spec.Prompt)
 	}
 }
+
+// Tell me a thought, on Ori's right-click menu, says a musing at once, with musings off for the day too; either kind.
+func TestOriTellsAThoughtWhenAsked(t *testing.T) {
+	s, lw, _ := assistantScene(t, nil, nil, nil)
+	s.Run("session.start", registry.Args{"kind": "work", "name": "api", "provider": "fake", "repos": []string{lw.Repo}})
+	lw.Fake.WaitStarted(t)
+	asst := assistantOf(s)
+	ask := func() {
+		t.Helper()
+		if menu := s.RightClick(apptest.Centre(buddyNode(s).Bounds)); !strings.Contains(menu, "Tell me a thought") {
+			t.Fatalf("Ori's menu: %s", menu)
+		}
+		s.ClickText("Tell me a thought")
+	}
+	asst.SetMuseRoll(func(n int) int { return n - 1 }) // one written from the day
+	s.Quiet()
+	ask()
+	s.Until("a musing", func() bool { s.Frame(); return asst.Musing() })
+	if len(lw.Fake.Started) != 0 {
+		t.Error("a musing written from the day started an agent")
+	}
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: apptest.Centre(s.Node(asst.Bubble()).Bounds)})
+	s.Frame()
+	s.ClickNode("Dismiss")
+	s.Until("it gone", func() bool { s.Frame(); return asst.Bubble() == "" })
+
+	asst.SetMuseRoll(func(n int) int { return 0 }) // one thought up
+	ask()
+	ua := lw.Fake.WaitStarted(t)
+	ua.WaitSent(t)
+	say := "When the window closes, I don't go anywhere I could notice."
+	ua.Emit(agent.Message{Text: say})
+	ua.Emit(agent.TurnEnd{})
+	s.Until("the thought", func() bool { s.Frame(); return asst.Bubble() == say })
+}

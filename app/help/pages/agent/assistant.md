@@ -111,6 +111,9 @@ provider's small model: about half wonder about being Ori (is it alive, where do
 and the rest pass on a story from Hacker News' front page with a thought about it. To answer one, click its text: a
 thread starts from it, and Ori knows what you're answering.
 
+To hear one now, right-click the buddy and choose **Tell me a thought**. It comes at once, of either kind, and
+doesn't count toward the day's musings.
+
 They come only while `assistant.personality` is on, never sooner than 20 minutes after Oriel starts, at least 40
 minutes apart, and at most `assistant.musings` a day (4; 0 for none), of which at most `assistant.musings.thought` (2)
 are thought up. What the small model is told is the prompt **Ori's musings** in the settings.

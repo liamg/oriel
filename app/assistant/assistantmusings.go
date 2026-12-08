@@ -100,19 +100,39 @@ func (x *Assistant) museSoon(c *ui.Ctx) {
 	m.next = now.Add(musingGap + time.Duration(x.museRoll(int(musingSpread/time.Minute)+1))*time.Minute)
 	if m.odd < x.int("assistant.musings.thought") && x.museRoll(2) == 0 {
 		m.odd++
-		x.askOdd()
+		x.askOdd(false)
 		return
 	}
 	if text := x.groundedMusing(now, c.LastUsed()); text != "" {
-		x.sayMusing(text, now)
+		x.sayMusing(text, now, false)
 	}
 }
 
-// sayMusing queues a musing's bubble.
-func (x *Assistant) sayMusing(text string, now time.Time) {
-	x.muse.said++
+// museNow says a musing as soon as it can, as asked: either kind, outside the day's counts.
+func (x *Assistant) museNow(now, used time.Time) {
+	if x.muse.asking {
+		return
+	}
+	if x.museRoll(2) == 1 {
+		if text := x.groundedMusing(now, used); text != "" {
+			x.sayMusing(text, now, true)
+			return
+		}
+	}
+	x.askOdd(true)
+}
+
+// sayMusing queues a musing's bubble, or raises it now when it was asked for.
+func (x *Assistant) sayMusing(text string, now time.Time, asked bool) {
 	x.muse.n++
-	x.queueBubble(bubble{seq: -1000 - x.muse.n, text: text, at: now, prio: prioMuse, musing: true})
+	b := bubble{seq: -1000 - x.muse.n, text: text, at: now, prio: prioMuse, musing: true}
+	if !asked {
+		x.muse.said++
+		x.queueBubble(b)
+		return
+	}
+	x.bubbles.queue = slices.Insert(x.bubbles.queue, 0, b)
+	x.raise(now)
 }
 
 // remember keeps key among the recent musings.
@@ -124,7 +144,7 @@ func (m *musings) remember(key string) {
 }
 
 // askOdd has the small model think up a musing, about itself or something outside, off the loop; it's said when it comes.
-func (x *Assistant) askOdd() {
+func (x *Assistant) askOdd(asked bool) {
 	c, err := sessionkit.SessionCalls(x.h)
 	if err != nil {
 		return
@@ -151,7 +171,7 @@ func (x *Assistant) askOdd() {
 			text = strings.Trim(strings.TrimSpace(text), `"“”`)
 			if n := len(strings.Fields(text)); err == nil && n > 0 && n <= museWordsMax {
 				x.muse.remember(text)
-				x.sayMusing(text, x.h.Clock().Now())
+				x.sayMusing(text, x.h.Clock().Now(), asked)
 			}
 		})
 		x.h.Redraw()

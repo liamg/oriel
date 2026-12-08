@@ -142,15 +142,17 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 		}
 	}
 	quiet := !x.quietUntil().IsZero()
-	menu := []widget.MenuItem{{Label: "Quiet for an hour", Checkable: true, Checked: quiet}, {Label: "Hide Ori"}}
+	menu := []widget.MenuItem{{Label: "Tell me a thought", Disabled: x.muse.asking}, {Label: "Quiet for an hour", Checkable: true, Checked: quiet}, {Label: "Hide Ori"}}
 	switch widget.ContextMenu(c, "ori-menu", res.ID, menu).Chosen {
 	case 0:
+		x.museNow(c.Now(), c.LastUsed())
+	case 1:
 		if quiet {
 			x.setQuiet(time.Time{})
 		} else {
 			x.setQuiet(c.Now().Add(time.Hour))
 		}
-	case 1:
+	case 2:
 		x.setOption("assistant.buddy", false)
 	}
 }
