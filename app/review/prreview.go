@@ -407,12 +407,6 @@ func (x *PRReview) ended(url string) bool {
 	return d != nil && d.done && (d.d.State == core.PRClosed || d.d.State == core.PRMerged)
 }
 
-func (x *PRReview) forget(url string) {
-	x.mu.Lock()
-	delete(x.details, url)
-	x.mu.Unlock()
-}
-
 // postedReview keeps the review you posted on the pull request at url as where you stand, as the page shows it, until
 // a read begun after it answers, and asks the host again. A read already under way may have begun before the post.
 func (x *PRReview) postedReview(url, verdict string) {

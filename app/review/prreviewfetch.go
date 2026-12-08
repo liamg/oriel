@@ -41,7 +41,7 @@ func (x *PRReview) fetch(ctx registry.Ctx, a registry.Args) error {
 		},
 		func(_ registry.Ctx, moved map[string]hostapi.PRMove) error {
 			fetching(false)
-			x.forget(reviewPR(se))
+			x.refresh(reviewPR(se))
 			for _, m := range moved {
 				x.form(se.ID).moved = m // the tab's banner says so
 			}
@@ -72,8 +72,7 @@ func (x *PRReview) pushed(id core.SessionID, head string) {
 		return
 	}
 	if on, _ := registry.Option[bool](x.h.Options(), optAutoRereview, registry.At{}); !on {
-		x.forget(reviewPR(se)) // the tab's bar offers Fetch latest
-		return
+		return // the tab's bar offers Fetch latest
 	}
 	x.mu.Lock()
 	if x.fetching[id] {
@@ -98,7 +97,7 @@ func (x *PRReview) pushed(id core.SessionID, head string) {
 				x.h.Notify(core.Notice{ID: "review.pr.fetch", Severity: core.SevWarning, Session: id, Text: "Fetching " + kit.Label(se) + ": " + err.Error()})
 				return
 			}
-			x.forget(reviewPR(se))
+			x.refresh(reviewPR(se))
 			for _, m := range moved {
 				x.form(id).moved = m
 				text := fmt.Sprintf("%s has %s.", kit.Label(se), words.Counted(m.Commits, "new commit"))
