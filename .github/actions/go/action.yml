@@ -1,16 +1,20 @@
 name: Go
 description: >-
-  Go, and a build cache. warm.yml compiles main's suite after each push and saves it (save: true), a new cache each
-  commit; every other job only restores the latest, so pull requests build on main's and don't crowd it out of the
-  repository's cache. vendor/ is committed, so there's no module cache; test results aren't reused (the suite runs
-  shuffled).
+  Go, and main's build cache restored. warm.yml saves that cache after each push to main, holding only what that
+  build used, and deletes the older ones; pull requests restore it and never save. vendor/ is committed, so there's
+  no module cache; test results aren't reused (the suite runs shuffled). A restore that stalls gives up after a
+  couple of minutes and the job builds without it.
 inputs:
   cache:
     description: the build cache to restore (warm.yml saves "main"); none when empty
     default: ""
-  save:
-    description: "true to save the build cache after the job, as warm.yml does"
-    default: "false"
+outputs:
+  dir:
+    description: the Go build cache's directory
+    value: ${{ steps.cache.outputs.dir }}
+  prefix:
+    description: the cache's key, less the commit
+    value: ${{ steps.cache.outputs.prefix }}
 runs:
   using: composite
   steps:
@@ -26,14 +30,10 @@ runs:
       run: |
         echo "dir=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
         echo "prefix=go-build-$RUNNER_OS-$RUNNER_ARCH-$(go env GOVERSION)-$NAME-" >> "$GITHUB_OUTPUT"
-    - if: inputs.cache != '' && inputs.save == 'true'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ steps.cache.outputs.dir }}
-        key: ${{ steps.cache.outputs.prefix }}${{ github.sha }}
-        restore-keys: ${{ steps.cache.outputs.prefix }}
-    - if: inputs.cache != '' && inputs.save != 'true'
+    - if: inputs.cache != ''
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: "2"
       with:
         path: ${{ steps.cache.outputs.dir }}
         key: ${{ steps.cache.outputs.prefix }}${{ github.sha }}

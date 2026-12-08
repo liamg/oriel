@@ -38,6 +38,7 @@ jobs:
           ORIEL_LEAK_DENYLIST: ${{ secrets.ORIEL_LEAK_DENYLIST }}
 
   test:
+    timeout-minutes: 40 # a hang fails here rather than holding the PR's next run for six hours
     strategy:
       fail-fast: false
       matrix:
@@ -80,6 +81,7 @@ jobs:
 
   framecheck:
     # The snapshot and lag suites again, with the frame-path I/O check.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -104,6 +106,7 @@ jobs:
 
   build:
     # vet (it builds the platform's cgo), then the native libraries and the binary.
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:

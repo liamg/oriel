@@ -29,7 +29,7 @@ and the [Ship](git/ship) page's PR reads slow down, up to eight times, until it 
 
 At the foot of the agent's outgoing part: **↗ Forward to GitHub** posts that part alone as you, with your own
 [GitHub token](git/github#token), once; it then shows as **✓ sent to GitHub** and doesn't come back from GitHub as a new
-comment. **Edit** changes the outgoing part first (**Save draft**, or ⌘⏎); the note to you stays as written. `review.draft.forward {thread, comment}` and `review.draft.edit` do the same from keys or Lua.
+comment. **Forward and resolve** does the same, then resolves the thread, here and on GitHub. **Edit** changes the outgoing part first (**Save draft**, or ⌘⏎); the note to you stays as written. `review.draft.forward {thread, comment, resolve}` and `review.draft.edit` do the same from keys or Lua.
 
 A thread needs one answer per reviewer comment. Once a reply has gone to the reviewer since their comment (one of the
 agent's drafts forwarded, or a reply you wrote on GitHub yourself, seen at the next sync) the thread's other drafts
