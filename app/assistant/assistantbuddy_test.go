@@ -284,3 +284,31 @@ func handsAtRest(img *image.RGBA) bool {
 	}
 	return low(0, w/6) && low(w-w/6, w)
 }
+
+// Ori blinks, amber eyes too: a session waiting on the user doesn't stop it.
+func TestOriBlinksWhileASessionNeedsYou(t *testing.T) {
+	s, lw, _ := assistantScene(t, nil, nil, nil)
+	s.Until("the buddy", func() bool { s.Frame(); return buddyNode(s) != nil })
+	o := s.UI().Options()
+	o.ReducedMotion = false
+	s.UI().SetOptions(o)
+	s.Run("session.start", registry.Args{"kind": "work", "name": "rounding", "provider": "fake", "repos": []string{lw.Repo}})
+	lw.Fake.WaitStarted(t).Ask(agent.Permission{ID: "p1", Tool: "Bash", Summary: "make e2e"})
+	s.Until("amber eyes", func() bool { s.Frame(); return assistantOf(s).Face().Alert })
+	s.Advance(assistant.LookFor + time.Second) // done pointing; its head holds still on the session
+
+	shut, next := assistant.OriBlink(s.Now())
+	if shut {
+		_, next = assistant.OriBlink(next)
+	}
+	s.Advance(next.Sub(s.Now()) + assistant.OriBlinkFor/2)
+	blink := buddyPicture(t, s)
+	s.Advance(assistant.DriftCycle) // its head's idle drift comes round again; no blink falls there
+	if shut, _ := assistant.OriBlink(s.Now()); shut {
+		t.Fatal("a blink a drift cycle after another")
+	}
+	open := buddyPicture(t, s)
+	if samePicture(blink, open) {
+		t.Error("its eyes didn't shut for a blink")
+	}
+}

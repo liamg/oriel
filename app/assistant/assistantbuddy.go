@@ -30,6 +30,7 @@ const (
 	maxPitch     = 22
 	handTilt     = 50                     // degrees a pointing hand goes above or below level at most
 	buddyGesture = 900 * time.Millisecond // one cycle of a gesture's 16 phases
+	driftCycle   = 8 * time.Second        // one round of the head's slow drift at rest
 	buddyDrift   = 250 * time.Millisecond // how often the head's slow drift at rest is drawn
 	buddyFoot    = 40                     // its default spot's height above the main area's foot
 )
@@ -172,7 +173,7 @@ func (x *Assistant) buddyPose(c *ui.Ctx) orbPose {
 		yaw, pitch, looking = y, p, false
 	}
 	if !looking && moving {
-		t := float64(now.UnixMilli()%8000) / 8000 * 2 * math.Pi
+		t := float64(now.UnixMilli()%driftCycle.Milliseconds()) / float64(driftCycle.Milliseconds()) * 2 * math.Pi
 		yaw += 5 * math.Sin(t)
 		pitch += 2 * math.Sin(t*2)
 	}
@@ -187,7 +188,7 @@ func (x *Assistant) buddyPose(c *ui.Ctx) orbPose {
 	p := orbPose{W: int(math.Ceil(float64(buddySize.X * c.Scale()))), H: int(math.Ceil(float64(buddySize.Y * c.Scale()))), Hands: true,
 		Yaw: int8(math.Round(x.buddy.yaw)), Pitch: int8(math.Round(x.buddy.pitch)), Open: 8, Alert: alert, Happy: happy, Spec: true,
 		Palette: oriPalette(c)}
-	if blink, next := OriBlink(now); moving && !alert {
+	if blink, next := OriBlink(now); moving {
 		if blink {
 			p.Open = 0
 		}

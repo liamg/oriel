@@ -76,7 +76,7 @@ func ori(c *ui.Ctx, key any, size float32, m oriMood) {
 	k := c.Scale()
 	px := int(math.Ceil(float64(size * k)))
 	p := orbPose{W: px, H: px, Open: 8, Alert: m.alert, Happy: m.happy, Spec: size >= 28, Palette: oriPalette(c)}
-	if blink && !m.alert {
+	if blink {
 		p.Open = 0
 	}
 	p.Yaw = int8(math.Round(math.Sin(glance.Phase()*2*math.Pi) * 28))
