@@ -4,8 +4,9 @@ name: warm
 # run can restore what main saves, never another pull request's. It compiles what ci.yml's test, framecheck and build
 # jobs do (the packages and their tests, compiled but not linked; vet; the native libraries and the binary), on top
 # of the last push's cache, so each run builds only what changed, and saves the Go build cache as "main"
-# (.github/actions/go) and the native libraries (.github/actions/native). It checks nothing: a failure here only
-# leaves the last cache in place.
+# (.github/actions/go) and the native libraries (.github/actions/native). The Go cache it saves holds only what this
+# build used, and the older ones are deleted, so it stays small and doesn't crowd the other platform's out of the
+# repository's cache. It checks nothing: a failure here only leaves the last cache in place.
 on:
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: write # deletes the older build caches
 
 # One at a time; a push while one runs waits, and only the newest waiting runs.
 concurrency:
@@ -38,10 +40,18 @@ jobs:
           path: ~/.cache/oriel-ci
           key: downloads-${{ runner.os }}-${{ runner.arch }}-build-${{ hashFiles('.github/workflows/*.yml') }}
           restore-keys: downloads-${{ runner.os }}-${{ runner.arch }}-build-
-      - uses: ./.github/actions/go
+      - id: go
+        uses: ./.github/actions/go
         with:
           cache: main
-          save: "true"
+      # Go marks an entry used by setting its mtime, once that's over an hour old: what this build doesn't use stays 2000.
+      - name: Date the restored build cache's entries 2000
+        env:
+          DIR: ${{ steps.go.outputs.dir }}
+        run: |
+          mkdir -p "$DIR"
+          find "$DIR" -type f -path "$DIR/??/*" -exec touch -t 200001010000 {} +
+          touch -t 200001020000 "$RUNNER_TEMP/unused"
       - name: Install Gio's Linux deps
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libwayland-dev libx11-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev libgles2-mesa-dev libegl1-mesa-dev libffi-dev libxcursor-dev libxfixes-dev libvulkan-dev
@@ -53,3 +63,21 @@ jobs:
       - run: make vet
       - uses: ./.github/actions/native
       - run: make build
+      - name: Drop the build cache's entries this build didn't use
+        env:
+          DIR: ${{ steps.go.outputs.dir }}
+        run: |
+          find "$DIR" -type f -path "$DIR/??/*" ! -newer "$RUNNER_TEMP/unused" -delete
+          du -sh "$DIR"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.go.outputs.dir }}
+          key: ${{ steps.go.outputs.prefix }}${{ github.sha }}
+      - name: Delete the older build caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: ${{ steps.go.outputs.prefix }}
+          KEEP: ${{ steps.go.outputs.prefix }}${{ github.sha }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --key "$PREFIX" --limit 100 --json id,key --jq ".[] | select(.key != \"$KEEP\") | .id" |
+            while read -r id; do gh cache delete --repo "$GITHUB_REPOSITORY" "$id"; done
