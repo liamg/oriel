@@ -29,7 +29,9 @@ const (
 	bubbleFor   = 12 * time.Second
 	typingPause = 3 * time.Second // what needs you waits this long after a key
 	bubbleWidth = 314
-	bubbleGap   = 2 * time.Minute  // the least between two bubbles
+	bubbleGap   = 2 * time.Minute // the least between two bubbles
+	bubblePadX  = 14
+	bubbleClose = 18               // room kept on the text's right for ✕
 	lullWorking = 20 * time.Second // with an agent working, this long since a key is a lull
 	lullIdle    = 2 * time.Minute  // with none, this long
 	presentFor  = 5 * time.Minute  // used within this long, you're there
@@ -210,16 +212,16 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 	c.WakeAt(b.until)
 	th := c.Theme()
 	c.Column("ori-bubble", x.bubbleStyle(c, "Ori says"), func(c *ui.Ctx) {
-		c.Row("head", ui.Style{W: ui.Flex(1), Gap: 6}, func(c *ui.Ctx) {
-			in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Label: top.text, Tooltip: "Discuss it with Ori"}, func(c *ui.Ctx) {
-				widget.Rich(c, top.seq, markdown.Spans(top.text), bubbleWidth-48, widget.UIFont(13, th.C(theme.Fg)), widget.RichOpts{})
-			})
-			if b.over = in.Hovered; in.Hovered {
-				b.until = now.Add(bubbleFor)
-			}
-			if in.Clicked {
-				x.discuss(top)
-			}
+		in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Pad: ui.Insets{R: bubbleClose}, Label: top.text, Tooltip: "Discuss it with Ori"}, func(c *ui.Ctx) {
+			markdown.Text(c, x.h, top.seq, top.text, bubbleWidth-2*bubblePadX-bubbleClose, widget.UIFont(13, th.C(theme.Fg)), kit.MarkdownOpts{})
+		})
+		if b.over = in.Hovered; in.Hovered {
+			b.until = now.Add(bubbleFor)
+		}
+		if in.Clicked {
+			x.discuss(top)
+		}
+		c.Box("close", ui.Style{Float: &ui.Float{At: render.Point{X: 1}, Self: render.Point{X: 1}, Offset: render.Point{X: -6, Y: 6}}}, func(c *ui.Ctx) {
 			if widget.IconButton(c, "dismiss", "✕", widget.IconButtonOpts{Label: "Dismiss", Size: 18, Help: assistantHelp + "#remarks"}) {
 				x.dropBubble()
 			}
@@ -285,7 +287,7 @@ func (x *Assistant) bubbleStyle(c *ui.Ctx, label string) ui.Style {
 	th := c.Theme()
 	fl := &ui.Float{To: x.buddy.id, At: render.Point{Y: 1}, Self: render.Point{X: 1, Y: 1}, Offset: render.Point{X: -6, Y: -14}, Flip: true, FlipX: true}
 	return ui.Style{W: ui.Px(bubbleWidth), Z: ui.LayerDesk, Float: fl, Fill: th.C(tBubbleBg),
-		Stroke: th.C(tBubbleEdge), Border: 1, Radius: 12, Pad: ui.PadXY(12, 10), Gap: 8, Role: ui.RoleGroup, Label: label,
+		Stroke: th.C(tBubbleEdge), Border: 1, Radius: 12, Pad: ui.PadXY(bubblePadX, 12), Gap: 12, Role: ui.RoleGroup, Label: label,
 		Enter: &ui.Transition{Fade: true, Shift: render.Point{Y: 8}}, Exit: &ui.Transition{Fade: true}}
 }
 

@@ -2,6 +2,7 @@ package assistant_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -92,4 +93,42 @@ func TestABubbleOffersWhatYoudDoNext(t *testing.T) {
 		s.Frame()
 		return assistantOf(s).Open() && s.Has("Prices are cached now.") && s.Has("+ New chat")
 	})
+}
+
+// A bubble draws its remark's markdown as blocks, its paragraphs and list items each on lines of their own, with ✕
+// in its top right corner, clear of the text.
+func TestABubbleDrawsItsMarkdownAsBlocks(t *testing.T) {
+	s, lw, _ := assistantScene(t, nil, nil, nil)
+	s.Run("session.start", registry.Args{"kind": "work", "name": "api", "provider": "fake", "repos": []string{lw.Repo}})
+	lw.Fake.WaitStarted(t)
+	id := apptest.Named(s.Store().State(), "api")
+	if err := s.Registry().Options().Set("assistant.remarks", registry.LayerUser, registry.At{}, true); err != nil {
+		t.Fatal(err)
+	}
+	url := "https://github.com/acme/api/pull/1"
+	s.Registry().Fire(context.Background(), "PrMerged", url, &prui.PrMerged{Session: string(id), Project: "api", Number: 1, URL: url, Title: "x"})
+	ua := lw.Fake.WaitStarted(t)
+	ua.WaitSent(t)
+	ua.Emit(agent.TurnStart{})
+	text := "Two things while you were away:\n\n- Merged in api\n- CI broke on docs\n\nThat's all."
+	if _, err := settleCall(t, s, asstCall(ua, "reply", map[string]any{"text": text})); err != nil {
+		t.Fatal(err)
+	}
+	ua.Emit(agent.TurnEnd{})
+	s.Until("the bubble", func() bool { s.Frame(); return s.Has("CI broke on docs") })
+	s.WantFrame("CI broke on docs")
+	lead, merged, broke, end := s.Node("Two things while you were away:"), s.Node("Merged in api"), s.Node("CI broke on docs"), s.Node("That's all.")
+	if !(lead.Bounds.Max.Y <= merged.Bounds.Min.Y && merged.Bounds.Max.Y <= broke.Bounds.Min.Y && broke.Bounds.Max.Y <= end.Bounds.Min.Y) {
+		t.Errorf("the blocks run together: %v %v %v %v", lead.Bounds, merged.Bounds, broke.Bounds, end.Bounds)
+	}
+	if strings.Contains(s.Text(), "- CI broke") {
+		t.Error("a list item's marker shows as text")
+	}
+	bub, x := named(s, "Ori says").Bounds, s.Find("Dismiss").Bounds
+	if bub.Max.X-x.Max.X > 12 || x.Min.Y-bub.Min.Y > 12 {
+		t.Errorf("✕ %v isn't in the bubble's %v top right corner", x, bub)
+	}
+	if lead.Bounds.Max.X > x.Min.X {
+		t.Errorf("the text %v runs under ✕ %v", lead.Bounds, x)
+	}
 }

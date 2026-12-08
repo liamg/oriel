@@ -259,7 +259,7 @@ func (x *Assistant) theirs(c *ui.Ctx, key any, b *asstBlock, width float32, late
 			for _, e := range b.entries {
 				switch e.Kind {
 				case conversation.KindReply:
-					widget.Rich(c, e.Seq, markdown.Spans(e.Text), width-40, widget.UIFont(13.5, th.C(theme.Fg)), widget.RichOpts{})
+					markdown.Text(c, x.h, e.Seq, e.Text, width-40, widget.UIFont(13.5, th.C(theme.Fg)), kit.MarkdownOpts{})
 					if len(e.Items) > 0 {
 						keyed := slices.IndexFunc(log, func(o conversation.Entry) bool { return o.Seq == e.Seq }) == latestItems
 						x.items(c, fmt.Sprint("items", e.Seq), e.Items, keyed)
