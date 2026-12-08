@@ -221,6 +221,23 @@ func TestBriefShowsTheTicketThePRNames(t *testing.T) {
 	})
 }
 
+// Fetching the pull request again keeps what its host said last on the Brief until it answers.
+func TestFetchKeepsTheBriefWhileItReads(t *testing.T) {
+	s, _, hub, pr, id, _ := prReviewScene(t, false)
+	s.Until("the Brief", func() bool { return s.Showing(prui.PRView) && s.Has("Adds a token bucket") })
+	hub.EditPR("acme/api", pr.Number, func(p *gh.PR) { p.Body = "Adds a leaky bucket per API key." })
+	asked, release := hub.HoldNextPRRead(t)
+	s.Run("review.pr.fetch", registry.Args{"id": string(id)})
+	s.Midway(func() {
+		s.Until("the PR read again", func() bool { return closed(asked) })
+		if !s.Has("Adds a token bucket") || s.Has("for the pull request") {
+			t.Errorf("the Brief lost what the host said last while it read again:\n%s", s.Text())
+		}
+	})
+	release()
+	s.Until("the new description", func() bool { return s.Has("Adds a leaky bucket") })
+}
+
 // A word that only looks like a ticket's key (GPT-4) is no ticket: a tracker that takes every key, as Linear's does,
 // hasn't got it, so the Brief lists only the ticket it found, with no error, and its key opens it.
 func TestBriefListsOnlyTicketsATrackerFinds(t *testing.T) {
