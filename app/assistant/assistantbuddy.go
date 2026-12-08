@@ -28,6 +28,7 @@ const (
 	buddyFadeOn  = .3 // faded this much while the pointer is over it, still enough to see its eyes follow
 	maxYaw       = 34
 	maxPitch     = 22
+	handTilt     = 50                     // degrees a pointing hand goes above or below level at most
 	buddyGesture = 900 * time.Millisecond // one cycle of a gesture's 16 phases
 	buddyDrift   = 250 * time.Millisecond // how often the head's slow drift at rest is drawn
 	buddyFoot    = 40                     // its default spot's height above the main area's foot
@@ -196,7 +197,7 @@ func (x *Assistant) buddyPose(c *ui.Ctx) orbPose {
 	case happy && personality || now.Before(x.face.happy):
 		p.Gesture, p.Phase = handsCheer, phase
 		p.Bounce = int8(8 * math.Abs(math.Sin(float64(phase)/16*2*math.Pi)))
-	case looking:
+	case looking && now.Before(x.face.lookUntil): // a glance; the head keeps looking after, the hands rest
 		p.Gesture, p.Point = handsPoint, point
 	case now.Before(x.buddy.wave):
 		p.Gesture, p.Phase = handsWave, phase
@@ -287,8 +288,22 @@ func (x *Assistant) lookTarget(c *ui.Ctx, now time.Time) (yaw, pitch float64, po
 	dx, dy := float64(to.X-from.X), float64(from.Y-to.Y)
 	yaw = max(-maxYaw, min(maxYaw, dx/float64(max(view.X, 1))*2*maxYaw))
 	pitch = max(-maxPitch, min(maxPitch, dy/float64(max(view.Y, 1))*1.4*maxPitch))
-	point = int8(math.Round(math.Atan2(dy, dx) * 180 / math.Pi / 10))
+	point = handAngle(math.Atan2(dy, dx) * 180 / math.Pi)
 	return yaw, pitch, point, true
+}
+
+// handAngle is where a hand points for a direction in degrees, in 10° steps: never more than handTilt from level, so
+// the hand stays beside the head, not on it.
+func handAngle(deg float64) int8 {
+	side := 0.0
+	if math.Abs(deg) > 90 {
+		side, deg = 180, math.Copysign(180-math.Abs(deg), deg)
+	}
+	deg = max(-handTilt, min(handTilt, deg))
+	if side != 0 {
+		deg = side - deg
+	}
+	return int8(math.Round(deg / 10))
 }
 
 // drawMoon is do-not-disturb's crescent, amber while something urgent waits.

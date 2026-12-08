@@ -77,6 +77,7 @@ const (
 	TypingPause = typingPause
 	LullWorking = lullWorking
 	LullIdle    = lullIdle
+	LookFor     = lookFor
 )
 
 // Raised says the bubble saying text has come up.

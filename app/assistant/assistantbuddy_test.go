@@ -8,8 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/app/assistant"
 	"github.com/liamg/oriel/app/kit/prui"
+	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/render"
 )
 
@@ -201,4 +204,83 @@ func glowWidths(img *image.RGBA) (left, right int) {
 		}
 	}
 	return solid0 - first, last - solid1
+}
+
+// Ori points at a session that needs you for a glance, with a hand beside its head even when the session's tab is
+// straight above it, then rests its hands while it keeps looking.
+func TestOriPointsBesideItsHead(t *testing.T) {
+	s, lw, _ := assistantScene(t, nil, nil, nil)
+	s.Until("the buddy", func() bool { s.Frame(); return buddyNode(s) != nil })
+	s.Run("session.start", registry.Args{"kind": "work", "name": "rounding", "provider": "fake", "repos": []string{lw.Repo}})
+	work := lw.Fake.WaitStarted(t)
+	s.Quiet()
+	s.Drag(apptest.Centre(buddyNode(s).Bounds), render.Point{X: apptest.MockupSize.X / 2, Y: 160}) // under its one tab
+	s.PointerLeaves()
+	s.Quiet()
+
+	work.Ask(agent.Permission{ID: "p1", Tool: "Bash", Summary: "make e2e"})
+	s.Until("Ori looking at it", func() bool { s.Frame(); return assistantOf(s).Face().Look != "" })
+	img := buddyPicture(t, s)
+	if top, h := topRow(img), img.Bounds().Dy(); top < h/20 {
+		t.Errorf("a hand on its head: the picture's top is at row %d of %d", top, h)
+	}
+	if handsAtRest(img) {
+		t.Error("no hand pointing at the session")
+	}
+
+	s.Advance(assistant.LookFor + time.Second)
+	img = buddyPicture(t, s)
+	if assistantOf(s).Face().Look == "" {
+		t.Fatal("it stopped looking at a session that still needs you")
+	}
+	if !handsAtRest(img) {
+		t.Error("still pointing after the glance")
+	}
+}
+
+// buddyPicture is the buddy's picture as drawn now.
+func buddyPicture(t *testing.T, s *apptest.Scene) *image.RGBA {
+	t.Helper()
+	s.Frame()
+	s.Frame()
+	r := buddyNode(s).Bounds
+	for _, op := range s.List().Ops {
+		if op.Kind == render.OpImage && op.At == r.Min {
+			return op.Image
+		}
+	}
+	t.Fatal("no picture of the buddy")
+	return nil
+}
+
+func opaque(img *image.RGBA, x, y int) bool { return img.RGBAAt(x, y).A >= 200 }
+
+// topRow is the picture's highest opaque row.
+func topRow(img *image.RGBA) int {
+	b := img.Bounds()
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if opaque(img, x, y) {
+				return y - b.Min.Y
+			}
+		}
+	}
+	return b.Dy()
+}
+
+// handsAtRest says both hands are low at its sides: something opaque in each outer bottom corner.
+func handsAtRest(img *image.RGBA) bool {
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	low := func(x0, x1 int) bool {
+		for y := h / 2; y < h; y++ {
+			for x := x0; x < x1; x++ {
+				if opaque(img, b.Min.X+x, b.Min.Y+y) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	return low(0, w/6) && low(w-w/6, w)
 }
