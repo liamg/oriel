@@ -46,6 +46,7 @@ type moment struct {
 	Ticket  string              `json:"ticket,omitempty"`
 	At      time.Time           `json:"at"`
 	Notable bool                `json:"notable,omitempty"`
+	Seen    bool                `json:"-"` // Oriel already shows it (a dialog, a toast, the tab): the face turns to it, but no remark
 	Urgent  bool                `json:"-"`
 	Key     string              `json:"-"`                // what it's about, for joining a topic: a session, PR or ticket
 	Offers  []conversation.Item `json:"offers,omitempty"` // a gap's: what Ori can do about it
@@ -182,7 +183,7 @@ func (x *Assistant) observe(ev core.Event) {
 		}
 		notable := e.Severity == core.SevQuestion || e.Severity == core.SevError
 		x.add(moment{Kind: momentNotified, Session: string(e.Session), Name: name, Text: strings.TrimSpace(kit.JoinParts(e.Title, clipLine(e.Text, 200))),
-			Notable: notable, Urgent: notable, Key: cmp.Or(string(e.Session), e.ID)})
+			Notable: notable, Seen: true, Key: cmp.Or(string(e.Session), e.ID)})
 	}
 }
 
@@ -192,7 +193,7 @@ func (x *Assistant) statusMoment(se core.SessionState, name string) {
 	x.watcher.status[se.ID] = se.Status
 	if needsYou(se.Status) && (!ok || !needsYou(was)) {
 		x.add(moment{Kind: momentNeedsYou, Session: string(se.ID), Name: name, Text: name + " needs you: " +
-			cmp.Or(kit.StatusDetail(se, x.h.Clock().Now()), string(se.Status)), Notable: true, Urgent: true, Key: string(se.ID)})
+			cmp.Or(kit.StatusDetail(se, x.h.Clock().Now()), string(se.Status)), Notable: true, Seen: true, Key: string(se.ID)})
 	}
 	x.planDone(se)
 }
@@ -224,7 +225,7 @@ func (x *Assistant) add(m moment) {
 	}
 	x.mu.Unlock()
 	x.react(m)
-	if m.Notable {
+	if m.Notable && !m.Seen {
 		x.noteworthy(m)
 	}
 	x.h.Redraw()
