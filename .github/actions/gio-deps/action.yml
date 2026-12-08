@@ -24,7 +24,7 @@ runs:
         # man-db's trigger rebuilds its index on every install, for pages no job reads.
         sudo rm -f /var/lib/man-db/auto-update
         for try in 1 2 3; do
-          if apt 120 update && apt 240 install -y --no-install-recommends "${pkgs[@]}"; then
+          if apt 60 update && apt 120 install -y --no-install-recommends "${pkgs[@]}"; then
             exit 0
           fi
           echo "::warning::apt try $try failed or stalled; trying again from archive.ubuntu.com"
