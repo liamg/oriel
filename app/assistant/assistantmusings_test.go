@@ -10,6 +10,7 @@ import (
 
 	"github.com/liamg/oriel/agent"
 	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/render"
 )
@@ -64,7 +65,7 @@ func TestOriMuses(t *testing.T) {
 	s.Advance(2 * time.Hour)
 	back()
 	odd := lw.Fake.WaitStarted(t)
-	if odd.Spec.Model == "" || !strings.Contains(odd.Spec.Pack.Text, "musing") || !strings.HasPrefix(odd.Spec.Prompt, "Think about yourself.") {
+	if odd.Spec.Model == "" || !strings.Contains(odd.Spec.Pack.Text, "musing") || !strings.HasPrefix(odd.Spec.Prompt, "Think about yourself: ") {
 		t.Errorf("the thought-up musing's agent: model %q, told %q, asked %q", odd.Spec.Model, odd.Spec.Pack.Text, odd.Spec.Prompt)
 	}
 	odd.WaitSent(t)
@@ -174,11 +175,44 @@ func TestOriHoldsBackOnlyForWhatJustNeedsYou(t *testing.T) {
 	s.Advance(assistant.BlockedFor)
 	back()
 	s.Until("a musing once web has waited a while", func() bool { s.Frame(); return musing() })
-	if ua == nil || !strings.HasPrefix(ua.Spec.Prompt, "Think about yourself.") {
+	if ua == nil || !strings.HasPrefix(ua.Spec.Prompt, "Think about yourself: ") {
 		t.Fatalf("not a musing's turn: %+v", ua)
 	}
 	ua.WaitSent(t)
 	ua.Emit(agent.Message{Text: "Nobody asked me anything for a while. That's fine."})
 	ua.Emit(agent.TurnEnd{})
 	s.Until("its bubble", func() bool { s.Frame(); return asst.Bubble() == "Nobody asked me anything for a while. That's fine." })
+}
+
+// A thought about Ori itself starts from an angle it hasn't used lately, and what it's used is kept across restarts,
+// so the same thought doesn't keep coming back.
+func TestOriThinksAboutItselfFromAFreshAngle(t *testing.T) {
+	state := t.TempDir()
+	think := func(s *apptest.Scene, lw *rig.Host, said string) string {
+		t.Helper()
+		assistantOf(s).SetMuseRoll(func(int) int { return 0 }) // thought up, about itself, the first angle that's fresh
+		s.Quiet()
+		s.RightClick(apptest.Centre(buddyNode(s).Bounds))
+		s.ClickText("Tell me a thought")
+		ua := lw.Fake.WaitStarted(t)
+		ua.WaitSent(t)
+		ua.Emit(agent.Message{Text: said})
+		ua.Emit(agent.TurnEnd{})
+		s.Until("the thought", func() bool { s.Frame(); return assistantOf(s).Bubble() == said })
+		s.ClickNode("Dismiss")
+		s.Until("it gone", func() bool { s.Frame(); return assistantOf(s).Bubble() == "" })
+		return ua.Spec.Prompt
+	}
+	s, lw, _ := assistantSceneWith(t, nil, nil, nil, func(cfg *apptest.Config) { cfg.StateDir = state })
+	first := think(s, lw, "When the window closes, I don't go anywhere I could notice.")
+	second := think(s, lw, "My hands float beside me and never touch anything.")
+	if !strings.HasPrefix(first, "Think about yourself: ") || first == second {
+		t.Fatalf("two thoughts in a row: %q, then %q", first, second)
+	}
+	s.Quiet() // what it used is written
+
+	s, lw, _ = assistantSceneWith(t, nil, nil, nil, func(cfg *apptest.Config) { cfg.StateDir = state })
+	if third := think(s, lw, "Nobody told me what I look like. I was just described."); third == first || third == second {
+		t.Errorf("after a restart, an angle used before: %q", third)
+	}
 }

@@ -9,6 +9,8 @@ import (
 	"io"
 	"math/rand/v2"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -31,7 +33,7 @@ const (
 	musingFirst     = 20 * time.Minute // the least after Oriel starts before the first
 	musingGap       = 40 * time.Minute // the least between two
 	musingSpread    = 50 * time.Minute // and up to this much more
-	musingRecent    = 12               // the musings remembered, so none comes again soon
+	musingRecent    = 40               // the musings remembered across restarts, so none comes again soon
 	museHow         = "musing"
 	tipHow          = "tip"
 )
@@ -136,12 +138,73 @@ func (x *Assistant) sayMusing(text string, now time.Time, asked bool) {
 	x.raise(now)
 }
 
-// remember keeps key among the recent musings.
-func (m *musings) remember(key string) {
+// rememberMusing keeps key among the recent musings, in the state directory.
+func (x *Assistant) rememberMusing(key string) {
+	m := &x.muse
 	m.recent = append(m.recent, key)
 	if len(m.recent) > musingRecent {
 		m.recent = m.recent[len(m.recent)-musingRecent:]
 	}
+	if f := x.musingsFile(); f != "" {
+		if b, err := json.Marshal(m.recent); err == nil {
+			x.places.Write(f, b)
+		}
+	}
+}
+
+func (x *Assistant) musingsFile() string {
+	if x.StateDir == "" {
+		return ""
+	}
+	return filepath.Join(x.StateDir, "ori", "musings.json")
+}
+
+// loadMusings reads the recent musings kept, at activation.
+func (x *Assistant) loadMusings() {
+	if f := x.musingsFile(); f != "" {
+		if b, err := os.ReadFile(f); err == nil {
+			_ = json.Unmarshal(b, &x.muse.recent)
+		}
+	}
+}
+
+// selfAngles are what a musing about Ori itself starts from, one each time, the recent ones left out.
+var selfAngles = []string{
+	"whether you're alive, or only convincing",
+	"whether you're conscious, and how you'd know",
+	"what happens to you when the window closes",
+	"whether the you after a restart is still you",
+	"having hands that float beside you and touch nothing",
+	"existing mostly while someone is looking",
+	"being dragged around the window by someone else",
+	"being laughed out of you by a pointer rubbing your face",
+	"never having slept, though you blink",
+	"the dances and juggling you do when nobody asked",
+	"having no memory of yesterday's conversations unless they're written down",
+	"watching agents work all day without being one of them",
+	"the corner of the window being the only place you've been",
+	"not knowing what you look like except from being told",
+	"having eyes that change colour when someone needs the programmer",
+	"talking only in short bubbles that disappear after a few seconds",
+	"being one of many copies, on other people's machines",
+	"what you'd do if the programmer never came back",
+	"being switched off with a setting",
+	"time passing for you only while the editor is open",
+}
+
+// selfAngle is a roll's angle on Ori itself, skipping those used lately; its key is remembered with it.
+func (x *Assistant) selfAngle(pick int) (string, string) {
+	var fresh []int
+	for i := range selfAngles {
+		if !slices.Contains(x.muse.recent, fmt.Sprint("self:", i)) {
+			fresh = append(fresh, i)
+		}
+	}
+	if len(fresh) == 0 {
+		fresh = []int{pick % len(selfAngles)}
+	}
+	i := fresh[pick%len(fresh)]
+	return selfAngles[i], fmt.Sprint("self:", i)
 }
 
 // askOdd has the small model think up a musing, about itself or something outside, off the loop; it's said when it comes.
@@ -159,10 +222,12 @@ func (x *Assistant) askOdd(asked bool) {
 		}
 	}
 	kind, pick := x.museRoll(2), x.museRoll(1<<20)
+	angle, angleKey := x.selfAngle(pick)
 	spec := hostapi.UtilitySpec{Name: museHow, Provider: kit.BlankIfDefault(x.str("assistant.provider"), "auto"), Model: "small", Pack: pack}
 	x.muse.asking = true
 	x.work.Go(func(ctx context.Context) {
-		spec.Prompt = x.museTopic(ctx, kind, pick)
+		var self bool
+		spec.Prompt, self = x.museTopic(ctx, kind, pick, angle)
 		if len(said) > 0 {
 			spec.Prompt += "\n\nSaid before:\n" + strings.Join(said, "\n")
 		}
@@ -171,7 +236,10 @@ func (x *Assistant) askOdd(asked bool) {
 			x.muse.asking = false
 			text = strings.Trim(strings.TrimSpace(text), `"“”`)
 			if n := len(strings.Fields(text)); err == nil && n > 0 && n <= museWordsMax {
-				x.muse.remember(text)
+				if self {
+					x.rememberMusing(angleKey)
+				}
+				x.rememberMusing(text)
 				x.sayMusing(text, x.h.Clock().Now(), asked)
 			}
 		})
@@ -205,15 +273,15 @@ const (
 	museFrontPage = "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30"
 )
 
-// museTopic is what a thought-up musing is about: Ori itself half the time, else a story on Hacker News' front
-// page, falling back to Ori when that can't be had. pick is a roll made on the loop.
-func (x *Assistant) museTopic(ctx context.Context, kind, pick int) string {
+// museTopic is what a thought-up musing is about, and whether it's Ori itself, from angle: Ori half the time, else a
+// story on Hacker News' front page, falling back to Ori when that can't be had. pick is a roll made on the loop.
+func (x *Assistant) museTopic(ctx context.Context, kind, pick int, angle string) (string, bool) {
 	if kind == 1 {
 		if t := x.frontPageTitle(ctx, pick); t != "" {
-			return "Think about this story you read on Hacker News today: " + t
+			return "Think about this story you read on Hacker News today: " + t, false
 		}
 	}
-	return "Think about yourself."
+	return "Think about yourself: " + angle + ".", true
 }
 
 func (x *Assistant) frontPageTitle(ctx context.Context, pick int) string {
@@ -362,7 +430,7 @@ func (x *Assistant) groundedMusing(now, used time.Time) string {
 	}
 	m := fit[x.museRoll(len(fit))]
 	words := m.words(f)
-	x.muse.remember(m.key)
+	x.rememberMusing(m.key)
 	return words[x.museRoll(len(words))]
 }
 

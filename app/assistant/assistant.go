@@ -185,6 +185,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.watch()
 	x.loadLinks()
 	x.loadTopics()
+	x.loadMusings()
 	x.loadBrief()
 	x.retroSoon()
 	x.pollElsewhere()

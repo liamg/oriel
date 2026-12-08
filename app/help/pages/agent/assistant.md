@@ -113,8 +113,8 @@ Its face still reacts either way.
 Now and then, in a lull with nothing else to say, Ori says a passing thought: a musing. It comes in a bubble with no
 thread, no buttons and no place in **Unread**; once it goes, it's gone. Most are written from your day, such as how
 many agents are working, the merges so far or the hour, and cost nothing. A couple a day are thought up by the
-provider's small model: about half wonder about being Ori (is it alive, where does it go when the window closes),
-and the rest pass on a story from Hacker News' front page with a thought about it. To answer one, click its text: a
+provider's small model: about half wonder about being Ori, each from one of about twenty angles (is it alive, where
+does it go when the window closes), never one used in its last 40 musings, which it keeps across restarts; the rest pass on a story from Hacker News' front page with a thought about it. To answer one, click its text: a
 thread starts from it, and Ori knows what you're answering.
 
 To hear one now, right-click the buddy and choose **Tell me a thought**. It comes at once, of either kind, and
