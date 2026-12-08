@@ -7,11 +7,43 @@ import (
 	"github.com/liamg/oriel/ui"
 )
 
-// FloaterState is where a floater is, kept by its owner. A zero At opens it at FloaterOpts.Default.
+// FloaterState is where a floater is, kept by its owner.
 type FloaterState struct {
-	At   render.Point // its top left
-	Set  bool         // At has been placed
+	At   render.Point // its top left as drawn, inside the view
+	Spot *FloaterSpot // where it was put; nil keeps it at FloaterOpts.Default
 	grab *floaterGrab
+}
+
+// FloaterSpot is where a floater was put, kept from the corner of the view nearest it: as the view shrinks it's
+// pushed inside, and as the view grows back it returns, the same distance from that corner as before.
+type FloaterSpot struct {
+	X, Y   float32 // from the left edge, or the right with Right; from the top, or the bottom with Bottom
+	Right  bool    `json:",omitempty"`
+	Bottom bool    `json:",omitempty"`
+}
+
+// SpotAt is the spot of a box of size at at in view.
+func SpotAt(at, size, view render.Point) FloaterSpot {
+	s := FloaterSpot{X: at.X, Y: at.Y}
+	if at.X+size.X/2 > view.X/2 {
+		s.X, s.Right = view.X-at.X-size.X, true
+	}
+	if at.Y+size.Y/2 > view.Y/2 {
+		s.Y, s.Bottom = view.Y-at.Y-size.Y, true
+	}
+	return s
+}
+
+// In is the top left of a box of size at the spot in view.
+func (s FloaterSpot) In(size, view render.Point) render.Point {
+	at := render.Point{X: s.X, Y: s.Y}
+	if s.Right {
+		at.X = view.X - size.X - s.X
+	}
+	if s.Bottom {
+		at.Y = view.Y - size.Y - s.Y
+	}
+	return at
 }
 
 type floaterGrab struct {
@@ -68,10 +100,13 @@ func Floater(c *ui.Ctx, key any, st *FloaterState, o FloaterOpts, body func(c *u
 	if o.HoldFor == 0 {
 		o.HoldFor = 450 * time.Millisecond
 	}
-	if !st.Set {
-		st.At, st.Set = o.Default, true
+	want := o.Default
+	if st.Spot != nil {
+		want = st.Spot.In(o.Size, view)
 	}
-	st.At = fitFloater(st.At, o.Size, view)
+	if st.grab == nil || !st.grab.moved {
+		st.At = fitFloater(want, o.Size, view)
+	}
 	id := c.Next(key)
 	in := c.Interaction(id)
 	res := FloaterResult{ID: id, Hovered: in.Hovered, Context: in.Context}
@@ -98,6 +133,8 @@ func Floater(c *ui.Ctx, key any, st *FloaterState, o FloaterOpts, body func(c *u
 			if at := fitFloater(render.Point{X: g.at0.X + d.X, Y: g.at0.Y + d.Y}, o.Size, view); at != st.At {
 				st.At, res.Moved = at, true
 			}
+			spot := SpotAt(st.At, o.Size, view)
+			st.Spot = &spot
 		} else if now.Sub(g.pressed) >= o.HoldFor {
 			res.Holding = true
 		} else {

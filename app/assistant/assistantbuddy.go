@@ -36,7 +36,8 @@ const (
 // buddy is the buddy's own state, on the loop.
 type buddy struct {
 	place      widget.FloaterState
-	saved      render.Point
+	saved      widget.FloaterSpot
+	respot     bool          // the spot loaded is kept from its nearest corner once the window's size is known
 	yaw, pitch float64       // where the head is turned now, eased toward the target
 	eased      time.Time     // when they were last eased
 	focused    bool          // the window had focus last frame
@@ -57,8 +58,9 @@ func (x *Assistant) buddyFile() string {
 
 func (x *Assistant) loadBuddy() {
 	if f := x.buddyFile(); f != "" {
-		if b, err := os.ReadFile(f); err == nil && json.Unmarshal(b, &x.buddy.place.At) == nil {
-			x.buddy.place.Set, x.buddy.saved = true, x.buddy.place.At
+		var spot widget.FloaterSpot
+		if b, err := os.ReadFile(f); err == nil && json.Unmarshal(b, &spot) == nil {
+			x.buddy.place.Spot, x.buddy.saved, x.buddy.respot = &spot, spot, true
 		}
 	}
 }
@@ -92,8 +94,12 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 		return
 	}
 	main, ok := widget.AreaRect(c, widget.AreaMain)
-	if !ok && !x.buddy.place.Set {
+	if !ok && x.buddy.place.Spot == nil {
 		return // its default spot comes from the main area, laid out from the next frame
+	}
+	if s := x.buddy.place.Spot; x.buddy.respot && s != nil {
+		spot := widget.SpotAt(s.In(buddySize, c.Size()), buddySize, c.Size())
+		x.buddy.place.Spot, x.buddy.respot = &spot, false
 	}
 	// Its default spot sits above the strip at the main area's foot, where a drawer's ticker shrinks to.
 	def := render.Point{X: main.Max.X - buddySize.X - 10, Y: main.Max.Y - buddySize.Y - buddyFoot}
@@ -123,8 +129,8 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 	if res.Held && x.bool("assistant.personality") {
 		x.buddy.pet = c.Now().Add(happyFor)
 	}
-	if res.Dropped && x.buddy.place.At != x.buddy.saved {
-		x.buddy.saved = x.buddy.place.At
+	if res.Dropped && x.buddy.place.Spot != nil && *x.buddy.place.Spot != x.buddy.saved {
+		x.buddy.saved = *x.buddy.place.Spot
 		if f := x.buddyFile(); f != "" {
 			b, _ := json.Marshal(x.buddy.saved)
 			x.places.Write(f, b)

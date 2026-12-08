@@ -79,3 +79,46 @@ func TestFloater(t *testing.T) {
 		t.Errorf("access: %+v", n)
 	}
 }
+
+// A floater put somewhere keeps its place from the nearest corner: a smaller view pushes it inside, and the view
+// growing back returns it there. One never moved follows its Default.
+func TestFloaterKeepsItsPlaceAsTheViewResizes(t *testing.T) {
+	var put, left FloaterState
+	size := render.Point{X: 40, Y: 30}
+	var def render.Point
+	h := newHarness(t, theme.Dark, render.Point{X: 400, Y: 300}, func(c *ui.Ctx) {
+		Floater(c, "put", &put, FloaterOpts{Size: size, Default: render.Point{X: 10, Y: 10}, Label: "put"}, nil)
+		def = render.Point{X: c.Size().X - 50, Y: c.Size().Y - 40}
+		Floater(c, "left", &left, FloaterOpts{Size: size, Default: def, Label: "left"}, nil)
+	})
+	h.frame()
+	h.pointer(render.PointerPress, render.ButtonPrimary, 20, 20)
+	h.frame()
+	h.pointer(render.PointerMove, render.ButtonPrimary, 350, 250) // 30 in from the right, 40 up from the bottom
+	h.frame()
+	h.pointer(render.PointerRelease, render.ButtonPrimary, 350, 250)
+	h.frame()
+	want := put.At
+	if want != (render.Point{X: 340, Y: 240}) {
+		t.Fatalf("dropped at %v", want)
+	}
+
+	h.size = render.Point{X: 200, Y: 150}
+	h.frame()
+	if put.At != (render.Point{X: 140, Y: 90}) {
+		t.Errorf("in a smaller view, at %v: want the same distance from the bottom right", put.At)
+	}
+	h.size = render.Point{X: 300, Y: 50}
+	h.frame()
+	if put.At != (render.Point{X: 240, Y: 0}) {
+		t.Errorf("in a view too short for its distance from the bottom, at %v", put.At)
+	}
+	h.size = render.Point{X: 400, Y: 300}
+	h.frame()
+	if put.At != want {
+		t.Errorf("the view grown back, at %v; want %v, where it was put", put.At, want)
+	}
+	if left.At != def {
+		t.Errorf("never moved, at %v; want its default %v", left.At, def)
+	}
+}
