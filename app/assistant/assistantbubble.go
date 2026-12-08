@@ -280,16 +280,11 @@ func (x *Assistant) bubbleOffers(b bubble) []bubbleOffer {
 	return out
 }
 
-// bubbleStyle is a bubble's, beside the buddy on whichever side has room.
+// bubbleStyle is a bubble's: on the buddy's left, rising from its foot, or on whichever side and way has room.
 func (x *Assistant) bubbleStyle(c *ui.Ctx, label string) ui.Style {
 	th := c.Theme()
-	r := render.Rect{Min: x.buddy.place.At, Max: render.Point{X: x.buddy.place.At.X + buddySize.X, Y: x.buddy.place.At.Y + buddySize.Y}}
-	at := render.Point{X: r.Min.X - 6, Y: r.Max.Y - 14}
-	self := render.Point{X: 1, Y: 1}
-	if r.Min.X < bubbleWidth+12 {
-		at.X, self.X = r.Max.X+6, 0
-	}
-	return ui.Style{W: ui.Px(bubbleWidth), Z: ui.LayerDesk, Float: &ui.Float{Point: &at, Self: self}, Fill: th.C(tBubbleBg),
+	fl := &ui.Float{To: x.buddy.id, At: render.Point{Y: 1}, Self: render.Point{X: 1, Y: 1}, Offset: render.Point{X: -6, Y: -14}, Flip: true, FlipX: true}
+	return ui.Style{W: ui.Px(bubbleWidth), Z: ui.LayerDesk, Float: fl, Fill: th.C(tBubbleBg),
 		Stroke: th.C(tBubbleEdge), Border: 1, Radius: 12, Pad: ui.PadXY(12, 10), Gap: 8, Role: ui.RoleGroup, Label: label,
 		Enter: &ui.Transition{Fade: true, Shift: render.Point{Y: 8}}, Exit: &ui.Transition{Fade: true}}
 }

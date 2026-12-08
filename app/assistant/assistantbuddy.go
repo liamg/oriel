@@ -38,6 +38,7 @@ const (
 type buddy struct {
 	place      widget.FloaterState
 	saved      widget.FloaterSpot
+	id         ui.ID         // its box, which bubbles float beside
 	respot     bool          // the spot loaded is kept from its nearest corner once the window's size is known
 	yaw, pitch float64       // where the head is turned now, eased toward the target
 	eased      time.Time     // when they were last eased
@@ -126,6 +127,7 @@ func (x *Assistant) buddyView(c *ui.Ctx) {
 	if res.Clicked {
 		x.buddyClicked()
 	}
+	x.buddy.id = res.ID
 	x.feelPointer(res, c.Now())
 	if res.Held && x.bool("assistant.personality") {
 		x.buddy.pet = c.Now().Add(happyFor)
