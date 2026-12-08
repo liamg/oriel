@@ -9,7 +9,6 @@ import (
 	"io"
 	"math/rand/v2"
 	"net/http"
-	"os"
 	"slices"
 	"strings"
 	"time"
@@ -25,7 +24,7 @@ import (
 
 // Musings: in a lull with nothing else to say, Ori now and then says a passing thought in a bubble that has no
 // thread. Most are written here from what Oriel knows of the day, for nothing; a few a day a small model
-// thinks up: about being Ori, or a headline or word from outside.
+// thinks up: about being Ori, or a story on Hacker News.
 
 const (
 	musingsPromptID = "assistant.musings"
@@ -52,7 +51,7 @@ type musings struct {
 
 func (x *Assistant) musingsDef() (prompts.Def, error) {
 	return prompts.Prepare(prompts.Def{ID: musingsPromptID, Group: "Assistant", Label: "Ori's musings",
-		Help:    "What the small model is told when Ori thinks up a musing by itself, about itself, a Hacker News headline or a dictionary word.",
+		Help:    "What the small model is told when Ori thinks up a musing by itself, about itself or a story on Hacker News.",
 		Default: strings.TrimSpace(musingsPrompt)}, kit.Prompts(x.h)...)
 }
 
@@ -61,7 +60,7 @@ func (x *Assistant) musingOptions() []registry.OptionSpec {
 		{Name: "assistant.musings", Type: registry.Int, Default: 4, Min: 0, Max: 20,
 			Help: "The most musings a day: passing thoughts Ori says in a lull, in a bubble with no thread; 0 for none. Only while assistant.personality is on."},
 		{Name: "assistant.musings.thought", Type: registry.Int, Default: 2, Min: 0, Max: 10,
-			Help: "How many of a day's musings a small model may think up, about itself, a Hacker News headline or a word from the dictionary; the rest are written from your day, for nothing."},
+			Help: "How many of a day's musings a small model may think up, about itself or a story on Hacker News; the rest are written from your day, for nothing."},
 	}
 }
 
@@ -138,7 +137,7 @@ func (x *Assistant) askOdd() {
 			said = append(said, "- "+r)
 		}
 	}
-	kind, pick := x.museRoll(4), x.museRoll(1<<20)
+	kind, pick := x.museRoll(2), x.museRoll(1<<20)
 	spec := hostapi.UtilitySpec{Name: museHow, Provider: kit.BlankIfDefault(x.str("assistant.provider"), "auto"), Model: "small", Pack: pack}
 	x.muse.asking = true
 	x.work.Go(func(ctx context.Context) {
@@ -185,21 +184,12 @@ const (
 	museFrontPage = "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30"
 )
 
-// museDictionaries are where a random word comes from, the first there is.
-var museDictionaries = []string{"/usr/share/dict/words", "/usr/dict/words"}
-
-// museTopic is what a thought-up musing is about: Ori itself half the time, else a headline on Hacker News' front
-// page or a word from the system's dictionary, falling back to Ori when those can't be had. pick is a roll made on
-// the loop.
+// museTopic is what a thought-up musing is about: Ori itself half the time, else a story on Hacker News' front
+// page, falling back to Ori when that can't be had. pick is a roll made on the loop.
 func (x *Assistant) museTopic(ctx context.Context, kind, pick int) string {
-	switch kind {
-	case 2:
+	if kind == 1 {
 		if t := x.frontPageTitle(ctx, pick); t != "" {
-			return "Think about this headline on Hacker News today: " + t
-		}
-	case 3:
-		if w := dictionaryWord(pick); w != "" {
-			return "Think about the word: " + w
+			return "Think about this story you read on Hacker News today: " + t
 		}
 	}
 	return "Think about yourself."
@@ -224,24 +214,6 @@ func (x *Assistant) frontPageTitle(ctx context.Context, pick int) string {
 		return ""
 	}
 	return clipLine(page.Hits[pick%len(page.Hits)].Title, 160)
-}
-
-// dictionaryWord is a plain lower-case word from the system's dictionary, "" when it has none.
-func dictionaryWord(pick int) string {
-	for _, f := range museDictionaries {
-		b, err := os.ReadFile(f)
-		if err != nil {
-			continue
-		}
-		words := strings.Fields(string(b))
-		for try := range 50 {
-			w := words[(pick+try*7919)%len(words)]
-			if len(w) >= 4 && len(w) <= 14 && strings.Trim(w, "abcdefghijklmnopqrstuvwxyz") == "" {
-				return w
-			}
-		}
-	}
-	return ""
 }
 
 // dayFacts is what the grounded musings are written from.

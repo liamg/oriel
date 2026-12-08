@@ -53,7 +53,7 @@ func TestOriMuses(t *testing.T) {
 	k := 0
 	asst.SetMuseRoll(func(n int) int { // a thought-up one this time
 		k++
-		if n == 2 || n == 4 { // thought up, about itself
+		if n == 2 { // thought up, about itself
 			return 0
 		}
 		return k % n

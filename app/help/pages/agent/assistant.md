@@ -106,10 +106,10 @@ Its face still reacts either way.
 
 Now and then, in a lull with nothing else to say, Ori says a passing thought: a musing. It comes in a bubble with no
 thread, no buttons and no place in **Unread**; once it goes, it's gone. Most are written from your day, such as how
-many agents are working, the merges so far or the hour, and cost nothing. A couple a day are thought up by
-the provider's small model: about half wonder about being Ori (is it alive, where does it go when the window
-closes), and the rest start from a headline on Hacker News' front page or a random word from the system dictionary. To answer one, click its text: a thread starts from it, and Ori
-knows what you're answering.
+many agents are working, the merges so far or the hour, and cost nothing. A couple a day are thought up by the
+provider's small model: about half wonder about being Ori (is it alive, where does it go when the window closes),
+and the rest pass on a story from Hacker News' front page with a thought about it. To answer one, click its text: a
+thread starts from it, and Ori knows what you're answering.
 
 They come only while `assistant.personality` is on, never sooner than 20 minutes after Oriel starts, at least 40
 minutes apart, and at most `assistant.musings` a day (4; 0 for none), of which at most `assistant.musings.thought` (2)
