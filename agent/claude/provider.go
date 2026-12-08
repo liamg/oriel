@@ -584,6 +584,7 @@ func (p *Provider) launch(ctx context.Context, spec agent.StartSpec, l *claudeLa
 		heard:  time.Now(),
 		clock:  p.clock,
 	}
+	s.turnRead = p.turnUsage
 	if submitsFirst(spec, l.resume) {
 		s.cmds = append(s.cmds, waitOut{Kind: "submit", Text: strings.TrimSpace(spec.Prompt)})
 	}

@@ -70,6 +70,8 @@ type session struct {
 	title  string     // what the dialog drawn asks
 
 	clock clock.Clock // times an unattended agent's asks; nil is the system's
+	// turnRead reads the plan's windows another way when a turn's response had no rate-limit headers.
+	turnRead func(context.Context) (core.ProviderUsage, bool)
 }
 
 func (s *session) ID() string {
@@ -636,6 +638,9 @@ func (s *session) event(in eventIn) {
 			bg = append(bg, core.BackgroundTask{Kind: t.Type, Description: cmp.Or(t.Description, t.Command, t.Type)})
 		}
 		s.push(agent.TurnEnd{Usage: turnUsageOf(in, base, s.tail.usage(), s.prices.Book()), Background: bg})
+		if len(in.RateLimits) == 0 {
+			go s.readWithoutHeaders()
+		}
 		s.planUsage(in.RateLimits)
 	case "usage":
 		s.mu.Lock()
@@ -672,6 +677,20 @@ func (s *session) planUsage(rls []rateLimit) {
 	u.Account, u.AccountName = account(s.accountEnv())
 	u.Plan, u.Tier = planOf(s.accountEnv())
 	s.usage.remember(u)
+	s.push(agent.UsageUpdate{Usage: u})
+}
+
+// readWithoutHeaders reports the plan's windows read by turnRead, when it read them.
+func (s *session) readWithoutHeaders() {
+	if s.turnRead == nil {
+		return
+	}
+	u, ok := s.turnRead(s.ctx)
+	if !ok || s.ctx.Err() != nil {
+		return
+	}
+	u.Account, u.AccountName = account(s.accountEnv())
+	u.Plan, u.Tier = planOf(s.accountEnv())
 	s.push(agent.UsageUpdate{Usage: u})
 }
 
