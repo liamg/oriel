@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/app/assistant"
 	gh "github.com/liamg/oriel/integ/github"
 	"github.com/liamg/oriel/integ/github/ghtest"
 	"github.com/liamg/oriel/registry"
@@ -29,15 +30,16 @@ func TestOriNudgesAfterAnHourWithNoReview(t *testing.T) {
 		}
 	}
 	asst := assistantOf(s)
-	// up is the nudge's bubble once it comes up, the clock moving a minute at a time up to limit.
+	step := assistant.BubbleFor - time.Second // shorter than a bubble stays: none comes and goes unseen
+	// up is the nudge's bubble once it comes up, the clock moving a step at a time up to limit.
 	up := func(limit time.Duration) string {
-		for d := time.Duration(0); d < limit; d += time.Minute {
+		for d := time.Duration(0); d < limit; d += step {
 			if b := asst.Bubble(); strings.Contains(b, "wants your review") {
 				return b
 			}
-			s.Advance(time.Minute)
+			s.Advance(step)
 			s.Quiet()
-			s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 400, Y: 400 + float32(d/time.Minute%2)}})
+			s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 400, Y: 400 + float32(d/step%2)}})
 			s.Frame()
 		}
 		return ""

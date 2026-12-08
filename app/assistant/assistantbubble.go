@@ -35,6 +35,7 @@ const (
 	lullWorking = 20 * time.Second // with an agent working, this long since a key is a lull
 	lullIdle    = 2 * time.Minute  // with none, this long
 	presentFor  = 5 * time.Minute  // used within this long, you're there
+	blockedFor  = 3 * time.Minute  // a session that came to need you this recently holds what can wait
 )
 
 // Priorities, most pressing first: what needs you, what happened, then what's only of interest.
@@ -63,12 +64,13 @@ type bubble struct {
 
 // bubbles is the queue, on the loop: shown is whether its top is up, until is when it goes unless hovered.
 type bubbles struct {
-	queue  []bubble
-	seen   int // the last entry looked at
-	shown  bool
-	over   bool      // the pointer was on it last frame: it stays
-	until  time.Time // when the bubble up goes
-	closed time.Time // when the last one went
+	queue   []bubble
+	seen    int // the last entry looked at
+	shown   bool
+	over    bool                         // the pointer was on it last frame: it stays
+	until   time.Time                    // when the bubble up goes
+	closed  time.Time                    // when the last one went
+	blocked map[core.SessionID]time.Time // when each session waiting on you came to, as first seen
 }
 
 // bubbleUp queues what Ori said since last time with its window shut, by itself or answering you; with the buddy
@@ -132,8 +134,8 @@ func (x *Assistant) lull(c *ui.Ctx, prio int) (bool, time.Time) {
 		}
 		return true, time.Time{}
 	}
-	if x.needsYou() {
-		return false, time.Time{}
+	if until := x.justBlocked(now); !until.IsZero() {
+		return false, until
 	}
 	quiet := lullIdle
 	if slices.ContainsFunc(x.h.State().Sessions, func(s core.SessionState) bool { return !s.Archived && s.Status == core.StatusWorking }) {
@@ -149,11 +151,41 @@ func (x *Assistant) lull(c *ui.Ctx, prio int) (bool, time.Time) {
 	return true, time.Time{}
 }
 
+// justBlocked is when the hold of the last session to come to need you ends, while one that did lately still does;
+// zero for none. A session long waiting on you holds nothing; one already waiting when Ori first looked, neither.
+func (x *Assistant) justBlocked(now time.Time) time.Time {
+	b := &x.bubbles
+	first := b.blocked == nil
+	if first {
+		b.blocked = map[core.SessionID]time.Time{}
+	}
+	var until time.Time
+	for _, s := range x.h.State().Sessions {
+		if s.Archived || !needsYou(s.Status) {
+			delete(b.blocked, s.ID)
+			continue
+		}
+		at, ok := b.blocked[s.ID]
+		if !ok && !first {
+			at = now
+		}
+		b.blocked[s.ID] = at
+		if end := at.Add(blockedFor); !at.IsZero() && now.Before(end) && end.After(until) {
+			until = end
+		}
+	}
+	return until
+}
+
 // bubbleSoon lets go of what's waited too long, and brings the most pressing that hasn't come up yet up in a lull.
 func (x *Assistant) bubbleSoon(c *ui.Ctx) {
 	b := &x.bubbles
 	now := c.Now()
-	b.queue = slices.DeleteFunc(b.queue, func(o bubble) bool { return now.Sub(o.at) > bubbleKeep[o.prio] })
+	stale := func(o bubble) bool { return now.Sub(o.at) > bubbleKeep[o.prio] }
+	if b.shown && len(b.queue) > 0 && stale(b.queue[0]) {
+		b.shown = false
+	}
+	b.queue = slices.DeleteFunc(b.queue, stale)
 	i := slices.IndexFunc(b.queue, func(o bubble) bool { return !o.raised })
 	if b.shown || i < 0 {
 		return

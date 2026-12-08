@@ -84,7 +84,7 @@ no turn about it.
 What Ori says by itself, and answers that come while its window is shut, wait in a queue, most pressing first: what
 needs you (CI broken, a stuck agent, a plan window at 95%, an answer to you), then what
 happened (merges, finished plans, clashes, review prep), then what's only of interest (reads, the morning brief, the
-retro). One comes up at a time, in a lull: you're at Oriel, not typing, and nothing waits on you. With an agent
+retro). One comes up at a time, in a lull: you're at Oriel, not typing, and no session has just come to need you (a permission prompt or question in the last 3 minutes; one that's waited longer on you holds nothing). With an agent
 working, 20 seconds since your last key is a lull; with none, 2 minutes. After a bubble goes, the next waits at least
 2 minutes more, so they never come in a row. What needs you comes at once, 3 seconds after your last key.
 

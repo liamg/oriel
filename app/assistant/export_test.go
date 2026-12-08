@@ -83,6 +83,7 @@ const (
 	LullIdle    = lullIdle
 	LookFor     = lookFor
 	DriftCycle  = driftCycle
+	BlockedFor  = blockedFor
 )
 
 // Raised says the bubble saying text has come up.

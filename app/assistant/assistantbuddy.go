@@ -174,6 +174,7 @@ func (x *Assistant) buddyPose(c *ui.Ctx) orbPose {
 	moving := !c.Still() && c.WindowFocused() && c.WindowVisible()
 	personality := x.bool("assistant.personality")
 	alert := x.needsYou()
+	x.justBlocked(now) // notes when each session came to need you, as it happens
 	happy := now.Before(x.face.happy) || now.Before(x.buddy.pet)
 	yaw, pitch, point, looking := x.lookTarget(c, now)
 	if y, p, ok := x.followPointer(); ok {

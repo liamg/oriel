@@ -1,6 +1,9 @@
 package assistant_test
 
 import (
+	"github.com/liamg/oriel/agent/agenttest"
+	"github.com/liamg/oriel/app/assistant"
+	"github.com/liamg/oriel/core"
 	"strings"
 	"testing"
 	"time"
@@ -116,4 +119,66 @@ func TestOriTellsAThoughtWhenAsked(t *testing.T) {
 	ua.Emit(agent.Message{Text: say})
 	ua.Emit(agent.TurnEnd{})
 	s.Until("the thought", func() bool { s.Frame(); return asst.Bubble() == say })
+}
+
+// A session long waiting on you holds no musing back; one that's just come to need you does, for a few minutes.
+func TestOriHoldsBackOnlyForWhatJustNeedsYou(t *testing.T) {
+	s, lw, _ := assistantScene(t, nil, nil, nil)
+	s.Run("session.start", registry.Args{"kind": "work", "name": "api", "provider": "fake", "repos": []string{lw.Repo}})
+	lw.Fake.WaitStarted(t).Ask(agent.Permission{ID: "p1", Tool: "Bash", Summary: "make e2e"})
+	if err := s.Registry().Options().Set(apptest.MusingsOption, registry.LayerUser, registry.At{}, 4); err != nil {
+		t.Fatal(err)
+	}
+	asst := assistantOf(s)
+	asst.SetMuseRoll(func(n int) int { return n - 1 }) // never a thought-up one
+	s.Until("api needing you", func() bool { s.Frame(); return asst.Face().Alert })
+	y := float32(400)
+	back := func() { // time passes, and you're back at Oriel: the pointer moves
+		y++
+		s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 400, Y: y}})
+		s.Frame()
+	}
+	s.Advance(21 * time.Minute)
+	back()
+	s.Until("a musing, with api long waiting on you", func() bool { s.Frame(); return asst.Musing() })
+	s.Advance(2 * time.Hour) // it goes by itself
+	s.Run("session.start", registry.Args{"kind": "work", "name": "web", "provider": "fake", "repos": []string{lw.Repo}})
+	lw.Fake.WaitStarted(t).Ask(agent.Permission{ID: "p2", Tool: "Bash", Summary: "rm -rf build"})
+	s.UntilState("web asking", func(st core.State) bool {
+		se, ok := st.Session(apptest.Named(st, "web"))
+		return ok && se.Snapshot().Status == core.StatusPermission
+	})
+	asst.SetMuseRoll(func(n int) int { // a thought-up one this time, so it shows by the small model starting
+		if n == 2 {
+			return 0
+		}
+		return n - 1
+	})
+	var ua *agenttest.FakeSession
+	musing := func() bool {
+		select {
+		case ua = <-lw.Fake.Started:
+			return true
+		default:
+			return asst.Musing()
+		}
+	}
+	for range 2 {
+		s.Advance(time.Minute)
+		back()
+		s.Frame()
+		if musing() {
+			t.Fatalf("a musing %v after web asked", s.Now())
+		}
+	}
+	s.Advance(assistant.BlockedFor)
+	back()
+	s.Until("a musing once web has waited a while", func() bool { s.Frame(); return musing() })
+	if ua == nil || !strings.HasPrefix(ua.Spec.Prompt, "Think about yourself.") {
+		t.Fatalf("not a musing's turn: %+v", ua)
+	}
+	ua.WaitSent(t)
+	ua.Emit(agent.Message{Text: "Nobody asked me anything for a while. That's fine."})
+	ua.Emit(agent.TurnEnd{})
+	s.Until("its bubble", func() bool { s.Frame(); return asst.Bubble() == "Nobody asked me anything for a while. That's fine." })
 }
