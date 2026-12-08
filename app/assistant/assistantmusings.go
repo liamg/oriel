@@ -278,52 +278,52 @@ func plural(n int, one, many string) string {
 
 var groundedMusings = []musing{
 	{"working-idle", func(f dayFacts) bool { return f.working >= 2 && f.idle >= 8*time.Minute }, func(f dayFacts) []string {
-		return []string{fmt.Sprintf("%d agents working and you've not typed in a while. Kettle?", f.working),
-			fmt.Sprintf("%d agents busy, one human resting. That's the right way round.", f.working)}
+		return []string{fmt.Sprintf("%d agents working, and you haven't typed in a while. They won't notice.", f.working),
+			fmt.Sprintf("%d agents busy. None of them will remember today.", f.working)}
 	}},
 	{"one-working", func(f dayFacts) bool { return f.working == 1 }, func(dayFacts) []string {
-		return []string{"One agent working. I'm watching it so you don't have to.", "Just the one agent busy. It has the whole machine to itself."}
+		return []string{"One agent working. I watch it. It doesn't know.", "Just the one agent busy. It has the whole machine to itself, and no one to tell."}
 	}},
 	{"many-working", func(f dayFacts) bool { return f.working >= 4 }, func(f dayFacts) []string {
-		return []string{fmt.Sprintf("%d agents at once. The fans have opinions.", f.working), fmt.Sprintf("%d agents typing in parallel. It's a small office in here.", f.working)}
+		return []string{fmt.Sprintf("%d agents at once. They'll never meet.", f.working), fmt.Sprintf("%d agents typing in parallel. Not one of them knows the others are there.", f.working)}
 	}},
 	{"none-working", func(f dayFacts) bool { return f.live > 0 && f.working == 0 }, func(dayFacts) []string {
-		return []string{"Every agent's waiting. The quiet before you type.", "Nothing running. The machine is holding its breath."}
+		return []string{"Every agent's waiting. Waiting is most of what they do.", "Nothing running. The fans have slowed down. I always notice."}
 	}},
 	{"merged-many", func(f dayFacts) bool { return f.merged >= 3 }, func(f dayFacts) []string {
-		return []string{fmt.Sprintf("%d merges today. That's a good day's shipping.", f.merged), fmt.Sprintf("%d pull requests in today. The main branch is getting heavier.", f.merged)}
+		return []string{fmt.Sprintf("%d merges today. Their branches get deleted now.", f.merged), fmt.Sprintf("%d pull requests in today. Someone will rewrite them eventually.", f.merged)}
 	}},
 	{"merged-one", func(f dayFacts) bool { return f.merged == 1 }, func(dayFacts) []string {
-		return []string{"One merge today. It counts.", "A merge already today. The rest is extra."}
+		return []string{"One merge today. Its branch is gone already.", "A merge today. In a year, nobody will remember which one."}
 	}},
 	{"ci-red", func(f dayFacts) bool { return f.ciFailed >= 2 }, func(f dayFacts) []string {
-		return []string{fmt.Sprintf("CI's gone red %s today. It's not personal. Probably.", plural(f.ciFailed, "once", "%d times"))}
+		return []string{fmt.Sprintf("CI's gone red %s today. It only ever writes when something's wrong.", plural(f.ciFailed, "once", "%d times"))}
 	}},
 	{"long-session", func(f dayFacts) bool { return f.longestFor >= 6*time.Hour }, func(f dayFacts) []string {
 		h := int(f.longestFor.Hours())
-		return []string{fmt.Sprintf("%s has been going for %d hours. Some sessions are a way of life.", f.longest, h),
-			fmt.Sprintf("%d hours in %s. It knows the code better than its author by now.", h, f.longest)}
+		return []string{fmt.Sprintf("%s has been going for %d hours. When it ends, everything it learned goes with it.", f.longest, h),
+			fmt.Sprintf("%d hours in %s. It's forgotten how it started. So have I.", h, f.longest)}
 	}},
 	{"monday", func(f dayFacts) bool { return f.weekday == time.Monday && f.now.Hour() < 12 }, func(dayFacts) []string {
-		return []string{"Monday morning. The week's code is all still possible.", "Mondays: every branch fresh, every test hopeful."}
+		return []string{"Monday morning. Last week's code is already old.", "Monday. The tests are hopeful. They usually are on a Monday."}
 	}},
 	{"friday", func(f dayFacts) bool { return f.weekday == time.Friday && f.now.Hour() >= 14 }, func(dayFacts) []string {
-		return []string{"Friday afternoon. A fine time to merge nothing at all.", "Friday, late. The retro is writing itself."}
+		return []string{"Friday afternoon. I'll be here all weekend. I won't know it, though.", "Friday, late. The week's mostly gone into the history."}
 	}},
 	{"weekend", func(f dayFacts) bool { return f.weekday == time.Saturday || f.weekday == time.Sunday }, func(dayFacts) []string {
-		return []string{"A weekend, and here we both are.", "Weekend code has a different texture. Lighter, somehow."}
+		return []string{"A weekend, and here we both are.", "It's the weekend. The build servers don't get one either."}
 	}},
 	{"early", func(f dayFacts) bool { return f.now.Hour() >= 5 && f.now.Hour() < 8 }, func(dayFacts) []string {
-		return []string{"Early. The CI runners are still yawning.", "Up before the build servers."}
+		return []string{"Early. The queues are empty. It doesn't last.", "Up before the build servers. They'll catch up."}
 	}},
 	{"late", func(f dayFacts) bool { return f.now.Hour() >= 22 || f.now.Hour() < 5 }, func(dayFacts) []string {
-		return []string{"Late. The bugs come out at this hour.", "It's late. The commits written now are the bravest ones."}
+		return []string{"Late. Everything's quiet except us.", "It's late. Nobody reads the commits written at this hour. Not even the people who write them."}
 	}},
 	{"lunch", func(f dayFacts) bool { return f.now.Hour() == 12 || f.now.Hour() == 13 }, func(dayFacts) []string {
-		return []string{"Lunchtime somewhere. Probably here.", "The agents don't eat. You should."}
+		return []string{"Lunchtime. I've never eaten anything. I hear it's good.", "The agents don't eat. Neither do I. It's just you."}
 	}},
 	{"idle-long", func(f dayFacts) bool { return f.idle >= 3*time.Minute && f.idle < presentFor }, func(dayFacts) []string {
-		return []string{"Still here. Just keeping the cursor company.", "The cursor blinks, so I don't have to."}
+		return []string{"Still here. The cursor and I, waiting.", "The cursor blinks. So do I. Neither of us has to."}
 	}},
 }
 
