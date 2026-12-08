@@ -367,6 +367,23 @@ func TestASymbolLooksLikeTextUnlessAskedToBeAnEmoji(t *testing.T) {
 	}
 }
 
+// An emoji followed by the text presentation selector is drawn as text: monochrome, in the text's colour.
+//
+// ref:   unicode/tr51.html#def_text_presentation_selector
+// quote: "used to request a text presentation for an emoji character."
+func TestAnEmojiAskedToLookLikeTextIsMonochrome(t *testing.T) {
+	ts, err := NewBundled()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{"👍\uFE0E", "🚀\uFE0E"} {
+		run := ts.Shape(s, FontSpec{Family: Mono, Size: 13})
+		if f := run.Glyphs[0].Face; f.Family == Emoji {
+			t.Errorf("%q (%U) drawn by the colour face %s", s, []rune(s), f.Name)
+		}
+	}
+}
+
 // Every emoji Unicode lists, up to its latest version, is drawn in colour as one emoji: a sequence (a skin tone, a
 // family, a flag, a keycap) joined into one glyph from the colour emoji face, with no tofu.
 //
