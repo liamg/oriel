@@ -125,13 +125,15 @@ and is kept as a note (`retro-2026-w50`) so later conversations can refer to it.
 ## Topics {#topics}
 
 Each thing Ori raises by itself opens a topic of its own, named for what it's about and what happened:
-`rounding · needs your yes`, `#4410 · merged`, `#4415 · CI red`, a gap's own words, or `Read · ` and what a read found.
+`#4410 · merged`, `#4415 · CI red`, a gap's own words, or `Read · ` and what a read found.
 Later moments about the same session, pull request or ticket that day join its topic, which takes the latest name
 and moves to the top. Click a bubble to open its topic; what you say there is about it, and Ori knows which.
 
 A question you ask outside a topic starts a thread of its own, named from it, so each conversation with Ori keeps to
 itself. Ori's window has a rail of them: **+ New chat** at the top for a fresh one, then **Today**'s threads and
-topics, then **History**: one with no word for a day moves there, and goes after 30 days. One with a bubble
+topics, then **History**: one with no word for a day moves there, and goes after 30 days. A topic Ori started that you
+never wrote in goes sooner, after `assistant.threads.expire` hours (24; 0 keeps them), unless it's open or still
+waits in **Unread**. One with a bubble
 waiting shows bright. **«** at the top of the rail hides it, for a smaller chat, and **»** in the title bar brings it back; then, or when the window is narrower than
 440 pixels, a dropdown in the title bar named for the open thread switches between them, with a filter for long lists. A card waiting for
 your yes shows whichever is open. They're kept in `ori/topics.json` under Oriel's state directory.
@@ -214,9 +216,24 @@ One conversation at a time. **New** in its title bar starts afresh, and so does 
 
 ## Its tools {#tools}
 
-The chips over an answer are the tools it used for it. Drag the window wide and a side comes beside the
-conversation: **What it can do** lists what it acts with, ✓ for what it just does (opening or renaming a session, opening the launcher or the settings), **asks first** for what starts or stops an
-agent. **Sources** are what its tools read, and how long ago it last read each.
+The chips over an answer are the tools it used for it. **Permissions**, in Ori's panel, sets what it may do with
+each (see below). **Sources** there are what its tools read, and how long ago it last read each.
+
+## Ori's panel {#panel}
+
+**⚙** in Ori's title bar shows its panel beside the conversation, and **»** at the panel's top hides it; Oriel
+remembers which. Until you choose, it shows by itself when the window is 760px wide or more. Drag the line before
+it to make it wider or narrower (a double click puts it back); a window too narrow for both shows the panel in the
+conversation's place.
+
+- **Memory**: what Ori keeps about you, to read or forget.
+- **Permissions**: each of its tools. One that acts, such as starting or stopping a session, is **Ask** (a card
+  asks you first), **Allow** (it just does it, and you can still undo it) or **Off**. One that reads is **On** or
+  **Off**. A tool that's off isn't given to Ori at all: its next conversation goes without it. They're kept in
+  `assistant.allow` and `assistant.deny`. Ori never edits code, runs commands or posts anywhere, whatever these say.
+- **What it does by itself**: switches for its personality, remarks, news reads, the morning brief, review prep,
+  the Friday retro, catch-up chips, asides and web search.
+- **Sources** and **Recent actions**: what it reads, and what it did lately.
 
 A plugin offers it tools of its own with an agent tool `for` the assistant.
 

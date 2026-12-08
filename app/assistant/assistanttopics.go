@@ -54,15 +54,17 @@ type topicLine struct {
 
 // topics are on the loop.
 type topics struct {
-	List     []*topic `json:"topics"` // newest first
-	HideRail bool     `json:"hideRail,omitempty"`
-	open     string   // what the window shows: "" is Chat
-	prompted string   // what the prompted turn running now is about
-	turn     string   // what the user's turn running now is about
-	sayIn    string   // where the user's next turn goes
-	of       map[int]string
-	upTo     int
-	n        int
+	List      []*topic `json:"topics"` // newest first
+	HideRail  bool     `json:"hideRail,omitempty"`
+	Side      string   `json:"side,omitempty"` // the panel: "shown", "hidden", or "" to show it when the window is wide enough
+	SideWidth float32  `json:"sideWidth,omitempty"`
+	open      string   // what the window shows: "" is Chat
+	prompted  string   // what the prompted turn running now is about
+	turn      string   // what the user's turn running now is about
+	sayIn     string   // where the user's next turn goes
+	of        map[int]string
+	upTo      int
+	n         int
 }
 
 func (x *Assistant) topicsFile() string {
@@ -83,6 +85,7 @@ func (x *Assistant) loadTopics() {
 	}
 	now := x.h.Clock().Now()
 	t.List = slices.DeleteFunc(t.List, func(tp *topic) bool { return now.Sub(tp.Last) > topicKeep })
+	x.sideSplit.Size = t.SideWidth
 }
 
 func (x *Assistant) saveTopics() {
@@ -279,6 +282,7 @@ func (x *Assistant) hasTopics() bool {
 
 // sections are today's topics and History's.
 func (x *Assistant) sections(now time.Time) (today, history []*topic) {
+	x.expireTopics(now)
 	for _, tp := range x.topics.List {
 		if now.Sub(tp.Last) < topicToday {
 			today = append(today, tp)

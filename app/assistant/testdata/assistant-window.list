@@ -297,9 +297,11 @@ clip 12,50 1163x950 r 10
   clip 84.50937,53 1052.4906x26 r 0
     rect 84.50937,57.73 27.14x16.539997 fill #ffd23f12 radius 10 stroke 1 #ffd23f59
     text "M1" @91.50937,69.42 #ffd23f JetBrains Mono 9.5
-    clip 119.64937,59.07 935.2725x13.860001 r 0
-      text "reads activity, conversations, git, code, help, jobs, links, pull requests, tickets, notifications, sessions, notes, repos, reviews, the win…" @119.64937,69.78 #7c7566 JetBrains Mono 10.5
+    clip 119.64937,59.07 907.2725x13.860001 r 0
+      text "reads activity, conversations, git, code, help, jobs, links, pull requests, tickets, notifications, sessions, notes, repos, reviews, the…" @119.64937,69.78 #7c7566 JetBrains Mono 10.5
     pop
+    rect 1034.9219,56 20x20 fill #1f1c0f radius 5
+    text "⚙" @1039.7266,69.96 #ffd23f JetBrains Mono 11
     text "🗑" @1067.9688,69.96 #7c7566 JetBrains Mono 11
     rect 1090.9219,53 46.078125x26 radius 6 stroke 1 #332f27
     text "New" @1100.9219,70.365234 #ece6d8 Inter 12
@@ -347,113 +349,419 @@ clip 12,50 1163x950 r 10
     text "⏎" @802,968.42 #4f4a40cc JetBrains Mono 9.5
     rect 848,93 1x895 fill #24221d
     clip 863,93 300x895 r 0
-      clip 863,93 300x872.14 r 0
-        text "MEMORY" @863,103.2 #7c7566 JetBrains Mono 10
-        text "no notes yet" @863,126.42 #4f4a40 JetBrains Mono 11
-        text "WHAT IT CAN DO" @863,163.92 #7c7566 JetBrains Mono 10
-        text "edit code, run commands, post anywh…" @863,187.14 #b3ab99 JetBrains Mono 11
-        text "never" @1122.0312,187.14 #ff5f6d JetBrains Mono 11
-        text "comment session" @863,210.66 #b3ab99 JetBrains Mono 11
-        text "asks first" @1089.0625,210.66 #ff9b45 JetBrains Mono 11
-        text "focus file" @863,234.18001 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,234.18001 #4fe0a0 JetBrains Mono 11
-        text "forget" @863,257.7 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,257.7 #4fe0a0 JetBrains Mono 11
-        text "new session" @863,281.22 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,281.22 #4fe0a0 JetBrains Mono 11
-        text "open help" @863,304.74002 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,304.74002 #4fe0a0 JetBrains Mono 11
-        text "open project" @863,328.26004 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,328.26004 #4fe0a0 JetBrains Mono 11
-        text "open session" @863,351.78003 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,351.78003 #4fe0a0 JetBrains Mono 11
-        text "quiet" @863,375.30002 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,375.30002 #4fe0a0 JetBrains Mono 11
-        text "remember" @863,398.82 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,398.82 #4fe0a0 JetBrains Mono 11
-        text "rename session" @863,422.34 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,422.34 #4fe0a0 JetBrains Mono 11
-        text "resume session" @863,445.86 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,445.86 #4fe0a0 JetBrains Mono 11
-        text "review pr" @863,469.37997 #b3ab99 JetBrains Mono 11
-        text "asks first" @1089.0625,469.37997 #ff9b45 JetBrains Mono 11
-        text "run job" @863,492.89996 #b3ab99 JetBrains Mono 11
-        text "asks first" @1089.0625,492.89996 #ff9b45 JetBrains Mono 11
-        text "settings" @863,516.4199 #b3ab99 JetBrains Mono 11
-        text "✓" @1148.4062,516.4199 #4fe0a0 JetBrains Mono 11
-        text "start session" @863,539.93994 #b3ab99 JetBrains Mono 11
-        text "asks first" @1089.0625,539.93994 #ff9b45 JetBrains Mono 11
-        text "stop session" @863,563.4599 #b3ab99 JetBrains Mono 11
-        text "asks first" @1089.0625,563.4599 #ff9b45 JetBrains Mono 11
-        text "ticket move" @863,586.97986 #b3ab99 JetBrains Mono 11
-        text "asks first" @1089.0625,586.97986 #ff9b45 JetBrains Mono 11
-        text "SOURCES" @863,624.4799 #7c7566 JetBrains Mono 10
-        rect 863,640.7399 6x6 fill #4fe0a0 radius 3
-        text "activity" @877,647.6999 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,647.6999 #b3ab99 JetBrains Mono 11
-        rect 863,664.25995 6x6 fill #4fe0a0 radius 3
-        text "conversations" @877,671.2199 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,671.2199 #b3ab99 JetBrains Mono 11
-        rect 863,687.77997 6x6 fill #4fe0a0 radius 3
-        text "git" @877,694.7399 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,694.7399 #b3ab99 JetBrains Mono 11
-        rect 863,711.3 6x6 fill #4fe0a0 radius 3
-        text "code" @877,718.25995 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,718.25995 #b3ab99 JetBrains Mono 11
-        rect 863,734.82 6x6 fill #4fe0a0 radius 3
-        text "help" @877,741.77997 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,741.77997 #b3ab99 JetBrains Mono 11
-        rect 863,758.34 6x6 fill #4fe0a0 radius 3
-        text "jobs" @877,765.3 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,765.3 #b3ab99 JetBrains Mono 11
-        rect 863,781.86005 6x6 fill #4fe0a0 radius 3
-        text "links" @877,788.82 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,788.82 #b3ab99 JetBrains Mono 11
-        rect 863,805.38007 6x6 fill #4fe0a0 radius 3
-        text "pull requests" @877,812.34 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,812.34 #b3ab99 JetBrains Mono 11
-        rect 863,828.9001 6x6 fill #4fe0a0 radius 3
-        text "tickets" @877,835.86005 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,835.86005 #b3ab99 JetBrains Mono 11
-        rect 863,852.4201 6x6 fill #4fe0a0 radius 3
-        text "notifications" @877,859.38007 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,859.38007 #b3ab99 JetBrains Mono 11
-        rect 863,875.9401 6x6 fill #4fe0a0 radius 3
-        text "sessions" @877,882.9001 #b3ab99 JetBrains Mono 11
-        text "now" @1135.2188,882.9001 #b3ab99 JetBrains Mono 11
-        rect 863,899.46014 6x6 fill #4fe0a0 radius 3
-        text "notes" @877,906.4201 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,906.4201 #b3ab99 JetBrains Mono 11
-        rect 863,922.98016 6x6 fill #4fe0a0 radius 3
-        text "repos" @877,929.9401 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,929.9401 #b3ab99 JetBrains Mono 11
-        rect 863,946.5002 6x6 fill #4fe0a0 radius 3
-        text "reviews" @877,953.46014 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,953.46014 #b3ab99 JetBrains Mono 11
-        rect 863,970.0202 6x6 fill #4fe0a0 radius 3
-        text "the window" @877,976.98016 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,976.98016 #b3ab99 JetBrains Mono 11
-        rect 863,993.5402 6x6 fill #4fe0a0 radius 3
-        text "links seen" @877,1000.5002 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,1000.5002 #b3ab99 JetBrains Mono 11
-        rect 863,1017.06024 6x6 fill #4fe0a0 radius 3
-        text "comment threads" @877,1024.0203 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,1024.0203 #b3ab99 JetBrains Mono 11
-        rect 863,1040.5803 6x6 fill #4fe0a0 radius 3
-        text "usage" @877,1047.5403 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,1047.5403 #b3ab99 JetBrains Mono 11
-        rect 863,1064.1003 6x6 fill #4fe0a0 radius 3
-        text "editor" @877,1071.0603 #b3ab99 JetBrains Mono 11
-        text "—" @1148.4062,1071.0603 #b3ab99 JetBrains Mono 11
-        rect 863,1087.6204 6x6 fill #4fe0a0 radius 3
-        text "web search" @877,1094.5803 #b3ab99 JetBrains Mono 11
-        text "on" @1141.8125,1094.5803 #b3ab99 JetBrains Mono 11
-        text "RECENT ACTIONS" @863,1132.0803 #7c7566 JetBrains Mono 10
-        text "nothing yet" @863,1155.3003 #4f4a40 JetBrains Mono 11
+      text "SETTINGS" @863,106.420006 #7c7566 JetBrains Mono 9.5
+      text "»" @1149.7031,106.96 #7c7566 JetBrains Mono 11
+      clip 863,122 300x843.14 r 0
+        text "MEMORY" @863,132.2 #7c7566 JetBrains Mono 10
+        text "no notes yet" @863,155.42 #4f4a40 JetBrains Mono 11
+        text "WHAT IT DOES BY ITSELF" @863,192.92 #7c7566 JetBrains Mono 10
+        clip 863,206.66 252x14.520004 r 0
+          text "personality" @863,217.88 #b3ab99 JetBrains Mono 11
+        pop
+        rect 1123,204.92 32x18 fill #ffd23f radius 9
+        rect 1139,206.92 14x14 fill #ece6d8 radius 7
+        clip 863,233.66 252x14.520004 r 0
+          text "remarks" @863,244.88 #b3ab99 JetBrains Mono 11
+        pop
+        rect 1123,231.92 32x18 fill #23211c radius 9
+        rect 1125,233.92 14x14 fill #ece6d8 radius 7
+        clip 863,260.65997 252x14.519989 r 0
+          text "news reads" @863,271.87997 #b3ab99 JetBrains Mono 11
+        pop
+        rect 1123,258.91998 32x18 fill #23211c radius 9
+        rect 1125,260.91998 14x14 fill #ece6d8 radius 7
+        clip 863,287.65997 252x14.519989 r 0
+          text "morning brief" @863,298.87997 #b3ab99 JetBrains Mono 11
+        pop
+        rect 1123,285.91998 32x18 fill #ffd23f radius 9
+        rect 1139,287.91998 14x14 fill #ece6d8 radius 7
+        clip 863,314.65997 252x14.519989 r 0
+          text "review prep" @863,325.87997 #b3ab99 JetBrains Mono 11
+        pop
+        rect 1123,312.91998 32x18 fill #ffd23f radius 9
+        rect 1139,314.91998 14x14 fill #ece6d8 radius 7
+        clip 863,341.65997 252x14.519989 r 0
+          text "Friday retro" @863,352.87997 #b3ab99 JetBrains Mono 11
+        pop
+        rect 1123,339.91998 32x18 fill #ffd23f radius 9
+        rect 1139,341.91998 14x14 fill #ece6d8 radius 7
+        clip 863,368.65997 252x14.519989 r 0
+          text "catch-up chips" @863,379.87997 #b3ab99 JetBrains Mono 11
+        pop
+        rect 1123,366.91998 32x18 fill #ffd23f radius 9
+        rect 1139,368.91998 14x14 fill #ece6d8 radius 7
+        clip 863,395.65997 252x14.519989 r 0
+          text "asides" @863,406.87997 #b3ab99 JetBrains Mono 11
+        pop
+        rect 1123,393.91998 32x18 fill #23211c radius 9
+        rect 1125,395.91998 14x14 fill #ece6d8 radius 7
+        clip 863,422.65997 252x14.519989 r 0
+          text "web search" @863,433.87997 #b3ab99 JetBrains Mono 11
+        pop
+        rect 1123,420.91998 32x18 fill #ffd23f radius 9
+        rect 1139,422.91998 14x14 fill #ece6d8 radius 7
+        text "PERMISSIONS" @863,473.12 #7c7566 JetBrains Mono 10
+        text "It never edits code, runs commands or posts" @863,496.26062 #b3ab99 Inter 11.5
+        text "anywhere." @863,513.1752 #b3ab99 Inter 11.5
+        text "What it asks you about first" @863,535.60535 #7c7566 Inter 11
+        clip 863,551.99866 147.54999x14.52002 r 0
+          text "comment session" @863,563.2186 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1018.55,547.25867 136.45001x24 r 5
+          rect 1018.55,547.25867 40.850037x24 fill #1f1c0f
+          text "Ask" @1028.55,562.67865 #ffd23f JetBrains Mono 9.5
+          text "Allow" @1069.4,562.67865 #7c7566 JetBrains Mono 9.5
+          text "Off" @1124.15,562.67865 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1018.55,547.25867 136.45001x24 radius 5 stroke 1 #332f27
+        clip 863,584.99866 147.54999x14.52002 r 0
+          text "review pr" @863,596.2186 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1018.55,580.25867 136.45001x24 r 5
+          rect 1018.55,580.25867 40.850037x24 fill #1f1c0f
+          text "Ask" @1028.55,595.67865 #ffd23f JetBrains Mono 9.5
+          text "Allow" @1069.4,595.67865 #7c7566 JetBrains Mono 9.5
+          text "Off" @1124.15,595.67865 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1018.55,580.25867 136.45001x24 radius 5 stroke 1 #332f27
+        clip 863,617.99866 147.54999x14.52002 r 0
+          text "run job" @863,629.2186 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1018.55,613.25867 136.45001x24 r 5
+          rect 1018.55,613.25867 40.850037x24 fill #1f1c0f
+          text "Ask" @1028.55,628.67865 #ffd23f JetBrains Mono 9.5
+          text "Allow" @1069.4,628.67865 #7c7566 JetBrains Mono 9.5
+          text "Off" @1124.15,628.67865 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1018.55,613.25867 136.45001x24 radius 5 stroke 1 #332f27
+        clip 863,650.99866 147.54999x14.52002 r 0
+          text "start session" @863,662.2186 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1018.55,646.25867 136.45001x24 r 5
+          rect 1018.55,646.25867 40.850037x24 fill #1f1c0f
+          text "Ask" @1028.55,661.67865 #ffd23f JetBrains Mono 9.5
+          text "Allow" @1069.4,661.67865 #7c7566 JetBrains Mono 9.5
+          text "Off" @1124.15,661.67865 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1018.55,646.25867 136.45001x24 radius 5 stroke 1 #332f27
+        clip 863,683.99866 147.54999x14.52002 r 0
+          text "stop session" @863,695.2186 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1018.55,679.25867 136.45001x24 r 5
+          rect 1018.55,679.25867 40.850037x24 fill #1f1c0f
+          text "Ask" @1028.55,694.67865 #ffd23f JetBrains Mono 9.5
+          text "Allow" @1069.4,694.67865 #7c7566 JetBrains Mono 9.5
+          text "Off" @1124.15,694.67865 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1018.55,679.25867 136.45001x24 radius 5 stroke 1 #332f27
+        clip 863,716.99866 147.54999x14.52002 r 0
+          text "ticket move" @863,728.2186 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1018.55,712.25867 136.45001x24 r 5
+          rect 1018.55,712.25867 40.850037x24 fill #1f1c0f
+          text "Ask" @1028.55,727.67865 #ffd23f JetBrains Mono 9.5
+          text "Allow" @1069.4,727.67865 #7c7566 JetBrains Mono 9.5
+          text "Off" @1124.15,727.67865 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1018.55,712.25867 136.45001x24 radius 5 stroke 1 #332f27
+        text "What it reads, or just does" @863,768.9149 #7c7566 Inter 11
+        clip 863,785.3082 209.25x14.52002 r 0
+          text "activity" @863,796.5282 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1080.25,780.56824 74.75x24 r 5
+          rect 1080.25,780.56824 33.900024x24 fill #1f1c0f
+          text "On" @1090.25,795.9882 #ffd23f JetBrains Mono 9.5
+          text "Off" @1124.15,795.9882 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1080.25,780.56824 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,818.3082 209.25x14.52002 r 0
+          text "ask session" @863,829.5282 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1080.25,813.56824 74.75x24 r 5
+          rect 1080.25,813.56824 33.900024x24 fill #1f1c0f
+          text "On" @1090.25,828.9882 #ffd23f JetBrains Mono 9.5
+          text "Off" @1124.15,828.9882 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1080.25,813.56824 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,851.3082 209.25x14.52002 r 0
+          text "changed files" @863,862.5282 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1080.25,846.56824 74.75x24 r 5
+          rect 1080.25,846.56824 33.900024x24 fill #1f1c0f
+          text "On" @1090.25,861.9882 #ffd23f JetBrains Mono 9.5
+          text "Off" @1124.15,861.9882 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1080.25,846.56824 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,884.3082 209.25x14.52002 r 0
+          text "code files" @863,895.5282 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1080.25,879.56824 74.75x24 r 5
+          rect 1080.25,879.56824 33.900024x24 fill #1f1c0f
+          text "On" @1090.25,894.9882 #ffd23f JetBrains Mono 9.5
+          text "Off" @1124.15,894.9882 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1080.25,879.56824 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,917.3082 209.25x14.52002 r 0
+          text "code read" @863,928.5282 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1080.25,912.56824 74.75x24 r 5
+          rect 1080.25,912.56824 33.900024x24 fill #1f1c0f
+          text "On" @1090.25,927.9882 #ffd23f JetBrains Mono 9.5
+          text "Off" @1124.15,927.9882 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1080.25,912.56824 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,950.3082 209.25x14.52002 r 0
+          text "code search" @863,961.5282 #b3ab99 JetBrains Mono 11
+        pop
+        clip 1080.25,945.56824 74.75x24 r 5
+          rect 1080.25,945.56824 33.900024x24 fill #1f1c0f
+          text "On" @1090.25,960.9882 #ffd23f JetBrains Mono 9.5
+          text "Off" @1124.15,960.9882 #7c7566 JetBrains Mono 9.5
+        pop
+        rect 1080.25,945.56824 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,983.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,978.56824 74.75x24 r 5
+          rect 1080.25,978.56824 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,978.56824 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1016.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1011.56824 74.75x24 r 5
+          rect 1080.25,1011.56824 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1011.56824 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1049.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1044.5682 74.75x24 r 5
+          rect 1080.25,1044.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1044.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1082.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1077.5682 74.75x24 r 5
+          rect 1080.25,1077.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1077.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1115.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1110.5682 74.75x24 r 5
+          rect 1080.25,1110.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1110.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1148.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1143.5682 74.75x24 r 5
+          rect 1080.25,1143.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1143.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1181.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1176.5682 74.75x24 r 5
+          rect 1080.25,1176.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1176.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1214.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1209.5682 74.75x24 r 5
+          rect 1080.25,1209.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1209.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1247.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1242.5682 74.75x24 r 5
+          rect 1080.25,1242.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1242.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1280.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1275.5682 74.75x24 r 5
+          rect 1080.25,1275.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1275.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1313.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1308.5682 74.75x24 r 5
+          rect 1080.25,1308.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1308.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1346.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1341.5682 74.75x24 r 5
+          rect 1080.25,1341.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1341.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1379.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1374.5682 74.75x24 r 5
+          rect 1080.25,1374.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1374.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1412.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1407.5682 74.75x24 r 5
+          rect 1080.25,1407.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1407.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1445.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1440.5682 74.75x24 r 5
+          rect 1080.25,1440.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1440.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1478.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1473.5682 74.75x24 r 5
+          rect 1080.25,1473.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1473.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1511.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1506.5682 74.75x24 r 5
+          rect 1080.25,1506.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1506.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1544.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1539.5682 74.75x24 r 5
+          rect 1080.25,1539.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1539.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1577.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1572.5682 74.75x24 r 5
+          rect 1080.25,1572.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1572.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1610.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1605.5682 74.75x24 r 5
+          rect 1080.25,1605.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1605.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1643.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1638.5682 74.75x24 r 5
+          rect 1080.25,1638.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1638.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1676.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1671.5682 74.75x24 r 5
+          rect 1080.25,1671.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1671.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1709.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1704.5682 74.75x24 r 5
+          rect 1080.25,1704.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1704.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1742.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1737.5682 74.75x24 r 5
+          rect 1080.25,1737.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1737.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1775.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1770.5682 74.75x24 r 5
+          rect 1080.25,1770.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1770.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1808.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1803.5682 74.75x24 r 5
+          rect 1080.25,1803.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1803.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1841.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1836.5682 74.75x24 r 5
+          rect 1080.25,1836.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1836.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1874.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1869.5682 74.75x24 r 5
+          rect 1080.25,1869.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1869.5682 74.75x24 radius 5 stroke 1 #332f27
+        clip 863,1907.3082 209.25x14.52002 r 0
+        pop
+        clip 1080.25,1902.5682 74.75x24 r 5
+          rect 1080.25,1902.5682 33.900024x24 fill #1f1c0f
+        pop
+        rect 1080.25,1902.5682 74.75x24 radius 5 stroke 1 #332f27
+        text "SOURCES" @863,1960.7682 #7c7566 JetBrains Mono 10
+        rect 863,1977.0282 6x6 fill #4fe0a0 radius 3
+        text "activity" @877,1983.9882 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,1983.9882 #b3ab99 JetBrains Mono 11
+        rect 863,2000.5482 6x6 fill #4fe0a0 radius 3
+        text "conversations" @877,2007.5082 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2007.5082 #b3ab99 JetBrains Mono 11
+        rect 863,2024.0682 6x6 fill #4fe0a0 radius 3
+        text "git" @877,2031.0282 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2031.0282 #b3ab99 JetBrains Mono 11
+        rect 863,2047.5883 6x6.000122 fill #4fe0a0 radius 3
+        text "code" @877,2054.5483 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2054.5483 #b3ab99 JetBrains Mono 11
+        rect 863,2071.1082 6x6 fill #4fe0a0 radius 3
+        text "help" @877,2078.068 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2078.068 #b3ab99 JetBrains Mono 11
+        rect 863,2094.6282 6x6 fill #4fe0a0 radius 3
+        text "jobs" @877,2101.5881 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2101.5881 #b3ab99 JetBrains Mono 11
+        rect 863,2118.1482 6x6 fill #4fe0a0 radius 3
+        text "links" @877,2125.1082 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2125.1082 #b3ab99 JetBrains Mono 11
+        rect 863,2141.6682 6x6 fill #4fe0a0 radius 3
+        text "pull requests" @877,2148.6282 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2148.6282 #b3ab99 JetBrains Mono 11
+        rect 863,2165.1882 6x6 fill #4fe0a0 radius 3
+        text "tickets" @877,2172.1482 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2172.1482 #b3ab99 JetBrains Mono 11
+        rect 863,2188.7083 6x6 fill #4fe0a0 radius 3
+        text "notifications" @877,2195.6682 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2195.6682 #b3ab99 JetBrains Mono 11
+        rect 863,2212.2283 6x6 fill #4fe0a0 radius 3
+        text "sessions" @877,2219.1882 #b3ab99 JetBrains Mono 11
+        text "now" @1135.2188,2219.1882 #b3ab99 JetBrains Mono 11
+        rect 863,2235.7483 6x6 fill #4fe0a0 radius 3
+        text "notes" @877,2242.7083 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2242.7083 #b3ab99 JetBrains Mono 11
+        rect 863,2259.2683 6x6 fill #4fe0a0 radius 3
+        text "repos" @877,2266.2283 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2266.2283 #b3ab99 JetBrains Mono 11
+        rect 863,2282.7883 6x6 fill #4fe0a0 radius 3
+        text "reviews" @877,2289.7483 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2289.7483 #b3ab99 JetBrains Mono 11
+        rect 863,2306.3083 6x6 fill #4fe0a0 radius 3
+        text "the window" @877,2313.2683 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2313.2683 #b3ab99 JetBrains Mono 11
+        rect 863,2329.8284 6x6 fill #4fe0a0 radius 3
+        text "links seen" @877,2336.7883 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2336.7883 #b3ab99 JetBrains Mono 11
+        rect 863,2353.3484 6x6 fill #4fe0a0 radius 3
+        text "comment threads" @877,2360.3083 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2360.3083 #b3ab99 JetBrains Mono 11
+        rect 863,2376.8684 6x6 fill #4fe0a0 radius 3
+        text "usage" @877,2383.8284 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2383.8284 #b3ab99 JetBrains Mono 11
+        rect 863,2400.3884 6x6 fill #4fe0a0 radius 3
+        text "editor" @877,2407.3484 #b3ab99 JetBrains Mono 11
+        text "—" @1148.4062,2407.3484 #b3ab99 JetBrains Mono 11
+        rect 863,2423.9084 6x6 fill #4fe0a0 radius 3
+        text "web search" @877,2430.8684 #b3ab99 JetBrains Mono 11
+        text "on" @1141.8125,2430.8684 #b3ab99 JetBrains Mono 11
+        text "RECENT ACTIONS" @863,2468.3684 #7c7566 JetBrains Mono 10
+        text "nothing yet" @863,2491.5884 #4f4a40 JetBrains Mono 11
       pop
       text "spoken replies on" @1050.9062,984.85004 #7c7566 JetBrains Mono 10.5
     pop
   pop
 pop
 rect 12,50 1163x950 radius 10 stroke 1 #ffd23f59
+clip 12,83 1163x917 r 0
+pop
 path 4 segments stroke 1 #ffd23f8c

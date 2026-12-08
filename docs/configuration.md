@@ -257,6 +257,9 @@ Every option Oriel registers. A test checks this table against the registry.
 | `assistant.prep` | true: Ori prepares a read of each review asked of you, at most 5 a day | app | |
 | `assistant.retro` | true: Fridays from 12:00, Ori looks back on your week and keeps it as a note | app | |
 | `assistant.asides` | true: about one turn in fifteen, Ori tucks a grim, true fact about the world into a reply | app | |
+| `assistant.allow` | `[]`: tools Ori uses without asking first, by name (`start_session`, `stop_session`…); Ori's panel sets them | user | |
+| `assistant.deny` | `[]`: tools Ori isn't given, by name; Ori's panel sets them | user | |
+| `assistant.threads.expire` | 24: hours after which a thread Ori started that you never wrote in leaves its history; `0` keeps them | app | |
 | `debug.agent.read` | allow: agents may read the paused stack, frames and variables (allow, ask or off) | app | |
 | `debug.agent.eval` | allow: agents may evaluate expressions in a paused frame | app | |
 | `debug.agent.breakpoints` | ask: agents may set and remove breakpoints once you allow each on a permission card | app | |

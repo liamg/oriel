@@ -74,6 +74,7 @@ type Assistant struct {
 	focused    map[string]bool // the confirmations that have asked for focus once
 	scroll     widget.Scroll
 	sideScroll widget.Scroll
+	sideSplit  widget.SplitState
 	spoken     int // the last reply said aloud
 	win        widget.WindowState
 	placed     render.Rect // where the window was last saved
@@ -125,7 +126,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 		o.Scopes = registry.ScopeUser
 		x.Add(h.Option(o))
 	}
-	for _, o := range slices.Concat(x.remarkOptions(), x.readOptions()) {
+	for _, o := range slices.Concat(x.remarkOptions(), x.readOptions(), x.settingsOptions()) {
 		o.Scopes = registry.ScopeUser
 		x.Add(h.Option(o))
 	}
@@ -142,7 +143,7 @@ func (x *Assistant) Activate(_ context.Context, h plugin.Host) error {
 	x.Add(registry.DisposeFunc(x.places.Wait))
 	x.Add(h.Contribute(registry.Busy{Name: "assistant", Busy: x.places.Busy}))
 	x.Add(h.Contribute(x.catchPart()))
-	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted}))
+	x.Add(h.Contribute(registry.AgentOwner{Agent: kit.AssistantAgent, Confirm: x.confirm, Acted: x.acted, Withholds: x.withholds}))
 	x.Add(h.Contribute(uireg.NeedsSource{Name: kit.AssistantAgent, Items: x.needsItems}))
 	for _, t := range slices.Concat(x.tools(), x.awareTools(), x.codeTools(), x.remarkTools(), x.linkTools(), x.noteTools(), x.agentTools(), x.readTools(), []registry.AgentTool{x.shotTool()}) {
 		t.For, t.Source = []string{kit.AssistantAgent}, "builtin:assistant"
@@ -451,6 +452,9 @@ func (a *utilityAgent) pump(ctx context.Context) {
 // confirm is the assistant's owner asking you about an act: its card is in the drawer, and in the queue of what needs
 // you; the act waits for your answer.
 func (x *Assistant) confirm(ctx registry.Ctx, tool string, c registry.Confirmation) (bool, error) {
+	if x.allowed(tool) {
+		return true, nil
+	}
 	x.h.Redraw()
 	switch x.conv.Confirm(ctx, tool, c.Line, c) {
 	case conversation.Yes:

@@ -135,11 +135,11 @@ func TestAssistantWhatNeedsMe(t *testing.T) {
 		t.Fatal("⌘/ didn't open the assistant")
 	}
 	s.WantFrame("ORI", "New")
-	if strings.Contains(s.Text(), "WHAT IT CAN DO") {
+	if strings.Contains(s.Text(), "PERMISSIONS") {
 		t.Error("the narrow window has the side")
 	}
 	widenAssistant(t, s)
-	s.WantFrame("ORI", "WHAT IT CAN DO", "SOURCES", "RECENT ACTIONS")
+	s.WantFrame("ORI", "PERMISSIONS", "SOURCES", "RECENT ACTIONS")
 	s.Press("<D-/>")
 	s.Press("<D-/>")
 	s.Frame()
@@ -197,7 +197,7 @@ func TestAssistantWhatNeedsMe(t *testing.T) {
 		return strings.Contains(s.Text(), "One thing waits on you.") && !strings.Contains(s.Text(), "thinking…")
 	})
 	s.WantFrame("what needs me?", "✓ SESSIONS", "rounding", "wants to run make e2e", "1m · this machine", "⌘1",
-		"start session", "asks first", "never", "sessions", "pull requests", "web search", "now")
+		"start session", "Ask", "never", "sessions", "pull requests", "web search", "now")
 	if o := s.UI().Overflowing(); len(o) > 0 {
 		t.Errorf("text drawn past its box:\n%s", strings.Join(o, "\n"))
 	}
@@ -336,7 +336,7 @@ func TestPluginToolsReachTheAssistant(t *testing.T) {
 	}
 	// The call, under recent actions: "linear" alone is in the sources list from the start.
 	s.Until("the call", func() bool { return s.Has("✓ MY_TICKETS") })
-	s.WantFrame("builds", "linear", "request review", "asks first")
+	s.WantFrame("builds", "linear", "request review", "Ask")
 
 	// With the drawer away, its card comes up in the middle of the window as a prompt, and is answered there.
 	s.Run("assistant.close", nil)

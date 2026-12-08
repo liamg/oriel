@@ -35,7 +35,7 @@ type remarks struct {
 func (x *Assistant) remarkOptions() []registry.OptionSpec {
 	return []registry.OptionSpec{
 		{Name: "assistant.remarks", Type: registry.Bool, Default: true,
-			Help: "Let Ori speak up by itself at notable moments: a merge, a session needing you, CI breaking, a plan finishing. Only while assistant.personality is on; its face reacts either way."},
+			Help: "Let Ori speak up by itself at notable moments: a merge, CI breaking, a plan finishing. Only while assistant.personality is on; its face reacts either way."},
 		{Name: "assistant.remarks.gap", Type: registry.Int, Default: 5, Min: 1, Max: 120,
 			Help: "The least minutes between two of Ori's remarks; urgent ones (CI broke, a plan window at 95%) don't wait."},
 	}
