@@ -175,12 +175,14 @@ func (t *Typesetter) faceFor(primary *Face, runes []rune, i int) *Face {
 		return primary
 	}
 	// A bundled face of the primary's style first, then any (the emoji and symbol faces have no italic), then the
-	// emoji faces, whose symbols are drawn as emoji rather than in the text's weight: colour, then monochrome.
+	// emoji faces, whose symbols are drawn as emoji rather than in the text's weight: colour, then monochrome. One
+	// asked to look like text is never drawn in colour.
+	asText := i+1 < len(runes) && runes[i+1] == 0xFE0E
 	text := func(fc *Face) bool { return fc.Family != Emoji && fc.Family != EmojiMono }
 	for _, pass := range []func(*Face) bool{
 		func(fc *Face) bool { return text(fc) && fc.Italic == primary.Italic },
 		text,
-		func(fc *Face) bool { return fc.Family == Emoji },
+		func(fc *Face) bool { return fc.Family == Emoji && !asText },
 		func(fc *Face) bool { return fc.Family == EmojiMono },
 	} {
 		for _, fc := range t.bundled {

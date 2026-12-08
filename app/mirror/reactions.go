@@ -138,8 +138,8 @@ func (x *Mirror) shown(cm core.Comment) []core.Reaction {
 	})
 }
 
-// reactions is the row under a mirrored comment: its reactions, each a toggle lit when it's the user's, 👍 when it
-// has none, and a picker of the host's every reaction.
+// reactions is the row under a mirrored comment: its reactions, each a toggle lit when it's the user's, a
+// monochrome 👍 when it has none, and a picker of the host's every reaction.
 func (x *Mirror) reactions(c *ui.Ctx, args registry.Args, t core.Thread, cm core.Comment) {
 	h, ok := registry.HostByName(x.h, t.Hosted.Host)
 	if !ok || h.ReactNote == nil || len(h.Reactions) == 0 || cm.HostID == "" {
@@ -172,7 +172,7 @@ func (x *Mirror) reactions(c *ui.Ctx, args registry.Args, t core.Thread, cm core
 			}
 		}
 		if len(shown) == 0 && slices.Contains(h.Reactions, defaultReaction) {
-			if widget.ToggleChip(c, "default", defaultReaction, false, widget.ToggleChipOpts{Label: "React " + defaultReaction + " to " + who,
+			if widget.ToggleChip(c, "default", defaultReaction+"\uFE0E", false, widget.ToggleChipOpts{Label: "React " + defaultReaction + " to " + who,
 				Tooltip: "React with " + defaultReaction, Help: "git/github#reactions"}) {
 				toggle(defaultReaction)
 			}
