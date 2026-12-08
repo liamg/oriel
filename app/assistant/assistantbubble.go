@@ -260,7 +260,7 @@ func (x *Assistant) bubbleView(c *ui.Ctx) {
 		if top.loose() {
 			tip = "Answer Ori"
 		}
-		in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Pad: ui.Insets{R: bubbleClose}, Label: top.text, Tooltip: tip}, func(c *ui.Ctx) {
+		in := widget.Clickable(c, "say", ui.Style{W: ui.Flex(1), Pad: ui.Insets{R: bubbleClose}, Label: top.text, Tooltip: tip, NoHover: true}, func(c *ui.Ctx) {
 			markdown.Text(c, x.h, top.seq, top.text, bubbleWidth-2*bubblePadX-bubbleClose, widget.UIFont(13, th.C(theme.Fg)), kit.MarkdownOpts{})
 		})
 		if b.over = in.Hovered; in.Hovered {

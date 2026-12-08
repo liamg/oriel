@@ -132,4 +132,14 @@ func TestABubbleDrawsItsMarkdownAsBlocks(t *testing.T) {
 	if lead.Bounds.Max.X > x.Min.X {
 		t.Errorf("the text %v runs under ✕ %v", lead.Bounds, x)
 	}
+	// Under the pointer, its text gets no wash: nothing's drawn round the text but the bubble itself.
+	for range 30 {
+		s.Frame() // the wash would ease in
+	}
+	for _, op := range s.List().Ops {
+		if r := op.Rect; op.Kind == render.OpRect && r != bub && r.Min.X <= lead.Bounds.Min.X && r.Min.Y <= lead.Bounds.Min.Y &&
+			r.Max.X >= end.Bounds.Max.X && r.Max.Y >= end.Bounds.Max.Y && bub.Min.X <= r.Min.X && r.Max.X <= bub.Max.X && bub.Min.Y <= r.Min.Y && r.Max.Y <= bub.Max.Y {
+			t.Errorf("a wash %v over the bubble's text, under the pointer", r)
+		}
+	}
 }
