@@ -70,6 +70,25 @@ func TestLuaSessionKind(t *testing.T) {
 	}
 }
 
+// A kind's layout from Lua may be a function of the session: it lays out by the session's state.
+func TestLuaSessionKindLayoutFunction(t *testing.T) {
+	s := apptest.New(t, apptest.Options{})
+	s.Lua(`L.session.kind{ name = "drill", layout = function(se)
+		if se.name == "live" then return { main = { { command = "diff.open" } }, drawer_open = true } end
+		return { main = { { command = "view.open", args = { id = "request" } } } } end }`)
+	k, ok := registry.KindOf(s.Registry(), "drill")
+	if !ok {
+		t.Fatal("no drill kind")
+	}
+	if l := k.LayoutFor(core.SessionState{Kind: "drill", Name: "live"}); len(l.Main) != 1 || l.Main[0].Command != "diff.open" || !l.DrawerOpen {
+		t.Errorf("live's layout = %+v", l)
+	}
+	if l := k.LayoutFor(core.SessionState{Kind: "drill", Name: "practice"}); len(l.Main) != 1 || l.Main[0].Command != "view.open" ||
+		l.Main[0].Args["id"] != "request" || l.DrawerOpen {
+		t.Errorf("practice's layout = %+v", l)
+	}
+}
+
 // A direct session can't take more projects or be deleted, and a review's isn't its own to ship: what the window
 // offers follows its kind's capabilities.
 func TestCapabilitiesGateCommands(t *testing.T) {

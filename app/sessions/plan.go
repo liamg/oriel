@@ -83,7 +83,8 @@ func (x *Plan) Activate(_ context.Context, h plugin.Host) error {
 		},
 		ChipsFunc:   planChips,
 		ActionsFunc: x.actions,
-		StepsFunc:   planSteps}}))
+		StepsFunc:   planSteps,
+		LayoutFunc:  planLayout}}))
 	for _, c := range x.commands() {
 		x.Add(h.Command(c))
 	}
@@ -685,13 +686,21 @@ func markdownTitle(r registry.Registry, src string) (string, bool) {
 	return "", false
 }
 
-// planSteps are a plan's lifecycle: Draft its docs, then Start work.
+// planLayout is the plan in front while planning; once work starts, work's layout.
+func planLayout(se core.SessionState) core.KindLayout {
+	if se.Started {
+		return hostapi.WorkKind.Layout
+	}
+	return hostapi.PlanKind.Layout
+}
+
+// planSteps are a plan's lifecycle while it's planned: Draft its docs, then Start work. Once work starts, it has
+// work's, which are none.
 func planSteps(se core.SessionState) []registry.Step {
+	if se.Started {
+		return nil
+	}
 	draft := registry.Step{Label: "Draft", Command: "plan.open", State: registry.StepCurrent, Help: stripStepsHelp}
 	start := registry.Step{Label: "Start work", Command: "plan.work.start", State: registry.StepAhead, Help: stripStepsHelp}
-	if se.Started {
-		draft.State, start.State = registry.StepDone, registry.StepDone
-		start.Command = "diff.open"
-	}
 	return []registry.Step{draft, start}
 }

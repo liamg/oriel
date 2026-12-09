@@ -29,18 +29,18 @@ func luaKind(a *APIs, name string, spec script.Table) (registry.Kind, error) {
 		k.Caps = append(k.Caps, core.Capability(c))
 	}
 	if l, ok := spec["layout"].(script.Table); ok {
-		calls := func(v any) []core.KindCall {
-			var out []core.KindCall
-			list, _ := v.([]any)
-			for _, o := range list {
-				if t, ok := o.(script.Table); ok && str(t, "command") != "" {
-					out = append(out, core.KindCall{Command: str(t, "command"), Args: tableOf(t["args"])})
-				}
+		k.Layout = layoutOf(l)
+	}
+	if fn, ok := spec["layout"].(*script.Fn); ok {
+		k.LayoutFunc = func(se core.SessionState) core.KindLayout {
+			out, err := a.VM.Call(fn, sessionTable(se))
+			a.Host.Report(registry.KindView, "session.kind."+name, err)
+			if err != nil || len(out) == 0 {
+				return core.KindLayout{}
 			}
-			return out
+			l, _ := out[0].(script.Table)
+			return layoutOf(l)
 		}
-		k.Layout = core.KindLayout{Main: calls(l["main"]), Companion: calls(l["companion"]), Drawer: calls(l["drawer"])}
-		k.Layout.DrawerOpen, _ = l["drawer_open"].(bool)
 	}
 	if fn, ok := spec["label"].(*script.Fn); ok {
 		k.LabelFunc = func(se core.SessionState) string {
@@ -101,6 +101,23 @@ func luaKind(a *APIs, name string, spec script.Table) (registry.Kind, error) {
 		}
 	}
 	return k, nil
+}
+
+// layoutOf is a Lua { main, companion, drawer = { { command, args } }, drawer_open } as a kind's layout.
+func layoutOf(l script.Table) core.KindLayout {
+	calls := func(v any) []core.KindCall {
+		var out []core.KindCall
+		list, _ := v.([]any)
+		for _, o := range list {
+			if t, ok := o.(script.Table); ok && str(t, "command") != "" {
+				out = append(out, core.KindCall{Command: str(t, "command"), Args: tableOf(t["args"])})
+			}
+		}
+		return out
+	}
+	out := core.KindLayout{Main: calls(l["main"]), Companion: calls(l["companion"]), Drawer: calls(l["drawer"])}
+	out.DrawerOpen, _ = l["drawer_open"].(bool)
+	return out
 }
 
 // chipsOf are a Lua list of texts or { text, help, link, command, args } as chips; a command the plugin couldn't run

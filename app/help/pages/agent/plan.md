@@ -65,7 +65,8 @@ Opens a dialog of how the plan becomes work; `⌘↵` starts, `esc` or Cancel cl
 
 Start work makes a worktree of each repo on its branch, tells the agent the plan is approved and where to implement
 it, and moves the window to the worktree, with the Requests panel showing and the plan's request open: the one the
-agent was just told to build it in, so you follow the work from there. From then on it's a work session: comments
-arrive on the code.
+agent was just told to build it in, so you follow the work from there. From then on it's a work session: laid out as
+one, its changes beside the request, with no plan steps in its strip, and comments arrive on the code. Only the
+navigator's **Plan** section keeps the docs.
 `session.work.start` does the same from Lua, with `clear`, `fresh`, `branches`, `sandbox`, `network`, `model` and
 `effort`.

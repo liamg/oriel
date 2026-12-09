@@ -143,7 +143,7 @@ func (x *Sessions) commands() []registry.Command {
 	return []registry.Command{
 		{ID: "session.start", Grant: string(plugin.CapSessionControl), Title: "Start a session: {kind}, {prompt}, {repos}, {provider}, {model}, {effort}, {sandbox}…; {background} opens its tab behind the one in front; {then} is a list of {command, args} run once the window is on it",
 			Available: has, Args: sessionkit.StartArgs(registry.BoolArg("background"), registry.ListArg("then")), Run: x.startCommand},
-		{ID: "session.layout.apply", Grant: string(plugin.CapSessionControl), Title: "Lay session {id} out as its kind does (KindSpec.Layout) its first time in front, however it got there, when the window shows nothing in its main area",
+		{ID: "session.layout.apply", Grant: string(plugin.CapSessionControl), Title: "Lay session {id} out as its kind does (SessionKind.LayoutFor) its first time in front, however it got there, when the window shows nothing in its main area",
 			Args: []registry.Arg{registry.StringArg("id")}, Run: x.applyLayout},
 		{ID: "session.open", Grant: string(plugin.CapSessionControl), Title: "Bring a session to the front: {id}, resuming it if it's stopped or archived; {then} is a list of {command, args} run once the window is on it",
 			Available: has, Args: []registry.Arg{registry.StringArg("id"), registry.AnyArg("then")}, Run: func(ctx registry.Ctx, a registry.Args) error {
@@ -471,7 +471,8 @@ func (x *Sessions) applyLayout(ctx registry.Ctx, a registry.Args) error {
 	}
 	// What lands in the main area takes the focus, whatever opened after it, unless you'd put it on a view of
 	// your own already.
-	l := k.Spec().Layout
+	var l core.KindLayout
+	registry.IgnorePanic(func() { l = k.LayoutFor(se.Snapshot()) })
 	root := x.h.Layout()
 	yours := root.Focus
 	var errs []error
