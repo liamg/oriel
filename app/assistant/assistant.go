@@ -63,7 +63,6 @@ type Assistant struct {
 	nudge               reviewNudge
 	brief               brief
 	retroTimer          clock.Timer
-	stuck               stuck
 	catch               catchup
 	clashSeen           map[string]bool // plan pairs checked, by their docs' versions
 	shooting            bool            // a screenshot is being painted: Ori's own window and face stay out of it
@@ -300,7 +299,6 @@ func (x *Assistant) watchOptions() {
 			x.h.Do(func() {
 				x.readSoon()
 				x.retroSoon()
-				x.stuckSoon()
 				x.pollElsewhere()
 				if !x.remarking() {
 					x.remarks.queue = nil
@@ -324,9 +322,6 @@ func (x *Assistant) stopTimers() {
 	}
 	if x.retroTimer != nil {
 		x.retroTimer.Stop()
-	}
-	if x.stuck.timer != nil {
-		x.stuck.timer.Stop()
 	}
 	if x.catch.timer != nil {
 		x.catch.timer.Stop()

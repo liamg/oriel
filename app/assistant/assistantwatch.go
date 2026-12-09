@@ -122,7 +122,7 @@ func (x *Assistant) observe(ev core.Event) {
 	if u, ok := ev.(core.UsageSampled); ok {
 		x.watchUsage(u.Usage)
 	}
-	x.watchStuck(ev)
+	x.watchPlans(ev)
 	st := x.h.State()
 	x.watchFocus(st)
 	se, _ := st.Session(ev.Scope())
