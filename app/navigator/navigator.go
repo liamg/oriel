@@ -67,13 +67,14 @@ const adhoc = "view"
 
 // navState is what the navigator keeps for a directory: its form, the tool taking it, and the sections folded.
 type navState struct {
-	Form    string             `json:"form,omitempty"`
-	Tool    string             `json:"tool,omitempty"`
-	Project string             `json:"project,omitempty"`
-	View    *savedTab          `json:"view,omitempty"` // the view that's a tool of its own
-	Folded  []string           `json:"folded,omitempty"`
-	Width   float32            `json:"width,omitempty"`  // as dragged; 0 for the default
-	Shares  map[string]float32 `json:"shares,omitempty"` // the sections' shares of the height, as dragged
+	Form     string             `json:"form,omitempty"`
+	Tool     string             `json:"tool,omitempty"`
+	Project  string             `json:"project,omitempty"`
+	View     *savedTab          `json:"view,omitempty"` // the view that's a tool of its own
+	Folded   []string           `json:"folded,omitempty"`
+	Unfolded []string           `json:"unfolded,omitempty"` // those that start folded, unfolded
+	Width    float32            `json:"width,omitempty"`    // as dragged; 0 for the default
+	Shares   map[string]float32 `json:"shares,omitempty"`   // the sections' shares of the height, as dragged
 }
 
 type savedTab struct {
@@ -122,6 +123,9 @@ func (x *Navigator) load(b []byte) {
 	for _, name := range st.Folded {
 		x.folded[name] = true
 	}
+	for _, name := range st.Unfolded {
+		x.folded[name] = false
+	}
 }
 
 // snapshot is the navigator's state to keep. A view with an instance doesn't outlive the window, so it isn't kept.
@@ -137,9 +141,12 @@ func (x *Navigator) snapshot() []byte {
 	for name, folded := range x.folded {
 		if folded {
 			st.Folded = append(st.Folded, name)
+		} else {
+			st.Unfolded = append(st.Unfolded, name)
 		}
 	}
 	slices.Sort(st.Folded)
+	slices.Sort(st.Unfolded)
 	b, _ := json.Marshal(st)
 	return b
 }
@@ -185,10 +192,11 @@ func (x *Navigator) commands() []registry.Command {
 		{ID: "navigator.section.toggle", Grant: registry.Open, Title: "Fold a section of the navigator, {name}, or unfold it", Args: []registry.Arg{registry.StringArg("name")},
 			Run: func(_ registry.Ctx, a registry.Args) error {
 				name := a.String("name")
-				if _, ok := x.section(name); !ok {
+				s, ok := x.section(name)
+				if !ok {
 					return fmt.Errorf("no navigator section %q", name)
 				}
-				x.folded[name] = !x.folded[name]
+				x.folded[name] = !x.isFolded(s)
 				return nil
 			}},
 		{ID: "navigator.tool.open", Grant: registry.Open, Title: "Show a tool of the navigator, {name}, in its column (for a {project}): search, git, tests, debug…; one with a command runs it, as workspace opens its tab",
@@ -306,6 +314,19 @@ func (x *Navigator) section(name string) (uireg.NavSection, bool) {
 	return uireg.NavSection{}, false
 }
 
+// isFolded says the section s is folded: as it was left, else as it starts.
+func (x *Navigator) isFolded(s uireg.NavSection) bool {
+	if f, ok := x.folded[s.Name]; ok {
+		return f
+	}
+	return s.Folded
+}
+
+// isSection says one of se's sections shows the view id: it opens there, never as a tool of its own.
+func (x *Navigator) isSection(se core.SessionState, id string) bool {
+	return slices.ContainsFunc(uireg.NavSections(x.h, se), func(s uireg.NavSection) bool { return s.View == id })
+}
+
 // front is the session in front, or none.
 func (x *Navigator) front() core.SessionState {
 	if s, ok := x.h.Session(x.h.State().Focus); ok {
@@ -380,7 +401,7 @@ func (x *Navigator) shown(id, instance, project string) bool {
 		return ok && t.View == id && (project == "" || x.project == "" || x.project == project)
 	}
 	for _, s := range uireg.NavSections(x.h, x.front()) {
-		if s.View == id && !x.folded[s.Name] {
+		if s.View == id && !x.isFolded(s) {
 			return true
 		}
 	}

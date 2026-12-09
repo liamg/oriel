@@ -12,6 +12,7 @@ import (
 	"github.com/liamg/oriel/app/apptest"
 	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/app/sessions"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/host/hostapi"
 	"github.com/liamg/oriel/registry"
@@ -288,7 +289,8 @@ func TestAResolvedLineTakesANewThreadInTheWindow(t *testing.T) {
 }
 
 // Start work lands on the work: the window on the worktree, the Requests panel showing, and the plan's request (the
-// one the agent was just told to build it in) open, as a new session opens on its first request.
+// one the agent was just told to build it in) open, as a new session opens on its first request. From then on it's
+// laid out as work is, its changes beside the request, and its strip has no plan steps.
 func TestStartWorkOpensItsRequest(t *testing.T) {
 	w, a, lw := planSession(t)
 	se := planNow(t, w)
@@ -317,9 +319,15 @@ func TestStartWorkOpensItsRequest(t *testing.T) {
 	if thread == "" {
 		t.Fatal("the work has no request")
 	}
-	w.WaitFor("the Requests panel and the plan's request open", func() bool {
-		return kit.Showing(w.Host, kit.RequestsView, "") && kit.Showing(w.Host, kit.RequestView, "")
+	w.WaitFor("the Requests panel, the plan's request and its changes open", func() bool {
+		return kit.Showing(w.Host, kit.RequestsView, "") && kit.Showing(w.Host, kit.RequestView, "") && kit.Showing(w.Host, kit.DiffView, "")
 	})
+	if kit.Showing(w.Host, sessions.PlanView, "") {
+		t.Error("work started, the plan's doc is still in front")
+	}
+	if steps := registry.Steps(w.Host, work); len(steps) != 0 {
+		t.Errorf("work started, the strip has plan steps: %+v", steps)
+	}
 	// The worktree's path wraps where the comment's column ends, so it's looked for in the text with the lines run together.
 	w.WaitFrame("the request's Start work comment on screen", func(s string) bool {
 		return apptest.HasAll(s, "REQUESTS", "Start work") && strings.Contains(strings.ReplaceAll(s, "\n", ""), p.Dir)

@@ -33,6 +33,8 @@ type SessionKind interface {
 	Actions(se core.SessionState) []SessionAction
 	// Steps are its lifecycle, in its strip: done, the current one, and those ahead; each goes where it's done.
 	Steps(se core.SessionState) []Step
+	// LayoutFor is how se lays out the first time it's in front: a plan, once work starts, as work does.
+	LayoutFor(se core.SessionState) core.KindLayout
 }
 
 // Step is a step of a kind's lifecycle in a session's strip, as Build → Ship → Merged: Command, with Args, goes to it.
@@ -86,6 +88,7 @@ type Kind struct {
 	ChipsFunc   func(se core.SessionState) []Chip
 	ActionsFunc func(se core.SessionState) []SessionAction
 	StepsFunc   func(se core.SessionState) []Step
+	LayoutFunc  func(se core.SessionState) core.KindLayout
 }
 
 func (k Kind) Spec() KindSpec  { return k.KindSpec }
@@ -124,6 +127,13 @@ func (k Kind) Steps(se core.SessionState) []Step {
 		return nil
 	}
 	return k.StepsFunc(se)
+}
+
+func (k Kind) LayoutFor(se core.SessionState) core.KindLayout {
+	if k.LayoutFunc == nil {
+		return k.Layout
+	}
+	return k.LayoutFunc(se)
 }
 
 // Steps are se's kind's lifecycle steps; none for a kind with none, or one that panics.

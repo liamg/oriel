@@ -212,3 +212,22 @@ func TestOriTipsWhenWorkLooksReady(t *testing.T) {
 		return assistantOf(s).Open() && strings.HasPrefix(assistantOf(s).Topics(), "rate-limit's ta…")
 	})
 }
+
+// A plan being planned has only repos it reads, nothing of its own to ship: Ori never tips it as ready for a pull request.
+func TestOriDoesntTipAPlanAsReadyForAPullRequest(t *testing.T) {
+	s, lw, _ := assistantScene(t, nil, nil, nil)
+	s.Run("session.start", registry.Args{"kind": "plan", "name": "rate-limit", "provider": "fake", "repos": []string{lw.Repo}})
+	lw.Fake.WaitStarted(t)
+	id := apptest.Named(s.Store().State(), "rate-limit")
+	if err := s.Registry().Options().Set("assistant.remarks", registry.LayerUser, registry.At{}, true); err != nil {
+		t.Fatal(err)
+	}
+	s.Quiet() // its repos' ship state read
+	s.Advance(time.Hour)
+	s.UI().Pointer(render.PointerEvent{Kind: render.PointerMove, Pos: render.Point{X: 10, Y: 10}}) // you're there
+	s.Apply(core.SessionStatusChanged{ID: id, Status: core.StatusQuiet})                           // Ori looks for gaps
+	s.QuietNow()
+	if b := assistantOf(s).Bubble(); strings.Contains(b, "ready for a pull request") {
+		t.Errorf("Ori tips a plan being planned: %q", b)
+	}
+}

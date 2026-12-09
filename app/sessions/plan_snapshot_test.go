@@ -481,3 +481,55 @@ func TestPlanDocsShowOnce(t *testing.T) {
 		t.Errorf("Docs repeats the plan's prompt:\n%s", s.Text())
 	}
 }
+
+// Once work starts, the plan's docs are a section of the navigator like the others: opening the plan leaves its repos,
+// their files and their Git and pull request tools in view, rather than a list of the projects in their place.
+func TestStartedPlanKeepsItsRepos(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "PLAN.md"), []byte("# Round\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	repo := t.TempDir()
+	s := apptest.New(t, apptest.Options{WorkDir: repo})
+	s.Apply(core.SessionSynced{Session: core.SessionState{ID: "p", Name: "p", Kind: core.KindPlan, StartWork: true, Started: true,
+		Status: core.StatusQuiet, Dir: dir, Prompt: "plan the rounding",
+		Projects: []core.Project{{Name: "pricing", Repo: repo, Dir: repo, Branch: "rethink/rounding", Primary: true}}}})
+	s.Apply(core.SessionFocused{ID: "p"})
+	s.Run("plan.open", nil)
+	s.SettleReads()
+	s.WantFrame("REPOS", "pricing", "rethink/rounding", "PLAN.md")
+	if s.Find("Projects") != nil {
+		t.Errorf("the navigator lists the projects in place of their repos:\n%s", s.Text())
+	}
+	for _, tool := range []string{"Git", "Pull requests"} {
+		if s.Find(tool) == nil {
+			t.Errorf("the navigator has no %s tool:\n%s", tool, s.Text())
+		}
+	}
+	if s.FindRole(render.RoleList, "Plan docs") != nil {
+		t.Error("the Plan section isn't folded once work has started")
+	}
+	s.Run("navigator.section.toggle", registry.Args{"name": "plan"})
+	s.Until("the Plan section open", func() bool { return s.FindRole(render.RoleList, "Plan docs") != nil })
+	if !s.Has("REPOS") {
+		t.Error("the Plan section open, Repos is gone")
+	}
+}
+
+// A view the navigator shows as a tool of its own gives the column back once a section of the session in front shows it.
+func TestADockedViewGivesWayToItsSection(t *testing.T) {
+	dir, repo := t.TempDir(), t.TempDir()
+	s := apptest.New(t, apptest.Options{WorkDir: repo})
+	s.Apply(core.SessionSynced{Session: core.SessionState{ID: "w", Name: "w", Kind: core.KindWork, Status: core.StatusQuiet, Dir: t.TempDir(),
+		Projects: []core.Project{{Name: "billing", Repo: repo, Dir: repo, Primary: true}}}})
+	s.Apply(core.SessionSynced{Session: core.SessionState{ID: "p", Name: "p", Kind: core.KindPlan, StartWork: true, Started: true,
+		Status: core.StatusQuiet, Dir: dir, Projects: []core.Project{{Name: "pricing", Repo: repo, Dir: repo, Branch: "rethink/rounding", Primary: true}}}})
+	s.Apply(core.SessionFocused{ID: "w"})
+	s.Run("view.open", registry.Args{"id": kit.PlanDocsView, "place": "dock", "edge": "left", "title": "Plan docs"})
+	s.WantFrame("PLAN DOCS")
+	s.Apply(core.SessionFocused{ID: "p"})
+	s.WantFrame("REPOS", "pricing", "rethink/rounding")
+	if s.Has("PLAN DOCS") {
+		t.Errorf("the plan's docs still take the navigator:\n%s", s.Text())
+	}
+}

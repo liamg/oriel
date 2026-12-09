@@ -67,17 +67,17 @@ path 3 segments stroke 1.3636364 #7c7566
 path 2 segments stroke 1.3636364 #7c7566
 text "«" @278.10156,121.356 #7c7566 JetBrains Mono 12.1
 rect 0,137 299x1 fill #24221d
-clip 0,138 299x417 r 0
+clip 0,138 299x402.5 r 0
   text "⌄" @10,156.729 #7c7566 Inter 13
   text "REQUESTS" @26,155.42 #b3ab99 JetBrains Mono 9.5
-  clip 0,166 299x389 r 0
-    rect 0,166 299x389 fill #0c0c0b
+  clip 0,166 299x374.5 r 0
+    rect 0,166 299x374.5 fill #0c0c0b
     rect 16,178 267x30 fill #060606 radius 6
     clip 16,178 267x30 r 6
       text "⌕ search requests…" @26,197.54712 #7c7566 Inter 12.5
     pop
     rect 16,178 267x30 radius 6 stroke 1 #332f27
-    clip 0,218 299x290 r 0
+    clip 0,218 299x275.5 r 0
       text "OPEN" @16,239.69 #7c7566 JetBrains Mono 9.5
       rect 16,262.30997 7x7 fill #7c7566 radius 3.5
       text "Cap the w…" @32,270.53897 #ece6d8 Inter 13
@@ -147,22 +147,22 @@ clip 0,138 299x417 r 0
       text "whole change" @32,980.65393 #4f4a40 JetBrains Mono 10.5
       text " · 0 msgs" @111.125,980.65393 #4f4a40 JetBrains Mono 10.5
     pop
-    rect 0,508 299x1 fill #24221d
-    rect 16,519 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
-    text "New request" @26,536.36523 #141006 Inter 12
-    text "⌘R · not anchored to a line" @119.921875,535.60004 #4f4a40 JetBrains Mono 10
+    rect 0,493.5 299x1 fill #24221d
+    rect 16,504.5 93.921875x26 fill #ffd23f radius 6 stroke 1 #ffd23f
+    text "New request" @26,521.86523 #141006 Inter 12
+    text "⌘R · not anchored to a line" @119.921875,521.1 #4f4a40 JetBrains Mono 10
   pop
 pop
-rect 0,555 299x1 fill #24221d
-clip 0,556 299x417 r 0
-  text "⌄" @10,574.729 #7c7566 Inter 13
-  text "REPOS" @26,573.42 #b3ab99 JetBrains Mono 9.5
-  clip 125.700005,558 137.29999x24 r 5
-    rect 208.25,558 54.75x24 fill #1f1c0f
-    text "CHANGED 0" @135.70001,573.42 #7c7566 JetBrains Mono 9.5
-    text "ALL 0" @218.25,573.42 #ffd23f JetBrains Mono 9.5
+rect 0,540.5 299x1 fill #24221d
+clip 0,541.5 299x402.5 r 0
+  text "⌄" @10,560.229 #7c7566 Inter 13
+  text "REPOS" @26,558.92 #b3ab99 JetBrains Mono 9.5
+  clip 125.700005,543.5 137.29999x24 r 5
+    rect 208.25,543.5 54.75x24 fill #1f1c0f
+    text "CHANGED 0" @135.70001,558.92 #7c7566 JetBrains Mono 9.5
+    text "ALL 0" @218.25,558.92 #ffd23f JetBrains Mono 9.5
   pop
-  rect 125.700005,558 137.29999x24 radius 5 stroke 1 #332f27
+  rect 125.700005,543.5 137.29999x24 radius 5 stroke 1 #332f27
   path 6 segments stroke 1.25 #7c7566
   path 6 segments stroke 1.25 #7c7566
   path 2 segments stroke 1.25 #7c7566
@@ -173,43 +173,46 @@ clip 0,556 299x417 r 0
   path 2 segments stroke 1.25 #7c7566
   path 2 segments stroke 1.25 #7c7566
   path 2 segments stroke 1.25 #7c7566
-  clip 0,584 299x389 r 0
-    rect 0,584 299x39.71997 fill #1d160f
-    text "▾" @10,600.22 #7c7566 JetBrains Mono 11
-    rect 25,592.26 8x8 fill #4cc9f0 radius 2
-    clip 39,589 133.79688x14.52002 r 0
-      text "search-api" @39,600.22 #ece6d8 JetBrains Mono 11
+  clip 0,569.5 299x374.5 r 0
+    rect 0,569.5 299x39.71997 fill #1d160f
+    text "▾" @10,585.72 #7c7566 JetBrains Mono 11
+    rect 25,577.76 8x8 fill #4cc9f0 radius 2
+    clip 39,574.5 133.79688x14.52002 r 0
+      text "search-api" @39,585.72 #ece6d8 JetBrains Mono 11
     pop
-    rect 178.79688,589.32 18.8125x13.880005 radius 3 stroke 1 #332f27
-    text "⌃1" @182.79688,599.5 #7c7566 JetBrains Mono 9
-    clip 10,605.52 187.60938x13.200012 r 0
-      text "rethink/search-endpoint" @25,615.72003 #7c7566 JetBrains Mono 10
-      text "·" @167,615.72003 #7c7566 JetBrains Mono 10
-      text "no…" @177,615.72003 #7c7566 JetBrains Mono 10
+    rect 178.79688,574.82 18.8125x13.880005 radius 3 stroke 1 #332f27
+    text "⌃1" @182.79688,585 #7c7566 JetBrains Mono 9
+    clip 10,591.02 187.60938x13.200012 r 0
+      text "rethink/search-endpoint" @25,601.22003 #7c7566 JetBrains Mono 10
+      text "·" @167,601.22003 #7c7566 JetBrains Mono 10
+      text "no…" @177,601.22003 #7c7566 JetBrains Mono 10
     pop
-    rect 201.60938,590.86 75.390625x26 radius 6 stroke 1 #332f27
-    text "Commit…" @211.60938,608.2252 #ece6d8 Inter 12
-    text "⋯" @284.10156,608.21594 #7c7566 JetBrains Mono 12.1
-    rect 0,623.72 299x0 fill #0c0c0b
-    clip 0,623.72 299x0 r 0
+    rect 201.60938,576.36 75.390625x26 radius 6 stroke 1 #332f27
+    text "Commit…" @211.60938,593.7252 #ece6d8 Inter 12
+    text "⋯" @284.10156,593.71594 #7c7566 JetBrains Mono 12.1
+    rect 0,609.22 299x0 fill #0c0c0b
+    clip 0,609.22 299x0 r 0
     pop
-    text "▸" @10,639.93994 #7c7566 JetBrains Mono 11
-    rect 25,631.98 8x8 fill #b98aff radius 2
-    clip 39,628.72 209.1875x14.52002 r 0
-      text "web-dashboard" @39,639.93994 #b3ab99 JetBrains Mono 11
+    text "▸" @10,625.43994 #7c7566 JetBrains Mono 11
+    rect 25,617.48 8x8 fill #b98aff radius 2
+    clip 39,614.22 209.1875x14.52002 r 0
+      text "web-dashboard" @39,625.43994 #b3ab99 JetBrains Mono 11
     pop
-    rect 254.1875,629.04 18.8125x13.880005 radius 3 stroke 1 #332f27
-    text "⌃2" @258.1875,639.22 #7c7566 JetBrains Mono 9
-    clip 10,645.24 263x13.200012 r 0
-      text "rethink/search-endpoint" @25,655.44 #7c7566 JetBrains Mono 10
-      text "·" @167,655.44 #7c7566 JetBrains Mono 10
-      text "#812" @177,655.44 #7c7566 JetBrains Mono 10
-      rect 205,648.83997 6x6 fill #4cc9f0 radius 3
-      text "CI runni…" @215,655.44 #4cc9f0 JetBrains Mono 10
+    rect 254.1875,614.54 18.8125x13.880005 radius 3 stroke 1 #332f27
+    text "⌃2" @258.1875,624.72 #7c7566 JetBrains Mono 9
+    clip 10,630.74 263x13.200012 r 0
+      text "rethink/search-endpoint" @25,640.94 #7c7566 JetBrains Mono 10
+      text "·" @167,640.94 #7c7566 JetBrains Mono 10
+      text "#812" @177,640.94 #7c7566 JetBrains Mono 10
+      rect 205,634.33997 6x6 fill #4cc9f0 radius 3
+      text "CI runni…" @215,640.94 #4cc9f0 JetBrains Mono 10
     pop
-    text "⋯" @284.10156,647.9359 #7c7566 JetBrains Mono 12.1
+    text "⋯" @284.10156,633.4359 #7c7566 JetBrains Mono 12.1
   pop
 pop
+rect 0,944 299x1 fill #24221d
+text "›" @10,963.729 #7c7566 Inter 13
+text "PLAN" @26,962.42 #b3ab99 JetBrains Mono 9.5
 rect 0,973 299x1 fill #24221d
 rect 299,97 1x877 fill #24221d
 rect 300,97 1300x877 fill #060606
