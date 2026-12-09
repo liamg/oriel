@@ -38,6 +38,7 @@ goes to any request, file or symbol by name.
 
 - **Requests**: the session's requests, grouped as they go; its count is how many wait on you (`⌘⇧R`).
 - **Repos**: a node for each repo the session works in ([below](#repos)).
+- **Plan**: a plan's docs once work has started, folded until you open it ([plan](agent/plan#docs)).
 - **Docs**, first in a plan: the plan's documents, its source, and the requests on the whole plan. While you plan it
   takes Requests' place, since a doc's threads are in its margin.
 

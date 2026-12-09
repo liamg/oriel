@@ -35,7 +35,9 @@ type NavSection struct {
 	Grow  bool
 	// Replaces is the section it takes the place of in the sessions it's in: a review's Files for Repos.
 	Replaces string
-	Source   string
+	// Folded has it start folded, until it's unfolded.
+	Folded bool
+	Source string
 }
 
 func (NavSection) ContributionKind() string   { return "nav.section" }

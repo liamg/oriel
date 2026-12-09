@@ -92,9 +92,13 @@ func (x *Plan) Activate(_ context.Context, h plugin.Host) error {
 		x.Add(h.View(id, v))
 	}
 	planning := func(se core.SessionState) bool { return se.Planning() }
+	started := func(se core.SessionState) bool { return se.StartWork && se.Started }
 	// While planning, Docs takes Requests' place: a doc's threads are in its margin, and Docs has those on the whole plan.
+	// Once work starts, it's a section under Repos, folded, which keeps the repos and their tools in view.
 	x.Add(h.Contribute(uireg.NavSection{Name: "docs", Title: "Docs", Icon: "doc", Order: 5, View: kit.PlanDocsView, When: planning,
 		Lead: planning, Replaces: "requests"}))
+	x.Add(h.Contribute(uireg.NavSection{Name: "plan", Title: "Plan", Icon: "doc", Order: 25, View: kit.PlanDocsView, When: started,
+		Folded: true}))
 	x.Add(h.Contribute(uireg.AnchorPlace{Name: "plan", Label: "Open in plan", Shows: x.showsDoc, Open: x.openDoc, Threads: x.planning}))
 	return nil
 }
@@ -143,8 +147,8 @@ func (x *Plan) state(id core.SessionID) *planState {
 	return st
 }
 
-// open shows the doc in the main area, and its docs in the left edge's host (the navigator's Docs); never in a dock of
-// their own beside it.
+// open shows the doc in the main area and, while planning, its docs in the left edge's host (the navigator's Docs);
+// never in a dock of their own beside it.
 func (x *Plan) open(ctx context.Context, doc string) error {
 	se, ok := x.front()
 	if !ok {
@@ -154,7 +158,7 @@ func (x *Plan) open(ctx context.Context, doc string) error {
 	if doc != "" {
 		st.doc, st.picked = doc, true
 	}
-	if edge, ok := uireg.EdgeHostOf(x.h, "left"); ok && edge.Open != nil && (edge.Shown == nil || !edge.Shown(kit.PlanDocsView, "", "")) {
+	if edge, ok := uireg.EdgeHostOf(x.h, "left"); ok && se.Planning() && edge.Open != nil && (edge.Shown == nil || !edge.Shown(kit.PlanDocsView, "", "")) {
 		edge.Open(kit.PlanDocsView, "", "", "Plan docs")
 	}
 	st.focus = true
@@ -408,6 +412,9 @@ func (x *Plan) docsView(c *ui.Ctx, bare bool) {
 				// The doc picked is to be read now: the plan comes to the front, from behind whatever tab was there.
 				x.run("plan.open", registry.Args{"doc": docs[st.docSel].name})
 			}
+		}
+		if bare && !se.Planning() { // the navigator's Requests has the rest
+			return
 		}
 		if se.Ticket != "" { // a prompt is the plan's own thread, under On the whole plan
 			widget.Rule(c, "rule2")

@@ -33,6 +33,9 @@ plan to the front from behind whatever tab was there. A plan started from a tick
 them, which opens the ticket in a tab of its own (`ticket.open`); a prompt is the plan's own thread, under **On the
 whole plan**. The repos it's about are the navigator's Repos, read-only until Start work.
 
+Once work starts, the docs move to a **Plan** section under Repos, folded, so the repos, their files and changes,
+and the Git and pull request tools keep the navigator; opening the plan shows the doc without taking the column.
+
 ## Threads
 
 Threads sit in the margin beside the lines they're about, the plan's one place for them while you plan: the navigator
