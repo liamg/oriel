@@ -186,12 +186,12 @@ func (x *Assistant) sessionGaps(st core.State, now time.Time) []gap {
 			continue
 		}
 		open := []conversation.Item{{Title: n.Label, Text: "open the session", Session: string(se.ID)}}
-		ps := ships.For(se)
-		done, loose := len(ps) > 0, false
-		for _, p := range ps {
+		own, done, loose := false, true, false
+		for _, p := range ships.For(se) {
 			if p.ReadOnly {
 				continue
 			}
+			own = true
 			if p.PR != nil || !p.Pushed || p.Unpushed > 0 || len(p.Files) > 0 || p.Commits == 0 {
 				done = false
 			}
@@ -201,7 +201,7 @@ func (x *Assistant) sessionGaps(st core.State, now time.Time) []gap {
 			}
 		}
 		switch {
-		case done:
+		case own && done:
 			out = append(out, gap{key: "unraised:" + string(se.ID), text: n.Label + " looks ready for a pull request: its work is pushed, and there's none yet",
 				offers: open})
 		case loose && tasksDone(se):
