@@ -149,7 +149,7 @@ func topicNaming(m moment) (string, string) {
 		subject = "#" + n[1]
 	}
 	what := map[momentKind]string{momentNeedsYou: "needs your yes", momentMerged: "merged", momentCIFailed: "CI red",
-		momentPlanDone: "plan done", momentAgentTold: "told Ori", momentNotified: "notice", momentUsage: "usage high", momentStuck: "stuck", momentClash: "plans clash", momentPrep: "review prep"}[m.Kind]
+		momentPlanDone: "plan done", momentAgentTold: "told Ori", momentNotified: "notice", momentUsage: "usage high", momentClash: "plans clash", momentPrep: "review prep"}[m.Kind]
 	if what == "" {
 		what = string(m.Kind)
 	}
@@ -258,7 +258,7 @@ func (x *Assistant) openTopic(id string) {
 // topicDot is a topic kind's dot.
 func topicDot(th *theme.Resolved, kind string) render.Color {
 	switch momentKind(kind) {
-	case momentNeedsYou, momentAgentTold, momentUsage, momentStuck, momentClash:
+	case momentNeedsYou, momentAgentTold, momentUsage, momentClash:
 		return th.C(theme.Warn)
 	case momentMerged, momentPlanDone:
 		return th.C(theme.OK)

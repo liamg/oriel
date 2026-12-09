@@ -158,3 +158,17 @@ func (x *Assistant) planDocChanged(id core.SessionID, path string) bool {
 	dir := se.Snapshot().Dir
 	return dir != "" && (filepath.Dir(path) == dir || !strings.Contains(path, string(filepath.Separator)))
 }
+
+// watchPlans checks for clashes when a session's plan docs change.
+func (x *Assistant) watchPlans(ev core.Event) {
+	e, ok := ev.(core.TranscriptAppended)
+	if !ok {
+		return
+	}
+	for _, it := range e.Items {
+		if it.Diff != nil && x.planDocChanged(e.Session, it.Diff.Path) {
+			x.clashSoon(e.Session)
+			return
+		}
+	}
+}
