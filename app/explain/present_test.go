@@ -323,3 +323,31 @@ func TestPresentKey(t *testing.T) {
 		}
 	}
 }
+
+// A sign on each line of a markdown file shows once per paragraph and once per table row, level with the row.
+func TestPresentSignsFollowTheirRows(t *testing.T) {
+	s := apptest.LuaScene(t, `oriel.decorations.provider({ name = "marks" }, function(buf, top, bottom)
+  local out = {}
+  for l = top, bottom do out[#out + 1] = { line = l, sign = "◆", hl = "git.add" } end
+  return out
+end)`)
+	md := "One paragraph\nover two lines.\n\n| Head | Col |\n| --- | --- |\n| a1 | b1 |\n| a2 | b2 |\n"
+	if err := os.WriteFile(filepath.Join(s.Editor().Dir(), "t.md"), []byte(md), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.Run("editor.open", registry.Args{"path": "t.md"})
+	s.Frames(2)
+	s.Run("markdown.preview", nil)
+	s.Frames(4)
+	s.Quiet()
+	signs := runsStarting(headless.Frame{List: *s.List()}, "◆")
+	if len(signs) != 4 {
+		t.Fatalf("want a sign for the paragraph and each of the table's 3 rows, got %d at %v", len(signs), signs)
+	}
+	for _, cell := range []string{"Head", "a1", "a2"} {
+		row, ok := s.TextStart(cell)
+		if !ok || !slices.ContainsFunc(signs, func(p render.Point) bool { return p.Y > row.Y-12 && p.Y < row.Y+12 }) {
+			t.Errorf("no sign level with row %q at %v: signs at %v", cell, row, signs)
+		}
+	}
+}

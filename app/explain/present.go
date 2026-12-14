@@ -63,6 +63,18 @@ func (st *presentState) partAt(i, line int) int {
 	return -1
 }
 
+// partNear is the part of block i holding a 0-based line, or the last before it (a table's delimiter row goes with
+// its header); -1 for a line before them all.
+func (st *presentState) partNear(i, line int) int {
+	at := -1
+	for k, p := range st.parts[i] {
+		if p.from <= line {
+			at = k
+		}
+	}
+	return at
+}
+
 // selected is the selected part of the selected block, if one is.
 func (st *presentState) selected() (presentPart, bool) {
 	if ps := st.parts[st.sel]; st.part >= 0 && st.part < len(ps) {
@@ -513,16 +525,25 @@ type blockMark struct {
 // blockLook is how block i looks: its mark and each part's, where its cards are or where it's selected, its fill,
 // and which part is selected (-1 for none, or the whole block).
 type blockLook struct {
-	mark    blockMark
-	marks   []blockMark
-	fill    render.Color
-	sel     bool
-	selPart int
+	mark      blockMark
+	marks     []blockMark
+	signs     []uireg.Decoration   // the block's, beside its top
+	partSigns [][]uireg.Decoration // each part's, beside it
+	fill      render.Color
+	sel       bool
+	selPart   int
 }
 
 func lookOf(th *theme.Resolved, st *presentState, i int, b *uireg.PresentBlock, bd blockDecor) blockLook {
 	parts := st.parts[i]
-	lk := blockLook{marks: make([]blockMark, len(parts)), sel: st.sel == i, selPart: -1}
+	lk := blockLook{marks: make([]blockMark, len(parts)), partSigns: make([][]uireg.Decoration, len(parts)), sel: st.sel == i, selPart: -1}
+	for _, d := range bd.signs {
+		if k := st.partNear(i, d.Line); k >= 0 {
+			lk.partSigns[k] = addSign(lk.partSigns[k], d)
+		} else {
+			lk.signs = addSign(lk.signs, d)
+		}
+	}
 	for _, d := range bd.cards {
 		m := &blockMark{lk.mark.line, lk.mark.tone}
 		k := st.partAt(i, d.Line)
@@ -560,6 +581,25 @@ func lookOf(th *theme.Resolved, st *presentState, i int, b *uireg.PresentBlock, 
 	return lk
 }
 
+// addSign adds d to signs unless one there looks and acts the same: a block shows a run of lines' signs once.
+func addSign(signs []uireg.Decoration, d uireg.Decoration) []uireg.Decoration {
+	if d.Command == "" && d.Hover == nil && len(d.Menu) == 0 && slices.ContainsFunc(signs, func(o uireg.Decoration) bool {
+		return o.Text == d.Text && o.Icon == d.Icon && o.Style == d.Style && o.Command == "" && o.Hover == nil && len(o.Menu) == 0
+	}) {
+		return signs
+	}
+	return append(signs, d)
+}
+
+// signRow draws signs in a row at the left of the number column.
+func signRow(c *ui.Ctx, h plugin.Host, key any, signs []uireg.Decoration, y float32) {
+	c.Row(key, ui.Style{Gap: 2, Cross: ui.Center, Float: &ui.Float{Offset: render.Point{X: 2, Y: y}}}, func(c *ui.Ctx) {
+		for k, d := range signs {
+			draw.DrawSign(c, h, k, d, 13)
+		}
+	})
+}
+
 // presentBlock is one block: its number where a card is (or where it's selected), an edge in its card's or
 // decoration's colour, its body, and a label at its top right. A click selects it and comments on it. A block whose
 // body marks parts has these for each part, where it was last laid out, and a click on one is on it. It returns the
@@ -590,12 +630,8 @@ func presentBlock(c *ui.Ctx, h plugin.Host, f *presentFocus, i int, b *uireg.Pre
 		res := widget.Clickable(c, "click", ui.Style{Dir: ui.Row, W: ui.Flex(1), Fill: lk.fill, Selected: lk.sel, Role: ui.RoleListItem, Label: b.Label,
 			NoHover: len(parts) > 0, Help: cmp.Or(f.p.Presenter.Help, "editor/pane#present")}, func(c *ui.Ctx) {
 			c.Box("n", ui.Style{W: ui.Px(40), Pad: ui.Insets{R: 10, T: 4}, Main: ui.End, Dir: ui.Row}, func(c *ui.Ctx) {
-				if len(bd.signs) > 0 {
-					c.Row("signs", ui.Style{Gap: 2, Cross: ui.Center, Float: &ui.Float{Offset: render.Point{X: 2, Y: 3}}}, func(c *ui.Ctx) {
-						for k, d := range bd.signs {
-							draw.DrawSign(c, h, k, d, 13)
-						}
-					})
+				if len(lk.signs) > 0 {
+					signRow(c, h, "signs", lk.signs, 3)
 				}
 				if lk.mark.line > 0 {
 					c.Text("t", fmt.Sprint(lk.mark.line), widget.MonoFont(10.5, th.C(theme.FgGhost)))
@@ -615,7 +651,7 @@ func presentBlock(c *ui.Ctx, h plugin.Host, f *presentFocus, i int, b *uireg.Pre
 				}
 			})
 			if laid {
-				partMarks(c, parts, lk, box, hover)
+				partMarks(c, h, parts, lk, box, hover)
 			}
 		})
 		if res.Clicked {
@@ -638,8 +674,8 @@ func presentBlock(c *ui.Ctx, h plugin.Host, f *presentFocus, i int, b *uireg.Pre
 	return id
 }
 
-// partMarks are a block's parts' washes (selected, under the pointer), numbers and edges, where they were last laid out.
-func partMarks(c *ui.Ctx, parts []presentPart, lk blockLook, box render.Rect, hover int) {
+// partMarks are a block's parts' washes (selected, under the pointer), signs, numbers and edges, where they were last laid out.
+func partMarks(c *ui.Ctx, h plugin.Host, parts []presentPart, lk blockLook, box render.Rect, hover int) {
 	th := c.Theme()
 	for k, pt := range parts {
 		r, ok := c.Rect(pt.id)
@@ -656,6 +692,9 @@ func partMarks(c *ui.Ctx, parts []presentPart, lk blockLook, box render.Rect, ho
 		}
 		if wash.A > 0 {
 			c.Box(fmt.Sprint("wash", k), ui.Style{W: ui.Px(box.Dx()), H: ui.Px(r.Dy()), Fill: wash, Float: at(0), Z: ui.LayerUnder}, nil)
+		}
+		if len(lk.partSigns[k]) > 0 {
+			signRow(c, h, fmt.Sprint("signs", k), lk.partSigns[k], r.Min.Y-box.Min.Y+5)
 		}
 		if m := lk.marks[k]; m.line > 0 {
 			c.Row(fmt.Sprint("n", k), ui.Style{W: ui.Px(40), Pad: ui.Insets{R: 10, T: 6}, Main: ui.End, Float: at(0)}, func(c *ui.Ctx) {
