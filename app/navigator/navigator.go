@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"github.com/liamg/oriel/app/kit"
+	"github.com/liamg/oriel/app/kit/draw"
 	"github.com/liamg/oriel/app/kit/prui"
 	"github.com/liamg/oriel/app/kit/statefile"
 	"github.com/liamg/oriel/core"
@@ -51,6 +52,7 @@ type Navigator struct {
 	resizing bool                 // a rule between its sections is held, this frame
 	drawn    []drawnView          // the views it drew last frame, and where
 	kept     []byte               // its state as last written or read for the directory
+	dirs     *draw.DirTree        // the Workspace section's folders
 }
 
 // drawnView is a view the navigator drew, and where, for a right-click's menu.
@@ -87,6 +89,8 @@ func (x *Navigator) Manifest() plugin.Manifest { return plugin.Manifest{ID: "nav
 
 func (x *Navigator) Activate(_ context.Context, h plugin.Host) error {
 	x.h, x.folded, x.asked, x.shares = h, map[string]bool{}, map[string]int{}, widget.OutlineShares{}
+	x.dirs = draw.NewDirTree(h)
+	x.Add(registry.DisposeFunc(x.dirs.Close))
 	// Its form, tool and folds are the directory's: the state file hands them over as the window moves.
 	x.state = statefile.NewStateFile(h, statefile.StateFileOpts{Name: "navigator", Path: func() string { return x.DirState("navigator") }, Load: x.load,
 		Leave: x.snapshot})
@@ -163,10 +167,12 @@ func (x *Navigator) keep() {
 	}
 }
 
-// contributions are its own: the Repos section, Search, and the left edge.
+// contributions are its own: the Repos section (Workspace in a session with no repos), Search, and the left edge.
 func (x *Navigator) contributions() []registry.Contribution {
 	return []registry.Contribution{
 		uireg.NavSection{Name: "repos", Title: "Repos", Icon: "files", Order: 20, View: kit.ExplorerView, Grow: true, Build: x.repos},
+		uireg.NavSection{Name: "workspace", Title: "Workspace", Icon: "files", Order: 20, Grow: true, Replaces: "repos", Build: x.workspace,
+			When: func(se core.SessionState) bool { return se.ID != "" && se.Dir != "" && len(se.Projects) == 0 }},
 		uireg.NavTool{Name: "search", Title: "Search", Icon: "search", Order: 10, View: kit.SearchView},
 		uireg.EdgeHost{Name: "navigator", Edge: "left", Open: x.open, Close: x.close, Shown: x.shown, At: x.viewAt},
 	}

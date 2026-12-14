@@ -1,17 +1,19 @@
 package navigator_test
 
 import (
-	"github.com/liamg/oriel/ui/layout"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/liamg/oriel/app/apptest"
+	"github.com/liamg/oriel/app/apptest/rig"
 	"github.com/liamg/oriel/app/kit"
 	"github.com/liamg/oriel/core"
 	"github.com/liamg/oriel/registry"
 	"github.com/liamg/oriel/registry/uireg"
 	"github.com/liamg/oriel/render"
+	"github.com/liamg/oriel/ui/layout"
 )
 
 // wide is a window wide enough that the navigator starts wide.
@@ -24,7 +26,7 @@ func headings(s *apptest.Scene) []string {
 	walk = func(n *render.AccessNode, in bool) {
 		in = in || n.Name == "Sections"
 		if in && n.Role == render.RoleTreeItem && n.Expanded != nil && n.Name != "" && !strings.Contains(n.Name, ".") {
-			if n.Name == "Requests" || n.Name == "Repos" || n.Name == "Docs" || n.Name == "Saves" {
+			if n.Name == "Requests" || n.Name == "Repos" || n.Name == "Workspace" || n.Name == "Docs" || n.Name == "Saves" {
 				out = append(out, n.Name)
 			}
 		}
@@ -290,4 +292,45 @@ func TestTheNextRepoFollowsTheOpenOnesFiles(t *testing.T) {
 		t.Fatal("a click on src didn't fold it")
 	}
 	gap("src folded")
+}
+
+// A session with no repos has its Workspace in place of Repos: the files of its own directory, which is no repo. Once a
+// repo is added, Repos is back and Workspace is gone.
+func TestASessionWithNoReposShowsItsWorkspace(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "eng-2310")
+	rig.WriteFiles(t, dir, map[string]string{"notes.md": "# notes\n"})
+	s := apptest.New(t, apptest.Options{WorkDir: dir, Size: wide})
+	for _, ev := range []core.Event{
+		core.SessionSynced{Session: core.SessionState{ID: "eng-2310", Name: "ENG-2310 admin filters", Kind: core.KindWork, Status: core.StatusWorking, Dir: dir}},
+		core.SessionFocused{ID: "eng-2310"},
+	} {
+		if err := s.Store().Apply(ev); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.Quiet()
+	if got := headings(s); strings.Join(got, " ") != "Requests Workspace" {
+		t.Errorf("a session with no repos has the sections %q", got)
+	}
+	if s.FindRole(render.RoleButton, "eng-2310") != nil {
+		t.Error("the session's own directory is a repo's node")
+	}
+	if !s.Has("notes.md") {
+		t.Fatalf("the Workspace doesn't show the session's files:\n%s", s.Text())
+	}
+	s.ClickText("notes.md")
+	s.Quiet()
+	if !slices.ContainsFunc(s.Host().Layout().All(), func(v layout.ViewRef) bool { return v.ID == kit.EditorView }) {
+		t.Errorf("a click on notes.md didn't open it:\n%s", s.Host().Layout().Dump())
+	}
+
+	ps := apptest.SidebarProjects(t)
+	if err := s.Store().Apply(core.ProjectsChanged{ID: "eng-2310", Branch: "eng-2310", Projects: ps}); err != nil {
+		t.Fatal(err)
+	}
+	s.SettleGit()
+	s.Quiet()
+	if got := headings(s); strings.Join(got, " ") != "Requests Repos" {
+		t.Errorf("with repos added, the sections are %q", got)
+	}
 }

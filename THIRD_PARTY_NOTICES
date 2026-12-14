@@ -728,7 +728,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 ================================================================================
-golang.org/x/net v0.55.0
+golang.org/x/net v0.64.0
 Source: https://golang.org/x/net
 
 golang.org/x/net/LICENSE: the same as Go, above.
@@ -736,7 +736,7 @@ golang.org/x/net/LICENSE: the same as Go, above.
 golang.org/x/net/PATENTS: the same as golang.org/x/image v0.47.0, above.
 
 ================================================================================
-golang.org/x/sys v0.49.0
+golang.org/x/sys v0.50.0
 Source: https://golang.org/x/sys
 
 golang.org/x/sys/LICENSE: the same as Go, above.
@@ -744,7 +744,7 @@ golang.org/x/sys/LICENSE: the same as Go, above.
 golang.org/x/sys/PATENTS: the same as golang.org/x/image v0.47.0, above.
 
 ================================================================================
-golang.org/x/text v0.43.0
+golang.org/x/text v0.44.0
 Source: https://golang.org/x/text
 
 golang.org/x/text/LICENSE: the same as Go, above.
