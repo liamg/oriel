@@ -24,6 +24,8 @@ var (
 	tButtonPressed  = theme.Declare("button.bg.pressed", "line.strong")
 	tButtonFg       = theme.Declare("button.fg", "fg")
 	tButtonBorder   = theme.Declare("button.border", "line.strong")
+	tDangerFg       = theme.Declare("button.danger.fg", "error")
+	tDangerBorder   = theme.Declare("button.danger.border", "alpha(error, 55%)")
 	tPrimaryBg      = theme.Declare("button.primary.bg", "accent")
 	tPrimaryHover   = theme.Declare("button.primary.bg.hover", "lighten(accent, 4%)")
 	tPrimaryPressed = theme.Declare("button.primary.bg.pressed", "darken(accent, 6%)")
