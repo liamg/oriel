@@ -240,20 +240,24 @@ clip 1057.15,100.2 456x422.12708 r 0
   text "Allow once" @1085.15,261.39426 #141006 Inter 12
   rect 1155.3219,249.52902 14x15 radius 3 stroke 1 #14100666
   text "y" @1159.3219,260.449 #141006cc JetBrains Mono 9.5
-  rect 1187.3219,244.02902 69.828125x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Deny" @1197.3219,261.39426 #ece6d8 Inter 12
-  rect 1233.15,249.52902 14x15 radius 3 stroke 1 #ece6d866
-  text "n" @1237.15,260.449 #ece6d8cc JetBrains Mono 9.5
-  rect 1265.15,244.02902 153.04688x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Deny with a note…" @1275.15,261.39426 #ece6d8 Inter 12
-  rect 1388.1969,249.52902 20x15 radius 3 stroke 1 #ece6d866
-  text "⇧n" @1392.1969,260.449 #ece6d8cc JetBrains Mono 9.5
-  rect 1075.15,279.02902 59.125x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Details" @1085.15,296.39426 #ece6d8 Inter 12
-  rect 1142.275,279.02902 87.0625x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Console" @1152.275,296.39426 #ece6d8 Inter 12
-  rect 1205.3375,284.52902 14x15 radius 3 stroke 1 #ece6d866
-  text "g" @1209.3375,295.44904 #ece6d8cc JetBrains Mono 9.5
+  rect 1187.3219,244.02902 248.28125x26 fill #191815 radius 6 stroke 1 #ff5f6d8c
+  text "Allow ALL commands in this session" @1197.3219,261.39426 #ff5f6d Inter 12
+  rect 1411.6031,249.52902 14x15 radius 3 stroke 1 #ff5f6d66
+  text "!" @1415.6031,260.449 #ff5f6dcc JetBrains Mono 9.5
+  rect 1075.15,279.02902 69.828125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Deny" @1085.15,296.39426 #ece6d8 Inter 12
+  rect 1120.9781,284.52902 14x15 radius 3 stroke 1 #ece6d866
+  text "n" @1124.9781,295.44904 #ece6d8cc JetBrains Mono 9.5
+  rect 1152.9781,279.02902 153.04688x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Deny with a note…" @1162.9781,296.39426 #ece6d8 Inter 12
+  rect 1276.025,284.52902 20x15 radius 3 stroke 1 #ece6d866
+  text "⇧n" @1280.025,295.44904 #ece6d8cc JetBrains Mono 9.5
+  rect 1314.025,279.02902 59.125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Details" @1324.025,296.39426 #ece6d8 Inter 12
+  rect 1381.15,279.02902 87.0625x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Console" @1391.15,296.39426 #ece6d8 Inter 12
+  rect 1444.2125,284.52902 14x15 radius 3 stroke 1 #ece6d866
+  text "g" @1448.2125,295.44904 #ece6d8cc JetBrains Mono 9.5
   rect 1065.15,335.02902 24x24 radius 5 stroke 1 #ff9b4580
   path 2 segments stroke 1.25 #ff9b45
   path 3 segments stroke 1.25 #ff9b45

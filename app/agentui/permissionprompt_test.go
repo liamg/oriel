@@ -30,7 +30,11 @@ func promptScene(t *testing.T) (*apptest.Scene, *[]string) {
 	s.Apply(core.SessionFocused{ID: "alpha"})
 	var got []string
 	s.Registry().Command(registry.Command{ID: "ask.answer", Run: func(_ registry.Ctx, a registry.Args) error {
-		got = append(got, a.String("ask")+"="+a.String("decision"))
+		answer := a.String("ask") + "=" + a.String("decision")
+		if sc := a.String("scope"); sc != "" {
+			answer += "@" + sc
+		}
+		got = append(got, answer)
 		return s.Store().Apply(core.AskClosed{Session: core.SessionID(a.String("id")), ID: a.String("ask"), Decision: a.String("decision")})
 	}})
 	s.Run("editor.open", registry.Args{"path": filepath.Join(dir, "notes.txt")})
@@ -294,7 +298,7 @@ func TestTheSandboxsAsksArePromptsToo(t *testing.T) {
 	s.Frame()
 	for _, step := range []struct{ name, key, answer string }{
 		{"git push origin round", "y", "g1=allow"},
-		{"Network: registry.npmjs.org", "a", "n1=always"}, // a on a network ask allows the host for the session
+		{"Network: registry.npmjs.org", "a", "n1=always@registry.npmjs.org"}, // a on a network ask allows the host for the session
 	} {
 		p := promptNamed(s, step.name)
 		if p == nil {
@@ -326,4 +330,31 @@ func TestTheSandboxsAsksArePromptsToo(t *testing.T) {
 		t.Error("beta's gateway ask came up over alpha")
 	}
 	s.Within("beta", "Calls for you")
+}
+
+// A command asked in a session running on this machine, not sandboxed, has one more answer, in the danger colour:
+// allow every command for the rest of the session, a rule for the whole tool. A sandboxed session's has none.
+func TestAllowAllCommandsInAnUnsandboxedSession(t *testing.T) {
+	s, got := promptScene(t)
+	s.Apply(core.AskOpened{Session: "alpha", Ask: permission("p1", "make e2e")})
+	s.Frame()
+	s.Frame()
+	wantPrompt(t, s, "make e2e")
+	s.ClickText("Allow ALL commands in this session")
+	s.Quiet()
+	if strings.Join(*got, " ") != "p1=always@Bash" {
+		t.Errorf("allow all answered %q, want an always for every Bash call", *got)
+	}
+
+	se, _ := s.Store().State().Session("alpha")
+	st := se.Snapshot()
+	st.Agent.Sandboxed = true
+	s.Apply(core.SessionSynced{Session: st})
+	s.Apply(core.AskOpened{Session: "alpha", Ask: permission("p2", "make lint")})
+	s.Frame()
+	s.Frame()
+	wantPrompt(t, s, "make lint")
+	if s.Has("Allow ALL commands in this session") {
+		t.Error("a sandboxed session offers to allow every command")
+	}
 }

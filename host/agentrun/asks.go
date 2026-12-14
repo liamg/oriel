@@ -264,11 +264,15 @@ func (h *session) approve(ctx context.Context, ask core.Ask) (hostapi.Approval, 
 }
 
 // remember keeps the rule an always makes of ask: the session's, or with ForAll every session's. One for all sessions
-// that can't be saved still allows the call, and the transcript says so.
+// that can't be saved still allows the call, and the transcript says so. A scope widens the rule: a network ask's host
+// pattern, or a wider rule that still covers the call ("Bash", every command).
 func (h *session) remember(ask core.Ask, a hostapi.AnswerReq) {
 	rule := ask.Rule
-	if ask.Kind == core.AskNetwork && a.Scope != "" {
+	switch {
+	case ask.Kind == core.AskNetwork && a.Scope != "":
 		rule = "net(" + a.Scope + ")"
+	case a.Scope != "" && matchRule(a.Scope, ask):
+		rule = a.Scope
 	}
 	if a.For != ForAll {
 		_ = h.r.addRule(h.id, rule)

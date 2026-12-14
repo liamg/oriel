@@ -280,7 +280,7 @@ func (x *Console) decisionCard(th *theme.Resolved, k *askCardParts, se core.Sess
 				act.args[n] = v
 			}
 		}
-		k.action(widget.CardAction{Label: opt.Label, Key: opt.Key, Primary: i == 0}, act)
+		k.action(widget.CardAction{Label: opt.Label, Key: opt.Key, Primary: i == 0, Danger: opt.risky}, act)
 	}
 }
 func (k *askCardParts) login(r registry.Contributions, se core.SessionState, a core.Ask, kicker bool) {

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/liamg/oriel/host/hostapi"
@@ -45,11 +46,13 @@ type decision struct {
 	options           []decisionOption
 }
 
-// decisionOption is one of a decision's answers, and what it does; scoped takes the scope chosen.
+// decisionOption is one of a decision's answers, and what it does; scoped takes the scope chosen, and risky gives a
+// lot away: its card's button is in the danger colour too.
 type decisionOption struct {
 	widget.PromptOption
 	act    askAct
 	scoped bool
+	risky  bool
 }
 
 // decide is ask a as a decision in session se.
@@ -98,6 +101,11 @@ func (x *Console) decide(th *theme.Resolved, se core.SessionState, a core.Ask) d
 		x.permissionDecision(th, &d, se, a, prov)
 	}
 	d.options = answers(a.Rule)
+	if core.ShellTool(a.Tool) && !se.Agent.Sandboxed {
+		d.options = slices.Insert(d.options, len(d.options)-2, decisionOption{
+			PromptOption: widget.PromptOption{Key: "!", Label: "Allow ALL commands in this session", Note: "any command, unasked · on this machine", Danger: true},
+			act:          askAct{args: registry.Args{"decision": string(hostapi.DecisionAlways), "scope": a.Tool}}, risky: true})
+	}
 	return d
 }
 

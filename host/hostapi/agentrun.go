@@ -92,7 +92,7 @@ type AnswerReq struct {
 	Decision Decision          `json:"decision"`
 	Note     string            `json:"note,omitempty"`
 	Answers  map[string]string `json:"answers,omitempty"`
-	Scope    string            `json:"scope,omitempty"` // a network rule's host pattern
+	Scope    string            `json:"scope,omitempty"` // a network rule's host pattern, or a wider rule that covers the call ("Bash")
 	For      string            `json:"for,omitempty"`   // an always's reach: ForAll for every session; this one's by default
 }
 

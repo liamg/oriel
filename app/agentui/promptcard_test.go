@@ -3,6 +3,7 @@ package agentui_test
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -99,7 +100,9 @@ func TestPromptLayouts(t *testing.T) {
 			Input:   input(map[string]string{"command": "go test ./internal/pricing/... -run 'TestRoundHalfEven|TestRoundMinor' -count=1 -v"})})
 		s.WantFrame("PRICING-ROUNDING · PERMISSION", "1 OF 1", "Claude wants to run a command", "WHY", "running the package's tests",
 			"go test ./internal/pricing/... -run 'TestRoundHalfEven|TestRoundMinor' -count=1 -v", "pricing-rounding · rethink/rounding · /src/pricing · on this machine")
-		wantAnswers(t, s, permissionAnswers("Bash(go test:*)")...)
+		answers := permissionAnswers("Bash(go test:*)")
+		answers = slices.Insert(answers, 3, "Allow ALL commands in this session, !, any command, unasked · on this machine")
+		wantAnswers(t, s, answers...)
 		s.Golden("prompt-bash")
 	})
 	t.Run("edit", func(t *testing.T) {
