@@ -60,15 +60,7 @@ func (d *DirTree) Close() { d.cache.Close() }
 // Items are root's entries as tree items, folders first, each id prefix and its path; a folder not read yet holds one
 // placeholder, so it shows its caret. Loading says root itself is still being read.
 func (d *DirTree) Items(root, prefix string) (items []widget.TreeItem, loading bool) {
-	for dir := range d.wanted {
-		d.read(dir)
-	}
-	for dir, es := range d.entries {
-		if now, ls := d.cache.Get(dir); ls.Phase == ui.Ready && !slices.Equal(now, es) {
-			d.entries[dir] = now
-			d.reads++
-		}
-	}
+	d.Version()
 	th := d.h.CurrentTheme()
 	b := &d.built
 	if b.items == nil || b.root != root || b.prefix != prefix || b.reads != d.reads || b.th != th {
@@ -78,6 +70,30 @@ func (d *DirTree) Items(root, prefix string) (items []widget.TreeItem, loading b
 	}
 	return b.items, d.wanted[root]
 }
+
+// Version takes the folders read since it was last asked, and moves when what they hold does.
+func (d *DirTree) Version() int {
+	for dir := range d.wanted {
+		d.read(dir)
+	}
+	for dir, es := range d.entries {
+		if now, ls := d.cache.Get(dir); ls.Phase == ui.Ready && !slices.Equal(now, es) {
+			d.entries[dir] = now
+			d.reads++
+		}
+	}
+	return d.reads
+}
+
+// Folder is dir's entries as Items has them, once Read has read it; until then one placeholder, so a row holding
+// them shows its caret.
+func (d *DirTree) Folder(dir, prefix string) []widget.TreeItem {
+	d.Version()
+	return d.items(dir, prefix, 1)
+}
+
+// Read reads dir, for Folder.
+func (d *DirTree) Read(dir string) { d.read(dir) }
 
 // ReadOpened reads the folder of a row the tree's Toggled said opened.
 func (d *DirTree) ReadOpened(id, prefix string) {
