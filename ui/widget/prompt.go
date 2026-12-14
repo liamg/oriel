@@ -45,7 +45,7 @@ type PromptOption struct {
 	Key    string // typed while the card has focus, it picks it; an upper-case letter is ⇧ and the letter
 	Label  string
 	Note   string // at the row's right: the rule it makes
-	Danger bool   // a refusal, in the error colour
+	Danger bool   // a refusal, or an answer that gives a lot away, in the error colour
 }
 
 // PromptLine is a line of a prompt card's detail, wrapped to its width: Lead (a "$", a key, a diff's gutter) in its own

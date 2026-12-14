@@ -13,6 +13,7 @@ import (
 type ButtonOpts struct {
 	Primary  bool
 	Ghost    bool // no fill until hovered
+	Danger   bool // gives a lot away or can't be undone: its label and border in the error colour
 	Disabled bool
 	Why      string // while Disabled, why it can't be pressed: its tooltip
 	Help     string
@@ -50,6 +51,9 @@ func Button(c *ui.Ctx, key any, label string, o ButtonOpts) bool {
 			bg, hover, pressed = o.Tone, theme.Lighten(o.Tone, .04), theme.Lighten(o.Tone, -.06)
 		}
 		border = bg
+	}
+	if o.Danger && !o.Primary && !o.Disabled {
+		fg, border = col(c, tDangerFg), col(c, tDangerBorder)
 	}
 	switch {
 	case o.Busy:

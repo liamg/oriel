@@ -28,6 +28,7 @@ type CardAction struct {
 	Label   string
 	Key     string // typed while the card has focus, it does the same; an upper-case letter is ⇧ and the letter
 	Primary bool
+	Danger  bool // in the error colour (ButtonOpts.Danger)
 }
 
 type ActionCardOpts struct {
@@ -100,7 +101,7 @@ func ActionCard(c *ui.Ctx, key any, o ActionCardOpts, body func(c *ui.Ctx)) Acti
 	}
 	button := func(c *ui.Ctx, i int) {
 		a := o.Actions[i]
-		if Button(c, i, a.Label, ButtonOpts{Primary: a.Primary, Help: o.Help, Key: keyLabel(a.Key)}) {
+		if Button(c, i, a.Label, ButtonOpts{Primary: a.Primary, Danger: a.Danger, Help: o.Help, Key: keyLabel(a.Key)}) {
 			res.Action = i
 		}
 	}
