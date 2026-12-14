@@ -211,20 +211,24 @@ clip 233,50 1367x924 r 0
   text "Allow for all sessions" @583.75,315.39426 #ece6d8 Inter 12
   rect 710.875,303.52902 20x15 radius 3 stroke 1 #ece6d866
   text "⇧a" @714.875,314.44904 #ece6d8cc JetBrains Mono 9.5
-  rect 748.875,298.02902 69.828125x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Deny" @758.875,315.39426 #ece6d8 Inter 12
-  rect 794.7031,303.52902 14x15 radius 3 stroke 1 #ece6d866
-  text "n" @798.7031,314.44904 #ece6d8cc JetBrains Mono 9.5
-  rect 826.7031,298.02902 153.04688x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Deny with a note…" @836.7031,315.39426 #ece6d8 Inter 12
-  rect 949.75,303.52902 20x15 radius 3 stroke 1 #ece6d866
-  text "⇧n" @953.75,314.44904 #ece6d8cc JetBrains Mono 9.5
-  rect 987.75,298.02902 59.125x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Details" @997.75,315.39426 #ece6d8 Inter 12
-  rect 291,333.02902 87.0625x26 fill #191815 radius 6 stroke 1 #332f27
-  text "Console" @301,350.39426 #ece6d8 Inter 12
-  rect 354.0625,338.52902 14x15 radius 3 stroke 1 #ece6d866
-  text "g" @358.0625,349.44904 #ece6d8cc JetBrains Mono 9.5
+  rect 748.875,298.02902 248.28125x26 fill #191815 radius 6 stroke 1 #ff5f6d8c
+  text "Allow ALL commands in this session" @758.875,315.39426 #ff5f6d Inter 12
+  rect 973.15625,303.52902 14x15 radius 3 stroke 1 #ff5f6d66
+  text "!" @977.15625,314.44904 #ff5f6dcc JetBrains Mono 9.5
+  rect 1005.15625,298.02902 69.828125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Deny" @1015.15625,315.39426 #ece6d8 Inter 12
+  rect 1050.9844,303.52902 14x15 radius 3 stroke 1 #ece6d866
+  text "n" @1054.9844,314.44904 #ece6d8cc JetBrains Mono 9.5
+  rect 291,333.02902 153.04688x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Deny with a note…" @301,350.39426 #ece6d8 Inter 12
+  rect 414.04688,338.52902 20x15 radius 3 stroke 1 #ece6d866
+  text "⇧n" @418.04688,349.44904 #ece6d8cc JetBrains Mono 9.5
+  rect 452.04688,333.02902 59.125x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Details" @462.04688,350.39426 #ece6d8 Inter 12
+  rect 519.1719,333.02902 87.0625x26 fill #191815 radius 6 stroke 1 #332f27
+  text "Console" @529.1719,350.39426 #ece6d8 Inter 12
+  rect 582.2344,338.52902 14x15 radius 3 stroke 1 #ece6d866
+  text "g" @586.2344,349.44904 #ece6d8cc JetBrains Mono 9.5
   text "rule: Bash" @1084,349.44904 #7c7566 JetBrains Mono 9.5
   rect 261,399.02902 913x152.19998 fill #0c0c0b radius 8 stroke 1 #24221d
   text "YOUR SESSIONS" @273,418.049 #b3ab99 JetBrains Mono 9.5
