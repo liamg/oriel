@@ -17,7 +17,7 @@ scope, a repo's **⋯** has Uncommitted, and `⌘⇧E` picks the open file in Al
 - **Uncommitted**: the work tree against HEAD, in Staged, Unstaged and Untracked. `⏎` or a click opens a file's diff
   against HEAD (`explorer.diff.open`); `o` opens the file, and the editor's gutter marks what isn't committed while
   it shows.
-- **All**: every file, marked as Changed marks it. Ignored directories are dimmed and not opened.
+- **All**: every file, marked as Changed marks it. Ignored files and directories are dimmed ([Ignored](#ignored)).
 
 ## Changed {#changed}
 
@@ -36,6 +36,12 @@ files (and what's under dot directories) that haven't changed; a changed one alw
 A file with open comment threads shows `▪` and how many: the agent's, yours, and a code host's reviewers' mirrored
 into the session. A folder shows the sum of its files'. Resolved threads and side questions (btw) don't count. Hover
 the mark for "N comments". Plugins add marks of their own the same way (`uireg.FileBadge`).
+
+## Ignored {#ignored}
+
+What git ignores (`node_modules/`, build output, a `.env`) shows only in All, dimmed and marked **ignored**. An
+ignored folder opens like any other in All, its files read from disk as it opens, and a file in it opens in the
+editor. Changed and Uncommitted never list what's ignored: git doesn't track it, so it hasn't changed.
 
 ## Scratchpad {#scratchpad}
 

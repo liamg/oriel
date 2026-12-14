@@ -241,6 +241,27 @@ func TestExplorerOpensFiles(t *testing.T) {
 	}
 }
 
+// help files/explorer#ignored: "An ignored folder opens like any other in All, its files read from disk as it opens".
+func TestExplorerBrowsesIgnoredFolders(t *testing.T) {
+	s, r := explorerScene(t)
+	s.Run("explorer.scope.set", registry.Args{"scope": "changed"})
+	s.Quiet()
+	if s.Has("vendor") {
+		t.Fatalf("Changed lists what git ignores:\n%s", s.Text())
+	}
+	s.Run("explorer.scope.set", registry.Args{"scope": "all"})
+	s.Quiet()
+	s.ClickText("vendor")
+	s.Until("vendor/ open", func() bool { return s.Has("dep") })
+	s.ClickText("dep")
+	s.Until("vendor/dep/ open", func() bool { return s.Has("dep.go") })
+	s.ClickText("dep.go")
+	s.Until("the ignored file open", func() bool {
+		w, ok := s.Editor().Window("")
+		return ok && w.Path == filepath.Join(r.Dir, "vendor", "dep", "dep.go")
+	})
+}
+
 // help files/explorer#scopes: "Uncommitted: ... ⏎ or a click opens a file's diff against HEAD".
 func TestExplorerOpensUncommittedFilesInTheirDiff(t *testing.T) {
 	s, r := explorerScene(t)
