@@ -233,3 +233,22 @@ func (x *Navigator) stateLine(p core.Project) []statePart {
 	}
 	return out
 }
+
+// workspace is the Workspace section, a session's in place of Repos while it has none: its own directory's files.
+func (x *Navigator) workspace(c *ui.Ctx, _ uireg.ViewCtx) {
+	root := x.front().Dir
+	items, loading := x.dirs.Items(root, "")
+	if len(items) == 0 {
+		if !loading {
+			widget.PaneNote(c, "empty", "Nothing here yet.")
+		}
+		return
+	}
+	res := widget.Tree(c, "tree", items, widget.TreeOpts{Height: ui.Flex(1), Label: "Workspace", Help: navHelp + "#workspace"})
+	if res.Toggled != "" {
+		x.dirs.ReadOpened(res.Toggled, "")
+	}
+	if p := x.dirs.Path(res.Activated, ""); p != "" {
+		kit.RunOrNotify(x.h, "navigator", "editor.open", registry.Args{"path": p})
+	}
+}

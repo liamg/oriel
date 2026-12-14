@@ -38,6 +38,8 @@ goes to any request, file or symbol by name.
 
 - **Requests**: the session's requests, grouped as they go; its count is how many wait on you (`⌘⇧R`).
 - **Repos**: a node for each repo the session works in ([below](#repos)).
+- **Workspace**, in place of Repos while the session has no repos: the files of the session's own directory
+  ([below](#workspace)).
 - **Plan**: a plan's docs once work has started, folded until you open it ([plan](agent/plan#docs)).
 - **Docs**, first in a plan: the plan's documents, its source, and the requests on the whole plan. While you plan it
   takes Requests' place, since a doc's threads are in its margin.
@@ -63,6 +65,12 @@ pointer on it says where the repo is on your machine, and the checkout it's a wo
 - Its **⋯** starts with that step too, then the repo's own tools: Uncommitted (its uncommitted files, to stage and commit), Git (`⌘⇧G`), its pull request,
   search in the repo, a terminal there. Under them, where it is: **Copy path** copies its directory, **Reveal in
   Finder** (or your file manager) shows it, and **Workspace** opens the session's Workspace.
+
+## Workspace {#workspace}
+
+A session with no repos yet works in a directory of its own, which isn't a repo. Its navigator shows that directory's
+files as **Workspace**, where Repos would be: a click on a folder opens it, and a click on a file opens it in an editor.
+Once you add a repo, Repos takes its place.
 
 ## Folded {#folded}
 
