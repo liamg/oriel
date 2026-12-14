@@ -157,9 +157,10 @@ clip 0,91 299x548.6667 r 0
         rect 251.2,365.72 0x4 fill #ff5f6d
       pop
       text "?" @283,371.32 #7c7566 JetBrains Mono 10
-      clip 12,382.15775 271x15.124512 r 0
-        text "vendor" @12,394.26712 #4f4a40 Inter 12.5
-        text "ignored" @61.21875,393.5 #7c7566 JetBrains Mono 10.5
+      path 3 segments stroke 1.3 #4f4a40
+      clip 26,382.15775 257x15.124512 r 0
+        text "vendor" @26,394.26712 #4f4a40 Inter 12.5
+        text "ignored" @75.21875,393.5 #7c7566 JetBrains Mono 10.5
       pop
     pop
   pop

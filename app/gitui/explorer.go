@@ -55,6 +55,7 @@ type Explorer struct {
 		items []widget.TreeItem
 	}
 	scratch *draw.DirTree                         // the agent's scratchpad, under All
+	ignored *draw.DirTree                         // what's in the ignored folders opened in All
 	pads    *plugin.Cache[core.SessionID, string] // each session's scratchpad on this machine; "" for none
 	badges  []fileBadge                           // the file badges' counts, as this frame draws them
 	ask     *fileAsk                              // the name the file dialog asks for, while it's open
@@ -69,6 +70,7 @@ type explorerRowsKey struct {
 	changedOnly, hidden, statusCol bool
 	bare                           bool      // drawn in the navigator: All's files without the root its repo's node is
 	layout                         string    // Changed's
+	ignored                        int       // All's: what's been read of its ignored folders
 	hunks                          hunksMark // the hunks Uncommitted shows
 }
 
@@ -217,6 +219,7 @@ func (e *Explorer) Activate(_ context.Context, h plugin.Host) error {
 		e.Add(h.Keymap(k))
 	}
 	e.watchScratch()
+	e.watchIgnored()
 	e.Add(h.View(kit.ExplorerView, explorerView{e}))
 	e.Add(kit.Git(h).WatchWindow(func(string, []string) {
 		e.hunks.mu.Lock()
@@ -491,6 +494,7 @@ func (e *Explorer) build(c *ui.Ctx, bare bool) {
 		}
 		if res.Toggled != "" {
 			e.scratch.ReadOpened(res.Toggled, scratchID)
+			e.openedIgnored(res.Toggled, st)
 		}
 		if s, ok := e.hunksLoading(sc); ok {
 			c.Row("hunks", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(14, 6)}, func(c *ui.Ctx) {
@@ -570,12 +574,18 @@ func (e *Explorer) activate(id string, sc gitx.Scope) {
 		return
 	}
 	_, p, _ := strings.Cut(id, "\x00")
+	abs := e.git().abs(p)
+	if strings.HasPrefix(id, ignoredID) {
+		if abs = e.ignored.Path(id, ignoredID); abs == "" {
+			return
+		}
+	}
 	ctx := context.Background()
 	var err error
 	if sc == gitx.Changed || sc == gitx.Uncommitted {
 		err = e.openDiff(ctx, p)
 	} else {
-		args := registry.Args{"path": e.git().abs(p)}
+		args := registry.Args{"path": abs}
 		if e.bare {
 			args["place"] = "companion" // from the navigator: beside the conversation, or the plan's doc
 		}
@@ -591,6 +601,9 @@ func (e *Explorer) activate(id string, sc gitx.Scope) {
 func (e *Explorer) items(c *ui.Ctx, st *gitx.State, sc gitx.Scope, bare bool) []widget.TreeItem {
 	key := explorerRowsKey{st: st, sc: sc, th: c.Theme(), root: e.git().Root(), changedOnly: e.changedOnly, hidden: e.hidden, layout: e.layout(),
 		statusCol: e.cols.status, bare: bare}
+	if sc == gitx.All {
+		key.ignored = e.ignored.Version()
+	}
 	switch sc {
 	case gitx.Uncommitted:
 		if f, ok := e.selectedFile(); ok && f.Area != gitx.Untracked && f.Code != 'D' {
@@ -765,6 +778,9 @@ func (e *Explorer) fileItem(th *theme.Resolved, f gitx.FileState, label string, 
 	}
 	if f.Ignored {
 		it.Tone, it.Note = th.C(kit.TGitIgnored), "ignored"
+		if dir, ok := strings.CutSuffix(f.Path, "/"); ok {
+			it.Children = e.ignoredKids(th, e.git().abs(dir))
+		}
 	}
 	if f.Old != "" {
 		it.Note = "← " + path.Base(f.Old)
