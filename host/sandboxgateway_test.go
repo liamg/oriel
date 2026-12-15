@@ -230,3 +230,61 @@ func TestGatewayShipsFromAFork(t *testing.T) {
 		t.Fatalf("the pull didn't bring the fork's commit: %v", err)
 	}
 }
+
+// With git set to sign commits, oriel__commit signs on the host and its push goes; a commit made in the sandbox,
+// unsigned, keeps oriel__push from pushing it, and the agent is told how to make it again.
+// ref: oracle git — git-config(1) commit.gpgSign, gpg.format, user.signingKey; git-log(1) --format=raw.
+func TestGatewayPushesOnlySignedCommits(t *testing.T) {
+	s := newSandboxRig(t)
+	dir := t.TempDir()
+	key := filepath.Join(dir, "key")
+	if out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key).CombinedOutput(); err != nil {
+		t.Fatalf("ssh-keygen: %v\n%s", err, out)
+	}
+	global := filepath.Join(dir, "gitconfig")
+	if err := os.WriteFile(global, []byte("[commit]\n\tgpgSign = true\n[gpg]\n\tformat = ssh\n[user]\n\tsigningKey = "+key+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", global)
+	id, _, b := s.sandboxed()
+	p, _ := s.session(id).Primary()
+	git := func(dir string, args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if err := os.WriteFile(filepath.Join(p.Dir, "new.go"), []byte("package pricing\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if r := s.allowed(id, b.Root(), "oriel__commit", map[string]any{"message": "Add new.go"}); r.IsError {
+		t.Fatalf("commit: %s", r.Text())
+	}
+	if r := s.allowed(id, b.Root(), "oriel__push", map[string]any{}); r.IsError || r.Text() != "Pushed." {
+		t.Fatalf("push of a signed commit: %s", r.Text())
+	}
+	pushed := git(s.remote, "rev-parse", p.Branch)
+
+	if err := os.WriteFile(filepath.Join(p.Dir, "more.go"), []byte("package pricing\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(p.Dir, "add", "more.go")
+	git(p.Dir, "-c", "commit.gpgSign=false", "commit", "-q", "-m", "Unsigned")
+	r := s.allowed(id, b.Root(), "oriel__push", map[string]any{})
+	if !r.IsError || !strings.Contains(r.Text(), "aren't signed") || !strings.Contains(r.Text(), "Unsigned") || !strings.Contains(r.Text(), "oriel__commit") {
+		t.Fatalf("a push of an unsigned commit answered %q", r.Text())
+	}
+	if got := git(s.remote, "rev-parse", p.Branch); got != pushed {
+		t.Fatalf("the unsigned commit was pushed: the remote's branch is %s, want %s", got, pushed)
+	}
+
+	git(p.Dir, "reset", "-q", "--soft", "HEAD~1")
+	if r := s.allowed(id, b.Root(), "oriel__commit", map[string]any{"message": "Signed again"}); r.IsError {
+		t.Fatalf("commit: %s", r.Text())
+	}
+	if r := s.allowed(id, b.Root(), "oriel__push", map[string]any{}); r.IsError {
+		t.Fatalf("push once it's signed: %s", r.Text())
+	}
+}

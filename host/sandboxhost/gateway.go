@@ -166,6 +166,13 @@ func (g gatewayHost) Push(ctx context.Context, project string, force bool) error
 	if err != nil {
 		return err
 	}
+	if err := r.CheckSigned(ctx, branch); err != nil {
+		if _, ok := errors.AsType[*gitx.UnsignedError](err); ok {
+			return fmt.Errorf("%w. A commit made in the sandbox can't be signed: make them again with oriel__commit, which "+
+				"signs on the host (git reset --soft to the last signed commit, then commit)", err)
+		}
+		return err
+	}
 	args := []string{"push"}
 	if force {
 		args = append(args, "--force-with-lease=refs/heads/"+branch, "--force-if-includes")

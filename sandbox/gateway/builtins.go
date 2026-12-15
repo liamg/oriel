@@ -74,7 +74,7 @@ func Builtins(h Host) map[string]Builtin {
 	add("commit", "Commit changes in a project on the host, with the user's git identity and signing. files defaults to every changed file.",
 		schema(map[string]any{"message": strProp, "files": map[string]any{"type": "array", "items": strProp}, "project": projectProp}, "message"), false,
 		commitRun(h))
-	add("push", "Push this workspace's branch to its push remote (origin, or a fork set by remote.pushDefault), from the host. force: after a rebase or amend, replace the remote's branch, with a lease (--force-with-lease --force-if-includes).",
+	add("push", "Push this workspace's branch to its push remote (origin, or a fork set by remote.pushDefault), from the host. force: after a rebase or amend, replace the remote's branch, with a lease (--force-with-lease --force-if-includes). When git signs commits, a branch with an unsigned commit isn't pushed.",
 		schema(map[string]any{"project": projectProp, "force": map[string]any{"type": "boolean"}}), false,
 		pushRun(h))
 	add("pull", "Pull the branch from its push remote, fast-forward only, on the host.", schema(map[string]any{"project": projectProp}), false,

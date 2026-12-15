@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -278,5 +279,36 @@ func TestAdoptRefusals(t *testing.T) {
 				t.Error("pushed")
 			}
 		})
+	}
+}
+
+// With git set to sign commits, Ship's push refuses a branch with an unsigned commit, naming it, and pushes it once
+// it's signed.
+// ref: oracle git — git-config(1) commit.gpgSign, gpg.format, user.signingKey.
+func TestShipPushesOnlySignedCommits(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	id, p, wt, _ := branchSession(t, r)
+	key := filepath.Join(t.TempDir(), "key")
+	if out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key).CombinedOutput(); err != nil {
+		t.Fatalf("ssh-keygen: %v\n%s", err, out)
+	}
+	wt.Git("config", "gpg.format", "ssh")
+	wt.Git("config", "user.signingKey", key)
+	wt.Git("config", "commit.gpgSign", "true")
+	wt.Write(map[string]string{"retry.go": "package limiter\n"})
+	wt.Git("add", "retry.go")
+	wt.Git("-c", "commit.gpgSign=false", "commit", "-q", "-m", "Retry unsigned")
+
+	err := r.w.code.ShipPush(ctx, hostapi.ShipRef{Session: id, Project: p.Name})
+	if err == nil || !strings.Contains(err.Error(), "aren't signed") || !strings.Contains(err.Error(), "Retry unsigned") {
+		t.Fatalf("pushing an unsigned commit: %v", err)
+	}
+	if out := wt.Git("ls-remote", "origin", p.Branch); out != "" {
+		t.Fatalf("origin has the branch: %q", out)
+	}
+	wt.Git("commit", "-q", "--amend", "--no-edit", "-S")
+	if err := r.w.code.ShipPush(ctx, hostapi.ShipRef{Session: id, Project: p.Name}); err != nil {
+		t.Fatalf("pushing it signed: %v", err)
 	}
 }
