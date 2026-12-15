@@ -313,20 +313,33 @@ func writeSSH(dir string) error {
 // no credentials in a sandbox, first on the agent's PATH.
 const ShimDir = ".oriel-bin"
 
+// SignShim, in ShimDir, is the sandbox git's signing program: it refuses, saying to commit through the gateway.
+const SignShim = "oriel-git-sign"
+
 const ghShim = `#!/bin/sh
 echo "oriel sandbox: gh has no credentials here. Use the oriel-gw gateway tools instead: oriel__pr_create to open the PR, oriel__ci for checks and logs, oriel__push to push, oriel__gh_pr_view/gh_pr_edit for the PR's description, oriel__gh_pr_jobs, oriel__gh_job_log and oriel__gh_job_rerun for CI jobs, their logs as each finishes and reruns, oriel__gh_* for tags, workflow runs, compares and repo variables, or github__* when the GitHub server is installed." >&2
 exit 1
 `
 
+const signShim = `#!/bin/sh
+echo "oriel sandbox: commits can't be signed here, and your git signs them. Commit with the oriel-gw gateway's oriel__commit, which signs on the host; for a merge, git merge --no-commit, then oriel__commit." >&2
+exit 1
+`
+
 // writeShims gives the sandbox's home a gh that says what to use instead,
-// and a git config with the host's identity and a credential helper that
-// explains why there are no credentials. Files the agent wrote are kept.
+// and a git config with the host's identity, its commit signing (by a
+// program that refuses, so a commit that should be signed isn't made
+// without), and a credential helper that explains why there are no
+// credentials. Files the agent wrote are kept.
 func writeShims(home string) error {
 	bin := filepath.Join(home, ShimDir)
 	if err := os.MkdirAll(bin, 0o700); err != nil {
 		return err
 	}
 	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(ghShim), 0o700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(bin, SignShim), []byte(signShim), 0o700); err != nil {
 		return err
 	}
 	cfg := filepath.Join(home, ".gitconfig")
@@ -343,17 +356,23 @@ func writeShims(home string) error {
 			body += "\temail = " + email + "\n"
 		}
 	}
+	if hostGlobalGit("--type=bool", "commit.gpgSign") == "true" {
+		body += "[commit]\n\tgpgSign = true\n"
+	}
+	body += "[gpg]\n\tprogram = " + SignShim + "\n[gpg \"ssh\"]\n\tprogram = " + SignShim + "\n[gpg \"x509\"]\n\tprogram = " + SignShim + "\n"
 	body += "[credential]\n\thelper = !oriel git-credential\n"
 	return os.WriteFile(cfg, []byte(body), 0o600)
 }
 
 func hostGitIdentity() (name, email string) {
-	get := func(key string) string {
-		out, err := exec.Command("git", "config", "--global", "--get", key).Output()
-		if err != nil {
-			return ""
-		}
-		return strings.TrimSpace(string(out))
+	return hostGlobalGit("user.name"), hostGlobalGit("user.email")
+}
+
+// hostGlobalGit is a key of the host's global git config, or "".
+func hostGlobalGit(args ...string) string {
+	out, err := exec.Command("git", append([]string{"config", "--global", "--get"}, args...)...).Output()
+	if err != nil {
+		return ""
 	}
-	return get("user.name"), get("user.email")
+	return strings.TrimSpace(string(out))
 }
