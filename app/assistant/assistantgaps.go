@@ -37,10 +37,13 @@ func toolItem(title, text, tool string, args map[string]any) conversation.Item {
 	return conversation.Item{Title: title, Text: text, Tool: tool, Args: string(b)}
 }
 
-// checkGaps brings the map up to date and raises each gap found that's not been raised lately.
+// checkGaps brings the map up to date, lets go of the tips about gaps that have closed, and raises each gap found
+// that's not been raised lately.
 func (x *Assistant) checkGaps() {
 	x.refreshLinks()
-	for _, g := range x.findGaps() {
+	gaps := x.findGaps()
+	x.dropClosedTips(gaps)
+	for _, g := range gaps {
 		if x.links.Never[g.key] {
 			continue
 		}
@@ -53,6 +56,18 @@ func (x *Assistant) checkGaps() {
 		x.queueBubble(bubble{text: tipText(g.text), at: now, items: g.offers, gaps: []string{g.key}, prio: prioNews, tip: true})
 	}
 	x.saveLinks()
+}
+
+// dropClosedTips lets go of the queued tips whose gaps aren't among gaps any more: a ticket moved on since, say. One
+// that's up goes down.
+func (x *Assistant) dropClosedTips(gaps []gap) {
+	open := func(key string) bool { return slices.ContainsFunc(gaps, func(g gap) bool { return g.key == key }) }
+	closed := func(o bubble) bool { return o.tip && len(o.gaps) > 0 && !slices.ContainsFunc(o.gaps, open) }
+	b := &x.bubbles
+	if b.shown && len(b.queue) > 0 && closed(b.queue[0]) {
+		b.shown = false
+	}
+	b.queue = slices.DeleteFunc(b.queue, closed)
 }
 
 // dismissGap is Not now on a gap's bubble: it's never raised again.
@@ -119,7 +134,7 @@ func (x *Assistant) prGaps(n *linkNode, near func(id, kind string) []*linkNode, 
 	tickets := near(n.ID, nodeTicket)
 	if n.Status == string(core.PRMerged) && !x.links.read.IsZero() && x.links.read.After(n.Since) {
 		for _, t := range tickets {
-			if t.Mine && t.Stage != stageGone {
+			if t.Mine && t.Stage != stageGone && x.firstMerged(t.ID, near) == n.ID {
 				out = append(out, gap{key: "merged:" + n.ID + ":" + t.ID, ticket: t.ID, url: n.URL,
 					text:   fmt.Sprintf("%s merged, but its ticket %s is still %s", n.ID, t.ID, cmp.Or(t.Status, "open")),
 					offers: []conversation.Item{toolItem("Move "+t.ID+" to Done", t.Label, "ticket_move", map[string]any{"key": t.ID, "to": "done"})}})
@@ -142,6 +157,18 @@ func (x *Assistant) prGaps(n *linkNode, near func(id, kind string) []*linkNode, 
 		}
 	}
 	return out
+}
+
+// firstMerged is the first, by id, of a ticket's merged pull requests: the one its gap is raised on, so a ticket of
+// several is asked about once.
+func (x *Assistant) firstMerged(ticket string, near func(id, kind string) []*linkNode) string {
+	first := ""
+	for _, p := range near(ticket, nodePR) {
+		if p.Status == string(core.PRMerged) && (first == "" || p.ID < first) {
+			first = p.ID
+		}
+	}
+	return first
 }
 
 func staleTicket(n *linkNode, near func(id, kind string) []*linkNode, live func(string) bool, now time.Time) (gap, bool) {

@@ -2,6 +2,7 @@ package assistant_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -230,4 +231,56 @@ func TestOriDoesntTipAPlanAsReadyForAPullRequest(t *testing.T) {
 	if b := assistantOf(s).Bubble(); strings.Contains(b, "ready for a pull request") {
 		t.Errorf("Ori tips a plan being planned: %q", b)
 	}
+}
+
+// A ticket two merged pull requests name is asked about once. A tip waiting to come up goes once the tracker no
+// longer lists its ticket open: moved to Done elsewhere, it isn't asked about after.
+func TestATipGoesOnceItsTicketIsDone(t *testing.T) {
+	s, lw, _ := assistantScene(t, nil, nil, nil)
+	var mu sync.Mutex
+	open := true
+	s.Registry().Contribute(registry.TicketTracker{Name: "linear", Title: "Linear", Keys: regexp.MustCompile(`^ENG-\d+$`), Source: "test",
+		Assigned: func(context.Context) ([]registry.Ticket, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			if !open {
+				return nil, nil
+			}
+			return []registry.Ticket{{Key: "ENG-212", Title: "Rate-limit the search endpoint", State: "In Progress", Stage: registry.TicketStarted}}, nil
+		},
+		Lookup: func(_ context.Context, key string) (registry.Ticket, error) { return registry.Ticket{Key: key}, nil }})
+	s.Run("session.start", registry.Args{"kind": "work", "name": "rate-limit", "provider": "fake", "repos": []string{lw.Repo}})
+	lw.Fake.WaitStarted(t)
+	id := apptest.Named(s.Store().State(), "rate-limit")
+	if err := s.Registry().Options().Set("assistant.remarks", registry.LayerUser, registry.At{}, true); err != nil {
+		t.Fatal(err)
+	}
+	s.Run("assistant.open", nil) // its window open, a tip waits in the queue
+	for _, n := range []int{4410, 4411} {
+		url := fmt.Sprintf("https://github.com/acme/api/pull/%d", n)
+		s.Registry().Fire(context.Background(), "PrMerged", url, &prui.PrMerged{Session: string(id), Project: "api", Number: n, URL: url,
+			Title: "ENG-212: rate-limit the search endpoint"})
+	}
+	s.Quiet()
+	tips := func() []string {
+		var out []string
+		for _, q := range assistantOf(s).Queued() {
+			if strings.Contains(q, "ENG-212 is still") {
+				out = append(out, q)
+			}
+		}
+		return out
+	}
+	s.Advance(10 * time.Minute) // the tracker's next read
+	s.Until("the tip", func() bool { s.Frame(); return len(tips()) > 0 })
+	s.Quiet()
+	if got := tips(); len(got) != 1 {
+		t.Fatalf("the tips about ENG-212: %q", got)
+	}
+
+	mu.Lock()
+	open = false // moved to Done in Linear
+	mu.Unlock()
+	s.Advance(10 * time.Minute)
+	s.Until("the tip gone", func() bool { s.Frame(); return len(tips()) == 0 })
 }
