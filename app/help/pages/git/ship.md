@@ -40,6 +40,14 @@ and it stays as you left it until it's asked for again (its **Commit…**). A se
 opened directory is a session too (a direct one, with no agent), so Git, Pull requests and Ship work there as they do
 in any session.
 
+## Signed commits {#signed}
+
+When your git signs commits (`commit.gpgSign`), Oriel pushes only signed ones. **Push**, and a sandboxed agent's push,
+refuse a branch with an unsigned commit that isn't on a remote yet, naming it. A sandbox has no key to sign with,
+so its own git signs by a program that refuses and says to commit through the gateway (`oriel__commit`), which
+signs on this machine. An agent outside a sandbox runs your git, which signs as it does for you; to stop it turning
+signing off, deny `--no-gpg-sign` and `commit.gpgSign=false` in the agent's own permission rules.
+
 ## Pull requests {#prs}
 
 **Pull requests** is a tool in the navigator's head: every pull request the session raised, by project. Its figure is
