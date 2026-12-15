@@ -648,7 +648,11 @@ func (x *Assistant) runItem(it conversation.Item) error {
 	}
 	plugin.Go(x.h, "the assistant's row's "+it.Tool, func() {
 		ctx := registry.WithAgent(context.Background(), kit.AssistantAgent)
-		if _, err := registry.CallAgentTool(ctx, x.h, t, args); err != nil && !errors.Is(err, registry.ErrNotConfirmed) {
+		_, err := registry.CallAgentTool(ctx, x.h, t, args)
+		switch {
+		case err == nil && !t.ReadOnly:
+			x.h.Do(x.pollElsewhere) // what it changed, such as a ticket moved, closes the gaps it was offered for
+		case err != nil && !errors.Is(err, registry.ErrNotConfirmed):
 			x.h.Do(func() { x.report(err) })
 		}
 	})
