@@ -171,6 +171,9 @@ func (x *Ships) ShipPush(ctx context.Context, r hostapi.ShipRef) (err error) {
 	if err != nil {
 		return err
 	}
+	if err := repo.CheckSigned(ctx, branch); err != nil {
+		return err
+	}
 	return x.deps.RunAwaitingKey(ctx, r.Session, "git push", p.Name, func(ctx context.Context) error { return repo.Push(ctx, branch) })
 }
 

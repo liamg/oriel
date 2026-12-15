@@ -93,7 +93,9 @@ func TestUntouchedThreadsExpire(t *testing.T) {
 	s.Run("session.start", registry.Args{"kind": "work", "name": "api", "provider": "fake", "repos": []string{lw.Repo}})
 	lw.Fake.WaitStarted(t)
 	id := apptest.Named(s.Store().State(), "api")
-	for name, v := range map[string]any{"assistant.remarks": true, "assistant.remarks.gap": 1} {
+	// The day on lands on a Friday afternoon: the retro would open a thread of its own.
+	for name, v := range map[string]any{"assistant.remarks": true, "assistant.remarks.gap": 1,
+		"assistant.retro": false} {
 		if err := s.Registry().Options().Set(name, registry.LayerUser, registry.At{}, v); err != nil {
 			t.Fatal(err)
 		}
