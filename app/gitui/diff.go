@@ -103,6 +103,7 @@ type diffState struct {
 	head        bool              // against HEAD (Uncommitted's), not the base (Changed's)
 	width       float32           // the diff's, last frame
 	rightShrunk *bool             // its side column shrunk to a strip, or opened, by hand; nil leaves it to the diff's width
+	offOpen     *bool             // its threads off its lines unfolded, or folded, by hand; nil leaves it to how many there are
 	right       widget.SplitState // its side column's width, as dragged
 	sides       widget.ShareState // side by side, the old side's share of a line, as dragged
 	rowW        float32           // side by side, a line's width last frame

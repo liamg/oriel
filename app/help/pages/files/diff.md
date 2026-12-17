@@ -43,16 +43,14 @@ file's change does. Threads on them show under them, but comments are made on th
 
 ## Threads not on its lines {#off}
 
-An open thread the diff can't show between its lines (a review's finding on code since deleted, on a line with no
-changes now, or on a file the change no longer touches) is listed above the files, at the line it's on or was on,
-saying why. A click opens it.
-
-## Threads not on its lines {#off}
-
 An open thread the diff can't show between its lines is listed above the files, at the line it's on or was on,
 saying why: the code it was on is gone (deleted since a review's finding was made on it), its line has no changes
 now, or its file has none. Where the code is gone, the line it was on is quoted under it, and opened, the thread
 shows that code as it was. A click opens it.
+
+The list folds to one line, "N open threads not on the diff's lines": a click on it unfolds or folds it. It starts
+unfolded with 3 threads or fewer, folded with more. Unfolded, a long list scrolls in its own box, so the diff stays
+in view under it.
 
 ## Long lines {#wrap}
 

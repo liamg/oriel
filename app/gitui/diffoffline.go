@@ -104,36 +104,57 @@ func (fr *fileRows) showsContext(k int) bool {
 	return slices.ContainsFunc(fr.rows, func(r diffRow) bool { return r.kind == rowContext && r.line == k })
 }
 
+// offDiffFoldAt is how many threads off the diff's lines show unfolded at first; past it they fold to one line, so the
+// diff stays in view.
+const offDiffFoldAt = 3
+
+// offDiffListMax is the most height the unfolded threads take; past it they scroll, so the diff keeps room below.
+const offDiffListMax = 200
+
 // offDiffStrip lists, above the files, the threads the diff can't show on its lines, each saying why; a click opens
-// one.
+// one. Folded, it's one line that a click unfolds.
 func (x *Diff) offDiffStrip(c *ui.Ctx, st *diffState) {
 	ts := x.offDiffThreads(st)
 	if len(ts) == 0 {
 		return
 	}
-	th := c.Theme()
-	c.Column("offdiff", ui.Style{W: ui.Flex(1), Pad: ui.PadXY(14, 8), Gap: 4, Fill: th.C(tDiffFileHead), Role: ui.RoleGroup,
+	open := len(ts) <= offDiffFoldAt
+	if st.offOpen != nil {
+		open = *st.offOpen
+	}
+	was := open
+	widget.Pinned(c, "offdiff", &open, widget.PinnedOpts{Line: fmt.Sprintf("%s not on the diff's lines", words.Counted(len(ts), "open thread")),
 		Label: "Threads not on the diff's lines", Help: "files/diff#off"}, func(c *ui.Ctx) {
-		c.Text("t", fmt.Sprintf("%s not on the diff's lines", words.Counted(len(ts), "open thread")), widget.UIFont(12, th.C(theme.FgFaint)))
-		for _, o := range ts {
-			if widget.Clickable(c, o.id, ui.Style{Dir: ui.Row, W: ui.Flex(1), Pad: ui.PadXY(6, 3), Gap: 10, Cross: ui.Center, Radius: 4,
-				Label: fmt.Sprintf("%s:%d %s", o.file, o.line, o.heading), Help: "files/diff#off"}, func(c *ui.Ctx) {
-				c.Text("at", fmt.Sprintf("%s:%d", o.file, o.line), widget.MonoFont(11, th.C(theme.Fg)))
-				c.Text("h", o.heading, widget.UIFont(12, th.C(theme.Fg)))
-				c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
-				c.Text("why", o.why, widget.UIFont(11, th.C(theme.Warn)))
-			}).Clicked {
-				kit.RunOrNotify(x.h, "gitui", "request.open", registry.Args{"thread": string(o.id)})
+		c.Column("list", ui.Style{W: ui.Flex(1), H: ui.Size{Kind: ui.Fit}.Clamp(0, offDiffListMax), ScrollY: true, Gap: 4,
+			Role: ui.RoleList, Label: "Threads not on the diff's lines", KeepScroll: diffScroll{st, "offdiff"}}, func(c *ui.Ctx) {
+			for _, o := range ts {
+				x.offDiffRow(c, o)
 			}
-			if o.was != "" {
-				c.Row(string(o.id)+".was", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 24}, Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
-					c.Text("k", "was:", widget.UIFont(11, th.C(theme.FgGhost)))
-					c.Text("code", o.was, widget.MonoFont(11, th.C(theme.FgFaint)))
-				})
-			}
-		}
+		})
 	})
-	widget.Rule(c, "offrule")
+	if open != was {
+		st.offOpen = &open
+	}
+}
+
+// offDiffRow is one thread off the diff's lines: where, what, why, and the code it was on when that's gone.
+func (x *Diff) offDiffRow(c *ui.Ctx, o offDiff) {
+	th := c.Theme()
+	if widget.Clickable(c, o.id, ui.Style{Dir: ui.Row, W: ui.Flex(1), Pad: ui.PadXY(6, 3), Gap: 10, Cross: ui.Center, Radius: 4,
+		Label: fmt.Sprintf("%s:%d %s", o.file, o.line, o.heading), Help: "files/diff#off"}, func(c *ui.Ctx) {
+		c.Text("at", fmt.Sprintf("%s:%d", o.file, o.line), widget.MonoFont(11, th.C(theme.Fg)))
+		c.Text("h", o.heading, widget.UIFont(12, th.C(theme.Fg)))
+		c.Box("gap", ui.Style{W: ui.Flex(1)}, nil)
+		c.Text("why", o.why, widget.UIFont(11, th.C(theme.Warn)))
+	}).Clicked {
+		kit.RunOrNotify(x.h, "gitui", "request.open", registry.Args{"thread": string(o.id)})
+	}
+	if o.was != "" {
+		c.Row(string(o.id)+".was", ui.Style{W: ui.Flex(1), Pad: ui.Insets{L: 24}, Gap: 8, Cross: ui.Center}, func(c *ui.Ctx) {
+			c.Text("k", "was:", widget.UIFont(11, th.C(theme.FgGhost)))
+			c.Text("code", o.was, widget.MonoFont(11, th.C(theme.FgFaint)))
+		})
+	}
 }
 
 // firstLine is code's first line with text, trimmed.
